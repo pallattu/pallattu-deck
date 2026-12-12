@@ -383,6 +383,22 @@ export function validateFlowGraph(
           }
         }
       }
+      if (node.interactionLines !== undefined) {
+        if (!Array.isArray(node.interactionLines)) {
+          issues.push({ path: `nodes[${i}].interactionLines`, code: 'INVALID_FIELD', message: `Node "${String(node.id ?? i)}" interactionLines must be an array.` });
+        } else {
+          for (let li = 0; li < node.interactionLines.length; li++) {
+            const line = node.interactionLines[li];
+            if (typeof line !== 'string' || !line.trim()) {
+              issues.push({
+                path: `nodes[${i}].interactionLines[${li}]`,
+                code: 'INVALID_FIELD',
+                message: `Interaction frame line at index ${li} must be a non-empty string.`,
+              });
+            }
+          }
+        }
+      }
 
       const portIds = new Set<string>();
       const validPorts: FlowPort[] = [];

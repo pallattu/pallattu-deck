@@ -766,6 +766,7 @@ const FLOW_CSS = `
 .pf-node[data-shape="cylinder"],
 .pf-node[data-shape="circle"],
 .pf-node[data-shape="package"],
+.pf-node[data-shape="interactionFrame"],
 .pf-node[data-shape="sendSignal"],
 .pf-node[data-shape="acceptEvent"],
 .pf-node[data-shape="syncBar"] {
@@ -781,6 +782,7 @@ const FLOW_CSS = `
 .pf-node[data-shape="cylinder"][data-selected="true"],
 .pf-node[data-shape="circle"][data-selected="true"],
 .pf-node[data-shape="package"][data-selected="true"],
+.pf-node[data-shape="interactionFrame"][data-selected="true"],
 .pf-node[data-shape="sendSignal"][data-selected="true"],
 .pf-node[data-shape="acceptEvent"][data-selected="true"],
 .pf-node[data-shape="syncBar"][data-selected="true"] {
@@ -791,6 +793,52 @@ const FLOW_CSS = `
   padding: 26px 12px 8px 12px;
   text-align: left;
   align-items: stretch;
+}
+.pf-node[data-shape="interactionFrame"] {
+  padding: 0;
+  text-align: left;
+  align-items: stretch;
+  justify-content: flex-start;
+}
+.pf-interaction-frame {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  padding-top: 23px;
+  display: flex;
+  flex-direction: column;
+}
+.pf-interaction-tag {
+  position: absolute;
+  top: 2px;
+  inset-inline-start: 9px;
+  font-size: 10.5px;
+  font-weight: 700;
+  line-height: 18px;
+  color: var(--pf-text);
+  letter-spacing: 0.02em;
+}
+.pf-interaction-title {
+  padding: 3px 10px 5px;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--pf-text);
+}
+.pf-interaction-lines {
+  display: flex;
+  flex-direction: column;
+  padding: 4px 10px 6px;
+  border-top: 1px solid var(--pf-border);
+  gap: 2px;
+}
+.pf-interaction-line {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 11px;
+  line-height: 1.4;
+  color: var(--pf-text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .pf-node[data-shape="syncBar"] {
   padding: 0;

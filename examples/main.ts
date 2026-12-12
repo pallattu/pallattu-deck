@@ -5150,6 +5150,22 @@ if (qsDialog && qsInput && qsList) {
       onSelect: () => activateExamplePage('flow', 'standalone-flow-timing', 'UML Timing'),
     },
     {
+      id: 'demo-flow-communication',
+      title: 'UML Communication Diagram (Flow DSL & JSON)',
+      subtitle: 'Collaborating object and actor nodes connected by numbered 1:/1.1: sequence call and return links',
+      kind: 'Demo',
+      keywords: 'flow dsl json communication communicationDiagram collaboration numbered messages call return',
+      onSelect: () => activateExamplePage('flow', 'standalone-flow-communication', 'UML Communication'),
+    },
+    {
+      id: 'demo-flow-interaction',
+      title: 'UML Interaction Overview Diagram (Flow DSL & JSON)',
+      subtitle: 'Activity control flow combined with notched sd and ref inline interaction frames',
+      kind: 'Demo',
+      keywords: 'flow dsl json interaction interactionOverview interactionFrame interactionLines sd ref decision fork',
+      onSelect: () => activateExamplePage('flow', 'standalone-flow-interaction', 'UML Interaction Overview'),
+    },
+    {
       id: 'demo-flow-markdown',
       title: 'Markdown Embedding (@pallattu/flow/markdown)',
       subtitle: 'Render fenced pallattu-flow DSL and JSON code blocks as static SVGs or interactive PallattuFlow canvases, plus remark and markdown-it plugins',

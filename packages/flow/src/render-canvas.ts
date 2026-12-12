@@ -1103,6 +1103,7 @@ export function renderFlowCanvas(dom: FlowDomHandles, ctx: FlowRenderContext): v
     'cylinder',
     'circle',
     'package',
+    'interactionFrame',
     'sendSignal',
     'acceptEvent',
     'syncBar',
@@ -1376,6 +1377,33 @@ export function renderFlowCanvas(dom: FlowDomHandles, ctx: FlowRenderContext): v
         }
         card.appendChild(section);
       }
+    } else if (shape === 'interactionFrame') {
+      const frameEl = doc.createElement('div');
+      frameEl.className = 'pf-interaction-frame';
+
+      const tagEl = doc.createElement('span');
+      tagEl.className = 'pf-interaction-tag';
+      tagEl.textContent = node.stereotype ?? 'sd';
+      frameEl.appendChild(tagEl);
+
+      const titleEl = doc.createElement('div');
+      titleEl.className = 'pf-node-title pf-interaction-title';
+      titleEl.textContent = node.label;
+      frameEl.appendChild(titleEl);
+
+      const lines = node.interactionLines ?? [];
+      if (lines.length > 0) {
+        const section = doc.createElement('div');
+        section.className = 'pf-interaction-lines';
+        for (const line of lines) {
+          const row = doc.createElement('div');
+          row.className = 'pf-interaction-line';
+          row.textContent = line;
+          section.appendChild(row);
+        }
+        frameEl.appendChild(section);
+      }
+      card.appendChild(frameEl);
     } else {
       const content = doc.createElement('div');
       content.className = 'pf-node-content';

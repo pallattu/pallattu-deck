@@ -20,6 +20,7 @@ export const VALID_FLOW_NODE_SHAPES: readonly FlowNodeShape[] = [
   'class',
   'object',
   'package',
+  'interactionFrame',
   'sendSignal',
   'acceptEvent',
   'syncBar',
@@ -76,6 +77,18 @@ export function resolveObjectNodeLayout(node: FlowNode): {
   return { headerHeight, slotHeight };
 }
 
+export function resolveInteractionFrameLayout(node: FlowNode): {
+  tabHeight: number;
+  headerHeight: number;
+  linesHeight: number;
+} {
+  const tabHeight = 22;
+  const headerHeight = 46;
+  const lineCount = node.interactionLines?.length ?? 0;
+  const linesHeight = lineCount > 0 ? lineCount * 20 + 12 : 0;
+  return { tabHeight, headerHeight, linesHeight };
+}
+
 export function resolveNodeSize(
   node: FlowNode,
   defaultWidth = DEFAULT_FLOW_NODE_WIDTH,
@@ -97,6 +110,17 @@ export function resolveNodeSize(
       node.height !== undefined
         ? node.height
         : Math.max(defaultHeight, layout.headerHeight + layout.slotHeight + 8);
+    return { width, height };
+  }
+  if (node.shape === 'interactionFrame') {
+    const layout = resolveInteractionFrameLayout(node);
+    const maxLineLen = (node.interactionLines ?? []).reduce((m, line) => Math.max(m, line.length), 0);
+    const estW = Math.max(defaultWidth, 240, node.label.length * 8 + 44, maxLineLen * 7 + 28);
+    const width = node.width !== undefined ? node.width : estW;
+    const height =
+      node.height !== undefined
+        ? node.height
+        : Math.max(80, layout.headerHeight + layout.linesHeight + 8);
     return { width, height };
   }
 
@@ -224,6 +248,21 @@ export function getNodeShapePrimitives(
       { tag: 'rect', attrs: { x: x + 1, y: y + 1, width: tabW, height: tabH, rx: 3 }, role: 'cap' },
       { tag: 'rect', attrs: { x: x + 1, y: y + tabH - 1, width: w - 2, height: h - tabH, rx: 4 }, role: 'body' },
     ];
+  }
+  if (shape === 'interactionFrame') {
+    const tabW = Math.min(Math.max(44, Math.round(w * 0.24)), Math.max(40, w - 24));
+    const tabH = 22;
+    const tabPts = `${x + 1},${y + 1} ${x + tabW},${y + 1} ${x + tabW},${y + tabH - 6} ${x + tabW - 7},${y + tabH} ${x + 1},${y + tabH}`;
+    const prims: NodeShapePrimitive[] = [
+      { tag: 'rect', attrs: { x: x + 1, y: y + 1, width: w - 2, height: h - 2, rx: 6 }, role: 'body' },
+      { tag: 'polygon', attrs: { points: tabPts }, role: 'cap' },
+    ];
+    for (const off of dividerOffsets ?? []) {
+      if (off > tabH && off < h) {
+        prims.push({ tag: 'line', attrs: { x1: x + 1, y1: y + off, x2: x + w - 1, y2: y + off }, role: 'divider' });
+      }
+    }
+    return prims;
   }
   if (shape === 'sendSignal') {
     const tip = Math.min(20, Math.round(w * 0.14));

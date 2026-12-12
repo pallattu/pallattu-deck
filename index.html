@@ -2142,6 +2142,8 @@
             <button type="button" class="sidebar-item" data-tab-jump="flow" data-scroll-target="standalone-flow-object">UML Object</button>
             <button type="button" class="sidebar-item" data-tab-jump="flow" data-scroll-target="standalone-flow-package">UML Package</button>
             <button type="button" class="sidebar-item" data-tab-jump="flow" data-scroll-target="standalone-flow-timing">UML Timing</button>
+            <button type="button" class="sidebar-item" data-tab-jump="flow" data-scroll-target="standalone-flow-communication">UML Communication</button>
+            <button type="button" class="sidebar-item" data-tab-jump="flow" data-scroll-target="standalone-flow-interaction">UML Interaction Overview</button>
             <button type="button" class="sidebar-item" data-tab-jump="flow" data-scroll-target="standalone-flow-markdown">Markdown Embedding</button>
             <button type="button" class="sidebar-item" data-tab-jump="flow" data-scroll-target="standalone-flow-wc">&lt;pallattu-flow&gt; Element</button>
 
@@ -2166,6 +2168,8 @@
             <button type="button" class="sidebar-item" data-doc="flow-object-api">UML Object</button>
             <button type="button" class="sidebar-item" data-doc="flow-package-api">UML Package</button>
             <button type="button" class="sidebar-item" data-doc="flow-timing-api">UML Timing</button>
+            <button type="button" class="sidebar-item" data-doc="flow-communication-api">UML Communication</button>
+            <button type="button" class="sidebar-item" data-doc="flow-interaction-api">UML Interaction Overview</button>
             <button type="button" class="sidebar-item" data-doc="flow-markdown-api">Markdown (@pallattu/flow/markdown)</button>
             <button type="button" class="sidebar-item" data-doc="flow-ui-wc-api">Canvas &amp; Web Component</button>
 
@@ -4796,6 +4800,32 @@ const table = new PallattuTable(document.querySelector('#table')!, {
             </div>
           </div>
           <div id="standalone-flow-timing"></div>
+        </div>
+
+        <div class="demo-card" style="margin-bottom:16px;">
+          <div class="demo-card-header">
+            <div>
+              <h2>UML Communication Diagram</h2>
+              <p class="demo-card-subtitle">Collaborating object/actor nodes connected by numbered sequence call and return message links (<code>1:</code>, <code>1.1:</code>) in Flow DSL or JSON.</p>
+            </div>
+            <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+              <button type="button" class="demo-btn" data-doc="flow-communication-api">Communication Docs →</button>
+            </div>
+          </div>
+          <div id="standalone-flow-communication"></div>
+        </div>
+
+        <div class="demo-card" style="margin-bottom:16px;">
+          <div class="demo-card-header">
+            <div>
+              <h2>UML Interaction Overview Diagram</h2>
+              <p class="demo-card-subtitle">Activity control flow (initial, final, decision, fork/join) combined with notched <code>sd</code> / <code>ref</code> inline interaction frames in Flow DSL or JSON.</p>
+            </div>
+            <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+              <button type="button" class="demo-btn" data-doc="flow-interaction-api">Interaction Docs →</button>
+            </div>
+          </div>
+          <div id="standalone-flow-interaction"></div>
         </div>
 
         <div class="demo-card" style="margin-bottom:16px;">

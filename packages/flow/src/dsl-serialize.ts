@@ -1,9 +1,11 @@
 import { ACTIVITY_NODE_TYPES, serializeActivityDsl as formatActivityDslLines } from './dsl-activity.js';
 import { BPMN_NODE_TYPES, serializeBpmnDsl as formatBpmnDslLines } from './dsl-bpmn.js';
 import { C4_NODE_TYPES, serializeC4Dsl as formatC4DslLines } from './dsl-c4.js';
+import { COMM_NODE_TYPES, serializeCommunicationDsl as formatCommunicationDslLines } from './dsl-communication.js';
 import { COMPONENT_NODE_TYPES, serializeComponentDsl as formatComponentDslLines } from './dsl-component.js';
 import { DEPLOY_NODE_TYPES, serializeDeployDsl as formatDeployDslLines } from './dsl-deploy.js';
 import { serializeGitGraphDsl as formatGitGraphDslLines } from './dsl-gitgraph.js';
+import { INTERACTION_NODE_TYPES, serializeInteractionDsl as formatInteractionDslLines } from './dsl-interaction.js';
 import { serializeJourneyDsl as formatJourneyDslLines } from './dsl-journey.js';
 import { OBJECT_NODE_TYPES, serializeObjectDsl as formatObjectDslLines } from './dsl-object.js';
 import { PACKAGE_NODE_TYPES, serializePackageDsl as formatPackageDslLines } from './dsl-package.js';
@@ -52,6 +54,13 @@ function inferDiagramKind(config: FlowGraphConfig): FlowDiagramKind {
   if (config.sequence) {
     return 'sequence';
   }
+  if (
+    config.nodes.some(
+      (n) => n.shape === 'interactionFrame' || (n.type && INTERACTION_NODE_TYPES.has(n.type))
+    )
+  ) {
+    return 'interaction';
+  }
   if (config.nodes.some((n) => n.type && BPMN_NODE_TYPES.has(n.type))) {
     return 'bpmn';
   }
@@ -60,6 +69,9 @@ function inferDiagramKind(config: FlowGraphConfig): FlowDiagramKind {
   }
   if (config.layoutMode === 'swimlane') {
     return 'swimlane';
+  }
+  if (config.nodes.some((n) => n.type && COMM_NODE_TYPES.has(n.type))) {
+    return 'communication';
   }
   if (config.nodes.some((n) => n.type && REQ_NODE_TYPES.has(n.type))) {
     return 'req';
@@ -366,6 +378,14 @@ export function serializeFlowDsl(
 
   if (kind === 'package') {
     return formatPackageDslLines(config, options.includeHeader !== false, formatDslText);
+  }
+
+  if (kind === 'communication') {
+    return formatCommunicationDslLines(config, options.includeHeader !== false, formatDslText);
+  }
+
+  if (kind === 'interaction') {
+    return formatInteractionDslLines(config, options.includeHeader !== false, formatDslText);
   }
 
   if (kind === 'req') {

@@ -12,6 +12,7 @@ import {
   buildEdgeMarkerSvgDefs,
   buildNodeShapeSvgElements,
   resolveClassNodeLayout,
+  resolveInteractionFrameLayout,
   resolveNodeSize,
   resolveObjectNodeLayout,
   sanitizeFlowColor,
@@ -259,6 +260,9 @@ export function buildFlowSvgMarkup(
     } else if (shape === 'object') {
       const objLayout = resolveObjectNodeLayout(node);
       dividerOffsets = [objLayout.headerHeight];
+    } else if (shape === 'interactionFrame' && (node.interactionLines?.length ?? 0) > 0) {
+      const frameLayout = resolveInteractionFrameLayout(node);
+      dividerOffsets = [frameLayout.headerHeight];
     }
 
     const isBpmnNode =
@@ -404,6 +408,22 @@ export function buildFlowSvgMarkup(
         const text = slot.type ? `${slot.name}: ${slot.type} = ${slot.value}` : `${slot.name} = ${slot.value}`;
         parts.push(
           `<text x="${node.x + 10}" y="${sy}" fill="${colors.text}" font-family="monospace" font-size="10.5">${escapeXml(text)}</text>`
+        );
+      }
+    } else if (shape === 'interactionFrame') {
+      const frameLayout = resolveInteractionFrameLayout(node);
+      const tagText = node.stereotype ?? 'sd';
+      parts.push(
+        `<text x="${node.x + 10}" y="${node.y + 15}" fill="${colors.text}" font-family="system-ui, sans-serif" font-size="10.5" font-weight="700">${escapeXml(tagText)}</text>`
+      );
+      parts.push(
+        `<text x="${node.x + 10}" y="${node.y + 39}" fill="${colors.text}" font-family="system-ui, sans-serif" font-size="12.5" font-weight="700">${escapeXml(node.label)}</text>`
+      );
+      const lines = node.interactionLines ?? [];
+      for (let i = 0; i < lines.length; i++) {
+        const ly = node.y + frameLayout.headerHeight + 17 + i * 20;
+        parts.push(
+          `<text x="${node.x + 10}" y="${ly}" fill="${colors.text}" font-family="monospace" font-size="10.5">${escapeXml(lines[i]!)}</text>`
         );
       }
     } else if (

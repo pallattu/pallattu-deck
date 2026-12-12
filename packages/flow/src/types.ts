@@ -20,6 +20,7 @@ export type FlowNodeShape =
   | 'class'
   | 'object'
   | 'package'
+  | 'interactionFrame'
   | 'sendSignal'
   | 'acceptEvent'
   | 'syncBar';
@@ -116,6 +117,7 @@ export interface FlowNode {
   attributes?: FlowClassMember[];
   methods?: FlowClassMember[];
   slots?: FlowObjectSlot[];
+  interactionLines?: string[];
   color?: string;
   x: number;
   y: number;

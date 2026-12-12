@@ -970,6 +970,42 @@ test.describe('Standalone PallattuFlow E2E & WCAG 2.2 AA (@pallattu/flow)', () =
     await timingCard.locator('#btn-flow-tab-json-timing').click();
     expect(await timingCard.locator('#flow-dsl-input-timing').inputValue()).toContain('"lifelines"');
 
+    // 10r. Dedicated UML Communication diagram page (numbered sequence links, object cards, dark contrast)
+    await page.goto('http://127.0.0.1:4173/#example/standalone-flow-communication');
+    const commCard = page.locator('#standalone-flow-communication');
+    await commCard.locator('.pf-node').first().waitFor();
+    await expect(commCard.locator('.pf-node[data-uml-object="true"]')).toHaveCount(3);
+    await expect(commCard.locator('#flow-dsl-status-communication')).toContainText('4 nodes, 6 edges');
+    await expect(commCard.locator('.pf-edges-svg')).toContainText('1: submitOrder(cartId)');
+    const commColor = await commCard
+      .locator('.pf-node[data-uml-object="true"] .pf-node-title')
+      .first()
+      .evaluate((el) => getComputedStyle(el).color);
+    expect(commColor).not.toBe('rgb(15, 23, 42)');
+    const commBtnFirst = await commCard.locator('.pf-toolbar button').first().boundingBox();
+    const commBtnLast = await commCard.locator('.pf-toolbar button').last().boundingBox();
+    expect(Math.abs(commBtnFirst!.y - commBtnLast!.y)).toBeLessThanOrEqual(2);
+    await commCard.locator('#btn-flow-tab-json-communication').click();
+    expect(await commCard.locator('#flow-dsl-input-communication').inputValue()).toContain('"uml_comm_object"');
+
+    // 10s. Dedicated UML Interaction Overview diagram page (notched sd/ref interactionFrame cards + activity control glyphs)
+    await page.goto('http://127.0.0.1:4173/#example/standalone-flow-interaction');
+    const intCard = page.locator('#standalone-flow-interaction');
+    await intCard.locator('.pf-node[data-shape="interactionFrame"]').first().waitFor();
+    await expect(intCard.locator('.pf-node[data-shape="interactionFrame"]')).toHaveCount(3);
+    await expect(intCard.locator('.pf-node[data-uml-activity="activity_initial"]')).toHaveCount(1);
+    await expect(intCard.locator('.pf-interaction-line').first()).toContainText('POST /session');
+    const intColor = await intCard
+      .locator('.pf-interaction-title')
+      .first()
+      .evaluate((el) => getComputedStyle(el).color);
+    expect(intColor).not.toBe('rgb(15, 23, 42)');
+    const intBtnFirst = await intCard.locator('.pf-toolbar button').first().boundingBox();
+    const intBtnLast = await intCard.locator('.pf-toolbar button').last().boundingBox();
+    expect(Math.abs(intBtnFirst!.y - intBtnLast!.y)).toBeLessThanOrEqual(2);
+    await intCard.locator('#btn-flow-tab-json-interaction').click();
+    expect(await intCard.locator('#flow-dsl-input-interaction').inputValue()).toContain('"interactionLines"');
+
     // 10l. Dedicated Markdown Embedding page (Static SVG + Interactive Canvas + dark contrast)
     await page.goto('http://127.0.0.1:4173/#example/standalone-flow-markdown');
     const mdCard = page.locator('#standalone-flow-markdown');
@@ -1033,6 +1069,10 @@ test.describe('Standalone PallattuFlow E2E & WCAG 2.2 AA (@pallattu/flow)', () =
     await expect(page.locator('#docs-content-root')).toContainText('parentGroupId');
     await flowSidebar.locator('button[data-doc="flow-timing-api"]').click();
     await expect(page.locator('#docs-content-root')).toContainText('layoutTimingDiagram');
+    await flowSidebar.locator('button[data-doc="flow-communication-api"]').click();
+    await expect(page.locator('#docs-content-root')).toContainText('submitOrder');
+    await flowSidebar.locator('button[data-doc="flow-interaction-api"]').click();
+    await expect(page.locator('#docs-content-root')).toContainText('interactionFrame');
     await flowSidebar.locator('button[data-doc="flow-markdown-api"]').click();
     const mdDocs = page.locator('#docs-content-root');
     await expect(mdDocs).toContainText('renderFlowBlockToSvg');

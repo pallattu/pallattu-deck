@@ -84,7 +84,13 @@ export {
   computeGroupBounds,
 } from './layout.js';
 
-export { resolveClassNodeLayout, resolveNodeSize, sanitizeFlowColor } from './shapes.js';
+export {
+  resolveClassNodeLayout,
+  resolveInteractionFrameLayout,
+  resolveNodeSize,
+  resolveObjectNodeLayout,
+  sanitizeFlowColor,
+} from './shapes.js';
 export {
   VALID_FLOW_NODE_ICONS,
   getFlowNodeIconPaths,

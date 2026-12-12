@@ -1,9 +1,11 @@
 import { parseActivityDslLines } from './dsl-activity.js';
 import { parseBpmnDslLines } from './dsl-bpmn.js';
 import { parseC4DslLines } from './dsl-c4.js';
+import { parseCommunicationDslLines } from './dsl-communication.js';
 import { parseComponentDslLines } from './dsl-component.js';
 import { parseDeployDslLines } from './dsl-deploy.js';
 import { parseGitGraphDslLines } from './dsl-gitgraph.js';
+import { parseInteractionDslLines } from './dsl-interaction.js';
 import { parseJourneyDslLines } from './dsl-journey.js';
 import { parseObjectDslLines } from './dsl-object.js';
 import { parsePackageDslLines } from './dsl-package.js';
@@ -59,7 +61,9 @@ export type FlowDiagramKind =
   | 'component'
   | 'object'
   | 'package'
-  | 'timing';
+  | 'timing'
+  | 'communication'
+  | 'interaction';
 
 export class FlowDslError extends Error {
   readonly line: number;
@@ -742,11 +746,137 @@ export function parseFlowDsl(
     if (!headerSeen) {
       headerSeen = true;
       const headerMatch =
-        /^(flow|flowchart|graph|state|er|class|arch|architecture|mindmap|sequence|sequenceDiagram|swimlane|orgchart|gitgraph|gitGraph|timeline|journey|c4|c4context|c4container|c4component|deploy|infra|topology|packet|packet-beta|bpmn|req|requirement|requirementDiagram|sysml|quadrant|quadrantChart|usecase|usecaseDiagram|activity|activityDiagram|component|componentDiagram|object|objectDiagram|package|packageDiagram|timing|timingDiagram)(?:\s+([A-Za-z]{2}))?$/i.exec(
+        /^(flow|flowchart|graph|state|er|class|arch|architecture|mindmap|sequence|sequenceDiagram|swimlane|orgchart|gitgraph|gitGraph|timeline|journey|c4|c4context|c4container|c4component|deploy|infra|topology|packet|packet-beta|bpmn|req|requirement|requirementDiagram|sysml|quadrant|quadrantChart|usecase|usecaseDiagram|activity|activityDiagram|component|componentDiagram|object|objectDiagram|package|packageDiagram|timing|timingDiagram|communication|communicationDiagram|collaboration|interaction|interactionOverview|interactionDiagram)(?:\s+([A-Za-z]{2}))?$/i.exec(
           stripped
         );
       if (headerMatch) {
         const kw = headerMatch[1]!.toLowerCase();
+        if (kw === 'communication' || kw === 'communicationdiagram' || kw === 'collaboration') {
+          const explicitDir = headerMatch[2]?.toUpperCase();
+          if (
+            explicitDir &&
+            explicitDir !== 'LR' &&
+            explicitDir !== 'RL' &&
+            explicitDir !== 'TB' &&
+            explicitDir !== 'BT' &&
+            explicitDir !== 'TD'
+          ) {
+            throw new FlowDslError(
+              `Invalid communication layout direction "${headerMatch[2]}". Expected LR, RL, TB, or BT.`,
+              lineNum,
+              1
+            );
+          }
+          const normalizedDir =
+            explicitDir === 'TD' ? 'TB' : (explicitDir as FlowLayoutDirection | undefined);
+          const commParsed = parseCommunicationDslLines(
+            lines,
+            lineIdx + 1,
+            {
+              stripComment: stripLineComment,
+              unquote: unquoteText,
+              createError: (msg, ln, col, code) => new FlowDslError(msg, ln, col, code),
+            },
+            normalizedDir ?? 'LR'
+          );
+          const commConfig: FlowGraphConfig = {
+            schemaVersion: 1,
+            ...(commParsed.title ? { title: commParsed.title } : {}),
+            direction: commParsed.direction,
+            nodes: commParsed.nodes,
+            edges: commParsed.edges,
+            ...(commParsed.groups.length > 0 ? { groups: commParsed.groups } : {}),
+          };
+          const commValidation = validateFlowGraph(commConfig);
+          if (!commValidation.valid) {
+            const first = commValidation.issues[0]!;
+            throw new FlowDslError(first.message, 1, 1, first.code);
+          }
+          if (options.autoLayout === false) {
+            return { kind: 'communication', config: commConfig };
+          }
+          const commLayout = autoLayoutFlowGraph(
+            commConfig.nodes,
+            commConfig.edges,
+            {
+              direction: commParsed.direction,
+              ...options.layoutOptions,
+            },
+            commConfig.groups
+          );
+          return {
+            kind: 'communication',
+            config: {
+              ...commConfig,
+              nodes: commLayout.nodes,
+            },
+            layout: commLayout,
+          };
+        }
+        if (kw === 'interaction' || kw === 'interactionoverview' || kw === 'interactiondiagram') {
+          const explicitDir = headerMatch[2]?.toUpperCase();
+          if (
+            explicitDir &&
+            explicitDir !== 'LR' &&
+            explicitDir !== 'RL' &&
+            explicitDir !== 'TB' &&
+            explicitDir !== 'BT' &&
+            explicitDir !== 'TD'
+          ) {
+            throw new FlowDslError(
+              `Invalid interaction overview direction "${headerMatch[2]}". Expected LR, RL, TB, or BT.`,
+              lineNum,
+              1
+            );
+          }
+          const normalizedDir =
+            explicitDir === 'TD' ? 'TB' : (explicitDir as FlowLayoutDirection | undefined);
+          const intParsed = parseInteractionDslLines(
+            lines,
+            lineIdx + 1,
+            {
+              stripComment: stripLineComment,
+              unquote: unquoteText,
+              createError: (msg, ln, col, code) => new FlowDslError(msg, ln, col, code),
+            },
+            normalizedDir ?? 'TB'
+          );
+          const intConfig: FlowGraphConfig = {
+            schemaVersion: 1,
+            ...(intParsed.title ? { title: intParsed.title } : {}),
+            direction: intParsed.direction,
+            ...(intParsed.layoutMode ? { layoutMode: intParsed.layoutMode } : {}),
+            nodes: intParsed.nodes,
+            edges: intParsed.edges,
+            ...(intParsed.groups.length > 0 ? { groups: intParsed.groups } : {}),
+          };
+          const intValidation = validateFlowGraph(intConfig);
+          if (!intValidation.valid) {
+            const first = intValidation.issues[0]!;
+            throw new FlowDslError(first.message, 1, 1, first.code);
+          }
+          if (options.autoLayout === false) {
+            return { kind: 'interaction', config: intConfig };
+          }
+          const intLayout = autoLayoutFlowGraph(
+            intConfig.nodes,
+            intConfig.edges,
+            {
+              direction: intParsed.direction,
+              layoutMode: intParsed.layoutMode,
+              ...options.layoutOptions,
+            },
+            intConfig.groups
+          );
+          return {
+            kind: 'interaction',
+            config: {
+              ...intConfig,
+              nodes: intLayout.nodes,
+            },
+            layout: intLayout,
+          };
+        }
         if (kw === 'timing' || kw === 'timingdiagram') {
           const timing = parseTimingDslLines(lines, lineIdx + 1, {
             stripComment: stripLineComment,

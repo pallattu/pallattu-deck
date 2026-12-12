@@ -1915,6 +1915,67 @@ const flow = new PallattuFlow(document.getElementById('timing-host')!, {
 void flow;
 ```
 
+---
+
+## 39. UML Communication Diagrams (`@pallattu/flow/dsl`)
+
+Author object collaboration graphs with numbered synchronous call and return links (`1:`, `1.1:`):
+
+```ts
+import { PallattuFlow } from '@pallattu/flow';
+import { parseFlowDsl } from '@pallattu/flow/dsl';
+
+const parsed = parseFlowDsl(`
+  communication LR
+  actor(cust, "customer : Actor")
+  object(ctrl, "checkout : Controller")
+  object(inv, "inventory : InventorySvc")
+  cust -> ctrl : 1: submitOrder(cartId)
+  ctrl -> inv : 1.1: reserveStock(items)
+  inv -.-> ctrl : 1.2: reservationId
+  ctrl -.-> cust : 2: confirmation
+`);
+
+const flow = new PallattuFlow(document.getElementById('comm-host')!, {
+  nodes: parsed.config.nodes,
+  edges: parsed.config.edges,
+  direction: parsed.config.direction,
+});
+void flow;
+```
+
+---
+
+## 40. UML Interaction Overview Diagrams (`@pallattu/flow`, `@pallattu/flow/dsl`)
+
+Combine Activity control nodes (`initial`, `decision`, `fork`/`join`, `final`) with inline `sd` and `ref` interaction frames (`shape: 'interactionFrame'`):
+
+```ts
+import { PallattuFlow } from '@pallattu/flow';
+import { parseFlowDsl } from '@pallattu/flow/dsl';
+
+const parsed = parseFlowDsl(`
+  interaction TB
+  initial(start, "Start")
+  sd pay_flow "Capture Payment" {
+    Checkout -> PaymentSvc: charge(orderId)
+    PaymentSvc --> Checkout: receiptId
+  }
+  ref(audit_ref, "Log Audit Trail", "AuditSvc -> Ledger: appendEvent")
+  final(done, "Done")
+  start -> pay_flow
+  pay_flow -> audit_ref
+  audit_ref -> done
+`);
+
+const flow = new PallattuFlow(document.getElementById('interaction-host')!, {
+  nodes: parsed.config.nodes,
+  edges: parsed.config.edges,
+  direction: parsed.config.direction,
+});
+void flow;
+```
+
 
 
 

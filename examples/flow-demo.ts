@@ -684,6 +684,37 @@ client@10 -> server@15 : SYN
 server@15 -> client@25 : SYN-ACK
 client@25 -> server@35 : ACK`;
 
+const COMMUNICATION_DSL = `communication LR
+title Checkout Collaboration
+actor(cust, "customer : Actor")
+object(ctrl, "checkout : Controller")
+object(inv, "inventory : InventorySvc")
+object(pay, "billing : PaymentGateway")
+cust -> ctrl : 1: submitOrder(cartId)
+ctrl -> inv : 1.1: reserveStock(items)
+inv -.-> ctrl : 1.2: reservationId
+ctrl -> pay : 1.3: authorize(total)
+pay -.-> ctrl : 1.4: authReceipt
+ctrl -.-> cust : 2: confirmation`;
+
+const INTERACTION_DSL = `interaction TB
+title Order Checkout Interaction Overview
+initial(start, "Start")
+sd(login_ref, "Authenticate Session", "Client -> Gateway: POST /session; Gateway -> Auth: verifyToken")
+decision(auth_ok, "Authorized?")
+sd pay_flow "Capture Payment" {
+  Checkout -> PaymentSvc: charge(orderId)
+  PaymentSvc --> Checkout: receiptId
+}
+ref(audit_ref, "Log Audit Trail", "AuditSvc -> Ledger: appendEvent")
+final(done, "Done")
+start -> login_ref
+login_ref -> auth_ok
+auth_ok -> pay_flow : [valid]
+auth_ok -> done : [denied]
+pay_flow -> audit_ref
+audit_ref -> done`;
+
 interface DualFormatCardSpec {
   hostId: string;
   key: string;
@@ -1484,6 +1515,26 @@ export function initStandaloneFlow(): void {
       label: 'UML Timing',
       kind: 'timing',
       initialDsl: TIMING_DSL,
+    },
+    allFlows
+  );
+  mountDualFormatFlowCard(
+    {
+      hostId: 'standalone-flow-communication',
+      key: 'communication',
+      label: 'UML Communication',
+      kind: 'communication',
+      initialDsl: COMMUNICATION_DSL,
+    },
+    allFlows
+  );
+  mountDualFormatFlowCard(
+    {
+      hostId: 'standalone-flow-interaction',
+      key: 'interaction',
+      label: 'UML Interaction Overview',
+      kind: 'interaction',
+      initialDsl: INTERACTION_DSL,
     },
     allFlows
   );

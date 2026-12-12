@@ -1523,6 +1523,121 @@ const flow = new PallattuFlow(document.getElementById('flow')!, {
     ],
   },
   {
+    id: 'flow-communication-api',
+    title: 'UML Communication Diagrams',
+    category: 'API Reference',
+    parentTitle: 'Flow API',
+    summary:
+      'Collaborating object and actor instances connected by numbered sequence call and return message links (1:, 1.1:) across DOM canvas, SVG export, and Flow DSL.',
+    keywords: [
+      'communication',
+      'communicationDiagram',
+      'collaboration',
+      'call',
+      'return',
+      'numbered',
+      'uml_comm_object',
+    ],
+    sections: [
+      {
+        id: 'flow-communication-overview',
+        heading: 'Collaboration Objects & Numbered Message Links',
+        paragraphs: [
+          'Author UML 2.5 Communication diagrams via communication DSL scripts (@pallattu/flow/dsl) or PallattuFlow configs with underlined object cards and numbered call/return message edges.',
+        ],
+        codeTabs: [
+          {
+            label: 'Communication DSL & API',
+            language: 'ts',
+            content: `import { PallattuFlow } from '@pallattu/flow';
+import { parseFlowDsl } from '@pallattu/flow/dsl';
+
+const parsed = parseFlowDsl(\`
+  communication LR
+  title Checkout Collaboration
+  actor(cust, "customer : Actor")
+  object(ctrl, "checkout : Controller")
+  object(inv, "inventory : InventorySvc")
+  cust -> ctrl : 1: submitOrder(cartId)
+  ctrl -> inv : 1.1: reserveStock(items)
+  inv -.-> ctrl : 1.2: reservationId
+  ctrl -.-> cust : 2: confirmation
+\`);
+
+const flow = new PallattuFlow(document.getElementById('flow')!, {
+  nodes: parsed.config.nodes,
+  edges: parsed.config.edges,
+  direction: parsed.config.direction,
+});`,
+          },
+        ],
+        apiRows: [
+          { name: 'object / actor / component / participant', type: 'Collaboration Nodes', description: 'Declares collaborating instances participating in numbered message exchanges.' },
+          { name: 'src -> dst : 1: label  |  src -.-> dst : 1.1: reply', type: 'Numbered Links', description: 'Renders synchronous call (solid open arrow) and return (dashed open arrow) edges.' },
+        ],
+      },
+    ],
+  },
+  {
+    id: 'flow-interaction-api',
+    title: 'UML Interaction Overview Diagrams',
+    category: 'API Reference',
+    parentTitle: 'Flow API',
+    summary:
+      'Activity control flow (initial, final, decision, fork/join) combined with notched sd/ref interaction frames (shape: "interactionFrame", interactionLines) in Flow DSL or JSON.',
+    keywords: [
+      'interaction',
+      'interactionOverview',
+      'interactionDiagram',
+      'interactionFrame',
+      'interactionLines',
+      'sd',
+      'ref',
+      'resolveInteractionFrameLayout',
+    ],
+    sections: [
+      {
+        id: 'flow-interaction-overview',
+        heading: 'Control Flow Nodes & Inline sd / ref Frames',
+        paragraphs: [
+          'Combine UML Activity control glyphs (initial, decision, fork/join, final) with notched pentagon-tag sd and ref frames (shape: "interactionFrame", interactionLines) in a single graph.',
+        ],
+        codeTabs: [
+          {
+            label: 'Interaction Overview DSL & API',
+            language: 'ts',
+            content: `import { PallattuFlow } from '@pallattu/flow';
+import { parseFlowDsl } from '@pallattu/flow/dsl';
+
+const parsed = parseFlowDsl(\`
+  interaction TB
+  initial(start, "Start")
+  sd pay_flow "Capture Payment" {
+    Checkout -> PaymentSvc: charge(orderId)
+    PaymentSvc --> Checkout: receiptId
+  }
+  ref(audit_ref, "Log Audit", "AuditSvc -> Ledger: append")
+  final(done, "Done")
+  start -> pay_flow
+  pay_flow -> audit_ref
+  audit_ref -> done
+\`);
+
+const flow = new PallattuFlow(document.getElementById('flow')!, {
+  nodes: parsed.config.nodes,
+  edges: parsed.config.edges,
+  direction: parsed.config.direction,
+});`,
+          },
+        ],
+        apiRows: [
+          { name: 'sd <id> "Title" { ... } & ref(id, "Title", "Lines")', type: 'Interaction Frames', description: 'Creates FlowNode with shape: "interactionFrame", pentagon header tag ("sd" or "ref"), and interactionLines.' },
+          { name: 'initial / final / decision / merge / fork / join', type: 'Control Flow', description: 'Connects inline interaction frames through guarded control branches and concurrency bars.' },
+        ],
+      },
+    ],
+  },
+  {
     id: 'flow-markdown-api',
     title: 'Markdown Embedding (@pallattu/flow/markdown)',
     category: 'API Reference',
