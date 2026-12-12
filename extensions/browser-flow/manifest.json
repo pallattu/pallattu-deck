@@ -1,0 +1,22 @@
+{
+  "manifest_version": 3,
+  "name": "Pallattu Flow Markdown Renderer",
+  "version": "1.4.0",
+  "description": "Renders fenced pallattu-flow, pflow, and pallattu-flow-json code blocks directly in repository Markdown views without modifying files.",
+  "author": "Pallattu",
+  "permissions": [],
+  "content_scripts": [
+    {
+      "matches": [
+        "https://github.com/*",
+        "https://gist.github.com/*",
+        "https://gitlab.com/*",
+        "https://bitbucket.org/*",
+        "https://codeberg.org/*"
+      ],
+      "js": ["dist/content.js"],
+      "css": ["styles.css"],
+      "run_at": "document_idle"
+    }
+  ]
+}

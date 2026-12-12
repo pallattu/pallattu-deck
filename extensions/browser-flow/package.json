@@ -1,0 +1,12 @@
+{
+  "name": "pallattu-flow-browser",
+  "version": "1.4.0",
+  "description": "Manifest V3 browser extension for rendering pallattu-flow Markdown code blocks on hosted Git views without committing assets.",
+  "license": "MIT",
+  "private": true,
+  "scripts": {
+    "build": "vite build --config vite.config.ts",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "dependencies": {}
+}

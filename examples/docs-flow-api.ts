@@ -1292,6 +1292,31 @@ const result = renderFlowBlocks(document.querySelector('#article'), {
         ],
       },
       {
+        id: 'flow-markdown-svg-service',
+        heading: 'Self-Hostable Stateless SVG Service & Gateway Adapter (extensions/svg-service)',
+        paragraphs: [
+          'When rendering Markdown in hosted Git wikis, email notifications, or external static viewers without committing SVG files into source control, deploy extensions/svg-service/ as a zero-dependency Node server or Docker container.',
+          'Supports compressed base64url GET routes (/svg/:encoded, /pallattu-flow/svg/:encoded) with immutable caching and ETag 304 validation, plus POST /svg (text/plain or JSON) and POST /pallattu-flow/svg (accepting { diagram_source, diagram_options } gateway envelopes) returning sandboxed image/svg+xml.',
+        ],
+        apiRows: [
+          { name: 'GET /svg/:encoded & /pallattu-flow/svg/:encoded', type: 'ETag + Cache-Control', description: 'Decodes deflate/zlib base64url diagram payloads up to maxSourceBytes and returns immutable cached SVG.' },
+          { name: 'POST /svg & /pallattu-flow/svg', type: 'text/plain | application/json', description: 'Renders raw DSL/JSON or open diagram gateway { diagram_source, diagram_options } JSON payloads.' },
+          { name: 'GET /healthz', type: 'JSON Liveness', description: 'Returns { status: "ok", service, version } for container and orchestrator health checks.' },
+        ],
+      },
+      {
+        id: 'flow-markdown-browser-ext',
+        heading: 'Repository-Clean Browser Extension (extensions/browser-flow)',
+        paragraphs: [
+          'For developers browsing fenced pallattu-flow, pflow, or pallattu-flow-json blocks on hosted Git platforms without modifying repositories, extensions/browser-flow/ ships a zero-permission Manifest V3 content script.',
+          'Renders SVG diagrams locally in the browser beside hidden original <pre> blocks, includes an accessible Diagram / Source view toggle, tracks dynamic SPA navigation via MutationObserver, and follows light/dark host themes.',
+        ],
+        apiRows: [
+          { name: 'renderHostMarkdownFlows(root, options?)', type: 'BrowserFlowRenderResult', description: 'Non-destructively inserts SVG diagrams with Diagram/Source toggles and destroy()/setTheme() lifecycle methods.' },
+          { name: 'observeHostMarkdownFlows(doc, options?)', type: '{ refresh(), disconnect() }', description: 'Watches SPA DOM updates and host color-mode changes for continuous zero-network rendering.' },
+        ],
+      },
+      {
         id: 'flow-markdown-security',
         heading: 'XSS Escaping & Host Boundaries',
         paragraphs: [

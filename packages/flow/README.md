@@ -159,7 +159,7 @@ const result = renderFlowBlocks(document.querySelector('#markdown-article'), {
 // markdownIt.use(markdownItPallattuFlow, { mode: 'svg', theme: 'light' });
 ```
 
-For live local Markdown preview and syntax highlighting inside VS Code, see [`extensions/vscode-flow/`](../../extensions/vscode-flow/README.md). For Obsidian notes, see [`extensions/obsidian-flow/`](../../extensions/obsidian-flow/README.md).
+For live local Markdown preview and syntax highlighting inside VS Code, see [`extensions/vscode-flow/`](../../extensions/vscode-flow/README.md). For Obsidian notes, see [`extensions/obsidian-flow/`](../../extensions/obsidian-flow/README.md). For self-hosted stateless SVG endpoints and hosted Git repository browser rendering without committing assets, see [`extensions/svg-service/`](../../extensions/svg-service/README.md) and [`extensions/browser-flow/`](../../extensions/browser-flow/README.md).
 
 ## `<pallattu-flow>` Web Component & Framework Adapters
 

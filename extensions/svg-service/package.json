@@ -1,0 +1,15 @@
+{
+  "name": "pallattu-flow-svg-service",
+  "version": "1.4.0",
+  "description": "Self-hostable stateless SVG rendering service and open diagram gateway adapter for @pallattu/flow.",
+  "license": "MIT",
+  "private": true,
+  "type": "module",
+  "main": "./dist/server.js",
+  "scripts": {
+    "build": "vite build --config vite.config.ts",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "start": "node ./dist/server.js"
+  },
+  "dependencies": {}
+}
