@@ -326,7 +326,6 @@ export function attachFlowInteractions(
       }
       if (initialPositions.size === 0) return;
 
-      cb.beginDragHistory();
       drag = {
         kind: 'node',
         startClient: { x: e.clientX, y: e.clientY },
@@ -399,8 +398,12 @@ export function attachFlowInteractions(
     if (drag.kind === 'node') {
       const dxWorld = (e.clientX - drag.startClient.x) / s.viewport.zoom;
       const dyWorld = (e.clientY - drag.startClient.y) / s.viewport.zoom;
-      if (Math.abs(dxWorld) > 0.5 || Math.abs(dyWorld) > 0.5) {
+      if (!drag.moved) {
+        if (Math.abs(dxWorld) <= 0.5 && Math.abs(dyWorld) <= 0.5) {
+          return;
+        }
         drag.moved = true;
+        cb.beginDragHistory();
       }
 
       const draftPositions = new Map<string, FlowPoint>();
@@ -441,7 +444,12 @@ export function attachFlowInteractions(
       connectDrag.currentWorld = worldPt;
 
       const doc = dom.root.ownerDocument;
-      const under = doc.elementFromPoint(e.clientX, e.clientY) as HTMLElement | null;
+      const rootNode = typeof dom.root.getRootNode === 'function' ? dom.root.getRootNode() : null;
+      const shadowUnder =
+        rootNode && 'elementFromPoint' in rootNode
+          ? (rootNode as ShadowRoot).elementFromPoint(e.clientX, e.clientY)
+          : null;
+      const under = (shadowUnder ?? doc.elementFromPoint(e.clientX, e.clientY)) as HTMLElement | null;
       const portEl = under?.closest<HTMLElement>('.pf-port') ?? null;
 
       let hovered: typeof connectDrag.hoveredTarget = null;
@@ -583,6 +591,40 @@ export function attachFlowInteractions(
         e.stopPropagation();
         activatePortForConnect(s, nodeId, targetPort.dataset.portId);
         return;
+      }
+    }
+    if (e.key === 'Enter' || e.key === ' ') {
+      const targetNode = (e.target as Element | null)?.closest<HTMLElement>('.pf-node[data-node-id]');
+      if (targetNode) {
+        const nodeId = targetNode.dataset.nodeId;
+        if (nodeId) {
+          e.preventDefault();
+          if (e.shiftKey || e.metaKey || e.ctrlKey) {
+            const next = new Set(s.selectedNodeIds);
+            if (next.has(nodeId)) next.delete(nodeId);
+            else next.add(nodeId);
+            cb.setSelection([...next], []);
+          } else {
+            cb.setSelection([nodeId], []);
+          }
+          return;
+        }
+      }
+      const targetEdge = (e.target as Element | null)?.closest<SVGElement>('.pf-edge-group[data-edge-id]');
+      if (targetEdge) {
+        const edgeId = targetEdge.dataset.edgeId;
+        if (edgeId) {
+          e.preventDefault();
+          if (e.shiftKey || e.metaKey || e.ctrlKey) {
+            const next = new Set(s.selectedEdgeIds);
+            if (next.has(edgeId)) next.delete(edgeId);
+            else next.add(edgeId);
+            cb.setSelection([], [...next]);
+          } else {
+            cb.setSelection([], [edgeId]);
+          }
+          return;
+        }
       }
     }
     const isMeta = e.ctrlKey || e.metaKey;

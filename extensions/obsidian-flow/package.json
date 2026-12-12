@@ -1,0 +1,13 @@
+{
+  "name": "pallattu-flow-obsidian",
+  "version": "1.4.0",
+  "description": "Obsidian plugin rendering fenced pallattu-flow, pflow, and pallattu-flow-json code blocks using @pallattu/flow/markdown.",
+  "license": "MIT",
+  "private": true,
+  "main": "./dist/main.js",
+  "scripts": {
+    "build": "vite build --config vite.config.ts",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "dependencies": {}
+}

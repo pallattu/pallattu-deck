@@ -176,7 +176,7 @@ export class PallattuFlow {
       fitView: () => this.fitView(),
       autoLayout: () => this.autoLayout(),
       exportSvg: () => {
-        this.exportSvg();
+        this.downloadSvg();
       },
       toggleMinimap: () => {
         this.toggleMinimap();
@@ -367,6 +367,23 @@ export class PallattuFlow {
     this.render();
     this.emitChange('delete', affected);
     this.announce(this.getMessages().deletedSelection);
+    const rootNode =
+      typeof this.dom.root.getRootNode === 'function'
+        ? this.dom.root.getRootNode()
+        : this.dom.root.ownerDocument;
+    const active =
+      rootNode && 'activeElement' in rootNode
+        ? (rootNode as Document | ShadowRoot).activeElement
+        : this.dom.root.ownerDocument.activeElement;
+    if (!active || !this.dom.root.contains(active)) {
+      const fallbackTarget =
+        this.dom.nodesLayer.querySelector<HTMLElement>('.pf-node') ??
+        this.dom.edgesSvg.querySelector<SVGElement>('.pf-edge-group') ??
+        this.dom.viewport;
+      if (typeof fallbackTarget.focus === 'function') {
+        fallbackTarget.focus({ preventScroll: true });
+      }
+    }
   }
 
   update(nextOptions: Partial<PallattuFlowOptions>): void {
@@ -422,8 +439,8 @@ export class PallattuFlow {
       };
     }
 
-    if (nextOptions.showMinimap !== undefined) {
-      this.minimapVisible = nextOptions.showMinimap;
+    if ('showMinimap' in nextOptions) {
+      this.minimapVisible = nextOptions.showMinimap ?? true;
     }
 
     this.render();
@@ -656,6 +673,26 @@ export class PallattuFlow {
       { direction: this.getDirection(), theme: this.getTheme() }
     );
     this.announce(this.getMessages().exportedSvg);
+    return svg;
+  }
+
+  downloadSvg(filename = 'pallattu-flow.svg'): string {
+    const svg = this.exportSvg();
+    if (typeof Blob !== 'undefined' && typeof URL !== 'undefined' && typeof URL.createObjectURL === 'function') {
+      const doc = this.dom.root.ownerDocument;
+      const blob = new Blob([svg], { type: 'image/svg+xml;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const link = doc.createElement('a');
+      link.href = url;
+      link.download = filename;
+      link.style.display = 'none';
+      (doc.body ?? doc.documentElement).appendChild(link);
+      link.click();
+      link.remove();
+      setTimeout(() => {
+        URL.revokeObjectURL(url);
+      }, 0);
+    }
     return svg;
   }
 

@@ -1279,6 +1279,19 @@ const result = renderFlowBlocks(document.querySelector('#article'), {
         ],
       },
       {
+        id: 'flow-markdown-obsidian',
+        heading: 'Obsidian Code-Block Plugin (extensions/obsidian-flow)',
+        paragraphs: [
+          'For note-taking inside Obsidian vaults, extensions/obsidian-flow/ provides a zero-dependency plugin registering markdown code-block processors via registerMarkdownCodeBlockProcessor for pallattu-flow, pflow, and pallattu-flow-json blocks.',
+          'Supports static SVG mode (fast, printable) and interactive PallattuFlow canvas mode with automatic ctx.addChild cleanup on note unload, plus automatic light/dark theme detection from body.theme-dark.',
+        ],
+        apiRows: [
+          { name: 'mode', type: "'svg' | 'interactive'", description: 'Render static SVG markup or an interactive pan/zoom/minimap PallattuFlow canvas.' },
+          { name: 'theme', type: "'auto' | 'light' | 'dark'", description: 'Auto-detects Obsidian theme-dark vs light or pins a specific SVG/canvas palette.' },
+          { name: 'height / padding / languages', type: 'number / number / string[]', description: 'Interactive canvas height (180..1600 px), SVG padding (16..128 px), and registered fence languages.' },
+        ],
+      },
+      {
         id: 'flow-markdown-security',
         heading: 'XSS Escaping & Host Boundaries',
         paragraphs: [
@@ -1350,7 +1363,7 @@ const result = renderFlowBlocks(document.querySelector('#article'), {
           { name: 'selectNodes(ids) / selectEdges(ids) / clearSelection()', type: 'Selection Methods', description: 'Programmatically selects specific nodes/edges or clears selection.' },
           { name: 'isMinimapVisible() / setMinimapVisible(v) / toggleMinimap()', type: 'Minimap Methods', description: 'Inspects or toggles visibility of the bottom-right pan/overview minimap and announces state changes.' },
           { name: 'isFullscreen() / setFullscreen(v) / toggleFullscreen()', type: 'Fullscreen Methods', description: 'Inspects or toggles fixed-viewport fullscreen mode with automatic fitView() reflow and Escape exit.' },
-          { name: 'exportSvg() / exportPngDataUrl(width?, height?) / destroy()', type: 'Export & Lifecycle', description: 'Generates standalone SVG markup or PNG data URLs, or tears down DOM listeners and ResizeObserver cleanly.' },
+          { name: 'exportSvg() / downloadSvg(filename?) / exportPngDataUrl(width?, height?) / destroy()', type: 'Export & Lifecycle', description: 'Generates standalone SVG markup, triggers a browser SVG file download (also wired to the toolbar Export SVG button), exports PNG data URLs, or tears down DOM listeners and ResizeObserver cleanly.' },
         ],
       },
       {

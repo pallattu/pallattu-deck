@@ -1,0 +1,30 @@
+# Pallattu Flow Obsidian Plugin
+
+Zero-dependency Obsidian plugin that renders fenced `pallattu-flow`, `pflow`, and `pallattu-flow-json` code blocks directly inside Obsidian notes as static SVGs or interactive `PallattuFlow` canvases.
+
+## Features
+
+- Renders all 19 `@pallattu/flow/dsl` diagram families plus `FlowGraphConfig` JSON blocks.
+- Adapts automatically to Obsidian's light and dark themes (`theme: "auto"` inspects `body.theme-dark`).
+- Supports static SVG mode (fast, printable) and interactive canvas mode (`PallattuFlow` pan/zoom/minimap/fullscreen with automatic teardown via `ctx.addChild`).
+- Renders accessible `role="alert"` diagnostics with HTML-escaped source when a block fails validation.
+
+## Build & Vault Installation
+
+From the monorepo root:
+
+```bash
+npm --prefix extensions/obsidian-flow run typecheck
+npm --prefix extensions/obsidian-flow run build
+```
+
+Copy these three files into `<your-vault>/.obsidian/plugins/pallattu-flow/`:
+- `extensions/obsidian-flow/dist/main.js`
+- `extensions/obsidian-flow/manifest.json`
+- `extensions/obsidian-flow/styles.css`
+
+Then enable **Pallattu Flow** in Obsidian under **Settings -> Community plugins**.
+
+## Offline & Security Boundary
+
+Runs 100% locally inside Obsidian with zero network requests, zero telemetry, and zero external runtime dependencies.

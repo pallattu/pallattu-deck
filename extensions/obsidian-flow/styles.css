@@ -1,0 +1,38 @@
+.pf-obsidian-diagram {
+  margin: 1em 0;
+  overflow-x: auto;
+}
+
+.pf-obsidian-diagram .pf-md-diagram {
+  margin: 0;
+}
+
+.pf-obsidian-diagram svg {
+  max-width: 100%;
+  height: auto;
+  display: block;
+}
+
+.pf-obsidian-interactive {
+  margin: 1em 0;
+  width: 100%;
+}
+
+.pf-obsidian-diagram .pf-md-error {
+  border: 1px solid var(--background-modifier-border, #cbd5e1);
+  border-left: 4px solid var(--text-error, #dc2626);
+  background: var(--background-modifier-error, rgba(220, 38, 38, 0.08));
+  color: var(--text-normal, inherit);
+  border-radius: 6px;
+  padding: 10px 12px;
+}
+
+.pf-obsidian-diagram .pf-md-error-title {
+  margin: 0 0 8px 0;
+  font-weight: 600;
+}
+
+.pf-obsidian-diagram .pf-md-error-source {
+  margin: 0;
+  overflow-x: auto;
+}

@@ -259,7 +259,6 @@ export function createFlowDom(doc: Document): FlowDomHandles {
     class: 'pf-edges-svg',
     width: '1',
     height: '1',
-    'aria-hidden': 'true',
   });
 
   const nodesLayer = doc.createElement('div');
@@ -305,21 +304,33 @@ export function createFlowDom(doc: Document): FlowDomHandles {
   };
 }
 
+function getActiveElementInRoot(root: HTMLElement): Element | null {
+  const rootNode = typeof root.getRootNode === 'function' ? root.getRootNode() : root.ownerDocument;
+  if (rootNode && 'activeElement' in rootNode) {
+    return (rootNode as Document | ShadowRoot).activeElement;
+  }
+  return root.ownerDocument.activeElement;
+}
+
 function captureFocusKey(root: HTMLElement): string | null {
-  const doc = root.ownerDocument;
-  const active = doc.activeElement;
-  if (!active || !(active instanceof HTMLElement) || !root.contains(active)) {
+  const active = getActiveElementInRoot(root);
+  if (!active || !root.contains(active)) {
     return null;
   }
-  return active.dataset.pfFocusKey ?? null;
+  return active.getAttribute('data-pf-focus-key');
 }
 
 function restoreFocusKey(root: HTMLElement, key: string | null): void {
   if (!key) return;
   const escaped = key.replace(/"/g, '\\"');
-  const candidate = root.querySelector<HTMLElement>(`[data-pf-focus-key="${escaped}"]`);
-  if (candidate && candidate !== root.ownerDocument.activeElement) {
-    candidate.focus({ preventScroll: true });
+  const candidate = root.querySelector(`[data-pf-focus-key="${escaped}"]`);
+  if (
+    candidate &&
+    'focus' in candidate &&
+    typeof (candidate as HTMLElement | SVGElement).focus === 'function' &&
+    candidate !== getActiveElementInRoot(root)
+  ) {
+    (candidate as HTMLElement | SVGElement).focus({ preventScroll: true });
   }
 }
 
@@ -926,6 +937,7 @@ export function renderFlowCanvas(dom: FlowDomHandles, ctx: FlowRenderContext): v
   }
 
   const routed = routeAllFlowEdges(ctx.nodes, ctx.edges, { direction: ctx.direction });
+  const nodeLabelById = new Map(ctx.nodes.map((n) => [n.id, n.label || n.id]));
   const edgeById = new Map(ctx.edges.map((e) => [e.id, e]));
   for (const r of routed) {
     const edge = edgeById.get(r.edgeId);
@@ -934,9 +946,19 @@ export function renderFlowCanvas(dom: FlowDomHandles, ctx: FlowRenderContext): v
     const strokeWidth = edge?.strokeWidth ?? 'normal';
     const markerStart = edge?.markerStart ?? 'none';
     const markerEnd = edge?.markerEnd ?? 'arrow';
+    const srcLabel = edge ? (nodeLabelById.get(edge.sourceNodeId) ?? edge.sourceNodeId) : 'source';
+    const tgtLabel = edge ? (nodeLabelById.get(edge.targetNodeId) ?? edge.targetNodeId) : 'target';
+    const edgeAriaLabel = edge?.label
+      ? `${edge.label}: Connection from ${srcLabel} to ${tgtLabel}`
+      : `Connection from ${srcLabel} to ${tgtLabel}`;
     const g = createSvgEl(doc, 'g', {
       class: 'pf-edge-group',
+      tabindex: '0',
+      role: 'button',
+      'aria-pressed': selected ? 'true' : 'false',
+      'aria-label': edgeAriaLabel,
       'data-edge-id': r.edgeId,
+      'data-pf-focus-key': `edge:${r.edgeId}`,
       'data-selected': selected ? 'true' : 'false',
       'data-animated': edge?.animated ? 'true' : 'false',
       'data-line-style': lineStyle,

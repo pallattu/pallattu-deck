@@ -28,6 +28,7 @@ export interface RenderFlowBlocksOptions {
   selector?: string;
   mode?: FlowBlockRenderMode;
   theme?: FlowTheme | 'auto';
+  direction?: FlowLayoutDirection;
   height?: number | string;
   padding?: number;
   className?: string;
@@ -207,7 +208,9 @@ export function renderFlowBlocks(
     const themeAttr = readBlockAttr(el, target, 'data-pf-theme');
     const theme: FlowTheme =
       themeAttr === 'dark' || themeAttr === 'light' ? themeAttr : defaultTheme;
-    const direction = parseDirectionAttr(readBlockAttr(el, target, 'data-pf-direction'));
+    const direction =
+      parseDirectionAttr(readBlockAttr(el, target, 'data-pf-direction')) ??
+      options.direction;
     const title = readBlockAttr(el, target, 'data-pf-title') ?? undefined;
     const heightAttr = readBlockAttr(el, target, 'data-pf-height');
     const format = parseFormatAttr(el, target);
@@ -216,6 +219,7 @@ export function renderFlowBlocks(
       const parsed = parseFlowBlock(source, {
         ...(format ? { format } : {}),
         ...(options.autoLayout !== undefined ? { autoLayout: options.autoLayout } : {}),
+        ...(direction ? { direction } : {}),
         ...(options.dslOptions ? { dslOptions: options.dslOptions } : {}),
       });
 
@@ -301,6 +305,12 @@ export function renderFlowBlocks(
     } catch (err) {
       const error = err instanceof Error ? err : new Error(String(err));
       if (options.onError === 'throw') {
+        for (const handle of rendered) {
+          handle.destroy();
+        }
+        for (const restoreError of errorCleanups) {
+          restoreError();
+        }
         throw error;
       }
       const fallbackContainer = document.createElement('div');

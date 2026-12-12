@@ -1,0 +1,13 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "noEmit": true,
+    "moduleResolution": "Bundler",
+    "paths": {
+      "@pallattu/flow/markdown": ["../../packages/flow/src/markdown.ts"],
+      "@pallattu/flow": ["../../packages/flow/src/index.ts"]
+    }
+  },
+  "include": ["src/**/*.ts"],
+  "exclude": ["dist", "tests"]
+}

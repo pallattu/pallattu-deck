@@ -34,6 +34,7 @@ export interface FlowFenceMeta {
 export interface ParseFlowBlockOptions {
   format?: FlowBlockFormat;
   autoLayout?: boolean;
+  direction?: FlowLayoutDirection;
   dslOptions?: ParseFlowDslOptions;
 }
 
@@ -215,6 +216,7 @@ export function parseFlowBlock(
 
   if (format === 'json') {
     const config = parseFlowConfig(trimmed);
+    const effectiveDirection = options.direction ?? config.direction;
     const shouldAutoLayout =
       options.autoLayout !== false &&
       !hasSpecialDiagram(config) &&
@@ -226,8 +228,9 @@ export function parseFlowBlock(
         config.nodes,
         config.edges,
         {
-          direction: config.direction,
+          direction: effectiveDirection,
           layoutMode: config.layoutMode,
+          respectGroups: (config.groups?.length ?? 0) > 0,
         },
         config.groups ?? []
       );
@@ -236,6 +239,7 @@ export function parseFlowBlock(
         kind: 'json',
         config: {
           ...config,
+          ...(effectiveDirection ? { direction: effectiveDirection } : {}),
           nodes: laidOut.nodes,
         },
       };
@@ -244,19 +248,57 @@ export function parseFlowBlock(
     return {
       format: 'json',
       kind: 'json',
-      config,
+      config: options.direction ? { ...config, direction: options.direction } : config,
+    };
+  }
+
+  const shouldAutoLayoutDsl = options.autoLayout !== false;
+  if (options.direction && shouldAutoLayoutDsl) {
+    const parsed = parseFlowDsl(source, {
+      ...options.dslOptions,
+      autoLayout: false,
+    });
+    const configWithDir: FlowGraphConfig = {
+      ...parsed.config,
+      direction: options.direction,
+    };
+    if (!hasSpecialDiagram(configWithDir) && configWithDir.nodes.length > 0) {
+      const laidOut = autoLayoutFlowGraph(
+        configWithDir.nodes,
+        configWithDir.edges,
+        {
+          ...options.dslOptions?.layoutOptions,
+          direction: options.direction,
+          layoutMode: configWithDir.layoutMode,
+          respectGroups: (configWithDir.groups?.length ?? 0) > 0,
+        },
+        configWithDir.groups ?? []
+      );
+      return {
+        format: 'dsl',
+        kind: parsed.kind,
+        config: {
+          ...configWithDir,
+          nodes: laidOut.nodes,
+        },
+      };
+    }
+    return {
+      format: 'dsl',
+      kind: parsed.kind,
+      config: configWithDir,
     };
   }
 
   const parsed = parseFlowDsl(source, {
-    autoLayout: options.autoLayout ?? true,
+    autoLayout: shouldAutoLayoutDsl,
     ...options.dslOptions,
   });
 
   return {
     format: 'dsl',
     kind: parsed.kind,
-    config: parsed.config,
+    config: options.direction ? { ...parsed.config, direction: options.direction } : parsed.config,
   };
 }
 

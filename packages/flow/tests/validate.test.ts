@@ -100,4 +100,29 @@ describe('flow graph validation and port compatibility', () => {
     ];
     expect(detectFlowCycles(cycleNodes, cycleEdges)).toEqual([['a', 'b', 'c', 'a']]);
   });
+
+  it('rejects null or primitive node, edge, group, and label entries with actionable paths (issue #16)', () => {
+    const nullNodeRes = validateFlowGraph({
+      nodes: [null as unknown as FlowNode],
+      edges: [],
+    });
+    expect(nullNodeRes.valid).toBe(false);
+    expect(nullNodeRes.issues[0]).toMatchObject({ path: 'nodes[0]', code: 'INVALID_NODE' });
+
+    const numLabelRes = validateFlowGraph({
+      nodes: [{ id: 'a', label: 123 as unknown as string, x: 0, y: 0 }],
+      edges: [],
+    });
+    expect(numLabelRes.valid).toBe(false);
+    expect(numLabelRes.issues.some((i) => i.path === 'nodes[0].label' && i.code === 'INVALID_LABEL')).toBe(true);
+
+    const nullEdgeGroupRes = validateFlowGraph({
+      groups: [null as unknown as { id: string; label: string }],
+      nodes: [{ id: 'a', label: 'A', x: 0, y: 0 }],
+      edges: [null as unknown as FlowEdge],
+    });
+    expect(nullEdgeGroupRes.valid).toBe(false);
+    expect(nullEdgeGroupRes.issues.some((i) => i.path === 'groups[0]' && i.code === 'INVALID_GROUP')).toBe(true);
+    expect(nullEdgeGroupRes.issues.some((i) => i.path === 'edges[0]' && i.code === 'INVALID_EDGE')).toBe(true);
+  });
 });

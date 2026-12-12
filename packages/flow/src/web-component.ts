@@ -186,12 +186,20 @@ export class PallattuFlowElement extends BaseElement {
     _oldValue: string | null,
     newValue: string | null
   ): void {
-    if (name === 'options' && newValue && newValue.trim()) {
-      this._options = parseJsonOptions(newValue.trim());
+    if (name === 'options') {
+      if (newValue && newValue.trim()) {
+        this._options = parseJsonOptions(newValue.trim());
+      } else {
+        this._options = undefined;
+      }
       this._snapshot = null;
+      if (this._flow) {
+        this._flow.update(this.buildResolvedOptions());
+      }
+      return;
     }
     if (this._flow) {
-      this._flow.update(this.buildResolvedOptions());
+      this._flow.update(this.buildPresentationOptions());
     }
   }
 
@@ -204,7 +212,7 @@ export class PallattuFlowElement extends BaseElement {
     return typeof this.getAttribute === 'function' ? this.getAttribute(name) : null;
   }
 
-  private buildResolvedOptions(): PallattuFlowOptions {
+  private buildPresentationOptions(): Partial<PallattuFlowOptions> {
     const base = this._options ?? {};
     const themeAttr = this.readAttr('theme')?.trim();
     const dirAttr = this.readAttr('dir')?.trim();
@@ -216,6 +224,26 @@ export class PallattuFlowElement extends BaseElement {
     const showToolbar = parseBoolAttr(this.readAttr('show-toolbar'));
     const showFullscreen = parseBoolAttr(this.readAttr('show-fullscreen'));
 
+    return {
+      theme: themeAttr === 'light' || themeAttr === 'dark' ? themeAttr : (base.theme ?? 'light'),
+      dir: dirAttr === 'ltr' || dirAttr === 'rtl' ? dirAttr : (base.dir ?? 'ltr'),
+      direction:
+        directionAttr && VALID_DIRECTIONS.has(directionAttr)
+          ? directionAttr
+          : (base.direction ?? 'LR'),
+      editable: editable !== undefined ? editable : (base.editable ?? true),
+      snapToGrid: snapToGrid !== undefined ? snapToGrid : (base.snapToGrid ?? true),
+      showGrid: showGrid !== undefined ? showGrid : (base.showGrid ?? true),
+      showMinimap: showMinimap !== undefined ? showMinimap : (base.showMinimap ?? true),
+      showToolbar: showToolbar !== undefined ? showToolbar : (base.showToolbar ?? true),
+      showFullscreen: showFullscreen !== undefined ? showFullscreen : (base.showFullscreen ?? true),
+    };
+  }
+
+  private buildResolvedOptions(): PallattuFlowOptions {
+    const base = this._options ?? {};
+    const presentation = this.buildPresentationOptions();
+
     const userOnChange = base.onChange;
     const userOnSelect = base.onSelect;
     const userOnConnect = base.onConnect;
@@ -224,18 +252,17 @@ export class PallattuFlowElement extends BaseElement {
 
     return {
       ...base,
+      ...presentation,
       nodes: this._nodes ?? base.nodes ?? [],
       edges: this._edges ?? base.edges ?? [],
       groups: this._groups ?? base.groups,
-      ...(themeAttr === 'light' || themeAttr === 'dark' ? { theme: themeAttr } : {}),
-      ...(dirAttr === 'ltr' || dirAttr === 'rtl' ? { dir: dirAttr } : {}),
-      ...(directionAttr && VALID_DIRECTIONS.has(directionAttr) ? { direction: directionAttr } : {}),
-      ...(editable !== undefined ? { editable } : {}),
-      ...(snapToGrid !== undefined ? { snapToGrid } : {}),
-      ...(showGrid !== undefined ? { showGrid } : {}),
-      ...(showMinimap !== undefined ? { showMinimap } : {}),
-      ...(showToolbar !== undefined ? { showToolbar } : {}),
-      ...(showFullscreen !== undefined ? { showFullscreen } : {}),
+      sequence: base.sequence,
+      gitGraph: base.gitGraph,
+      timeline: base.timeline,
+      journey: base.journey,
+      packet: base.packet,
+      quadrant: base.quadrant,
+      layoutMode: base.layoutMode,
       onChange: (event: FlowChangeEvent) => {
         userOnChange?.(event);
         this.emitCustomEvent('pf-change', event);

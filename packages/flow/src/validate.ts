@@ -28,6 +28,12 @@ const SEQ_FRAME_KIND_SET = new Set<string>(['alt', 'opt', 'loop', 'par', 'critic
 const SEQ_NOTE_PLACEMENT_SET = new Set<string>(['left', 'right', 'over']);
 const GIT_COMMIT_TYPE_SET = new Set<string>(['normal', 'reverse', 'highlight']);
 
+const VALID_PORT_DIRECTION_SET = new Set<string>(['in', 'out']);
+
+function isPlainObject(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
 export function detectFlowCycles(
   nodes: readonly FlowNode[],
   edges: readonly FlowEdge[]
@@ -163,161 +169,282 @@ export function validateFlowGraph(
   }
   const groupIds = new Set<string>();
 
-  for (let i = 0; i < (config.groups ?? []).length; i++) {
-    const grp = config.groups?.[i];
-    if (!grp) continue;
-    if (!grp.id) {
-      issues.push({ path: `groups[${i}].id`, code: 'MISSING_ID', message: 'Group id is required.' });
-    } else if (groupIds.has(grp.id)) {
-      issues.push({ path: `groups[${i}].id`, code: 'DUPLICATE_ID', message: `Duplicate group id "${grp.id}".` });
-    } else {
-      groupIds.add(grp.id);
+  if (config.groups !== undefined && !Array.isArray(config.groups)) {
+    issues.push({
+      path: 'groups',
+      code: 'INVALID_GROUP',
+      message: 'Groups must be an array.',
+    });
+  } else {
+    for (let i = 0; i < (config.groups ?? []).length; i++) {
+      const grp = config.groups?.[i];
+      if (!isPlainObject(grp)) {
+        issues.push({
+          path: `groups[${i}]`,
+          code: 'INVALID_GROUP',
+          message: 'Group entry must be an object.',
+        });
+        continue;
+      }
+      if (typeof grp.id !== 'string' || !grp.id.trim()) {
+        issues.push({ path: `groups[${i}].id`, code: 'MISSING_ID', message: 'Group id is required.' });
+      } else if (groupIds.has(grp.id)) {
+        issues.push({ path: `groups[${i}].id`, code: 'DUPLICATE_ID', message: `Duplicate group id "${grp.id}".` });
+      } else {
+        groupIds.add(grp.id);
+      }
+      if (typeof grp.label !== 'string') {
+        issues.push({
+          path: `groups[${i}].label`,
+          code: 'INVALID_FIELD',
+          message: 'Group label must be a string.',
+        });
+      }
     }
   }
 
   const nodeIds = new Set<string>();
-  for (let i = 0; i < config.nodes.length; i++) {
-    const node = config.nodes[i];
-    if (!node) continue;
-    if (!node.id) {
-      issues.push({ path: `nodes[${i}].id`, code: 'MISSING_ID', message: 'Node id is required.' });
-    } else if (nodeIds.has(node.id)) {
-      issues.push({ path: `nodes[${i}].id`, code: 'DUPLICATE_ID', message: `Duplicate node id "${node.id}".` });
-    } else {
-      nodeIds.add(node.id);
-    }
-
-    if (!Number.isFinite(node.x) || !Number.isFinite(node.y)) {
-      issues.push({ path: `nodes[${i}]`, code: 'INVALID_COORDS', message: `Node "${node.id}" requires finite x and y coordinates.` });
-    }
-    if (node.width !== undefined && (!Number.isFinite(node.width) || node.width <= 0)) {
-      issues.push({ path: `nodes[${i}].width`, code: 'INVALID_SIZE', message: `Node "${node.id}" width must be positive.` });
-    }
-    if (node.height !== undefined && (!Number.isFinite(node.height) || node.height <= 0)) {
-      issues.push({ path: `nodes[${i}].height`, code: 'INVALID_SIZE', message: `Node "${node.id}" height must be positive.` });
-    }
-    if (node.groupId && !groupIds.has(node.groupId)) {
-      issues.push({ path: `nodes[${i}].groupId`, code: 'UNKNOWN_GROUP', message: `Node "${node.id}" references unknown group "${node.groupId}".` });
-    }
-    if (node.shape !== undefined && !NODE_SHAPE_SET.has(node.shape)) {
-      issues.push({ path: `nodes[${i}].shape`, code: 'INVALID_SHAPE', message: `Node "${node.id}" has unsupported shape "${String(node.shape)}".` });
-    }
-    if (node.icon !== undefined && !isValidFlowNodeIcon(node.icon)) {
-      issues.push({ path: `nodes[${i}].icon`, code: 'INVALID_ICON', message: `Node "${node.id}" has unsupported icon "${String(node.icon)}".` });
-    }
-    if (node.fields !== undefined) {
-      if (!Array.isArray(node.fields)) {
-        issues.push({ path: `nodes[${i}].fields`, code: 'INVALID_FIELD', message: `Node "${node.id}" fields must be an array.` });
-      } else {
-        for (let f = 0; f < node.fields.length; f++) {
-          const field = node.fields[f];
-          if (!field || typeof field !== 'object' || typeof field.name !== 'string' || !field.name.trim()) {
-            issues.push({ path: `nodes[${i}].fields[${f}].name`, code: 'INVALID_FIELD', message: `Field at index ${f} requires a non-empty name.` });
-            continue;
-          }
-          if (field.type !== undefined && typeof field.type !== 'string') {
-            issues.push({ path: `nodes[${i}].fields[${f}].type`, code: 'INVALID_FIELD', message: `Field "${field.name}" type must be a string.` });
-          }
-          if (field.key !== undefined && !ENTITY_KEY_SET.has(field.key)) {
-            issues.push({ path: `nodes[${i}].fields[${f}].key`, code: 'INVALID_FIELD', message: `Field "${field.name}" key must be PK, FK, or UK.` });
-          }
-          if (field.nullable !== undefined && typeof field.nullable !== 'boolean') {
-            issues.push({ path: `nodes[${i}].fields[${f}].nullable`, code: 'INVALID_FIELD', message: `Field "${field.name}" nullable must be a boolean.` });
-          }
-        }
-      }
-    }
-    if (node.subtitle !== undefined && typeof node.subtitle !== 'string') {
-      issues.push({ path: `nodes[${i}].subtitle`, code: 'INVALID_FIELD', message: `Node "${node.id}" subtitle must be a string.` });
-    }
-    if (node.stereotype !== undefined && typeof node.stereotype !== 'string') {
-      issues.push({ path: `nodes[${i}].stereotype`, code: 'INVALID_FIELD', message: `Node "${node.id}" stereotype must be a string.` });
-    }
-    for (const memberKind of ['attributes', 'methods'] as const) {
-      const members = node[memberKind];
-      if (members === undefined) continue;
-      if (!Array.isArray(members)) {
-        issues.push({ path: `nodes[${i}].${memberKind}`, code: 'INVALID_MEMBER', message: `Node "${node.id}" ${memberKind} must be an array.` });
+  const validNodes: FlowNode[] = [];
+  if (!Array.isArray(config.nodes)) {
+    issues.push({
+      path: 'nodes',
+      code: 'INVALID_NODE',
+      message: 'Nodes must be an array.',
+    });
+  } else {
+    for (let i = 0; i < config.nodes.length; i++) {
+      const node = config.nodes[i];
+      if (!isPlainObject(node)) {
+        issues.push({
+          path: `nodes[${i}]`,
+          code: 'INVALID_NODE',
+          message: 'Node entry must be an object.',
+        });
         continue;
       }
-      for (let m = 0; m < members.length; m++) {
-        const mem = members[m];
-        if (!mem || typeof mem !== 'object' || typeof mem.name !== 'string' || !mem.name.trim()) {
-          issues.push({ path: `nodes[${i}].${memberKind}[${m}].name`, code: 'INVALID_MEMBER', message: `Member at index ${m} requires a non-empty name.` });
+      if (typeof node.id !== 'string' || !node.id.trim()) {
+        issues.push({ path: `nodes[${i}].id`, code: 'MISSING_ID', message: 'Node id is required.' });
+      } else if (nodeIds.has(node.id)) {
+        issues.push({ path: `nodes[${i}].id`, code: 'DUPLICATE_ID', message: `Duplicate node id "${node.id}".` });
+      } else {
+        nodeIds.add(node.id);
+      }
+
+      if (typeof node.label !== 'string') {
+        issues.push({
+          path: `nodes[${i}].label`,
+          code: 'INVALID_LABEL',
+          message: `Node "${String(node.id ?? i)}" label must be a string.`,
+        });
+      }
+      if (!Number.isFinite(node.x) || !Number.isFinite(node.y)) {
+        issues.push({ path: `nodes[${i}]`, code: 'INVALID_COORDS', message: `Node "${String(node.id ?? i)}" requires finite x and y coordinates.` });
+      }
+      if (node.width !== undefined && (!Number.isFinite(node.width) || node.width <= 0)) {
+        issues.push({ path: `nodes[${i}].width`, code: 'INVALID_SIZE', message: `Node "${String(node.id ?? i)}" width must be positive.` });
+      }
+      if (node.height !== undefined && (!Number.isFinite(node.height) || node.height <= 0)) {
+        issues.push({ path: `nodes[${i}].height`, code: 'INVALID_SIZE', message: `Node "${String(node.id ?? i)}" height must be positive.` });
+      }
+      if (node.groupId !== undefined && typeof node.groupId !== 'string') {
+        issues.push({ path: `nodes[${i}].groupId`, code: 'INVALID_FIELD', message: `Node "${String(node.id ?? i)}" groupId must be a string.` });
+      } else if (typeof node.groupId === 'string' && node.groupId && !groupIds.has(node.groupId)) {
+        issues.push({ path: `nodes[${i}].groupId`, code: 'UNKNOWN_GROUP', message: `Node "${String(node.id ?? i)}" references unknown group "${node.groupId}".` });
+      }
+      if (node.shape !== undefined && !NODE_SHAPE_SET.has(node.shape)) {
+        issues.push({ path: `nodes[${i}].shape`, code: 'INVALID_SHAPE', message: `Node "${String(node.id ?? i)}" has unsupported shape "${String(node.shape)}".` });
+      }
+      if (node.icon !== undefined && !isValidFlowNodeIcon(node.icon)) {
+        issues.push({ path: `nodes[${i}].icon`, code: 'INVALID_ICON', message: `Node "${String(node.id ?? i)}" has unsupported icon "${String(node.icon)}".` });
+      }
+      if (node.fields !== undefined) {
+        if (!Array.isArray(node.fields)) {
+          issues.push({ path: `nodes[${i}].fields`, code: 'INVALID_FIELD', message: `Node "${String(node.id ?? i)}" fields must be an array.` });
+        } else {
+          for (let f = 0; f < node.fields.length; f++) {
+            const field = node.fields[f];
+            if (!isPlainObject(field) || typeof field.name !== 'string' || !field.name.trim()) {
+              issues.push({ path: `nodes[${i}].fields[${f}].name`, code: 'INVALID_FIELD', message: `Field at index ${f} requires a non-empty name.` });
+              continue;
+            }
+            if (field.type !== undefined && typeof field.type !== 'string') {
+              issues.push({ path: `nodes[${i}].fields[${f}].type`, code: 'INVALID_FIELD', message: `Field "${field.name}" type must be a string.` });
+            }
+            if (field.key !== undefined && !ENTITY_KEY_SET.has(field.key)) {
+              issues.push({ path: `nodes[${i}].fields[${f}].key`, code: 'INVALID_FIELD', message: `Field "${field.name}" key must be PK, FK, or UK.` });
+            }
+            if (field.nullable !== undefined && typeof field.nullable !== 'boolean') {
+              issues.push({ path: `nodes[${i}].fields[${f}].nullable`, code: 'INVALID_FIELD', message: `Field "${field.name}" nullable must be a boolean.` });
+            }
+          }
+        }
+      }
+      if (node.subtitle !== undefined && typeof node.subtitle !== 'string') {
+        issues.push({ path: `nodes[${i}].subtitle`, code: 'INVALID_FIELD', message: `Node "${String(node.id ?? i)}" subtitle must be a string.` });
+      }
+      if (node.stereotype !== undefined && typeof node.stereotype !== 'string') {
+        issues.push({ path: `nodes[${i}].stereotype`, code: 'INVALID_FIELD', message: `Node "${String(node.id ?? i)}" stereotype must be a string.` });
+      }
+      for (const memberKind of ['attributes', 'methods'] as const) {
+        const members = node[memberKind];
+        if (members === undefined) continue;
+        if (!Array.isArray(members)) {
+          issues.push({ path: `nodes[${i}].${memberKind}`, code: 'INVALID_MEMBER', message: `Node "${String(node.id ?? i)}" ${memberKind} must be an array.` });
           continue;
         }
-        if (mem.visibility !== undefined && !CLASS_VIS_SET.has(mem.visibility)) {
-          issues.push({ path: `nodes[${i}].${memberKind}[${m}].visibility`, code: 'INVALID_MEMBER', message: `Member "${mem.name}" visibility must be +, -, #, or ~.` });
-        }
-        if (mem.type !== undefined && typeof mem.type !== 'string') {
-          issues.push({ path: `nodes[${i}].${memberKind}[${m}].type`, code: 'INVALID_MEMBER', message: `Member "${mem.name}" type must be a string.` });
-        }
-        if (mem.params !== undefined && typeof mem.params !== 'string') {
-          issues.push({ path: `nodes[${i}].${memberKind}[${m}].params`, code: 'INVALID_MEMBER', message: `Member "${mem.name}" params must be a string.` });
-        }
-        if (mem.static !== undefined && typeof mem.static !== 'boolean') {
-          issues.push({ path: `nodes[${i}].${memberKind}[${m}].static`, code: 'INVALID_MEMBER', message: `Member "${mem.name}" static must be a boolean.` });
+        for (let m = 0; m < members.length; m++) {
+          const mem = members[m];
+          if (!isPlainObject(mem) || typeof mem.name !== 'string' || !mem.name.trim()) {
+            issues.push({ path: `nodes[${i}].${memberKind}[${m}].name`, code: 'INVALID_MEMBER', message: `Member at index ${m} requires a non-empty name.` });
+            continue;
+          }
+          if (mem.visibility !== undefined && !CLASS_VIS_SET.has(mem.visibility)) {
+            issues.push({ path: `nodes[${i}].${memberKind}[${m}].visibility`, code: 'INVALID_MEMBER', message: `Member "${mem.name}" visibility must be +, -, #, or ~.` });
+          }
+          if (mem.type !== undefined && typeof mem.type !== 'string') {
+            issues.push({ path: `nodes[${i}].${memberKind}[${m}].type`, code: 'INVALID_MEMBER', message: `Member "${mem.name}" type must be a string.` });
+          }
+          if (mem.params !== undefined && typeof mem.params !== 'string') {
+            issues.push({ path: `nodes[${i}].${memberKind}[${m}].params`, code: 'INVALID_MEMBER', message: `Member "${mem.name}" params must be a string.` });
+          }
+          if (mem.static !== undefined && typeof mem.static !== 'boolean') {
+            issues.push({ path: `nodes[${i}].${memberKind}[${m}].static`, code: 'INVALID_MEMBER', message: `Member "${mem.name}" static must be a boolean.` });
+          }
         }
       }
-    }
 
-    const portIds = new Set<string>();
-    for (let j = 0; j < (node.ports ?? []).length; j++) {
-      const port = node.ports?.[j];
-      if (!port) continue;
-      if (!port.id) {
-        issues.push({ path: `nodes[${i}].ports[${j}].id`, code: 'MISSING_ID', message: 'Port id is required.' });
-      } else if (portIds.has(port.id)) {
-        issues.push({ path: `nodes[${i}].ports[${j}].id`, code: 'DUPLICATE_ID', message: `Duplicate port id "${port.id}" on node "${node.id}".` });
+      const portIds = new Set<string>();
+      const validPorts: FlowPort[] = [];
+      if (node.ports !== undefined && !Array.isArray(node.ports)) {
+        issues.push({
+          path: `nodes[${i}].ports`,
+          code: 'INVALID_PORT',
+          message: `Node "${String(node.id ?? i)}" ports must be an array.`,
+        });
       } else {
-        portIds.add(port.id);
+        for (let j = 0; j < (node.ports ?? []).length; j++) {
+          const port = node.ports?.[j];
+          if (!isPlainObject(port)) {
+            issues.push({
+              path: `nodes[${i}].ports[${j}]`,
+              code: 'INVALID_PORT',
+              message: 'Port entry must be an object.',
+            });
+            continue;
+          }
+          if (typeof port.id !== 'string' || !port.id.trim()) {
+            issues.push({ path: `nodes[${i}].ports[${j}].id`, code: 'MISSING_ID', message: 'Port id is required.' });
+          } else if (portIds.has(port.id)) {
+            issues.push({ path: `nodes[${i}].ports[${j}].id`, code: 'DUPLICATE_ID', message: `Duplicate port id "${port.id}" on node "${String(node.id ?? i)}".` });
+          } else {
+            portIds.add(port.id);
+          }
+          if (!VALID_PORT_DIRECTION_SET.has(port.direction)) {
+            issues.push({
+              path: `nodes[${i}].ports[${j}].direction`,
+              code: 'INVALID_PORT',
+              message: 'Port direction must be "in" or "out".',
+            });
+          }
+          if (port.label !== undefined && typeof port.label !== 'string') {
+            issues.push({
+              path: `nodes[${i}].ports[${j}].label`,
+              code: 'INVALID_PORT',
+              message: 'Port label must be a string.',
+            });
+          }
+          if (port.maxConnections !== undefined && (!Number.isInteger(port.maxConnections) || port.maxConnections < 1)) {
+            issues.push({ path: `nodes[${i}].ports[${j}].maxConnections`, code: 'INVALID_CAPACITY', message: 'maxConnections must be an integer >= 1.' });
+          }
+          validPorts.push(port);
+        }
       }
-      if (port.maxConnections !== undefined && (!Number.isInteger(port.maxConnections) || port.maxConnections < 1)) {
-        issues.push({ path: `nodes[${i}].ports[${j}].maxConnections`, code: 'INVALID_CAPACITY', message: 'maxConnections must be an integer >= 1.' });
+      if (typeof node.id === 'string' && node.id.trim()) {
+        validNodes.push({ ...node, ports: node.ports !== undefined ? validPorts : undefined });
       }
     }
   }
 
   const edgeIds = new Set<string>();
-  for (let i = 0; i < config.edges.length; i++) {
-    const edge = config.edges[i];
-    if (!edge) continue;
-    if (!edge.id) {
-      issues.push({ path: `edges[${i}].id`, code: 'MISSING_ID', message: 'Edge id is required.' });
-    } else if (edgeIds.has(edge.id)) {
-      issues.push({ path: `edges[${i}].id`, code: 'DUPLICATE_ID', message: `Duplicate edge id "${edge.id}".` });
-    } else {
-      edgeIds.add(edge.id);
+  const validEdges: FlowEdge[] = [];
+  if (!Array.isArray(config.edges)) {
+    issues.push({
+      path: 'edges',
+      code: 'INVALID_EDGE',
+      message: 'Edges must be an array.',
+    });
+  } else {
+    for (let i = 0; i < config.edges.length; i++) {
+      const edge = config.edges[i];
+      if (!isPlainObject(edge)) {
+        issues.push({
+          path: `edges[${i}]`,
+          code: 'INVALID_EDGE',
+          message: 'Edge entry must be an object.',
+        });
+        continue;
+      }
+      if (typeof edge.id !== 'string' || !edge.id.trim()) {
+        issues.push({ path: `edges[${i}].id`, code: 'MISSING_ID', message: 'Edge id is required.' });
+      } else if (edgeIds.has(edge.id)) {
+        issues.push({ path: `edges[${i}].id`, code: 'DUPLICATE_ID', message: `Duplicate edge id "${edge.id}".` });
+      } else {
+        edgeIds.add(edge.id);
+      }
+
+      if (typeof edge.sourceNodeId !== 'string' || !edge.sourceNodeId.trim()) {
+        issues.push({ path: `edges[${i}].sourceNodeId`, code: 'INVALID_EDGE', message: 'Edge sourceNodeId must be a non-empty string.' });
+      }
+      if (typeof edge.targetNodeId !== 'string' || !edge.targetNodeId.trim()) {
+        issues.push({ path: `edges[${i}].targetNodeId`, code: 'INVALID_EDGE', message: 'Edge targetNodeId must be a non-empty string.' });
+      }
+      if (edge.label !== undefined && typeof edge.label !== 'string') {
+        issues.push({ path: `edges[${i}].label`, code: 'INVALID_EDGE', message: 'Edge label must be a string.' });
+      }
+      if (edge.sourceLabel !== undefined && typeof edge.sourceLabel !== 'string') {
+        issues.push({ path: `edges[${i}].sourceLabel`, code: 'INVALID_EDGE', message: 'Edge sourceLabel must be a string.' });
+      }
+      if (edge.targetLabel !== undefined && typeof edge.targetLabel !== 'string') {
+        issues.push({ path: `edges[${i}].targetLabel`, code: 'INVALID_EDGE', message: 'Edge targetLabel must be a string.' });
+      }
+
+      if (edge.lineStyle !== undefined && !EDGE_LINE_STYLE_SET.has(edge.lineStyle)) {
+        issues.push({ path: `edges[${i}].lineStyle`, code: 'INVALID_EDGE_STYLE', message: `Edge "${String(edge.id ?? i)}" has unsupported lineStyle "${String(edge.lineStyle)}".` });
+      }
+      if (edge.strokeWidth !== undefined && !EDGE_STROKE_WIDTH_SET.has(edge.strokeWidth)) {
+        issues.push({ path: `edges[${i}].strokeWidth`, code: 'INVALID_EDGE_STYLE', message: `Edge "${String(edge.id ?? i)}" has unsupported strokeWidth "${String(edge.strokeWidth)}".` });
+      }
+      if (edge.markerStart !== undefined && !EDGE_MARKER_SET.has(edge.markerStart)) {
+        issues.push({ path: `edges[${i}].markerStart`, code: 'INVALID_EDGE_STYLE', message: `Edge "${String(edge.id ?? i)}" has unsupported markerStart "${String(edge.markerStart)}".` });
+      }
+      if (edge.markerEnd !== undefined && !EDGE_MARKER_SET.has(edge.markerEnd)) {
+        issues.push({ path: `edges[${i}].markerEnd`, code: 'INVALID_EDGE_STYLE', message: `Edge "${String(edge.id ?? i)}" has unsupported markerEnd "${String(edge.markerEnd)}".` });
+      }
+
+      if (typeof edge.sourceNodeId === 'string' && typeof edge.targetNodeId === 'string') {
+        validEdges.push(edge);
+      }
     }
 
-    if (edge.lineStyle !== undefined && !EDGE_LINE_STYLE_SET.has(edge.lineStyle)) {
-      issues.push({ path: `edges[${i}].lineStyle`, code: 'INVALID_EDGE_STYLE', message: `Edge "${edge.id}" has unsupported lineStyle "${String(edge.lineStyle)}".` });
-    }
-    if (edge.strokeWidth !== undefined && !EDGE_STROKE_WIDTH_SET.has(edge.strokeWidth)) {
-      issues.push({ path: `edges[${i}].strokeWidth`, code: 'INVALID_EDGE_STYLE', message: `Edge "${edge.id}" has unsupported strokeWidth "${String(edge.strokeWidth)}".` });
-    }
-    if (edge.markerStart !== undefined && !EDGE_MARKER_SET.has(edge.markerStart)) {
-      issues.push({ path: `edges[${i}].markerStart`, code: 'INVALID_EDGE_STYLE', message: `Edge "${edge.id}" has unsupported markerStart "${String(edge.markerStart)}".` });
-    }
-    if (edge.markerEnd !== undefined && !EDGE_MARKER_SET.has(edge.markerEnd)) {
-      issues.push({ path: `edges[${i}].markerEnd`, code: 'INVALID_EDGE_STYLE', message: `Edge "${edge.id}" has unsupported markerEnd "${String(edge.markerEnd)}".` });
-    }
-
-    const compat = canConnectPorts(
-      config.nodes,
-      config.edges,
-      edge.sourceNodeId,
-      edge.sourcePortId,
-      edge.targetNodeId,
-      edge.targetPortId,
-      edge.id
-    );
-    if (!compat.compatible) {
-      issues.push({
-        path: `edges[${i}]`,
-        code: 'INCOMPATIBLE_CONNECTION',
-        message: compat.reason ?? 'Invalid edge connection.',
-      });
+    for (let i = 0; i < validEdges.length; i++) {
+      const edge = validEdges[i]!;
+      const edgeIdx = config.edges.indexOf(edge);
+      const compat = canConnectPorts(
+        validNodes,
+        validEdges,
+        edge.sourceNodeId,
+        edge.sourcePortId,
+        edge.targetNodeId,
+        edge.targetPortId,
+        edge.id
+      );
+      if (!compat.compatible) {
+        issues.push({
+          path: `edges[${edgeIdx}]`,
+          code: 'INCOMPATIBLE_CONNECTION',
+          message: compat.reason ?? 'Invalid edge connection.',
+        });
+      }
     }
   }
 

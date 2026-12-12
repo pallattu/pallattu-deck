@@ -566,6 +566,13 @@ const FLOW_CSS = `
   stroke: var(--pf-edge-selected);
   stroke-width: 3px;
 }
+.pf-edge-group:focus-visible {
+  outline: none;
+}
+.pf-edge-group:focus-visible .pf-edge-path {
+  stroke: var(--pf-edge-selected);
+  stroke-width: 3px;
+}
 .pf-edge-group[data-stroke-width="thick"] .pf-edge-path {
   stroke-width: 3.5px;
 }

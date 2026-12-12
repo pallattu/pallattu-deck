@@ -265,4 +265,35 @@ describe('@pallattu/flow/markdown', () => {
     expect(res.errors).toEqual([]);
     expect(() => res.destroy()).not.toThrow();
   });
+
+  it('applies direction overrides to auto-layout and preserves explicit JSON coordinates when autoLayout is false (issue #22)', () => {
+    const dsl = 'flow LR\na[Alpha] --> b[Beta]';
+    const lrParsed = parseFlowBlock(dsl);
+    const tbParsed = parseFlowBlock(dsl, { direction: 'TB' });
+
+    expect(lrParsed.config.direction).toBe('LR');
+    expect(lrParsed.config.nodes[1]!.x).toBeGreaterThan(lrParsed.config.nodes[0]!.x);
+
+    expect(tbParsed.config.direction).toBe('TB');
+    expect(tbParsed.config.nodes[1]!.y).toBeGreaterThan(tbParsed.config.nodes[0]!.y);
+    expect(Math.abs(tbParsed.config.nodes[1]!.x - tbParsed.config.nodes[0]!.x)).toBeLessThanOrEqual(1);
+
+    const tbSvg = renderFlowBlockToSvg(dsl, { direction: 'TB' });
+    expect(tbSvg).toContain('<svg');
+    expect(tbSvg).toContain('Beta');
+
+    const positionedJson = JSON.stringify({
+      schemaVersion: 1,
+      direction: 'LR',
+      nodes: [
+        { id: 'a', label: 'Pinned A', x: 95, y: 140 },
+        { id: 'b', label: 'Pinned B', x: 410, y: 260 },
+      ],
+      edges: [{ id: 'e1', sourceNodeId: 'a', targetNodeId: 'b' }],
+    });
+    const preserved = parseFlowBlock(positionedJson, { direction: 'TB', autoLayout: false });
+    expect(preserved.config.direction).toBe('TB');
+    expect(preserved.config.nodes[0]).toMatchObject({ x: 95, y: 140 });
+    expect(preserved.config.nodes[1]).toMatchObject({ x: 410, y: 260 });
+  });
 });

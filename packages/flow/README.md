@@ -159,7 +159,7 @@ const result = renderFlowBlocks(document.querySelector('#markdown-article'), {
 // markdownIt.use(markdownItPallattuFlow, { mode: 'svg', theme: 'light' });
 ```
 
-For live local Markdown preview and syntax highlighting inside VS Code, see the zero-dependency extension in [`extensions/vscode-flow/`](../../extensions/vscode-flow/README.md).
+For live local Markdown preview and syntax highlighting inside VS Code, see [`extensions/vscode-flow/`](../../extensions/vscode-flow/README.md). For Obsidian notes, see [`extensions/obsidian-flow/`](../../extensions/obsidian-flow/README.md).
 
 ## `<pallattu-flow>` Web Component & Framework Adapters
 
@@ -196,7 +196,7 @@ Optional thin adapters are also available from `@pallattu/react/flow`, `@pallatt
 | `minZoom`, `maxZoom`, `viewport`, `messages` | `0.2`, `2.5`, auto | Zoom bounds, initial viewport (`{ x, y, zoom }`), and i18n `FlowMessages` overrides |
 | `onChange`, `onSelect`, `onConnect`, `onViewportChange`, `onFullscreenChange`, `onError` | callbacks | Event hooks (mirrored as `pf-change`, `pf-select`, `pf-connect`, `pf-viewport`, `pf-error` on `<pallattu-flow>`) |
 
-Key controller methods: `update()`, `getState()`, `setViewport()`, `zoomBy()`, `zoomIn()`, `zoomOut()`, `fitView()`, `autoLayout()`, `selectNodes()`, `selectEdges()`, `clearSelection()`, `undo()`, `redo()`, `isMinimapVisible()`, `setMinimapVisible()`, `toggleMinimap()`, `isFullscreen()`, `setFullscreen()`, `toggleFullscreen()`, `exportSvg()`, `exportPngDataUrl()`, and `destroy()`.
+Key controller methods: `update()`, `getState()`, `setViewport()`, `zoomBy()`, `zoomIn()`, `zoomOut()`, `fitView()`, `autoLayout()`, `selectNodes()`, `selectEdges()`, `clearSelection()`, `undo()`, `redo()`, `isMinimapVisible()`, `setMinimapVisible()`, `toggleMinimap()`, `isFullscreen()`, `setFullscreen()`, `toggleFullscreen()`, `exportSvg()`, `downloadSvg()`, `exportPngDataUrl()`, and `destroy()`.
 
 ## Key Exports
 

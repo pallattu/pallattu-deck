@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { buildFlowSvgMarkup } from '../src/export-svg.js';
 import {
   FLOW_SCHEMA_VERSION,
   FlowConfigError,
@@ -47,6 +48,40 @@ describe('flow serialization, cloning, and SSR safety', () => {
         edges: [{ id: 'e1', sourceNodeId: 'n1', targetNodeId: 'missing' }],
       })
     ).toThrow(FlowConfigError);
+  });
+
+  it('rejects null node entries and non-string labels in JSON while preserving valid SVG export (issue #16)', () => {
+    try {
+      parseFlowConfig('{"schemaVersion":1,"nodes":[null],"edges":[]}');
+      throw new Error('Expected FlowConfigError for null node');
+    } catch (err) {
+      expect(err).toBeInstanceOf(FlowConfigError);
+      expect((err as FlowConfigError).issues[0]?.path).toBe('nodes[0]');
+    }
+
+    try {
+      parseFlowConfig('{"schemaVersion":1,"nodes":[{"id":"a","label":123,"x":0,"y":0}],"edges":[]}');
+      throw new Error('Expected FlowConfigError for numeric label');
+    } catch (err) {
+      expect(err).toBeInstanceOf(FlowConfigError);
+      expect((err as FlowConfigError).issues.some((i) => i.path === 'nodes[0].label')).toBe(true);
+    }
+
+    const valid = parseFlowConfig(
+      JSON.stringify({
+        schemaVersion: 1,
+        direction: 'LR',
+        nodes: [
+          { id: 'a', label: 'Ingest', x: 20, y: 40 },
+          { id: 'b', label: 'Store', x: 260, y: 40 },
+        ],
+        edges: [{ id: 'e1', sourceNodeId: 'a', targetNodeId: 'b', label: 'rows' }],
+      })
+    );
+    const svg = buildFlowSvgMarkup(valid);
+    expect(svg).toContain('<svg');
+    expect(svg).toContain('Ingest');
+    expect(svg).toContain('Store');
   });
 
   it('is safe to import in a Node SSR environment without DOM globals', async () => {
