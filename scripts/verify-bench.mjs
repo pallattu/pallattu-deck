@@ -138,7 +138,25 @@ function auditBundlesAndFoundations() {
       ? [measurePaths('@pallattu/schedule', [join(ROOT, 'packages/schedule/dist/index.es.js')])]
       : []),
     ...(existsSync(join(ROOT, 'packages/flow/dist/index.es.js'))
-      ? [measurePaths('@pallattu/flow', [join(ROOT, 'packages/flow/dist/index.es.js')])]
+      ? [
+          measurePaths('@pallattu/flow', [join(ROOT, 'packages/flow/dist/index.es.js')]),
+          ...(existsSync(join(ROOT, 'packages/flow/dist/dsl.es.js'))
+            ? [
+                measurePaths(
+                  '@pallattu/flow/dsl (+ chunks)',
+                  resolveStaticEsGraph(join(ROOT, 'packages/flow/dist'), 'dsl.es.js')
+                ),
+              ]
+            : []),
+          ...(existsSync(join(ROOT, 'packages/flow/dist/markdown.es.js'))
+            ? [
+                measurePaths(
+                  '@pallattu/flow/markdown (+ chunks)',
+                  resolveStaticEsGraph(join(ROOT, 'packages/flow/dist'), 'markdown.es.js')
+                ),
+              ]
+            : []),
+        ]
       : []),
     ...(existsSync(join(ROOT, 'packages/query/dist/index.es.js'))
       ? [measurePaths('@pallattu/query', [join(ROOT, 'packages/query/dist/index.es.js')])]
@@ -237,6 +255,25 @@ async function runPerformanceSuite(url, trials) {
     const tableRaw = await page.evaluate((t) => window.__PALLATTU_BENCH__.runTable100kBench({ trials: t }), trials);
     const wideRaw = await page.evaluate((t) => window.__PALLATTU_BENCH__.runWideTable120ColsBench({ trials: t }), trials);
     const studioRaw = await page.evaluate((t) => window.__PALLATTU_BENCH__.runStudioDashboardBench({ trials: t }), trials);
+    const flowRaw = await page.evaluate((t) => window.__PALLATTU_BENCH__.runFlowPanZoomBench({ trials: t }), trials);
+
+    const summarizeFlow = (entry) => ({
+      label: entry.label,
+      nodeCount: entry.nodeCount,
+      edgeCount: entry.edgeCount,
+      initMedianMs: median(entry.initMs),
+      initP95Ms: p95(entry.initMs),
+      rebuildMedianMs: median(entry.rebuildMs),
+      rebuildP95Ms: p95(entry.rebuildMs),
+      viewportUpdateMedianMs: median(entry.viewportUpdateMs),
+      viewportUpdateP95Ms: p95(entry.viewportUpdateMs),
+      frameMedianMs: median(entry.frameTimesMs),
+      frameP95Ms: p95(entry.frameTimesMs),
+      droppedFrames16: entry.droppedFrames16,
+      droppedFrames33: entry.droppedFrames33,
+      totalFrames: entry.totalFrames,
+      rebuiltFrames: entry.rebuiltFrames,
+    });
 
     const benchmarks = {
       canvas100k: {
@@ -274,6 +311,8 @@ async function runPerformanceSuite(url, trials) {
         crossFilterP95Ms: p95(studioRaw.crossFilterMs),
         leakedRoots: studioRaw.leakedRoots,
       },
+      flowMedium: summarizeFlow(flowRaw.medium),
+      flowLarge: summarizeFlow(flowRaw.large),
     };
 
     assert(pageErrors.length === 0, `Benchmark console/page errors: ${pageErrors.join(' | ')}`);
@@ -288,6 +327,9 @@ async function runPerformanceSuite(url, trials) {
     assert(benchmarks.table100k.filterMedianMs < 2500, `Table 100K filter too slow: ${benchmarks.table100k.filterMedianMs}ms`);
     assert(benchmarks.wide120.maxRenderedHeaders < 35, `Wide 120-col headers not virtualized: ${benchmarks.wide120.maxRenderedHeaders}`);
     assert(benchmarks.studio.leakedRoots === 0, `Detected leaked .pd-root nodes after remount: ${benchmarks.studio.leakedRoots}`);
+    assert(benchmarks.flowMedium.rebuiltFrames === 0, `Flow 50n/80e rebuilt DOM ${benchmarks.flowMedium.rebuiltFrames} times during pan/zoom`);
+    assert(benchmarks.flowLarge.rebuiltFrames === 0, `Flow 250n/400e rebuilt DOM ${benchmarks.flowLarge.rebuiltFrames} times during pan/zoom`);
+    assert(benchmarks.flowLarge.viewportUpdateMedianMs < 8, `Flow 250n/400e viewport update too slow: ${benchmarks.flowLarge.viewportUpdateMedianMs}ms`);
 
     return { browserLabel, benchmarks };
   } finally {
@@ -488,6 +530,8 @@ async function main() {
         `  100K x 8 Table      -> init ${benchmarks.table100k.initMedianMs}ms, scroll ${benchmarks.table100k.scrollMedianMs}ms (${benchmarks.table100k.maxRenderedRows} DOM rows), sort ${benchmarks.table100k.sortMedianMs}ms, filter ${benchmarks.table100k.filterMedianMs}ms`,
         `  120-Col Virtual     -> init ${benchmarks.wide120.initMedianMs}ms (${benchmarks.wide120.maxRenderedHeaders} DOM headers), hScroll ${benchmarks.wide120.hScrollMedianMs}ms`,
         `  Studio 6-Widget     -> init ${benchmarks.studio.initMedianMs}ms, cross-filter ${benchmarks.studio.crossFilterMedianMs}ms, leakedRoots ${benchmarks.studio.leakedRoots}`,
+        `  Flow 50n/80e        -> init ${benchmarks.flowMedium.initMedianMs}ms, fullRebuild ${benchmarks.flowMedium.rebuildMedianMs}ms, vpUpdate ${benchmarks.flowMedium.viewportUpdateMedianMs}ms (p95 ${benchmarks.flowMedium.viewportUpdateP95Ms}ms), frame ${benchmarks.flowMedium.frameMedianMs}ms (p95 ${benchmarks.flowMedium.frameP95Ms}ms), dropped16=${benchmarks.flowMedium.droppedFrames16}/${benchmarks.flowMedium.totalFrames}, rebuilt=${benchmarks.flowMedium.rebuiltFrames}`,
+        `  Flow 250n/400e      -> init ${benchmarks.flowLarge.initMedianMs}ms, fullRebuild ${benchmarks.flowLarge.rebuildMedianMs}ms, vpUpdate ${benchmarks.flowLarge.viewportUpdateMedianMs}ms (p95 ${benchmarks.flowLarge.viewportUpdateP95Ms}ms), frame ${benchmarks.flowLarge.frameMedianMs}ms (p95 ${benchmarks.flowLarge.frameP95Ms}ms), dropped16=${benchmarks.flowLarge.droppedFrames16}/${benchmarks.flowLarge.totalFrames}, rebuilt=${benchmarks.flowLarge.rebuiltFrames}`,
         `  Demo max chunk      -> ${demoBuild.maxChunkName} (${demoBuild.maxChunkKb} kB raw / ${demoBuild.maxChunkGzipKb} kB gzip)`,
         ...accessibility.map((a) => `  A11y [${a.browser} ${a.version}]: ${a.status} (contrast ${a.contrastLight} light, ${a.contrastDark} dark)`),
       ].join('\n')

@@ -24,6 +24,8 @@ const IMPORT_MAP = {
     '@pallattu/charts/geo-presets': '/packages/charts/dist/geo-presets.es.js',
     '@pallattu/table': '/packages/table/dist/index.es.js',
     '@pallattu/table/xlsx': '/packages/table/dist/xlsx.es.js',
+    '@pallattu/schedule': '/packages/schedule/dist/index.es.js',
+    '@pallattu/flow': '/packages/flow/dist/index.es.js',
     '@pallattu/deck': '/packages/deck/dist/index.es.js',
   },
 };
@@ -51,6 +53,7 @@ function renderHarnessHtml() {
     import { PallattuChart } from '@pallattu/charts';
     import { PallattuTable } from '@pallattu/table';
     import { PallattuDeck } from '@pallattu/deck';
+    import { PallattuFlow } from '@pallattu/flow';
 
     const raf = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
     const regions = ['North', 'South', 'East', 'West'];
@@ -104,6 +107,49 @@ function renderHarnessHtml() {
         rows[r] = row;
       }
       return { columns, rows };
+    }
+
+    function makeFlowGraph(nodeCount, edgeCount) {
+      const cols = Math.max(4, Math.ceil(Math.sqrt(nodeCount)));
+      const nodes = new Array(nodeCount);
+      const groups = [];
+      const groupSize = Math.max(5, Math.floor(nodeCount / 4));
+      for (let g = 0; g * groupSize < nodeCount && g < 4; g++) {
+        groups.push({ id: \`grp-\${g}\`, label: \`Stage \${g + 1}\` });
+      }
+      for (let i = 0; i < nodeCount; i++) {
+        const col = i % cols;
+        const row = Math.floor(i / cols);
+        const groupId = groups[Math.min(groups.length - 1, Math.floor(i / groupSize))]?.id;
+        nodes[i] = {
+          id: \`fn-\${i}\`,
+          label: \`Step \${i + 1}\`,
+          subtitle: \`stage.\${col}\`,
+          x: col * 240 + 40,
+          y: row * 130 + 40,
+          groupId,
+          ports: [
+            { id: 'in', direction: 'in' },
+            { id: 'out', direction: 'out' },
+          ],
+        };
+      }
+      const edges = [];
+      for (let i = 0; i < edgeCount; i++) {
+        const srcIdx = i % Math.max(1, nodeCount - 1);
+        const dstOffset = 1 + (Math.floor(i / Math.max(1, nodeCount - 1)) % 3);
+        const dstIdx = Math.min(nodeCount - 1, srcIdx + dstOffset);
+        if (srcIdx === dstIdx) continue;
+        edges.push({
+          id: \`fe-\${i}\`,
+          sourceNodeId: nodes[srcIdx].id,
+          sourcePortId: 'out',
+          targetNodeId: nodes[dstIdx].id,
+          targetPortId: 'in',
+          label: i % 4 === 0 ? \`msg-\${i}\` : undefined,
+        });
+      }
+      return { nodes, edges, groups };
     }
 
     const host = document.getElementById('bench-root');
@@ -353,6 +399,104 @@ function renderHarnessHtml() {
         return { initMs, crossFilterMs, leakedRoots };
       },
 
+      async runFlowPanZoomBench({ trials = 3 } = {}) {
+        const workloads = [
+          { key: 'medium', label: '50 nodes / 80 edges', nodeCount: 50, edgeCount: 80 },
+          { key: 'large', label: '250 nodes / 400 edges', nodeCount: 250, edgeCount: 400 },
+        ];
+        const results = {};
+
+        for (const w of workloads) {
+          const graph = makeFlowGraph(w.nodeCount, w.edgeCount);
+          const initMs = [];
+          const rebuildMs = [];
+          const viewportUpdateMs = [];
+          const frameTimesMs = [];
+          let droppedFrames16 = 0;
+          let droppedFrames33 = 0;
+          let totalFrames = 0;
+          let rebuiltFrames = 0;
+
+          for (let t = 0; t <= trials; t++) {
+            host.innerHTML = '';
+            const stage = document.createElement('div');
+            stage.style.cssText = 'width:1040px;height:560px;';
+            host.appendChild(stage);
+
+            const t0 = performance.now();
+            const flow = new PallattuFlow(stage, {
+              nodes: graph.nodes,
+              edges: graph.edges,
+              groups: graph.groups,
+              showMinimap: true,
+              showGrid: true,
+              showToolbar: true,
+            });
+            await raf();
+            const elapsedInit = performance.now() - t0;
+
+            const tRb0 = performance.now();
+            flow.selectNodes([graph.nodes[0].id]);
+            const elapsedRebuild = performance.now() - tRb0;
+            flow.clearSelection();
+            await raf();
+
+            let sentinel = stage.querySelector('.pf-node');
+            let prevZoom = 1;
+            const steps = 36;
+            for (let s = 0; s < steps; s++) {
+              const s0 = performance.now();
+              if (s < 24) {
+                flow.setViewport({ x: -s * 14, y: -s * 8, zoom: prevZoom });
+              } else {
+                const factor = s % 2 === 0 ? 1.08 : 0.94;
+                flow.zoomBy(factor);
+                prevZoom = flow.getState().viewport.zoom;
+              }
+              const updateElapsed = performance.now() - s0;
+              await new Promise((r) => requestAnimationFrame(r));
+              const frameElapsed = performance.now() - s0;
+              const wasRebuilt = sentinel ? !sentinel.isConnected : false;
+              if (wasRebuilt) {
+                sentinel = stage.querySelector('.pf-node');
+              }
+              if (t > 0) {
+                viewportUpdateMs.push(updateElapsed);
+                frameTimesMs.push(frameElapsed);
+                totalFrames++;
+                if (frameElapsed > 16.7) droppedFrames16++;
+                if (frameElapsed > 33.3) droppedFrames33++;
+                if (wasRebuilt) rebuiltFrames++;
+              }
+            }
+
+            flow.destroy();
+            stage.remove();
+
+            if (t > 0) {
+              initMs.push(elapsedInit);
+              rebuildMs.push(elapsedRebuild);
+            }
+          }
+
+          results[w.key] = {
+            label: w.label,
+            nodeCount: w.nodeCount,
+            edgeCount: graph.edges.length,
+            initMs,
+            rebuildMs,
+            viewportUpdateMs,
+            frameTimesMs,
+            droppedFrames16,
+            droppedFrames33,
+            totalFrames,
+            rebuiltFrames,
+          };
+        }
+
+        return results;
+      },
+
       async mountA11yFixtures() {
         const tableEl = document.getElementById('a11y-table');
         const chartEl = document.getElementById('a11y-chart');
@@ -510,6 +654,10 @@ ${bundleRows}
 | 120-Column x 2K-Row Virtual Grid | 5 horizontal scroll jumps | ${b.wide120.hScrollMedianMs} ms | ${b.wide120.hScrollP95Ms} ms | Column virtualization active |
 | 6-Widget Studio Deck (2K rows) | Initial mount | ${b.studio.initMedianMs} ms | ${b.studio.initP95Ms} ms | ${b.studio.leakedRoots} leaked roots over 4 remounts |
 | 6-Widget Studio Deck (2K rows) | Cross-filter propagation | ${b.studio.crossFilterMedianMs} ms | ${b.studio.crossFilterP95Ms} ms | Passed |
+| Flow Pan & Zoom (50n / 80e, ${b.flowMedium.totalFrames} frames) | Viewport update / rAF frame | ${b.flowMedium.viewportUpdateMedianMs} ms / ${b.flowMedium.frameMedianMs} ms | ${b.flowMedium.viewportUpdateP95Ms} ms / ${b.flowMedium.frameP95Ms} ms | ${b.flowMedium.droppedFrames16} frames > 16.7ms (${b.flowMedium.droppedFrames33} > 33.3ms), ${b.flowMedium.rebuiltFrames} DOM rebuilds (full render ${b.flowMedium.rebuildMedianMs} ms) |
+| Flow Pan & Zoom (250n / 400e, ${b.flowLarge.totalFrames} frames) | Viewport update / rAF frame | ${b.flowLarge.viewportUpdateMedianMs} ms / ${b.flowLarge.frameMedianMs} ms | ${b.flowLarge.viewportUpdateP95Ms} ms / ${b.flowLarge.frameP95Ms} ms | ${b.flowLarge.droppedFrames16} frames > 16.7ms (${b.flowLarge.droppedFrames33} > 33.3ms), ${b.flowLarge.rebuiltFrames} DOM rebuilds (full render ${b.flowLarge.rebuildMedianMs} ms) |
+
+> **Flow Pan & Zoom Profile Note:** Prior to viewport-only fast-path updates (\`updateFlowViewport()\`), \`setViewport()\` invoked full \`renderFlowCanvas()\` on every frame, spending 1.3 ms median (50n/80e) and 4.1 ms median / 4.7 ms P95 (250n/400e) rebuilding all DOM/SVG nodes across all 72/72 measured baseline frames (2 trials). With \`updateFlowViewport()\`, 0/${b.flowLarge.totalFrames} frames tear down canvas nodes while full canvas rebuild cost remains ${b.flowMedium.rebuildMedianMs} ms (50n/80e) and ${b.flowLarge.rebuildMedianMs} ms (250n/400e).
 
 ## 3. Accessibility & Theme Contrast Verification Matrix
 

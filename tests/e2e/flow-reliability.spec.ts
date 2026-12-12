@@ -357,4 +357,50 @@ test.describe('Flow Reliability Regressions (Issues #15-#22)', () => {
     expect(focusInfo.portKeyAfterSelect).toBe('port:n1:out');
     expect(focusInfo.docKeyAfterSelect).toBe('node:d1');
   });
+
+  test('pan and zoom update stage, minimap viewport, and zoom label without rebuilding DOM nodes or dropping focus', async ({
+    page,
+  }) => {
+    await page.goto(DEV_URL);
+    const result = await page.evaluate(async () => {
+      const { PallattuFlow } = await import('/packages/flow/src/index.ts');
+      document.body.innerHTML = '<div id="vp-host" style="width:760px;height:420px;"></div>';
+      const host = document.getElementById('vp-host')!;
+      const flow = new PallattuFlow(host, {
+        showMinimap: true,
+        showToolbar: true,
+        nodes: [
+          { id: 'n1', label: 'Ingress', x: 40, y: 80 },
+          { id: 'n2', label: 'Worker', x: 320, y: 80 },
+        ],
+        edges: [{ id: 'e1', sourceNodeId: 'n1', targetNodeId: 'n2' }],
+      });
+
+      const nodeBefore = host.querySelector<HTMLElement>('.pf-node[data-node-id="n1"]')!;
+      nodeBefore.focus();
+
+      flow.setViewport({ x: -120, y: -45, zoom: 1.5 });
+      flow.zoomBy(1.1);
+
+      const nodeAfter = host.querySelector<HTMLElement>('.pf-node[data-node-id="n1"]')!;
+      const stageTransform = host.querySelector<HTMLElement>('.pf-stage')?.style.transform ?? '';
+      const zoomLabel = host.querySelector<HTMLElement>('.pf-zoom-label')?.textContent ?? '';
+      const mmRect = host.querySelector<SVGRectElement>('.pf-minimap-viewport');
+      const mmX = mmRect?.getAttribute('x') ?? '';
+      const mmY = mmRect?.getAttribute('y') ?? '';
+      const activeIsSameNode = document.activeElement === nodeBefore;
+      const sameIdentity = nodeBefore === nodeAfter && nodeBefore.isConnected;
+
+      flow.destroy();
+      return { sameIdentity, activeIsSameNode, stageTransform, zoomLabel, mmX, mmY };
+    });
+
+    expect(result.sameIdentity).toBe(true);
+    expect(result.activeIsSameNode).toBe(true);
+    expect(result.stageTransform).toContain('translate(');
+    expect(result.stageTransform).toContain('scale(');
+    expect(result.zoomLabel).toBe('165%');
+    expect(Number(result.mmX)).not.toBeNaN();
+    expect(Number(result.mmY)).not.toBeNaN();
+  });
 });

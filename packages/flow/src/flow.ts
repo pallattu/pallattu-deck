@@ -6,7 +6,14 @@ import { layoutJourneyDiagram } from './journey.js';
 import { DEFAULT_NODE_HEIGHT, DEFAULT_NODE_WIDTH, autoLayoutFlowGraph, computeGraphBounds } from './layout.js';
 import { layoutPacketDiagram } from './packet.js';
 import { layoutQuadrantDiagram } from './quadrant.js';
-import { createFlowDom, renderFlowCanvas, type DraftEdgePreview, type FlowDomHandles } from './render-canvas.js';
+import {
+  createFlowDom,
+  renderFlowCanvas,
+  updateFlowViewport,
+  type DraftEdgePreview,
+  type FlowDomHandles,
+  type FlowRenderContext,
+} from './render-canvas.js';
 import { layoutSequenceDiagram } from './sequence.js';
 import { layoutTimelineDiagram } from './timeline.js';
 import type {
@@ -189,7 +196,7 @@ export class PallattuFlow {
 
     if (typeof ResizeObserver !== 'undefined') {
       this.resizeObserver = new ResizeObserver(() => {
-        if (!this.destroyed) this.render();
+        if (!this.destroyed) this.renderViewportOnly();
       });
       this.resizeObserver.observe(this.dom.viewport);
     }
@@ -527,7 +534,7 @@ export class PallattuFlow {
       y: next.y ?? this.viewport.y,
       zoom: this.clampZoom(next.zoom ?? this.viewport.zoom),
     };
-    this.render();
+    this.renderViewportOnly();
     this.options.onViewportChange?.({ ...this.viewport });
   }
 
@@ -701,10 +708,9 @@ export class PallattuFlow {
     return exportFlowPngDataUrl(svg, width, height);
   }
 
-  private render(): void {
-    if (this.destroyed) return;
+  private buildRenderContext(): FlowRenderContext {
     const rect = this.dom.viewport.getBoundingClientRect();
-    renderFlowCanvas(this.dom, {
+    return {
       nodes: this.nodes,
       edges: this.edges,
       groups: this.groups,
@@ -737,7 +743,17 @@ export class PallattuFlow {
       portCandidates: this.portCandidates,
       pendingPortKey: this.pendingPortKey,
       marqueeRect: this.marqueeRect,
-    });
+    };
+  }
+
+  private renderViewportOnly(): void {
+    if (this.destroyed) return;
+    updateFlowViewport(this.dom, this.buildRenderContext());
+  }
+
+  private render(): void {
+    if (this.destroyed) return;
+    renderFlowCanvas(this.dom, this.buildRenderContext());
   }
 
   destroy(): void {

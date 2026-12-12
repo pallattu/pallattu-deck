@@ -593,6 +593,44 @@ function renderMinimap(doc: Document, dom: FlowDomHandles, ctx: FlowRenderContex
   dom.minimap.replaceChildren(svg);
 }
 
+function applyViewportTransform(dom: FlowDomHandles, ctx: FlowRenderContext): void {
+  const scaledGrid = Math.max(8, ctx.gridSize * ctx.viewport.zoom);
+  dom.viewport.style.backgroundSize = `${scaledGrid}px ${scaledGrid}px`;
+  dom.viewport.style.backgroundPosition = `${ctx.viewport.x}px ${ctx.viewport.y}px`;
+  dom.stage.style.transform = `translate(${ctx.viewport.x}px, ${ctx.viewport.y}px) scale(${ctx.viewport.zoom})`;
+}
+
+export function updateFlowViewport(dom: FlowDomHandles, ctx: FlowRenderContext): void {
+  applyViewportTransform(dom, ctx);
+
+  if (ctx.showToolbar) {
+    const zoomLabel = dom.toolbar.querySelector('.pf-zoom-label');
+    if (zoomLabel) {
+      zoomLabel.textContent = `${Math.round(ctx.viewport.zoom * 100)}%`;
+    }
+  }
+
+  dom.minimap.hidden = !ctx.showMinimap;
+  if (!ctx.showMinimap) return;
+
+  const vpRectEl = dom.minimap.querySelector('.pf-minimap-viewport');
+  if (!vpRectEl) {
+    renderMinimap(dom.root.ownerDocument, dom, ctx);
+    return;
+  }
+
+  const safeZoom = Math.max(0.1, ctx.viewport.zoom);
+  const vpW = Math.max(40, ctx.viewportSize.width) / safeZoom;
+  const vpH = Math.max(40, ctx.viewportSize.height) / safeZoom;
+  const vpX = -ctx.viewport.x / safeZoom;
+  const vpY = -ctx.viewport.y / safeZoom;
+
+  vpRectEl.setAttribute('x', String(vpX));
+  vpRectEl.setAttribute('y', String(vpY));
+  vpRectEl.setAttribute('width', String(vpW));
+  vpRectEl.setAttribute('height', String(vpH));
+}
+
 export function renderFlowCanvas(dom: FlowDomHandles, ctx: FlowRenderContext): void {
   const doc = dom.root.ownerDocument;
   const focusKey = captureFocusKey(dom.root);
@@ -603,10 +641,7 @@ export function renderFlowCanvas(dom: FlowDomHandles, ctx: FlowRenderContext): v
   dom.viewport.setAttribute('aria-label', ctx.messages.canvasRegion);
   dom.viewport.dataset.pfGrid = ctx.showGrid ? 'true' : 'false';
 
-  const scaledGrid = Math.max(8, ctx.gridSize * ctx.viewport.zoom);
-  dom.viewport.style.backgroundSize = `${scaledGrid}px ${scaledGrid}px`;
-  dom.viewport.style.backgroundPosition = `${ctx.viewport.x}px ${ctx.viewport.y}px`;
-  dom.stage.style.transform = `translate(${ctx.viewport.x}px, ${ctx.viewport.y}px) scale(${ctx.viewport.zoom})`;
+  applyViewportTransform(dom, ctx);
 
   renderToolbar(doc, dom, ctx);
 
