@@ -51,6 +51,8 @@ export type FlowEdgeMarker =
   | 'diamond'
   | 'openDiamond'
   | 'circle'
+  | 'lollipop'
+  | 'socket'
   | 'one'
   | 'many'
   | 'zeroOrOne'
@@ -82,7 +84,8 @@ export type FlowNodeIcon =
   | 'script'
   | 'xor'
   | 'and'
-  | 'or';
+  | 'or'
+  | 'component';
 
 export interface FlowPort {
   id: string;

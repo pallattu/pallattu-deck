@@ -1,6 +1,7 @@
 import { ACTIVITY_NODE_TYPES, serializeActivityDsl as formatActivityDslLines } from './dsl-activity.js';
 import { BPMN_NODE_TYPES, serializeBpmnDsl as formatBpmnDslLines } from './dsl-bpmn.js';
 import { C4_NODE_TYPES, serializeC4Dsl as formatC4DslLines } from './dsl-c4.js';
+import { COMPONENT_NODE_TYPES, serializeComponentDsl as formatComponentDslLines } from './dsl-component.js';
 import { DEPLOY_NODE_TYPES, serializeDeployDsl as formatDeployDslLines } from './dsl-deploy.js';
 import { serializeGitGraphDsl as formatGitGraphDslLines } from './dsl-gitgraph.js';
 import { serializeJourneyDsl as formatJourneyDslLines } from './dsl-journey.js';
@@ -75,6 +76,9 @@ function inferDiagramKind(config: FlowGraphConfig): FlowDiagramKind {
   }
   if (config.nodes.some((n) => n.type && C4_NODE_TYPES.has(n.type))) {
     return 'c4';
+  }
+  if (config.nodes.some((n) => n.type && COMPONENT_NODE_TYPES.has(n.type))) {
+    return 'component';
   }
   if (config.nodes.some((n) => n.type && USECASE_NODE_TYPES.has(n.type))) {
     return 'usecase';
@@ -328,6 +332,10 @@ export function serializeFlowDsl(
 
   if (kind === 'activity') {
     return formatActivityDslLines(config, options.includeHeader !== false, formatDslText);
+  }
+
+  if (kind === 'component') {
+    return formatComponentDslLines(config, options.includeHeader !== false, formatDslText);
   }
 
   if (kind === 'req') {

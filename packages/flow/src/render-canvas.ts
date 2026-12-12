@@ -1110,6 +1110,14 @@ export function renderFlowCanvas(dom: FlowDomHandles, ctx: FlowRenderContext): v
     if (node.type?.startsWith('activity_')) {
       card.dataset.umlActivity = node.type;
     }
+    if (
+      node.type === 'uml_component' ||
+      node.type === 'uml_interface' ||
+      node.type === 'uml_artifact' ||
+      node.type === 'uml_database'
+    ) {
+      card.dataset.umlComponent = node.type;
+    }
     if (accentColor) {
       card.dataset.hasColor = 'true';
       card.style.setProperty('--pf-node-accent', accentColor);
@@ -1300,6 +1308,13 @@ export function renderFlowCanvas(dom: FlowDomHandles, ctx: FlowRenderContext): v
     } else {
       const content = doc.createElement('div');
       content.className = 'pf-node-content';
+
+      if (node.stereotype) {
+        const stereoEl = doc.createElement('div');
+        stereoEl.className = 'pf-node-stereotype';
+        stereoEl.textContent = `<<${node.stereotype}>>`;
+        content.appendChild(stereoEl);
+      }
 
       const titleEl = doc.createElement('div');
       titleEl.className = 'pf-node-title';

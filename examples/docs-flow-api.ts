@@ -1243,6 +1243,81 @@ const roundTripDsl = serializeFlowDsl({
     ],
   },
   {
+    id: 'flow-component-api',
+    title: 'UML Component Diagrams',
+    category: 'API Reference',
+    parentTitle: 'Flow API',
+    summary:
+      'UML 2.5 <<component>> cards with tab icon badges, square border ports, provided/required lollipop and socket interface connectors, assemblies, delegation/dependency edges, artifacts, and subsystem boundaries.',
+    keywords: [
+      'component',
+      'componentDiagram',
+      'port',
+      'interface',
+      'artifact',
+      'database',
+      'subsystem',
+      'provides',
+      'requires',
+      'assembly',
+      'delegates',
+      'depends',
+      'lollipop',
+      'socket',
+    ],
+    sections: [
+      {
+        id: 'flow-component-overview',
+        heading: 'Components, Border Ports & Ball-and-Socket Interfaces',
+        paragraphs: [
+          'Author UML 2.5 Component diagrams via component DSL scripts (@pallattu/flow/dsl) or standard PallattuFlow nodes with icon: "component", stereotype: "component", border ports, and lollipop/socket edge markers across both interactive DOM canvases and SVG export.',
+        ],
+        codeTabs: [
+          {
+            label: 'Component DSL',
+            language: 'ts',
+            content: `import { PallattuFlow } from '@pallattu/flow';
+import { parseFlowDsl, serializeFlowDsl } from '@pallattu/flow/dsl';
+
+const parsed = parseFlowDsl(\`
+  component LR
+  subsystem(edge, "Edge Layer") {
+    component(gw, "API Gateway", "Edge router") {
+      port(p_auth, "Auth", out, right)
+    }
+    interface(auth_if, "ITokenVerifier")
+  }
+  component(auth, "Auth Service") {
+    port(p_verify, "Verify", out, left)
+  }
+  provides(gw.p_auth, auth_if, "JWT")
+  requires(auth.p_verify, auth_if)
+\`);
+
+const flow = new PallattuFlow(document.getElementById('flow')!, {
+  nodes: parsed.config.nodes,
+  edges: parsed.config.edges,
+  groups: parsed.config.groups,
+  direction: parsed.config.direction,
+});
+
+const roundTripDsl = serializeFlowDsl({
+  schemaVersion: 1,
+  direction: parsed.config.direction,
+  ...flow.getState(),
+});`,
+          },
+        ],
+        apiRows: [
+          { name: 'component(id, "Label", "Subtitle?") { port(...) }', type: 'Component & Ports', description: 'Renders a <<component>> card with the UML component tab icon and square border ports.' },
+          { name: 'interface / artifact / database & subsystem', type: 'Elements & Boundaries', description: 'Declares interface nodes, <<artifact>> cards, cylinder stores, and nested subsystem group frames.' },
+          { name: 'provides / requires / assembly', type: 'Interface Connectors', description: 'Renders provided lollipop (ball), required socket (cup), and paired lollipop-to-socket assembly connectors.' },
+          { name: 'delegates / depends', type: 'Routing & Dependencies', description: 'Declares <<delegate>> arrows and dashed <<use>> dependency links between components or ports.' },
+        ],
+      },
+    ],
+  },
+  {
     id: 'flow-markdown-api',
     title: 'Markdown Embedding (@pallattu/flow/markdown)',
     category: 'API Reference',

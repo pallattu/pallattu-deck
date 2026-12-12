@@ -1,6 +1,7 @@
 import { parseActivityDslLines } from './dsl-activity.js';
 import { parseBpmnDslLines } from './dsl-bpmn.js';
 import { parseC4DslLines } from './dsl-c4.js';
+import { parseComponentDslLines } from './dsl-component.js';
 import { parseDeployDslLines } from './dsl-deploy.js';
 import { parseGitGraphDslLines } from './dsl-gitgraph.js';
 import { parseJourneyDslLines } from './dsl-journey.js';
@@ -51,7 +52,8 @@ export type FlowDiagramKind =
   | 'req'
   | 'quadrant'
   | 'usecase'
-  | 'activity';
+  | 'activity'
+  | 'component';
 
 export class FlowDslError extends Error {
   readonly line: number;
@@ -734,7 +736,7 @@ export function parseFlowDsl(
     if (!headerSeen) {
       headerSeen = true;
       const headerMatch =
-        /^(flow|flowchart|graph|state|er|class|arch|architecture|mindmap|sequence|sequenceDiagram|swimlane|orgchart|gitgraph|gitGraph|timeline|journey|c4|c4context|c4container|c4component|deploy|infra|topology|packet|packet-beta|bpmn|req|requirement|requirementDiagram|sysml|quadrant|quadrantChart|usecase|usecaseDiagram|activity|activityDiagram)(?:\s+([A-Za-z]{2}))?$/i.exec(
+        /^(flow|flowchart|graph|state|er|class|arch|architecture|mindmap|sequence|sequenceDiagram|swimlane|orgchart|gitgraph|gitGraph|timeline|journey|c4|c4context|c4container|c4component|deploy|infra|topology|packet|packet-beta|bpmn|req|requirement|requirementDiagram|sysml|quadrant|quadrantChart|usecase|usecaseDiagram|activity|activityDiagram|component|componentDiagram)(?:\s+([A-Za-z]{2}))?$/i.exec(
           stripped
         );
       if (headerMatch) {
@@ -758,6 +760,68 @@ export function parseFlowDsl(
             throw new FlowDslError(first.message, 1, 1, first.code);
           }
           return { kind: 'quadrant', config: qConfig };
+        }
+        if (kw === 'component' || kw === 'componentdiagram') {
+          const explicitDir = headerMatch[2]?.toUpperCase();
+          if (
+            explicitDir &&
+            explicitDir !== 'LR' &&
+            explicitDir !== 'RL' &&
+            explicitDir !== 'TB' &&
+            explicitDir !== 'BT' &&
+            explicitDir !== 'TD'
+          ) {
+            throw new FlowDslError(
+              `Invalid component layout direction "${headerMatch[2]}". Expected LR, RL, TB, or BT.`,
+              lineNum,
+              1
+            );
+          }
+          const normalizedDir =
+            explicitDir === 'TD' ? 'TB' : (explicitDir as FlowLayoutDirection | undefined);
+          const compParsed = parseComponentDslLines(
+            lines,
+            lineIdx + 1,
+            {
+              stripComment: stripLineComment,
+              unquote: unquoteText,
+              createError: (msg, ln, col, code) => new FlowDslError(msg, ln, col, code),
+            },
+            normalizedDir ?? 'LR'
+          );
+          const compConfig: FlowGraphConfig = {
+            schemaVersion: 1,
+            ...(compParsed.title ? { title: compParsed.title } : {}),
+            direction: compParsed.direction,
+            nodes: compParsed.nodes,
+            edges: compParsed.edges,
+            ...(compParsed.groups.length > 0 ? { groups: compParsed.groups } : {}),
+          };
+          const compValidation = validateFlowGraph(compConfig);
+          if (!compValidation.valid) {
+            const first = compValidation.issues[0]!;
+            throw new FlowDslError(first.message, 1, 1, first.code);
+          }
+          if (options.autoLayout === false) {
+            return { kind: 'component', config: compConfig };
+          }
+          const compLayout = autoLayoutFlowGraph(
+            compConfig.nodes,
+            compConfig.edges,
+            {
+              direction: compParsed.direction,
+              ...options.layoutOptions,
+            },
+            compConfig.groups
+          );
+          return {
+            kind: 'component',
+            config: {
+              ...compConfig,
+              nodes: compLayout.nodes,
+            },
+            layout: compLayout,
+          };
         }
         if (kw === 'activity' || kw === 'activitydiagram') {
           const explicitDir = headerMatch[2]?.toUpperCase();

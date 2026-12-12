@@ -5118,6 +5118,14 @@ if (qsDialog && qsInput && qsList) {
       onSelect: () => activateExamplePage('flow', 'standalone-flow-activity', 'UML Activity'),
     },
     {
+      id: 'demo-flow-component',
+      title: 'UML Component Diagram (Flow DSL & JSON)',
+      subtitle: 'Component cards with border ports, lollipop/socket interface connectors, assemblies, artifacts, and subsystem frames',
+      kind: 'Demo',
+      keywords: 'flow dsl json component componentDiagram port interface provides requires assembly delegates depends lollipop socket subsystem',
+      onSelect: () => activateExamplePage('flow', 'standalone-flow-component', 'UML Component'),
+    },
+    {
       id: 'demo-flow-markdown',
       title: 'Markdown Embedding (@pallattu/flow/markdown)',
       subtitle: 'Render fenced pallattu-flow DSL and JSON code blocks as static SVGs or interactive PallattuFlow canvases, plus remark and markdown-it plugins',

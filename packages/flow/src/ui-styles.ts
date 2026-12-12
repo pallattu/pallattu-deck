@@ -860,6 +860,13 @@ const FLOW_CSS = `
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+.pf-node-stereotype {
+  font-size: 10.5px;
+  font-weight: 600;
+  color: var(--pf-text-muted);
+  letter-spacing: 0.01em;
+  line-height: 1.25;
+}
 .pf-entity-fields {
   display: flex;
   flex-direction: column;
@@ -945,6 +952,11 @@ const FLOW_CSS = `
   transform: translate(-50%, -50%);
   padding: 0;
   z-index: 3;
+}
+.pf-node[data-uml-component="uml_component"] .pf-port {
+  width: 11px;
+  height: 11px;
+  border-radius: 2px;
 }
 .pf-port:hover,
 .pf-port:focus-visible {

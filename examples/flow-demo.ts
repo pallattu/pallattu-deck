@@ -593,6 +593,31 @@ ok -->|No| abort_branch
 ship --> ack
 ack --> done`;
 
+const COMPONENT_DSL = `component LR
+title "Checkout Subsystem Architecture"
+subsystem(edge_sub, "Storefront Edge") {
+  component(api_gw, "API Gateway", "Edge router") {
+    port(p_in, "HTTPS", in, left)
+    port(p_auth, "Auth", out, right)
+    port(p_pay, "Payments", out, right)
+  }
+  interface(auth_if, "ITokenVerifier")
+}
+component(auth_svc, "Auth Service", "OAuth2 / OIDC") {
+  port(p_verify, "Verify", out, left)
+}
+component(pay_svc, "Billing Engine", "Settlement") {
+  port(p_charge, "Charge", in, left)
+  port(p_db, "Ledger", out, right)
+}
+artifact(billing_jar, "billing-worker.wasm", "Build 4.2")
+database(ledger_db, "Ledger Store", "PostgreSQL 16")
+provides(api_gw.p_auth, auth_if, "JWT claims")
+requires(auth_svc.p_verify, auth_if)
+assembly(api_gw.p_pay, pay_svc.p_charge, "IPaymentPort")
+delegates(pay_svc, billing_jar)
+depends(pay_svc.p_db, ledger_db)`;
+
 interface DualFormatCardSpec {
   hostId: string;
   key: string;
@@ -1344,6 +1369,16 @@ export function initStandaloneFlow(): void {
       label: 'UML Activity',
       kind: 'activity',
       initialDsl: ACTIVITY_DSL,
+    },
+    allFlows
+  );
+  mountDualFormatFlowCard(
+    {
+      hostId: 'standalone-flow-component',
+      key: 'component',
+      label: 'UML Component',
+      kind: 'component',
+      initialDsl: COMPONENT_DSL,
     },
     allFlows
   );

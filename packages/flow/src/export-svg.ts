@@ -255,6 +255,11 @@ export function buildFlowSvgMarkup(
       node.type === 'timer_event' ||
       node.type === 'message_event';
     const isActivityNode = Boolean(node.type?.startsWith('activity_'));
+    const isComponentNode =
+      node.type === 'uml_component' ||
+      node.type === 'uml_interface' ||
+      node.type === 'uml_artifact' ||
+      node.type === 'uml_database';
     const isActivityControlGlyph =
       shape === 'syncBar' ||
       node.type === 'activity_initial' ||
@@ -294,7 +299,7 @@ export function buildFlowSvgMarkup(
     }
 
     parts.push(
-      `<g data-node-id="${escapeXml(node.id)}" data-shape="${escapeXml(shape)}"${node.icon ? ` data-icon="${escapeXml(node.icon)}"` : ''}${isBpmnNode && node.type ? ` data-bpmn="${escapeXml(node.type)}"` : ''}${isActivityNode && node.type ? ` data-uml-activity="${escapeXml(node.type)}"` : ''}>` +
+      `<g data-node-id="${escapeXml(node.id)}" data-shape="${escapeXml(shape)}"${node.icon ? ` data-icon="${escapeXml(node.icon)}"` : ''}${isBpmnNode && node.type ? ` data-bpmn="${escapeXml(node.type)}"` : ''}${isActivityNode && node.type ? ` data-uml-activity="${escapeXml(node.type)}"` : ''}${isComponentNode && node.type ? ` data-uml-component="${escapeXml(node.type)}"` : ''}>` +
         `<title>${escapeXml(node.label)}</title>` +
         shapeElements
     );
@@ -387,20 +392,26 @@ export function buildFlowSvgMarkup(
         );
       }
     } else {
+      const hasStereo = Boolean(node.stereotype);
+      if (hasStereo) {
+        parts.push(
+          `<text x="${node.x + 12}" y="${node.y + 16}" fill="${colors.textMuted}" font-family="system-ui, sans-serif" font-size="10.5" font-weight="600">&lt;&lt;${escapeXml(node.stereotype!)}&gt;&gt;</text>`
+        );
+      }
       if (node.icon) {
-        parts.push(buildFlowNodeIconSvgMarkup(node.icon, node.x + 12, node.y + 11, 16, strokeColor));
+        parts.push(buildFlowNodeIconSvgMarkup(node.icon, node.x + 12, node.y + (hasStereo ? 23 : 11), 16, strokeColor));
       }
       const titleX = node.icon ? node.x + 33 : node.x + 12;
       parts.push(
-        `<text x="${titleX}" y="${node.y + 24}" fill="${colors.text}" font-family="system-ui, sans-serif" font-size="13" font-weight="600">${escapeXml(node.label)}</text>`
+        `<text x="${titleX}" y="${node.y + (hasStereo ? 36 : 24)}" fill="${colors.text}" font-family="system-ui, sans-serif" font-size="13" font-weight="600">${escapeXml(node.label)}</text>`
       );
       if (node.subtitle) {
         parts.push(
-          `<text x="${node.x + 12}" y="${node.y + 42}" fill="${colors.textMuted}" font-family="system-ui, sans-serif" font-size="11">${escapeXml(node.subtitle)}</text>`
+          `<text x="${node.x + 12}" y="${node.y + (hasStereo ? 54 : 42)}" fill="${colors.textMuted}" font-family="system-ui, sans-serif" font-size="11">${escapeXml(node.subtitle)}</text>`
         );
       } else if (node.type) {
         parts.push(
-          `<text x="${node.x + 12}" y="${node.y + 44}" fill="${colors.textMuted}" font-family="system-ui, sans-serif" font-size="11">${escapeXml(node.type)}</text>`
+          `<text x="${node.x + 12}" y="${node.y + (hasStereo ? 54 : 44)}" fill="${colors.textMuted}" font-family="system-ui, sans-serif" font-size="11">${escapeXml(node.type)}</text>`
         );
       }
     }
@@ -413,9 +424,15 @@ export function buildFlowSvgMarkup(
         DEFAULT_NODE_WIDTH,
         DEFAULT_NODE_HEIGHT
       );
-      parts.push(
-        `<circle cx="${anchor.x}" cy="${anchor.y}" r="5" fill="${colors.portBg}" stroke="${colors.portBorder}" stroke-width="2" data-port-id="${escapeXml(port.id)}"/>`
-      );
+      if (node.type === 'uml_component') {
+        parts.push(
+          `<rect x="${anchor.x - 5}" y="${anchor.y - 5}" width="10" height="10" rx="1.5" fill="${colors.portBg}" stroke="${colors.portBorder}" stroke-width="2" data-port-id="${escapeXml(port.id)}"/>`
+        );
+      } else {
+        parts.push(
+          `<circle cx="${anchor.x}" cy="${anchor.y}" r="5" fill="${colors.portBg}" stroke="${colors.portBorder}" stroke-width="2" data-port-id="${escapeXml(port.id)}"/>`
+        );
+      }
     }
     parts.push('</g>');
   }

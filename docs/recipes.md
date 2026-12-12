@@ -1778,6 +1778,41 @@ const flow = new PallattuFlow(document.getElementById('activity-host')!, {
 void flow;
 ```
 
+---
+
+## 35. UML Component Diagrams with Border Ports & Interface Connectors (`@pallattu/flow/dsl`)
+
+Author UML 2.5 Component architectures with `component(...) { port(...) }`, `interface`, `artifact`, `database`, `provides` (lollipop), `requires` (socket), `assembly`, `delegates`, and `depends`:
+
+```ts
+import { PallattuFlow } from '@pallattu/flow';
+import { parseFlowDsl } from '@pallattu/flow/dsl';
+
+const parsed = parseFlowDsl(`
+  component LR
+  subsystem(checkout, "Checkout") {
+    component(gw, "API Gateway", "Edge") {
+      port(p_pay, "Payments", out, right)
+    }
+    component(pay, "Billing Engine") {
+      port(p_in, "Charge", in, left)
+    }
+  }
+  interface(auth_if, "ITokenVerifier")
+  provides(pay, auth_if)
+  assembly(gw.p_pay, pay.p_in, "IPayment")
+`);
+
+const flow = new PallattuFlow(document.getElementById('component-host')!, {
+  nodes: parsed.config.nodes,
+  edges: parsed.config.edges,
+  groups: parsed.config.groups,
+  direction: parsed.config.direction,
+});
+void flow;
+```
+
+
 
 
 

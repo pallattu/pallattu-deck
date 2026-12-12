@@ -38,6 +38,8 @@ export const FLOW_EDGE_MARKER_TYPES: readonly Exclude<FlowEdgeMarker, 'none'>[] 
   'diamond',
   'openDiamond',
   'circle',
+  'lollipop',
+  'socket',
   'one',
   'many',
   'zeroOrOne',
@@ -89,9 +91,11 @@ export function resolveNodeSize(
       ? node.height
       : fieldCount > 0
         ? Math.max(defaultHeight, 42 + fieldCount * 22 + 8)
-        : node.subtitle
-          ? Math.max(defaultHeight, 78)
-          : defaultHeight;
+        : node.stereotype
+          ? Math.max(defaultHeight, node.subtitle ? 84 : 80)
+          : node.subtitle
+            ? Math.max(defaultHeight, 78)
+            : defaultHeight;
   return { width, height };
 }
 
@@ -433,6 +437,40 @@ export function getEdgeMarkerSpec(kind: Exclude<FlowEdgeMarker, 'none'>): EdgeMa
             fillMode: 'none',
             strokeMode: 'stroke',
             strokeWidth: 1.4,
+          },
+        ],
+      };
+    case 'lollipop':
+      return {
+        id: 'lollipop',
+        refX: 5,
+        refY: 5,
+        markerWidth: 10,
+        markerHeight: 10,
+        primitives: [
+          {
+            tag: 'circle',
+            attrs: { cx: 5, cy: 5, r: 3.5 },
+            fillMode: 'bg',
+            strokeMode: 'stroke',
+            strokeWidth: 1.6,
+          },
+        ],
+      };
+    case 'socket':
+      return {
+        id: 'socket',
+        refX: 5,
+        refY: 5,
+        markerWidth: 10,
+        markerHeight: 10,
+        primitives: [
+          {
+            tag: 'path',
+            attrs: { d: 'M 8.5 1.5 A 4 4 0 0 0 8.5 8.5', 'stroke-linecap': 'round' },
+            fillMode: 'none',
+            strokeMode: 'stroke',
+            strokeWidth: 1.6,
           },
         ],
       };

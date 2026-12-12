@@ -27,6 +27,7 @@ export const VALID_FLOW_NODE_ICONS: readonly FlowNodeIcon[] = [
   'xor',
   'and',
   'or',
+  'component',
 ] as const;
 
 const ICON_SET = new Set<string>(VALID_FLOW_NODE_ICONS);
@@ -145,6 +146,12 @@ const ICON_PATHS: Record<FlowNodeIcon, readonly string[]> = {
   ],
   or: [
     'M 8 3.2 a 4.8 4.8 0 1 0 0 9.6 a 4.8 4.8 0 1 0 0 -9.6 Z',
+  ],
+  component: [
+    'M 5.5 2.5 h 8 v 11 h -8',
+    'M 2.5 4.6 h 4.6 v 2.4 h -4.6 Z',
+    'M 2.5 9 h 4.6 v 2.4 h -4.6 Z',
+    'M 5.5 7 v 2',
   ],
 };
 

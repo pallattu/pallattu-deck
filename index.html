@@ -2138,6 +2138,7 @@
             <button type="button" class="sidebar-item" data-tab-jump="flow" data-scroll-target="standalone-flow-quadrant">Quadrant Matrix</button>
             <button type="button" class="sidebar-item" data-tab-jump="flow" data-scroll-target="standalone-flow-usecase">UML Use-Case</button>
             <button type="button" class="sidebar-item" data-tab-jump="flow" data-scroll-target="standalone-flow-activity">UML Activity</button>
+            <button type="button" class="sidebar-item" data-tab-jump="flow" data-scroll-target="standalone-flow-component">UML Component</button>
             <button type="button" class="sidebar-item" data-tab-jump="flow" data-scroll-target="standalone-flow-markdown">Markdown Embedding</button>
             <button type="button" class="sidebar-item" data-tab-jump="flow" data-scroll-target="standalone-flow-wc">&lt;pallattu-flow&gt; Element</button>
 
@@ -2158,6 +2159,7 @@
             <button type="button" class="sidebar-item" data-doc="flow-quadrant-api">Quadrant Priority Matrix</button>
             <button type="button" class="sidebar-item" data-doc="flow-usecase-api">UML Use-Case</button>
             <button type="button" class="sidebar-item" data-doc="flow-activity-api">UML Activity</button>
+            <button type="button" class="sidebar-item" data-doc="flow-component-api">UML Component</button>
             <button type="button" class="sidebar-item" data-doc="flow-markdown-api">Markdown (@pallattu/flow/markdown)</button>
             <button type="button" class="sidebar-item" data-doc="flow-ui-wc-api">Canvas &amp; Web Component</button>
 
@@ -4736,6 +4738,19 @@ const table = new PallattuTable(document.querySelector('#table')!, {
             </div>
           </div>
           <div id="standalone-flow-activity"></div>
+        </div>
+
+        <div class="demo-card" style="margin-bottom:16px;">
+          <div class="demo-card-header">
+            <div>
+              <h2>UML Component Diagram</h2>
+              <p class="demo-card-subtitle">&lt;&lt;component&gt;&gt; cards with square border ports, provided lollipop and required socket interface connectors, assemblies, artifacts, and subsystem boundaries in Flow DSL or JSON.</p>
+            </div>
+            <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+              <button type="button" class="demo-btn" data-doc="flow-component-api">Component Docs →</button>
+            </div>
+          </div>
+          <div id="standalone-flow-component"></div>
         </div>
 
         <div class="demo-card" style="margin-bottom:16px;">
