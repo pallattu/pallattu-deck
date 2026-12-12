@@ -5134,6 +5134,14 @@ if (qsDialog && qsInput && qsList) {
       onSelect: () => activateExamplePage('flow', 'standalone-flow-object', 'UML Object'),
     },
     {
+      id: 'demo-flow-package',
+      title: 'UML Package Diagram (Flow DSL & JSON)',
+      subtitle: 'Nested folder-tab package containers, visibility modifiers, and import/access/merge dependency edges',
+      kind: 'Demo',
+      keywords: 'flow dsl json package packageDiagram parentGroupId variant import access merge namespace',
+      onSelect: () => activateExamplePage('flow', 'standalone-flow-package', 'UML Package'),
+    },
+    {
       id: 'demo-flow-markdown',
       title: 'Markdown Embedding (@pallattu/flow/markdown)',
       subtitle: 'Render fenced pallattu-flow DSL and JSON code blocks as static SVGs or interactive PallattuFlow canvases, plus remark and markdown-it plugins',

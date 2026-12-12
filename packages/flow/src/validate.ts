@@ -200,6 +200,58 @@ export function validateFlowGraph(
           message: 'Group label must be a string.',
         });
       }
+      if (grp.variant !== undefined && grp.variant !== 'default' && grp.variant !== 'package') {
+        issues.push({
+          path: `groups[${i}].variant`,
+          code: 'INVALID_GROUP',
+          message: `Group "${String(grp.id ?? i)}" variant must be "default" or "package".`,
+        });
+      }
+      if (grp.parentGroupId !== undefined && typeof grp.parentGroupId !== 'string') {
+        issues.push({
+          path: `groups[${i}].parentGroupId`,
+          code: 'INVALID_GROUP',
+          message: `Group "${String(grp.id ?? i)}" parentGroupId must be a string.`,
+        });
+      }
+    }
+    const parentByGroupId = new Map<string, string>();
+    for (let i = 0; i < (config.groups ?? []).length; i++) {
+      const grp = config.groups?.[i];
+      if (!isPlainObject(grp) || typeof grp.parentGroupId !== 'string') continue;
+      if (grp.parentGroupId === grp.id) {
+        issues.push({
+          path: `groups[${i}].parentGroupId`,
+          code: 'GROUP_CYCLE',
+          message: `Group "${String(grp.id)}" cannot reference itself as parentGroupId.`,
+        });
+      } else if (!groupIds.has(grp.parentGroupId)) {
+        issues.push({
+          path: `groups[${i}].parentGroupId`,
+          code: 'MISSING_GROUP',
+          message: `Group "${String(grp.id ?? i)}" references unknown parentGroupId "${grp.parentGroupId}".`,
+        });
+      } else if (typeof grp.id === 'string') {
+        parentByGroupId.set(grp.id, grp.parentGroupId);
+      }
+    }
+    for (let i = 0; i < (config.groups ?? []).length; i++) {
+      const grp = config.groups?.[i];
+      if (!isPlainObject(grp) || typeof grp.id !== 'string' || !parentByGroupId.has(grp.id)) continue;
+      const seen = new Set<string>([grp.id]);
+      let cur = parentByGroupId.get(grp.id);
+      while (cur) {
+        if (seen.has(cur)) {
+          issues.push({
+            path: `groups[${i}].parentGroupId`,
+            code: 'GROUP_CYCLE',
+            message: `Circular parentGroupId cycle detected involving group "${grp.id}".`,
+          });
+          break;
+        }
+        seen.add(cur);
+        cur = parentByGroupId.get(cur);
+      }
     }
   }
 

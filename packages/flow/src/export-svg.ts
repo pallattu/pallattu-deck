@@ -175,6 +175,18 @@ export function buildFlowSvgMarkup(
   const groupBounds = computeGroupBounds(graph.nodes, groups, DEFAULT_NODE_WIDTH, DEFAULT_NODE_HEIGHT, layoutOpts);
   const isSwimlane = graph.layoutMode === 'swimlane';
   for (const gb of groupBounds) {
+    if (gb.variant === 'package') {
+      const tabW = Math.min(Math.max(88, gb.label.length * 7.5 + 24), Math.max(72, gb.width - 24));
+      const tabH = 22;
+      parts.push(
+        `<g data-group-id="${escapeXml(gb.groupId)}" data-variant="package">` +
+          `<rect x="${gb.x}" y="${gb.y}" width="${tabW}" height="${tabH}" rx="4" fill="${colors.nodeBg}" stroke="${colors.groupBorder}"/>` +
+          `<rect x="${gb.x}" y="${gb.y + tabH - 1}" width="${gb.width}" height="${Math.max(24, gb.height - tabH + 1)}" rx="6" fill="${colors.groupBg}" stroke="${colors.groupBorder}"/>` +
+          `<text x="${gb.x + 10}" y="${gb.y + 15}" fill="${colors.text}" font-family="system-ui, sans-serif" font-size="11" font-weight="600">${escapeXml(gb.label)}</text>` +
+          `</g>`
+      );
+      continue;
+    }
     const dash = isSwimlane ? '' : ' stroke-dasharray="6 4"';
     parts.push(
       `<g data-group-id="${escapeXml(gb.groupId)}"${isSwimlane ? ' data-lane="true"' : ''}>` +
@@ -419,26 +431,27 @@ export function buildFlowSvgMarkup(
         );
       }
     } else {
+      const topOffset = shape === 'package' ? 20 : 0;
       const hasStereo = Boolean(node.stereotype);
       if (hasStereo) {
         parts.push(
-          `<text x="${node.x + 12}" y="${node.y + 16}" fill="${colors.textMuted}" font-family="system-ui, sans-serif" font-size="10.5" font-weight="600">&lt;&lt;${escapeXml(node.stereotype!)}&gt;&gt;</text>`
+          `<text x="${node.x + 12}" y="${node.y + topOffset + 16}" fill="${colors.textMuted}" font-family="system-ui, sans-serif" font-size="10.5" font-weight="600">&lt;&lt;${escapeXml(node.stereotype!)}&gt;&gt;</text>`
         );
       }
       if (node.icon) {
-        parts.push(buildFlowNodeIconSvgMarkup(node.icon, node.x + 12, node.y + (hasStereo ? 23 : 11), 16, strokeColor));
+        parts.push(buildFlowNodeIconSvgMarkup(node.icon, node.x + 12, node.y + topOffset + (hasStereo ? 23 : 11), 16, strokeColor));
       }
       const titleX = node.icon ? node.x + 33 : node.x + 12;
       parts.push(
-        `<text x="${titleX}" y="${node.y + (hasStereo ? 36 : 24)}" fill="${colors.text}" font-family="system-ui, sans-serif" font-size="13" font-weight="600">${escapeXml(node.label)}</text>`
+        `<text x="${titleX}" y="${node.y + topOffset + (hasStereo ? 36 : 24)}" fill="${colors.text}" font-family="system-ui, sans-serif" font-size="13" font-weight="600">${escapeXml(node.label)}</text>`
       );
       if (node.subtitle) {
         parts.push(
-          `<text x="${node.x + 12}" y="${node.y + (hasStereo ? 54 : 42)}" fill="${colors.textMuted}" font-family="system-ui, sans-serif" font-size="11">${escapeXml(node.subtitle)}</text>`
+          `<text x="${node.x + 12}" y="${node.y + topOffset + (hasStereo ? 54 : 42)}" fill="${colors.textMuted}" font-family="system-ui, sans-serif" font-size="11">${escapeXml(node.subtitle)}</text>`
         );
       } else if (node.type) {
         parts.push(
-          `<text x="${node.x + 12}" y="${node.y + (hasStereo ? 54 : 44)}" fill="${colors.textMuted}" font-family="system-ui, sans-serif" font-size="11">${escapeXml(node.type)}</text>`
+          `<text x="${node.x + 12}" y="${node.y + topOffset + (hasStereo ? 54 : 44)}" fill="${colors.textMuted}" font-family="system-ui, sans-serif" font-size="11">${escapeXml(node.type)}</text>`
         );
       }
     }

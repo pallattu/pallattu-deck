@@ -657,6 +657,9 @@ export function renderFlowCanvas(dom: FlowDomHandles, ctx: FlowRenderContext): v
     const groupEl = doc.createElement('div');
     groupEl.className = 'pf-group';
     groupEl.dataset.groupId = gb.groupId;
+    if (gb.variant) {
+      groupEl.dataset.variant = gb.variant;
+    }
     if (ctx.layoutMode === 'swimlane') {
       groupEl.dataset.lane = 'true';
     }
@@ -1069,6 +1072,7 @@ export function renderFlowCanvas(dom: FlowDomHandles, ctx: FlowRenderContext): v
     'hexagon',
     'cylinder',
     'circle',
+    'package',
     'sendSignal',
     'acceptEvent',
     'syncBar',

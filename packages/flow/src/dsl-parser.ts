@@ -6,6 +6,7 @@ import { parseDeployDslLines } from './dsl-deploy.js';
 import { parseGitGraphDslLines } from './dsl-gitgraph.js';
 import { parseJourneyDslLines } from './dsl-journey.js';
 import { parseObjectDslLines } from './dsl-object.js';
+import { parsePackageDslLines } from './dsl-package.js';
 import { parsePacketDslLines } from './dsl-packet.js';
 import { parseQuadrantDslLines } from './dsl-quadrant.js';
 import { parseReqDslLines } from './dsl-req.js';
@@ -55,7 +56,8 @@ export type FlowDiagramKind =
   | 'usecase'
   | 'activity'
   | 'component'
-  | 'object';
+  | 'object'
+  | 'package';
 
 export class FlowDslError extends Error {
   readonly line: number;
@@ -738,7 +740,7 @@ export function parseFlowDsl(
     if (!headerSeen) {
       headerSeen = true;
       const headerMatch =
-        /^(flow|flowchart|graph|state|er|class|arch|architecture|mindmap|sequence|sequenceDiagram|swimlane|orgchart|gitgraph|gitGraph|timeline|journey|c4|c4context|c4container|c4component|deploy|infra|topology|packet|packet-beta|bpmn|req|requirement|requirementDiagram|sysml|quadrant|quadrantChart|usecase|usecaseDiagram|activity|activityDiagram|component|componentDiagram|object|objectDiagram)(?:\s+([A-Za-z]{2}))?$/i.exec(
+        /^(flow|flowchart|graph|state|er|class|arch|architecture|mindmap|sequence|sequenceDiagram|swimlane|orgchart|gitgraph|gitGraph|timeline|journey|c4|c4context|c4container|c4component|deploy|infra|topology|packet|packet-beta|bpmn|req|requirement|requirementDiagram|sysml|quadrant|quadrantChart|usecase|usecaseDiagram|activity|activityDiagram|component|componentDiagram|object|objectDiagram|package|packageDiagram)(?:\s+([A-Za-z]{2}))?$/i.exec(
           stripped
         );
       if (headerMatch) {
@@ -762,6 +764,68 @@ export function parseFlowDsl(
             throw new FlowDslError(first.message, 1, 1, first.code);
           }
           return { kind: 'quadrant', config: qConfig };
+        }
+        if (kw === 'package' || kw === 'packagediagram') {
+          const explicitDir = headerMatch[2]?.toUpperCase();
+          if (
+            explicitDir &&
+            explicitDir !== 'LR' &&
+            explicitDir !== 'RL' &&
+            explicitDir !== 'TB' &&
+            explicitDir !== 'BT' &&
+            explicitDir !== 'TD'
+          ) {
+            throw new FlowDslError(
+              `Invalid package layout direction "${headerMatch[2]}". Expected LR, RL, TB, or BT.`,
+              lineNum,
+              1
+            );
+          }
+          const normalizedDir =
+            explicitDir === 'TD' ? 'TB' : (explicitDir as FlowLayoutDirection | undefined);
+          const pkgParsed = parsePackageDslLines(
+            lines,
+            lineIdx + 1,
+            {
+              stripComment: stripLineComment,
+              unquote: unquoteText,
+              createError: (msg, ln, col, code) => new FlowDslError(msg, ln, col, code),
+            },
+            normalizedDir ?? 'LR'
+          );
+          const pkgConfig: FlowGraphConfig = {
+            schemaVersion: 1,
+            ...(pkgParsed.title ? { title: pkgParsed.title } : {}),
+            direction: pkgParsed.direction,
+            nodes: pkgParsed.nodes,
+            edges: pkgParsed.edges,
+            ...(pkgParsed.groups.length > 0 ? { groups: pkgParsed.groups } : {}),
+          };
+          const pkgValidation = validateFlowGraph(pkgConfig);
+          if (!pkgValidation.valid) {
+            const first = pkgValidation.issues[0]!;
+            throw new FlowDslError(first.message, 1, 1, first.code);
+          }
+          if (options.autoLayout === false) {
+            return { kind: 'package', config: pkgConfig };
+          }
+          const pkgLayout = autoLayoutFlowGraph(
+            pkgConfig.nodes,
+            pkgConfig.edges,
+            {
+              direction: pkgParsed.direction,
+              ...options.layoutOptions,
+            },
+            pkgConfig.groups
+          );
+          return {
+            kind: 'package',
+            config: {
+              ...pkgConfig,
+              nodes: pkgLayout.nodes,
+            },
+            layout: pkgLayout,
+          };
         }
         if (kw === 'object' || kw === 'objectdiagram') {
           const explicitDir = headerMatch[2]?.toUpperCase();

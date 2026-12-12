@@ -231,6 +231,18 @@ const FLOW_CSS = `
 .pf-group[data-lane="true"] {
   border-style: solid;
 }
+.pf-group[data-variant="package"] {
+  border-style: solid;
+  border-radius: 0 8px 8px 8px;
+}
+.pf-group[data-variant="package"] > .pf-group-label {
+  top: -1px;
+  inset-inline-start: -1px;
+  border-radius: 6px 6px 4px 0;
+  background: var(--pf-node-header);
+  color: var(--pf-text);
+  padding: 2px 10px;
+}
 .pf-seq-box {
   fill: var(--pf-node-bg);
   stroke: var(--pf-node-border);
@@ -671,6 +683,7 @@ const FLOW_CSS = `
 .pf-node[data-shape="hexagon"],
 .pf-node[data-shape="cylinder"],
 .pf-node[data-shape="circle"],
+.pf-node[data-shape="package"],
 .pf-node[data-shape="sendSignal"],
 .pf-node[data-shape="acceptEvent"],
 .pf-node[data-shape="syncBar"] {
@@ -685,11 +698,17 @@ const FLOW_CSS = `
 .pf-node[data-shape="hexagon"][data-selected="true"],
 .pf-node[data-shape="cylinder"][data-selected="true"],
 .pf-node[data-shape="circle"][data-selected="true"],
+.pf-node[data-shape="package"][data-selected="true"],
 .pf-node[data-shape="sendSignal"][data-selected="true"],
 .pf-node[data-shape="acceptEvent"][data-selected="true"],
 .pf-node[data-shape="syncBar"][data-selected="true"] {
   border-color: transparent;
   box-shadow: none;
+}
+.pf-node[data-shape="package"] {
+  padding: 26px 12px 8px 12px;
+  text-align: left;
+  align-items: stretch;
 }
 .pf-node[data-shape="syncBar"] {
   padding: 0;

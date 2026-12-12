@@ -932,6 +932,24 @@ test.describe('Standalone PallattuFlow E2E & WCAG 2.2 AA (@pallattu/flow)', () =
     await objCard.locator('#btn-flow-tab-json-object').click();
     expect(await objCard.locator('#flow-dsl-input-object').inputValue()).toContain('"uml_object"');
 
+    // 10p. Dedicated UML Package diagram page (nested folder-tab containers, <<import>>/<<access>>/<<merge>>, dark contrast)
+    await page.goto('http://127.0.0.1:4173/#example/standalone-flow-package');
+    const pkgCard = page.locator('#standalone-flow-package');
+    await pkgCard.locator('.pf-node').first().waitFor();
+    await expect(pkgCard.locator('.pf-group[data-variant="package"]')).toHaveCount(3);
+    await expect(pkgCard.locator('.pf-node[data-shape="package"]')).toHaveCount(3);
+    await expect(pkgCard.locator('#flow-dsl-status-package')).toContainText('5 nodes, 4 edges');
+    const pkgLabelColor = await pkgCard
+      .locator('.pf-group[data-variant="package"] > .pf-group-label')
+      .first()
+      .evaluate((el) => getComputedStyle(el).color);
+    expect(pkgLabelColor).not.toBe('rgb(15, 23, 42)');
+    const pkgBtnFirst = await pkgCard.locator('.pf-toolbar button').first().boundingBox();
+    const pkgBtnLast = await pkgCard.locator('.pf-toolbar button').last().boundingBox();
+    expect(Math.abs(pkgBtnFirst!.y - pkgBtnLast!.y)).toBeLessThanOrEqual(2);
+    await pkgCard.locator('#btn-flow-tab-json-package').click();
+    expect(await pkgCard.locator('#flow-dsl-input-package').inputValue()).toContain('"parentGroupId"');
+
     // 10l. Dedicated Markdown Embedding page (Static SVG + Interactive Canvas + dark contrast)
     await page.goto('http://127.0.0.1:4173/#example/standalone-flow-markdown');
     const mdCard = page.locator('#standalone-flow-markdown');
@@ -991,6 +1009,8 @@ test.describe('Standalone PallattuFlow E2E & WCAG 2.2 AA (@pallattu/flow)', () =
     await expect(page.locator('#docs-content-root')).toContainText('lollipop');
     await flowSidebar.locator('button[data-doc="flow-object-api"]').click();
     await expect(page.locator('#docs-content-root')).toContainText('FlowObjectSlot');
+    await flowSidebar.locator('button[data-doc="flow-package-api"]').click();
+    await expect(page.locator('#docs-content-root')).toContainText('parentGroupId');
     await flowSidebar.locator('button[data-doc="flow-markdown-api"]').click();
     const mdDocs = page.locator('#docs-content-root');
     await expect(mdDocs).toContainText('renderFlowBlockToSvg');

@@ -6,6 +6,7 @@ import { DEPLOY_NODE_TYPES, serializeDeployDsl as formatDeployDslLines } from '.
 import { serializeGitGraphDsl as formatGitGraphDslLines } from './dsl-gitgraph.js';
 import { serializeJourneyDsl as formatJourneyDslLines } from './dsl-journey.js';
 import { OBJECT_NODE_TYPES, serializeObjectDsl as formatObjectDslLines } from './dsl-object.js';
+import { PACKAGE_NODE_TYPES, serializePackageDsl as formatPackageDslLines } from './dsl-package.js';
 import { serializePacketDsl as formatPacketDslLines } from './dsl-packet.js';
 import { serializeQuadrantDsl as formatQuadrantDslLines } from './dsl-quadrant.js';
 import { REQ_NODE_TYPES, serializeReqDsl as formatReqDslLines } from './dsl-req.js';
@@ -90,6 +91,12 @@ function inferDiagramKind(config: FlowGraphConfig): FlowDiagramKind {
   }
   if (config.nodes.some((n) => n.type && COMPONENT_NODE_TYPES.has(n.type))) {
     return 'component';
+  }
+  if (
+    config.nodes.some((n) => n.shape === 'package' || (n.type && PACKAGE_NODE_TYPES.has(n.type))) ||
+    config.groups?.some((g) => g.variant === 'package')
+  ) {
+    return 'package';
   }
   if (config.nodes.some((n) => n.type && USECASE_NODE_TYPES.has(n.type))) {
     return 'usecase';
@@ -351,6 +358,10 @@ export function serializeFlowDsl(
 
   if (kind === 'object') {
     return formatObjectDslLines(config, options.includeHeader !== false, formatDslText);
+  }
+
+  if (kind === 'package') {
+    return formatPackageDslLines(config, options.includeHeader !== false, formatDslText);
   }
 
   if (kind === 'req') {

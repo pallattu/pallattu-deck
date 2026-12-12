@@ -200,6 +200,61 @@ function clusterLayerByGroup(
   });
 }
 
+function buildGroupAncestors(groups: readonly FlowGroup[]): Map<string, Set<string>> {
+  const byId = new Map(groups.map((g) => [g.id, g]));
+  const memo = new Map<string, Set<string>>();
+
+  const visit = (id: string, stack = new Set<string>()): Set<string> => {
+    const cached = memo.get(id);
+    if (cached) return cached;
+    const out = new Set<string>();
+    const grp = byId.get(id);
+    if (grp?.parentGroupId && grp.parentGroupId !== id && byId.has(grp.parentGroupId) && !stack.has(grp.parentGroupId)) {
+      out.add(grp.parentGroupId);
+      stack.add(id);
+      for (const anc of visit(grp.parentGroupId, stack)) {
+        out.add(anc);
+      }
+      stack.delete(id);
+    }
+    memo.set(id, out);
+    return out;
+  };
+
+  for (const g of groups) visit(g.id);
+  return memo;
+}
+
+function collectSubtreeNodeIds(
+  groups: readonly FlowGroup[],
+  directNodeIdsByGroup: ReadonlyMap<string, string[]>
+): Map<string, string[]> {
+  const childrenByParent = new Map<string, string[]>();
+  for (const g of groups) {
+    if (g.parentGroupId) {
+      const list = childrenByParent.get(g.parentGroupId) ?? [];
+      list.push(g.id);
+      childrenByParent.set(g.parentGroupId, list);
+    }
+  }
+  const memo = new Map<string, string[]>();
+  const collect = (groupId: string, seen = new Set<string>()): string[] => {
+    const cached = memo.get(groupId);
+    if (cached) return cached;
+    if (seen.has(groupId)) return [];
+    seen.add(groupId);
+    const out = [...(directNodeIdsByGroup.get(groupId) ?? [])];
+    for (const childId of childrenByParent.get(groupId) ?? []) {
+      out.push(...collect(childId, seen));
+    }
+    seen.delete(groupId);
+    memo.set(groupId, out);
+    return out;
+  };
+  for (const g of groups) collect(g.id);
+  return memo;
+}
+
 function separateOverlappingGroups(
   positionedById: Map<string, FlowNode>,
   groups: readonly FlowGroup[],
@@ -213,6 +268,10 @@ function separateOverlappingGroups(
   const boundsList = computeGroupBounds(currentNodes, groups, defaultWidth, defaultHeight);
   if (boundsList.length < 2) return;
 
+  const ancestorMap = buildGroupAncestors(groups);
+  const directNodeIdsByGroup = new Map(boundsList.map((gb) => [gb.groupId, gb.nodeIds]));
+  const subtreeMap = collectSubtreeNodeIds(groups, directNodeIdsByGroup);
+
   interface GroupBox {
     groupId: string;
     nodeIds: string[];
@@ -224,7 +283,7 @@ function separateOverlappingGroups(
 
   const boxes: GroupBox[] = boundsList.map((gb) => ({
     groupId: gb.groupId,
-    nodeIds: gb.nodeIds,
+    nodeIds: subtreeMap.get(gb.groupId) ?? gb.nodeIds,
     minMajor: horizontal ? gb.x : gb.y,
     maxMajor: horizontal ? gb.x + gb.width : gb.y + gb.height,
     minMinor: horizontal ? gb.y : gb.x,
@@ -238,12 +297,21 @@ function separateOverlappingGroups(
     return majorDiff !== 0 ? majorDiff : a.groupId.localeCompare(b.groupId);
   });
 
+  const isAncestorOrDescendant = (idA: string, idB: string): boolean => {
+    return (
+      idA === idB ||
+      Boolean(ancestorMap.get(idA)?.has(idB)) ||
+      Boolean(ancestorMap.get(idB)?.has(idA))
+    );
+  };
+
   const requiredGap = Math.max(16, groupGap * 0.5);
   for (let i = 1; i < boxes.length; i++) {
     const curr = boxes[i]!;
     let shift = 0;
     for (let j = 0; j < i; j++) {
       const prev = boxes[j]!;
+      if (isAncestorOrDescendant(curr.groupId, prev.groupId)) continue;
       const majorOverlaps =
         curr.minMajor < prev.maxMajor + requiredGap &&
         prev.minMajor < curr.maxMajor + requiredGap;
@@ -256,7 +324,7 @@ function separateOverlappingGroups(
     if (shift > 0) {
       curr.minMinor += shift;
       curr.maxMinor += shift;
-      for (const nodeId of curr.nodeIds) {
+      for (const nodeId of new Set(curr.nodeIds)) {
         const node = positionedById.get(nodeId);
         if (!node) continue;
         positionedById.set(
@@ -275,7 +343,6 @@ export function computeGroupBounds(
   defaultHeight = DEFAULT_NODE_HEIGHT,
   layoutOptions?: { layoutMode?: FlowLayoutMode; direction?: FlowLayoutDirection }
 ): FlowGroupBounds[] {
-  const out: FlowGroupBounds[] = [];
   let globalMinX = Number.POSITIVE_INFINITY;
   let globalMinY = Number.POSITIVE_INFINITY;
   let globalMaxX = Number.NEGATIVE_INFINITY;
@@ -295,10 +362,36 @@ export function computeGroupBounds(
     (layoutOptions?.direction ?? 'LR') === 'LR' || (layoutOptions?.direction ?? 'LR') === 'RL';
   const isSwimlane = layoutOptions?.layoutMode === 'swimlane' && Number.isFinite(globalMinX);
 
-  for (const group of groups) {
+  const ancestorMap = buildGroupAncestors(groups);
+  const childrenByParent = new Map<string, FlowGroup[]>();
+  for (const g of groups) {
+    if (g.parentGroupId) {
+      const list = childrenByParent.get(g.parentGroupId) ?? [];
+      list.push(g);
+      childrenByParent.set(g.parentGroupId, list);
+    }
+  }
+
+  const indexById = new Map(groups.map((g, idx) => [g.id, idx]));
+  const evalOrder = [...groups].sort((a, b) => {
+    const depthDiff = (ancestorMap.get(b.id)?.size ?? 0) - (ancestorMap.get(a.id)?.size ?? 0);
+    if (depthDiff !== 0) return depthDiff;
+    return (indexById.get(a.id) ?? 0) - (indexById.get(b.id) ?? 0);
+  });
+
+  const boundsByGroupId = new Map<string, FlowGroupBounds>();
+
+  for (const group of evalOrder) {
     const members = nodes.filter((n) => n.groupId === group.id);
-    if (members.length === 0) continue;
+    const childBounds: FlowGroupBounds[] = [];
+    for (const cg of childrenByParent.get(group.id) ?? []) {
+      const cb = boundsByGroupId.get(cg.id);
+      if (cb) childBounds.push(cb);
+    }
+    if (members.length === 0 && childBounds.length === 0) continue;
+
     const pad = group.padding ?? (isSwimlane ? 28 : 24);
+    const topPad = group.variant === 'package' ? pad + 18 : pad;
     let minX = Number.POSITIVE_INFINITY;
     let minY = Number.POSITIVE_INFINITY;
     let maxX = Number.NEGATIVE_INFINITY;
@@ -312,14 +405,23 @@ export function computeGroupBounds(
       if (node.y + h > maxY) maxY = node.y + h;
     }
 
+    for (const cb of childBounds) {
+      if (cb.x < minX) minX = cb.x;
+      if (cb.y < minY) minY = cb.y;
+      if (cb.x + cb.width > maxX) maxX = cb.x + cb.width;
+      if (cb.y + cb.height > maxY) maxY = cb.y + cb.height;
+    }
+
     const boxMinX = isSwimlane && horizontal ? globalMinX - pad : minX - pad;
     const boxMaxX = isSwimlane && horizontal ? globalMaxX + pad : maxX + pad;
-    const boxMinY = isSwimlane && !horizontal ? globalMinY - pad : minY - pad;
+    const boxMinY = isSwimlane && !horizontal ? globalMinY - topPad : minY - topPad;
     const boxMaxY = isSwimlane && !horizontal ? globalMaxY + pad : maxY + pad;
 
-    out.push({
+    boundsByGroupId.set(group.id, {
       groupId: group.id,
       label: group.label,
+      ...(group.variant ? { variant: group.variant } : {}),
+      ...(group.parentGroupId ? { parentGroupId: group.parentGroupId } : {}),
       x: boxMinX,
       y: boxMinY,
       width: boxMaxX - boxMinX,
@@ -327,7 +429,15 @@ export function computeGroupBounds(
       nodeIds: members.map((m) => m.id),
     });
   }
-  return out;
+
+  return [...groups]
+    .sort((a, b) => {
+      const depthDiff = (ancestorMap.get(a.id)?.size ?? 0) - (ancestorMap.get(b.id)?.size ?? 0);
+      if (depthDiff !== 0) return depthDiff;
+      return (indexById.get(a.id) ?? 0) - (indexById.get(b.id) ?? 0);
+    })
+    .map((g) => boundsByGroupId.get(g.id))
+    .filter((gb): gb is FlowGroupBounds => Boolean(gb));
 }
 
 export function computeGraphBounds(

@@ -19,6 +19,7 @@ export type FlowNodeShape =
   | 'entity'
   | 'class'
   | 'object'
+  | 'package'
   | 'sendSignal'
   | 'acceptEvent'
   | 'syncBar';
@@ -129,6 +130,8 @@ export interface FlowNode {
 export interface FlowGroup {
   id: string;
   label: string;
+  variant?: 'default' | 'package';
+  parentGroupId?: string;
   x?: number;
   y?: number;
   width?: number;
@@ -389,6 +392,8 @@ export interface FlowAutoLayoutOptions {
 export interface FlowGroupBounds {
   groupId: string;
   label: string;
+  variant?: 'default' | 'package';
+  parentGroupId?: string;
   x: number;
   y: number;
   width: number;

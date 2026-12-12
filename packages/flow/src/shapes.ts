@@ -19,6 +19,7 @@ export const VALID_FLOW_NODE_SHAPES: readonly FlowNodeShape[] = [
   'entity',
   'class',
   'object',
+  'package',
   'sendSignal',
   'acceptEvent',
   'syncBar',
@@ -111,12 +112,21 @@ export function resolveNodeSize(
       ? node.height
       : fieldCount > 0
         ? Math.max(defaultHeight, 42 + fieldCount * 22 + 8)
-        : node.stereotype
-          ? Math.max(defaultHeight, node.subtitle ? 84 : 80)
-          : node.subtitle
-            ? Math.max(defaultHeight, 78)
-            : defaultHeight;
+        : shapeHeightHint(node, defaultHeight);
   return { width, height };
+}
+
+function shapeHeightHint(node: FlowNode, defaultHeight: number): number {
+  if (node.shape === 'package') {
+    return Math.max(defaultHeight, node.subtitle || node.stereotype ? 90 : 84);
+  }
+  if (node.stereotype) {
+    return Math.max(defaultHeight, node.subtitle ? 84 : 80);
+  }
+  if (node.subtitle) {
+    return Math.max(defaultHeight, 78);
+  }
+  return defaultHeight;
 }
 
 const HEX_COLOR_RE = /^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$/;
@@ -206,6 +216,14 @@ export function getNodeShapePrimitives(
       }
     }
     return prims;
+  }
+  if (shape === 'package') {
+    const tabW = Math.min(Math.max(58, Math.round(w * 0.44)), Math.max(40, w - 24));
+    const tabH = 20;
+    return [
+      { tag: 'rect', attrs: { x: x + 1, y: y + 1, width: tabW, height: tabH, rx: 3 }, role: 'cap' },
+      { tag: 'rect', attrs: { x: x + 1, y: y + tabH - 1, width: w - 2, height: h - tabH, rx: 4 }, role: 'body' },
+    ];
   }
   if (shape === 'sendSignal') {
     const tip = Math.min(20, Math.round(w * 0.14));

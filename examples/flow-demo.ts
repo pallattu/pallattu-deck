@@ -648,6 +648,24 @@ order104 *-- item1 : items
 order104 *-- item2 : items
 order104 --> pay99 : settledBy`;
 
+const PACKAGE_DSL = `package LR
+title "Billing Platform Package Dependencies"
+package(platform, "Platform Modules", +) {
+  package(core, "Core Domain", +) {
+    package(orders_pkg, "Orders Model", +, "Entities & Rules")
+    package(pricing_pkg, "Pricing Rules", ~, "Internal Engine")
+  }
+  package(adapters, "Adapters", #) {
+    element(stripe_adp, "StripeClient", -, "adapter")
+    element(tax_adp, "TaxEngine", +)
+  }
+}
+package(checkout_pkg, "Checkout App", +)
+import(checkout_pkg, orders_pkg)
+access(checkout_pkg, pricing_pkg)
+merge(pricing_pkg, orders_pkg)
+depends(stripe_adp, orders_pkg)`;
+
 interface DualFormatCardSpec {
   hostId: string;
   key: string;
@@ -1419,6 +1437,16 @@ export function initStandaloneFlow(): void {
       label: 'UML Object',
       kind: 'object',
       initialDsl: OBJECT_DSL,
+    },
+    allFlows
+  );
+  mountDualFormatFlowCard(
+    {
+      hostId: 'standalone-flow-package',
+      key: 'package',
+      label: 'UML Package',
+      kind: 'package',
+      initialDsl: PACKAGE_DSL,
     },
     allFlows
   );

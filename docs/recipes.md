@@ -1846,6 +1846,40 @@ const flow = new PallattuFlow(document.getElementById('object-host')!, {
 void flow;
 ```
 
+---
+
+## 37. UML Package Hierarchies & Dependency Links (`@pallattu/flow/dsl`)
+
+Author nested folder-tab package containers (`parentGroupId`, `variant: 'package'`), visibility indicators (`+`, `-`, `#`, `~`), and `<<import>>` / `<<access>>` / `<<merge>>` dependencies:
+
+```ts
+import { PallattuFlow } from '@pallattu/flow';
+import { parseFlowDsl } from '@pallattu/flow/dsl';
+
+const parsed = parseFlowDsl(`
+  package LR
+  package(platform, "Platform", +) {
+    package(core, "Core Domain", +) {
+      package(orders_pkg, "Orders Model", +, "Entities")
+      package(pricing_pkg, "Pricing Rules", ~)
+    }
+  }
+  package(checkout_pkg, "Checkout App", +)
+  import(checkout_pkg, orders_pkg)
+  access(checkout_pkg, pricing_pkg)
+  merge(pricing_pkg, orders_pkg)
+`);
+
+const flow = new PallattuFlow(document.getElementById('package-host')!, {
+  nodes: parsed.config.nodes,
+  edges: parsed.config.edges,
+  groups: parsed.config.groups,
+  direction: parsed.config.direction,
+});
+void flow;
+```
+
+
 
 
 

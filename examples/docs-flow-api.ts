@@ -1386,6 +1386,75 @@ const roundTripDsl = serializeFlowDsl({
     ],
   },
   {
+    id: 'flow-package-api',
+    title: 'UML Package Diagrams',
+    category: 'API Reference',
+    parentTitle: 'Flow API',
+    summary:
+      'UML 2.5 nested folder-tab package containers (parentGroupId, variant: "package"), leaf package nodes (shape: "package"), visibility modifiers, and <<import>>/<<access>>/<<merge>> dependencies.',
+    keywords: [
+      'package',
+      'packageDiagram',
+      'parentGroupId',
+      'variant',
+      'import',
+      'access',
+      'merge',
+      'depends',
+      'namespace',
+      'uml_package',
+    ],
+    sections: [
+      {
+        id: 'flow-package-overview',
+        heading: 'Nested Folder Containers, Visibility & Package Dependencies',
+        paragraphs: [
+          'Author UML 2.5 Package diagrams via package DSL scripts (@pallattu/flow/dsl) or PallattuFlow nodes (shape: "package") and nested FlowGroup containers (variant: "package", parentGroupId) across both interactive DOM canvases and standalone SVG export.',
+        ],
+        codeTabs: [
+          {
+            label: 'Package Dependency DSL',
+            language: 'ts',
+            content: `import { PallattuFlow } from '@pallattu/flow';
+import { parseFlowDsl, serializeFlowDsl } from '@pallattu/flow/dsl';
+
+const parsed = parseFlowDsl(\`
+  package LR
+  package(platform, "Platform", +) {
+    package(core, "Core Domain", +) {
+      package(orders_pkg, "Orders Model", +, "Entities")
+      package(pricing_pkg, "Pricing Rules", ~)
+    }
+  }
+  package(checkout_pkg, "Checkout App", +)
+  import(checkout_pkg, orders_pkg)
+  access(checkout_pkg, pricing_pkg)
+  merge(pricing_pkg, orders_pkg)
+\`);
+
+const flow = new PallattuFlow(document.getElementById('flow')!, {
+  nodes: parsed.config.nodes,
+  edges: parsed.config.edges,
+  groups: parsed.config.groups,
+  direction: parsed.config.direction,
+});
+
+const roundTripDsl = serializeFlowDsl({
+  schemaVersion: 1,
+  direction: parsed.config.direction,
+  ...flow.getState(),
+});`,
+          },
+        ],
+        apiRows: [
+          { name: 'package(id, "Label", vis?) { ... }', type: 'Nested Container', description: 'Creates a folder-tab FlowGroup (variant: "package") with optional parentGroupId nesting and visibility badge (+, -, #, ~).' },
+          { name: 'package(id, "Label", vis?, "Sub?") & element(...)', type: 'Leaf Nodes', description: 'Creates a standalone folder-tab node (shape: "package") or enclosed element inside the active package block.' },
+          { name: 'import / access / merge / depends', type: 'Package Dependencies', description: 'Generates dashed open-arrow dependency edges labeled <<import>>, <<access>>, <<merge>>, or <<use>>.' },
+        ],
+      },
+    ],
+  },
+  {
     id: 'flow-markdown-api',
     title: 'Markdown Embedding (@pallattu/flow/markdown)',
     category: 'API Reference',
