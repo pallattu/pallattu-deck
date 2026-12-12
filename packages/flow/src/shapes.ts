@@ -18,6 +18,9 @@ export const VALID_FLOW_NODE_SHAPES: readonly FlowNodeShape[] = [
   'circle',
   'entity',
   'class',
+  'sendSignal',
+  'acceptEvent',
+  'syncBar',
 ];
 
 export const VALID_FLOW_EDGE_LINE_STYLES: readonly FlowEdgeLineStyle[] = [
@@ -179,6 +182,21 @@ export function getNodeShapePrimitives(
       }
     }
     return prims;
+  }
+  if (shape === 'sendSignal') {
+    const tip = Math.min(20, Math.round(w * 0.14));
+    const cy = y + h / 2;
+    const pts = `${x + 1},${y + 1} ${x + w - tip},${y + 1} ${x + w - 1},${cy} ${x + w - tip},${y + h - 1} ${x + 1},${y + h - 1}`;
+    return [{ tag: 'polygon', attrs: { points: pts }, role: 'body' }];
+  }
+  if (shape === 'acceptEvent') {
+    const notch = Math.min(20, Math.round(w * 0.14));
+    const cy = y + h / 2;
+    const pts = `${x + 1},${y + 1} ${x + w - 1},${y + 1} ${x + w - 1},${y + h - 1} ${x + 1},${y + h - 1} ${x + notch},${cy}`;
+    return [{ tag: 'polygon', attrs: { points: pts }, role: 'body' }];
+  }
+  if (shape === 'syncBar') {
+    return [{ tag: 'rect', attrs: { x, y, width: w, height: h, rx: 4 }, role: 'body' }];
   }
   const rx = shape === 'stadium' ? Math.round(h / 2) : shape === 'rect' ? 2 : 8;
   return [{ tag: 'rect', attrs: { x, y, width: w, height: h, rx }, role: 'body' }];

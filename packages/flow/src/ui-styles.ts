@@ -670,7 +670,10 @@ const FLOW_CSS = `
 .pf-node[data-shape="diamond"],
 .pf-node[data-shape="hexagon"],
 .pf-node[data-shape="cylinder"],
-.pf-node[data-shape="circle"] {
+.pf-node[data-shape="circle"],
+.pf-node[data-shape="sendSignal"],
+.pf-node[data-shape="acceptEvent"],
+.pf-node[data-shape="syncBar"] {
   background: transparent;
   border-color: transparent;
   box-shadow: none;
@@ -681,9 +684,21 @@ const FLOW_CSS = `
 .pf-node[data-shape="diamond"][data-selected="true"],
 .pf-node[data-shape="hexagon"][data-selected="true"],
 .pf-node[data-shape="cylinder"][data-selected="true"],
-.pf-node[data-shape="circle"][data-selected="true"] {
+.pf-node[data-shape="circle"][data-selected="true"],
+.pf-node[data-shape="sendSignal"][data-selected="true"],
+.pf-node[data-shape="acceptEvent"][data-selected="true"],
+.pf-node[data-shape="syncBar"][data-selected="true"] {
   border-color: transparent;
   box-shadow: none;
+}
+.pf-node[data-shape="syncBar"] {
+  padding: 0;
+}
+.pf-node[data-shape="sendSignal"] {
+  padding: 8px 24px 8px 12px;
+}
+.pf-node[data-shape="acceptEvent"] {
+  padding: 8px 12px 8px 24px;
 }
 .pf-node-shape-svg {
   position: absolute;
@@ -716,6 +731,18 @@ const FLOW_CSS = `
 .pf-bpmn-inner-ring {
   fill: none;
   stroke-width: 1.25px;
+}
+.pf-node[data-shape="syncBar"] .pf-shape-prim {
+  fill: var(--pf-text);
+  stroke: var(--pf-text);
+}
+.pf-activity-solid {
+  fill: var(--pf-text);
+  stroke: none;
+}
+.pf-activity-cross {
+  fill: none;
+  stroke-width: 2px;
 }
 .pf-node[data-selected="true"] .pf-shape-prim {
   stroke: var(--pf-node-selected);
@@ -814,7 +841,9 @@ const FLOW_CSS = `
 .pf-node[data-shape="hexagon"] .pf-node-title-row,
 .pf-node[data-shape="circle"] .pf-node-title-row,
 .pf-node[data-shape="stadium"] .pf-node-title-row,
-.pf-node[data-shape="cylinder"] .pf-node-title-row {
+.pf-node[data-shape="cylinder"] .pf-node-title-row,
+.pf-node[data-shape="sendSignal"] .pf-node-title-row,
+.pf-node[data-shape="acceptEvent"] .pf-node-title-row {
   justify-content: center;
 }
 .pf-node-icon {

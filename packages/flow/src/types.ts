@@ -17,7 +17,10 @@ export type FlowNodeShape =
   | 'hexagon'
   | 'circle'
   | 'entity'
-  | 'class';
+  | 'class'
+  | 'sendSignal'
+  | 'acceptEvent'
+  | 'syncBar';
 
 export interface FlowEntityField {
   name: string;

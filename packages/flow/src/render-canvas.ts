@@ -1064,7 +1064,15 @@ export function renderFlowCanvas(dom: FlowDomHandles, ctx: FlowRenderContext): v
 
   // Nodes & Ports
   dom.nodesLayer.replaceChildren();
-  const vectorShapes = new Set<FlowNodeShape>(['diamond', 'hexagon', 'cylinder', 'circle']);
+  const vectorShapes = new Set<FlowNodeShape>([
+    'diamond',
+    'hexagon',
+    'cylinder',
+    'circle',
+    'sendSignal',
+    'acceptEvent',
+    'syncBar',
+  ]);
   for (const node of ctx.nodes) {
     const { width: nw, height: nh } = resolveNodeSize(node, DEFAULT_NODE_WIDTH, DEFAULT_NODE_HEIGHT);
     const selected = ctx.selectedNodeIds.has(node.id);
@@ -1099,6 +1107,9 @@ export function renderFlowCanvas(dom: FlowDomHandles, ctx: FlowRenderContext): v
     ) {
       card.dataset.bpmn = node.type;
     }
+    if (node.type?.startsWith('activity_')) {
+      card.dataset.umlActivity = node.type;
+    }
     if (accentColor) {
       card.dataset.hasColor = 'true';
       card.style.setProperty('--pf-node-accent', accentColor);
@@ -1107,6 +1118,14 @@ export function renderFlowCanvas(dom: FlowDomHandles, ctx: FlowRenderContext): v
     card.setAttribute('aria-roledescription', ctx.messages.nodeAriaRoleDescription);
     card.setAttribute('aria-pressed', selected ? 'true' : 'false');
     card.setAttribute('aria-label', node.label);
+    const isActivityControlGlyph =
+      shape === 'syncBar' ||
+      node.type === 'activity_initial' ||
+      node.type === 'activity_final' ||
+      node.type === 'activity_flow_final';
+    if (isActivityControlGlyph) {
+      card.title = node.label;
+    }
     card.style.left = `${node.x}px`;
     card.style.top = `${node.y}px`;
     card.style.width = `${nw}px`;
@@ -1143,11 +1162,56 @@ export function renderFlowCanvas(dom: FlowDomHandles, ctx: FlowRenderContext): v
             r,
           })
         );
+      } else if (shape === 'circle' && node.type === 'activity_initial') {
+        shapeSvg.appendChild(
+          createSvgEl(doc, 'circle', {
+            class: 'pf-activity-solid',
+            'data-role': 'activity-solid',
+            cx: nw / 2,
+            cy: nh / 2,
+            r: Math.max(6, Math.min(nw, nh) / 2 - 4),
+          })
+        );
+      } else if (shape === 'circle' && node.type === 'activity_final') {
+        shapeSvg.appendChild(
+          createSvgEl(doc, 'circle', {
+            class: 'pf-activity-solid',
+            'data-role': 'activity-solid',
+            cx: nw / 2,
+            cy: nh / 2,
+            r: Math.max(5, Math.min(nw, nh) / 2 - 7),
+          })
+        );
+      } else if (shape === 'circle' && node.type === 'activity_flow_final') {
+        const r = Math.max(6, Math.min(nw, nh) / 2 - 2);
+        const d = r * 0.65;
+        const cx = nw / 2;
+        const cy = nh / 2;
+        shapeSvg.appendChild(
+          createSvgEl(doc, 'line', {
+            class: 'pf-shape-prim pf-activity-cross',
+            x1: cx - d,
+            y1: cy - d,
+            x2: cx + d,
+            y2: cy + d,
+          })
+        );
+        shapeSvg.appendChild(
+          createSvgEl(doc, 'line', {
+            class: 'pf-shape-prim pf-activity-cross',
+            x1: cx + d,
+            y1: cy - d,
+            x2: cx - d,
+            y2: cy + d,
+          })
+        );
       }
       card.appendChild(shapeSvg);
     }
 
-    if (shape === 'entity') {
+    if (isActivityControlGlyph) {
+      // Glyph-only control nodes keep card clean while preserving aria-label and ports.
+    } else if (shape === 'entity') {
       const header = doc.createElement('div');
       header.className = 'pf-entity-header';
       const titleEl = doc.createElement('div');

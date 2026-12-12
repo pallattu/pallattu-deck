@@ -1157,6 +1157,92 @@ const flow = new PallattuFlow(document.getElementById('flow')!, {
     ],
   },
   {
+    id: 'flow-activity-api',
+    title: 'UML Activity Diagrams',
+    category: 'API Reference',
+    parentTitle: 'Flow API',
+    summary:
+      'UML 2.5 control-flow and object-flow activity diagrams with initial, activity-final, flow-final, fork/join sync bars, decision/merge diamonds, send-signal and accept-event nodes, and swimlane partitions.',
+    keywords: [
+      'activity',
+      'activityDiagram',
+      'initial',
+      'final',
+      'activity_final',
+      'flow_final',
+      'action',
+      'decision',
+      'merge',
+      'fork',
+      'join',
+      'send_signal',
+      'accept_event',
+      'object_node',
+      'object_flow',
+      'partition',
+      'syncBar',
+      'sendSignal',
+      'acceptEvent',
+    ],
+    sections: [
+      {
+        id: 'flow-activity-overview',
+        heading: 'Control Nodes, Signal Shapes & Activity Partitions',
+        paragraphs: [
+          'Author UML 2.5 Activity diagrams via activity DSL scripts (@pallattu/flow/dsl) or standard PallattuFlow node shapes (circle control nodes, sendSignal convex pentagons, acceptEvent concave notch shapes, and syncBar fork/join bars) across both interactive DOM canvases and standalone SVG export.',
+        ],
+        codeTabs: [
+          {
+            label: 'Activity DSL',
+            language: 'ts',
+            content: `import { PallattuFlow } from '@pallattu/flow';
+import { parseFlowDsl, serializeFlowDsl } from '@pallattu/flow/dsl';
+
+const parsed = parseFlowDsl(\`
+  activity TB
+  partition(fulfillment, "Fulfillment") {
+    initial(start, "Start")
+    fork(fk, "Split")
+    action(pack, "Pack Items")
+    send_signal(notify, "Send Receipt")
+    join(jn, "Join")
+    accept_event(ack, "Confirmed")
+    final(done, "Done")
+  }
+  start --> fk
+  fk --> pack
+  fk --> notify
+  pack --> jn
+  notify --> jn
+  jn --> ack
+  ack --> done
+\`);
+
+const flow = new PallattuFlow(document.getElementById('flow')!, {
+  nodes: parsed.config.nodes,
+  edges: parsed.config.edges,
+  groups: parsed.config.groups,
+  layoutMode: parsed.config.layoutMode,
+  direction: parsed.config.direction,
+});
+
+const roundTripDsl = serializeFlowDsl({
+  schemaVersion: 1,
+  direction: parsed.config.direction,
+  ...flow.getState(),
+});`,
+          },
+        ],
+        apiRows: [
+          { name: 'initial / final / flow_final', type: 'Control Circles', description: 'Renders UML initial dot, bullseye activity-final ring, and X-crossed flow-final circle.' },
+          { name: 'fork / join', type: 'syncBar Shapes', description: 'Renders orientation-aware horizontal (TB/BT) or vertical (LR/RL) synchronization bars.' },
+          { name: 'send_signal / accept_event', type: 'sendSignal / acceptEvent', description: 'Renders convex send-signal pentagons and concave accept-event flag shapes.' },
+          { name: 'decision / merge / action / object_node & partition', type: 'Actions & Partitions', description: 'Declares decision/merge diamonds, actions, object state cards, swimlane partitions, and solid control or dashed object_flow links.' },
+        ],
+      },
+    ],
+  },
+  {
     id: 'flow-markdown-api',
     title: 'Markdown Embedding (@pallattu/flow/markdown)',
     category: 'API Reference',

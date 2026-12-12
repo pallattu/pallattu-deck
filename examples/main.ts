@@ -5110,6 +5110,14 @@ if (qsDialog && qsInput && qsList) {
       onSelect: () => activateExamplePage('flow', 'standalone-flow-usecase', 'UML Use-Case'),
     },
     {
+      id: 'demo-flow-activity',
+      title: 'UML Activity Diagram (Flow DSL & JSON)',
+      subtitle: 'Initial/final control nodes, fork/join sync bars, decisions, send/accept signals, object flows, and partitions',
+      kind: 'Demo',
+      keywords: 'flow dsl json activity activityDiagram initial final flow_final fork join syncBar sendSignal acceptEvent partition object_flow',
+      onSelect: () => activateExamplePage('flow', 'standalone-flow-activity', 'UML Activity'),
+    },
+    {
       id: 'demo-flow-markdown',
       title: 'Markdown Embedding (@pallattu/flow/markdown)',
       subtitle: 'Render fenced pallattu-flow DSL and JSON code blocks as static SVGs or interactive PallattuFlow canvases, plus remark and markdown-it plugins',

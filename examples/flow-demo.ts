@@ -562,6 +562,37 @@ include(uc_checkout, uc_auth)
 extend(uc_promo, uc_checkout)
 uses(admin, uc_refund)`;
 
+const ACTIVITY_DSL = `activity TB
+title "Order Fulfillment Activity"
+partition(customer, "Customer") {
+  initial(start, "Order Started")
+  action(place, "Submit Order", "Web checkout")
+  accept_event(ack, "Receive Receipt")
+}
+partition(fulfillment, "Fulfillment") {
+  fork(f1, "Split Fulfillment")
+  action(pack, "Pack Items")
+  send_signal(notify, "Send Shipment Notice")
+  object_node(label_obj, "Shipping Label", "[Printed]")
+  join(j1, "Sync Tasks")
+  decision(ok, "Quality Passed?")
+  action(ship, "Dispatch Carrier")
+  flow_final(abort_branch, "Cancel Flow")
+  final(done, "Order Complete")
+}
+start --> place
+place --> f1
+f1 --> pack
+f1 --> notify
+pack -.->|emits| label_obj
+label_obj -.-> j1
+notify --> j1
+j1 --> ok
+ok -->|Yes| ship
+ok -->|No| abort_branch
+ship --> ack
+ack --> done`;
+
 interface DualFormatCardSpec {
   hostId: string;
   key: string;
@@ -1303,6 +1334,16 @@ export function initStandaloneFlow(): void {
       label: 'UML Use-Case',
       kind: 'usecase',
       initialDsl: USECASE_DSL,
+    },
+    allFlows
+  );
+  mountDualFormatFlowCard(
+    {
+      hostId: 'standalone-flow-activity',
+      key: 'activity',
+      label: 'UML Activity',
+      kind: 'activity',
+      initialDsl: ACTIVITY_DSL,
     },
     allFlows
   );

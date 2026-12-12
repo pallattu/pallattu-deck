@@ -1,3 +1,4 @@
+import { ACTIVITY_NODE_TYPES, serializeActivityDsl as formatActivityDslLines } from './dsl-activity.js';
 import { BPMN_NODE_TYPES, serializeBpmnDsl as formatBpmnDslLines } from './dsl-bpmn.js';
 import { C4_NODE_TYPES, serializeC4Dsl as formatC4DslLines } from './dsl-c4.js';
 import { DEPLOY_NODE_TYPES, serializeDeployDsl as formatDeployDslLines } from './dsl-deploy.js';
@@ -46,6 +47,9 @@ function inferDiagramKind(config: FlowGraphConfig): FlowDiagramKind {
   }
   if (config.nodes.some((n) => n.type && BPMN_NODE_TYPES.has(n.type))) {
     return 'bpmn';
+  }
+  if (config.nodes.some((n) => n.type && ACTIVITY_NODE_TYPES.has(n.type))) {
+    return 'activity';
   }
   if (config.layoutMode === 'swimlane') {
     return 'swimlane';
@@ -320,6 +324,10 @@ export function serializeFlowDsl(
 
   if (kind === 'bpmn') {
     return formatBpmnDslLines(config, options.includeHeader !== false, formatDslText);
+  }
+
+  if (kind === 'activity') {
+    return formatActivityDslLines(config, options.includeHeader !== false, formatDslText);
   }
 
   if (kind === 'req') {

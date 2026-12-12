@@ -864,6 +864,29 @@ test.describe('Standalone PallattuFlow E2E & WCAG 2.2 AA (@pallattu/flow)', () =
     await ucCard.locator('#btn-flow-tab-json-usecase').click();
     expect(await ucCard.locator('#flow-dsl-input-usecase').inputValue()).toContain('"uc_actor"');
 
+    // 10m. Dedicated UML Activity diagram page (syncBar, sendSignal/acceptEvent, partitions, dark contrast)
+    await page.goto('http://127.0.0.1:4173/#example/standalone-flow-activity');
+    const actCard = page.locator('#standalone-flow-activity');
+    await actCard.locator('.pf-node').first().waitFor();
+    await expect(actCard.locator('.pf-node[data-uml-activity="activity_initial"]')).toHaveCount(1);
+    await expect(actCard.locator('.pf-node[data-uml-activity="activity_final"]')).toHaveCount(1);
+    await expect(actCard.locator('.pf-node[data-uml-activity="activity_flow_final"]')).toHaveCount(1);
+    await expect(actCard.locator('.pf-node[data-shape="syncBar"]')).toHaveCount(2);
+    await expect(actCard.locator('.pf-node[data-shape="sendSignal"]')).toHaveCount(1);
+    await expect(actCard.locator('.pf-node[data-shape="acceptEvent"]')).toHaveCount(1);
+    await expect(actCard.locator('.pf-group[data-lane="true"]')).toHaveCount(2);
+    await expect(actCard.locator('#flow-dsl-status-activity')).toContainText('12 nodes, 12 edges');
+    const actTitleColor = await actCard
+      .locator('.pf-node[data-shape="rounded"] .pf-node-title')
+      .first()
+      .evaluate((el) => getComputedStyle(el).color);
+    expect(actTitleColor).not.toBe('rgb(15, 23, 42)');
+    const actBtnFirst = await actCard.locator('.pf-toolbar button').first().boundingBox();
+    const actBtnLast = await actCard.locator('.pf-toolbar button').last().boundingBox();
+    expect(Math.abs(actBtnFirst!.y - actBtnLast!.y)).toBeLessThanOrEqual(2);
+    await actCard.locator('#btn-flow-tab-json-activity').click();
+    expect(await actCard.locator('#flow-dsl-input-activity').inputValue()).toContain('"activity_initial"');
+
     // 10l. Dedicated Markdown Embedding page (Static SVG + Interactive Canvas + dark contrast)
     await page.goto('http://127.0.0.1:4173/#example/standalone-flow-markdown');
     const mdCard = page.locator('#standalone-flow-markdown');
@@ -917,6 +940,8 @@ test.describe('Standalone PallattuFlow E2E & WCAG 2.2 AA (@pallattu/flow)', () =
     await expect(page.locator('#docs-content-root')).toContainText('layoutQuadrantDiagram');
     await flowSidebar.locator('button[data-doc="flow-usecase-api"]').click();
     await expect(page.locator('#docs-content-root')).toContainText('generalizes');
+    await flowSidebar.locator('button[data-doc="flow-activity-api"]').click();
+    await expect(page.locator('#docs-content-root')).toContainText('send_signal');
     await flowSidebar.locator('button[data-doc="flow-markdown-api"]').click();
     const mdDocs = page.locator('#docs-content-root');
     await expect(mdDocs).toContainText('renderFlowBlockToSvg');

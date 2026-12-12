@@ -1736,6 +1736,49 @@ const remarkTransform = remarkPallattuFlow({ theme: 'light' });
 void [svg, wcHtml, hydrated, remarkTransform, markdownItPallattuFlow];
 ```
 
+---
+
+## 34. UML Activity Diagrams with Control Nodes & Partitions (`@pallattu/flow/dsl`)
+
+Author UML 2.5 Activity workflows with initial/activity-final/flow-final circles, `fork`/`join` sync bars, `send_signal`/`accept_event` nodes, object flows, and swimlane `partition` blocks:
+
+```ts
+import { PallattuFlow } from '@pallattu/flow';
+import { parseFlowDsl } from '@pallattu/flow/dsl';
+
+const parsed = parseFlowDsl(`
+  activity TB
+  partition(intake, "Intake") {
+    initial(start, "Start")
+    action(validate, "Validate Request")
+    fork(fk, "Split")
+  }
+  partition(workers, "Workers") {
+    send_signal(emit, "Send Webhook")
+    accept_event(ack, "Await Callback")
+    join(jn, "Sync")
+    final(done, "Done")
+  }
+  start --> validate
+  validate --> fk
+  fk --> emit
+  fk --> ack
+  emit --> jn
+  ack --> jn
+  jn --> done
+`);
+
+const flow = new PallattuFlow(document.getElementById('activity-host')!, {
+  nodes: parsed.config.nodes,
+  edges: parsed.config.edges,
+  groups: parsed.config.groups,
+  layoutMode: parsed.config.layoutMode,
+  direction: parsed.config.direction,
+});
+void flow;
+```
+
+
 
 
 

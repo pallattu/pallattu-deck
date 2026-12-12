@@ -254,6 +254,12 @@ export function buildFlowSvgMarkup(
       node.type === 'intermediate_event' ||
       node.type === 'timer_event' ||
       node.type === 'message_event';
+    const isActivityNode = Boolean(node.type?.startsWith('activity_'));
+    const isActivityControlGlyph =
+      shape === 'syncBar' ||
+      node.type === 'activity_initial' ||
+      node.type === 'activity_final' ||
+      node.type === 'activity_flow_final';
     const baseStrokeWidth = isBpmnEnd && shape === 'circle' ? 3.5 : 1.5;
 
     let shapeElements = buildNodeShapeSvgElements(
@@ -262,8 +268,8 @@ export function buildFlowSvgMarkup(
       node.y,
       nw,
       nh,
-      colors.nodeBg,
-      strokeColor,
+      shape === 'syncBar' ? colors.text : colors.nodeBg,
+      shape === 'syncBar' ? colors.text : strokeColor,
       baseStrokeWidth,
       dashAttr,
       dividerOffsets
@@ -271,14 +277,31 @@ export function buildFlowSvgMarkup(
     if (isBpmnIntermediate && shape === 'circle') {
       const innerR = Math.max(8, Math.min(nw, nh) / 2 - 5);
       shapeElements += `<circle cx="${node.x + nw / 2}" cy="${node.y + nh / 2}" r="${innerR}" fill="none" stroke="${strokeColor}" stroke-width="1.25"/>`;
+    } else if (node.type === 'activity_initial' && shape === 'circle') {
+      const innerR = Math.max(6, Math.min(nw, nh) / 2 - 4);
+      shapeElements += `<circle cx="${node.x + nw / 2}" cy="${node.y + nh / 2}" r="${innerR}" fill="${colors.text}" stroke="none"/>`;
+    } else if (node.type === 'activity_final' && shape === 'circle') {
+      const innerR = Math.max(5, Math.min(nw, nh) / 2 - 7);
+      shapeElements += `<circle cx="${node.x + nw / 2}" cy="${node.y + nh / 2}" r="${innerR}" fill="${colors.text}" stroke="none"/>`;
+    } else if (node.type === 'activity_flow_final' && shape === 'circle') {
+      const r = Math.max(6, Math.min(nw, nh) / 2 - 2);
+      const d = r * 0.65;
+      const cx = node.x + nw / 2;
+      const cy = node.y + nh / 2;
+      shapeElements +=
+        `<line x1="${cx - d}" y1="${cy - d}" x2="${cx + d}" y2="${cy + d}" stroke="${strokeColor}" stroke-width="2"/>` +
+        `<line x1="${cx + d}" y1="${cy - d}" x2="${cx - d}" y2="${cy + d}" stroke="${strokeColor}" stroke-width="2"/>`;
     }
 
     parts.push(
-      `<g data-node-id="${escapeXml(node.id)}" data-shape="${escapeXml(shape)}"${node.icon ? ` data-icon="${escapeXml(node.icon)}"` : ''}${isBpmnNode && node.type ? ` data-bpmn="${escapeXml(node.type)}"` : ''}>` +
+      `<g data-node-id="${escapeXml(node.id)}" data-shape="${escapeXml(shape)}"${node.icon ? ` data-icon="${escapeXml(node.icon)}"` : ''}${isBpmnNode && node.type ? ` data-bpmn="${escapeXml(node.type)}"` : ''}${isActivityNode && node.type ? ` data-uml-activity="${escapeXml(node.type)}"` : ''}>` +
+        `<title>${escapeXml(node.label)}</title>` +
         shapeElements
     );
 
-    if (shape === 'entity') {
+    if (isActivityControlGlyph) {
+      // Glyph-only control nodes rely on geometric ring/dot/cross/bar + <title> accessibility.
+    } else if (shape === 'entity') {
       parts.push(
         `<text x="${node.x + 10}" y="${node.y + 21}" fill="${colors.text}" font-family="system-ui, sans-serif" font-size="12.5" font-weight="700">${escapeXml(node.label)}</text>`
       );
@@ -329,7 +352,15 @@ export function buildFlowSvgMarkup(
           `<text x="${node.x + 10}" y="${my}" fill="${colors.text}" font-family="monospace" font-size="10.5"${mem.static ? ' text-decoration="underline"' : ''}>${escapeXml(text)}</text>`
         );
       }
-    } else if (shape === 'diamond' || shape === 'hexagon' || shape === 'circle' || shape === 'stadium' || shape === 'cylinder') {
+    } else if (
+      shape === 'diamond' ||
+      shape === 'hexagon' ||
+      shape === 'circle' ||
+      shape === 'stadium' ||
+      shape === 'cylinder' ||
+      shape === 'sendSignal' ||
+      shape === 'acceptEvent'
+    ) {
       const hasMeta = Boolean(node.subtitle || node.type);
       const textY = shape === 'cylinder' ? node.y + nh / 2 + 4 : node.y + nh / 2 + (hasMeta ? -2 : 4);
       if (node.icon) {

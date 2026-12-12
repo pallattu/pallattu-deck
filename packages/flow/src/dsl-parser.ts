@@ -1,3 +1,4 @@
+import { parseActivityDslLines } from './dsl-activity.js';
 import { parseBpmnDslLines } from './dsl-bpmn.js';
 import { parseC4DslLines } from './dsl-c4.js';
 import { parseDeployDslLines } from './dsl-deploy.js';
@@ -49,7 +50,8 @@ export type FlowDiagramKind =
   | 'bpmn'
   | 'req'
   | 'quadrant'
-  | 'usecase';
+  | 'usecase'
+  | 'activity';
 
 export class FlowDslError extends Error {
   readonly line: number;
@@ -732,7 +734,7 @@ export function parseFlowDsl(
     if (!headerSeen) {
       headerSeen = true;
       const headerMatch =
-        /^(flow|flowchart|graph|state|er|class|arch|architecture|mindmap|sequence|sequenceDiagram|swimlane|orgchart|gitgraph|gitGraph|timeline|journey|c4|c4context|c4container|c4component|deploy|infra|topology|packet|packet-beta|bpmn|req|requirement|requirementDiagram|sysml|quadrant|quadrantChart|usecase|usecaseDiagram)(?:\s+([A-Za-z]{2}))?$/i.exec(
+        /^(flow|flowchart|graph|state|er|class|arch|architecture|mindmap|sequence|sequenceDiagram|swimlane|orgchart|gitgraph|gitGraph|timeline|journey|c4|c4context|c4container|c4component|deploy|infra|topology|packet|packet-beta|bpmn|req|requirement|requirementDiagram|sysml|quadrant|quadrantChart|usecase|usecaseDiagram|activity|activityDiagram)(?:\s+([A-Za-z]{2}))?$/i.exec(
           stripped
         );
       if (headerMatch) {
@@ -756,6 +758,70 @@ export function parseFlowDsl(
             throw new FlowDslError(first.message, 1, 1, first.code);
           }
           return { kind: 'quadrant', config: qConfig };
+        }
+        if (kw === 'activity' || kw === 'activitydiagram') {
+          const explicitDir = headerMatch[2]?.toUpperCase();
+          if (
+            explicitDir &&
+            explicitDir !== 'LR' &&
+            explicitDir !== 'RL' &&
+            explicitDir !== 'TB' &&
+            explicitDir !== 'BT' &&
+            explicitDir !== 'TD'
+          ) {
+            throw new FlowDslError(
+              `Invalid activity layout direction "${headerMatch[2]}". Expected LR, RL, TB, or BT.`,
+              lineNum,
+              1
+            );
+          }
+          const normalizedDir =
+            explicitDir === 'TD' ? 'TB' : (explicitDir as FlowLayoutDirection | undefined);
+          const actParsed = parseActivityDslLines(
+            lines,
+            lineIdx + 1,
+            {
+              stripComment: stripLineComment,
+              unquote: unquoteText,
+              createError: (msg, ln, col, code) => new FlowDslError(msg, ln, col, code),
+            },
+            normalizedDir ?? 'TB'
+          );
+          const actConfig: FlowGraphConfig = {
+            schemaVersion: 1,
+            ...(actParsed.title ? { title: actParsed.title } : {}),
+            direction: actParsed.direction,
+            ...(actParsed.layoutMode ? { layoutMode: actParsed.layoutMode } : {}),
+            nodes: actParsed.nodes,
+            edges: actParsed.edges,
+            ...(actParsed.groups.length > 0 ? { groups: actParsed.groups } : {}),
+          };
+          const actValidation = validateFlowGraph(actConfig);
+          if (!actValidation.valid) {
+            const first = actValidation.issues[0]!;
+            throw new FlowDslError(first.message, 1, 1, first.code);
+          }
+          if (options.autoLayout === false) {
+            return { kind: 'activity', config: actConfig };
+          }
+          const actLayout = autoLayoutFlowGraph(
+            actConfig.nodes,
+            actConfig.edges,
+            {
+              direction: actParsed.direction,
+              ...(actParsed.layoutMode ? { layoutMode: actParsed.layoutMode } : {}),
+              ...options.layoutOptions,
+            },
+            actConfig.groups
+          );
+          return {
+            kind: 'activity',
+            config: {
+              ...actConfig,
+              nodes: actLayout.nodes,
+            },
+            layout: actLayout,
+          };
         }
         if (kw === 'usecase' || kw === 'usecasediagram') {
           const explicitDir = headerMatch[2]?.toUpperCase();
