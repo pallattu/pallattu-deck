@@ -1110,6 +1110,9 @@ export function renderFlowCanvas(dom: FlowDomHandles, ctx: FlowRenderContext): v
     if (node.type?.startsWith('activity_')) {
       card.dataset.umlActivity = node.type;
     }
+    if (shape === 'object' || node.type === 'uml_object') {
+      card.dataset.umlObject = 'true';
+    }
     if (
       node.type === 'uml_component' ||
       node.type === 'uml_interface' ||
@@ -1305,6 +1308,40 @@ export function renderFlowCanvas(dom: FlowDomHandles, ctx: FlowRenderContext): v
 
       renderMemberList(node.attributes ?? [], false);
       renderMemberList(node.methods ?? [], true);
+    } else if (shape === 'object') {
+      const header = doc.createElement('div');
+      header.className = 'pf-object-header';
+      if (node.stereotype) {
+        const stereoEl = doc.createElement('div');
+        stereoEl.className = 'pf-class-stereotype';
+        stereoEl.textContent = `<<${node.stereotype}>>`;
+        header.appendChild(stereoEl);
+      }
+      const titleEl = doc.createElement('div');
+      titleEl.className = 'pf-node-title pf-object-title';
+      titleEl.textContent = node.label;
+      header.appendChild(titleEl);
+      card.appendChild(header);
+
+      const slots = node.slots ?? [];
+      if (slots.length > 0) {
+        const section = doc.createElement('div');
+        section.className = 'pf-object-section';
+        for (const slot of slots) {
+          const row = doc.createElement('div');
+          row.className = 'pf-object-slot';
+          const nameSpan = doc.createElement('span');
+          nameSpan.className = 'pf-object-slot-name';
+          nameSpan.textContent = slot.type ? `${slot.name}: ${slot.type} = ` : `${slot.name} = `;
+          const valSpan = doc.createElement('span');
+          valSpan.className = 'pf-object-slot-value';
+          valSpan.textContent = slot.value;
+          row.appendChild(nameSpan);
+          row.appendChild(valSpan);
+          section.appendChild(row);
+        }
+        card.appendChild(section);
+      }
     } else {
       const content = doc.createElement('div');
       content.className = 'pf-node-content';

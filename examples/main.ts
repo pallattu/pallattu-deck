@@ -5126,6 +5126,14 @@ if (qsDialog && qsInput && qsList) {
       onSelect: () => activateExamplePage('flow', 'standalone-flow-component', 'UML Component'),
     },
     {
+      id: 'demo-flow-object',
+      title: 'UML Object Diagram (Flow DSL & JSON)',
+      subtitle: 'Underlined instance : Class cards, runtime attribute = value slot compartments, snapshot frames, and instance links',
+      kind: 'Demo',
+      keywords: 'flow dsl json object objectDiagram instance slots FlowObjectSlot snapshot link',
+      onSelect: () => activateExamplePage('flow', 'standalone-flow-object', 'UML Object'),
+    },
+    {
       id: 'demo-flow-markdown',
       title: 'Markdown Embedding (@pallattu/flow/markdown)',
       subtitle: 'Render fenced pallattu-flow DSL and JSON code blocks as static SVGs or interactive PallattuFlow canvases, plus remark and markdown-it plugins',

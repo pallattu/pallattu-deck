@@ -1812,6 +1812,41 @@ const flow = new PallattuFlow(document.getElementById('component-host')!, {
 void flow;
 ```
 
+---
+
+## 36. UML Object Instance Snapshots (`@pallattu/flow/dsl`)
+
+Author runtime instance snapshots with underlined `instance : Class` headers, `name = value` (or `name : Type = value`) slot compartments, and association/composition links:
+
+```ts
+import { PallattuFlow } from '@pallattu/flow';
+import { parseFlowDsl } from '@pallattu/flow/dsl';
+
+const parsed = parseFlowDsl(`
+  object LR
+  snapshot(tx, "Order #104") {
+    object order104 "order104 : Order" {
+      orderId = "ORD-104"
+      totalUsd : number = 249.50
+    }
+    object item1 "item1 : LineItem" {
+      sku = "SKU-PRO-1"
+      qty = 2
+    }
+  }
+  order104 *-- item1 : items
+`);
+
+const flow = new PallattuFlow(document.getElementById('object-host')!, {
+  nodes: parsed.config.nodes,
+  edges: parsed.config.edges,
+  groups: parsed.config.groups,
+  direction: parsed.config.direction,
+});
+void flow;
+```
+
+
 
 
 

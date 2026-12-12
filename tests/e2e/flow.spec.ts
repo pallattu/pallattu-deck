@@ -908,6 +908,30 @@ test.describe('Standalone PallattuFlow E2E & WCAG 2.2 AA (@pallattu/flow)', () =
     await cmpCard.locator('#btn-flow-tab-json-component').click();
     expect(await cmpCard.locator('#flow-dsl-input-component').inputValue()).toContain('"uml_component"');
 
+    // 10o. Dedicated UML Object diagram page (underlined header, slots, dark contrast)
+    await page.goto('http://127.0.0.1:4173/#example/standalone-flow-object');
+    const objCard = page.locator('#standalone-flow-object');
+    await objCard.locator('.pf-node').first().waitFor();
+    await expect(objCard.locator('.pf-node[data-uml-object="true"]')).toHaveCount(5);
+    await expect(objCard.locator('.pf-object-title').first()).toContainText('order104 : Order');
+    await expect(objCard.locator('.pf-object-slot').first()).toContainText('orderId =');
+    await expect(objCard.locator('#flow-dsl-status-object')).toContainText('5 nodes, 4 edges');
+    const objTitleDecoration = await objCard
+      .locator('.pf-object-title')
+      .first()
+      .evaluate((el) => getComputedStyle(el).textDecorationLine);
+    expect(objTitleDecoration).toContain('underline');
+    const objTitleColor = await objCard
+      .locator('.pf-object-title')
+      .first()
+      .evaluate((el) => getComputedStyle(el).color);
+    expect(objTitleColor).not.toBe('rgb(15, 23, 42)');
+    const objBtnFirst = await objCard.locator('.pf-toolbar button').first().boundingBox();
+    const objBtnLast = await objCard.locator('.pf-toolbar button').last().boundingBox();
+    expect(Math.abs(objBtnFirst!.y - objBtnLast!.y)).toBeLessThanOrEqual(2);
+    await objCard.locator('#btn-flow-tab-json-object').click();
+    expect(await objCard.locator('#flow-dsl-input-object').inputValue()).toContain('"uml_object"');
+
     // 10l. Dedicated Markdown Embedding page (Static SVG + Interactive Canvas + dark contrast)
     await page.goto('http://127.0.0.1:4173/#example/standalone-flow-markdown');
     const mdCard = page.locator('#standalone-flow-markdown');
@@ -965,6 +989,8 @@ test.describe('Standalone PallattuFlow E2E & WCAG 2.2 AA (@pallattu/flow)', () =
     await expect(page.locator('#docs-content-root')).toContainText('send_signal');
     await flowSidebar.locator('button[data-doc="flow-component-api"]').click();
     await expect(page.locator('#docs-content-root')).toContainText('lollipop');
+    await flowSidebar.locator('button[data-doc="flow-object-api"]').click();
+    await expect(page.locator('#docs-content-root')).toContainText('FlowObjectSlot');
     await flowSidebar.locator('button[data-doc="flow-markdown-api"]').click();
     const mdDocs = page.locator('#docs-content-root');
     await expect(mdDocs).toContainText('renderFlowBlockToSvg');

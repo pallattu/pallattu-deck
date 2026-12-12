@@ -5,6 +5,7 @@ import { COMPONENT_NODE_TYPES, serializeComponentDsl as formatComponentDslLines 
 import { DEPLOY_NODE_TYPES, serializeDeployDsl as formatDeployDslLines } from './dsl-deploy.js';
 import { serializeGitGraphDsl as formatGitGraphDslLines } from './dsl-gitgraph.js';
 import { serializeJourneyDsl as formatJourneyDslLines } from './dsl-journey.js';
+import { OBJECT_NODE_TYPES, serializeObjectDsl as formatObjectDslLines } from './dsl-object.js';
 import { serializePacketDsl as formatPacketDslLines } from './dsl-packet.js';
 import { serializeQuadrantDsl as formatQuadrantDslLines } from './dsl-quadrant.js';
 import { REQ_NODE_TYPES, serializeReqDsl as formatReqDslLines } from './dsl-req.js';
@@ -57,6 +58,16 @@ function inferDiagramKind(config: FlowGraphConfig): FlowDiagramKind {
   }
   if (config.nodes.some((n) => n.type && REQ_NODE_TYPES.has(n.type))) {
     return 'req';
+  }
+  if (
+    config.nodes.some(
+      (n) =>
+        n.shape === 'object' ||
+        (n.type && OBJECT_NODE_TYPES.has(n.type)) ||
+        (n.slots && n.slots.length > 0)
+    )
+  ) {
+    return 'object';
   }
   if (
     config.nodes.some(
@@ -336,6 +347,10 @@ export function serializeFlowDsl(
 
   if (kind === 'component') {
     return formatComponentDslLines(config, options.includeHeader !== false, formatDslText);
+  }
+
+  if (kind === 'object') {
+    return formatObjectDslLines(config, options.includeHeader !== false, formatDslText);
   }
 
   if (kind === 'req') {

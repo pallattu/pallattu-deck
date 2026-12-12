@@ -618,6 +618,36 @@ assembly(api_gw.p_pay, pay_svc.p_charge, "IPaymentPort")
 delegates(pay_svc, billing_jar)
 depends(pay_svc.p_db, ledger_db)`;
 
+const OBJECT_DSL = `object LR
+title "Checkout Order #104 Runtime Snapshot"
+snapshot(order_snap, "Active Cart Transaction") {
+  object order104 "order104 : Order" {
+    orderId = "ORD-104"
+    status = Placed
+    totalUsd : number = 249.50
+  }
+  object item1 "item1 : LineItem" {
+    sku = "SKU-PRO-1"
+    qty = 2
+  }
+  object item2 "item2 : LineItem" {
+    sku = "SKU-CFG-9"
+    qty = 1
+  }
+}
+object cust42 "cust42 : Customer" {
+  tier = Enterprise
+  region = "US-West"
+}
+object pay99 "pay99 : Payment" {
+  provider = Card
+  authorized = true
+}
+cust42 -- order104 : places
+order104 *-- item1 : items
+order104 *-- item2 : items
+order104 --> pay99 : settledBy`;
+
 interface DualFormatCardSpec {
   hostId: string;
   key: string;
@@ -1379,6 +1409,16 @@ export function initStandaloneFlow(): void {
       label: 'UML Component',
       kind: 'component',
       initialDsl: COMPONENT_DSL,
+    },
+    allFlows
+  );
+  mountDualFormatFlowCard(
+    {
+      hostId: 'standalone-flow-object',
+      key: 'object',
+      label: 'UML Object',
+      kind: 'object',
+      initialDsl: OBJECT_DSL,
     },
     allFlows
   );

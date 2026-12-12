@@ -1318,6 +1318,74 @@ const roundTripDsl = serializeFlowDsl({
     ],
   },
   {
+    id: 'flow-object-api',
+    title: 'UML Object Diagrams',
+    category: 'API Reference',
+    parentTitle: 'Flow API',
+    summary:
+      'UML 2.5 runtime instance snapshots with underlined instanceName : ClassName headers, attribute = value slot compartments (FlowObjectSlot), snapshot boundaries, and instance association/composition links.',
+    keywords: [
+      'object',
+      'objectDiagram',
+      'FlowObjectSlot',
+      'slots',
+      'snapshot',
+      'link',
+      'instance',
+      'uml_object',
+    ],
+    sections: [
+      {
+        id: 'flow-object-overview',
+        heading: 'Object Instances, Runtime Slots & Snapshot Links',
+        paragraphs: [
+          'Author UML 2.5 Object diagrams via object DSL scripts (@pallattu/flow/dsl) or PallattuFlow nodes with shape: "object" and typed FlowObjectSlot[] compartments across both interactive DOM cards and standalone SVG export.',
+        ],
+        codeTabs: [
+          {
+            label: 'Object Snapshot DSL',
+            language: 'ts',
+            content: `import { PallattuFlow } from '@pallattu/flow';
+import { parseFlowDsl, serializeFlowDsl } from '@pallattu/flow/dsl';
+
+const parsed = parseFlowDsl(\`
+  object LR
+  snapshot(tx, "Runtime Cart") {
+    object order104 "order104 : Order" {
+      orderId = "ORD-104"
+      totalUsd : number = 249.50
+    }
+    object item1 "item1 : LineItem" {
+      sku = "SKU-PRO-1"
+      qty = 2
+    }
+  }
+  order104 *-- item1 : items
+\`);
+
+const flow = new PallattuFlow(document.getElementById('flow')!, {
+  nodes: parsed.config.nodes,
+  edges: parsed.config.edges,
+  groups: parsed.config.groups,
+  direction: parsed.config.direction,
+});
+
+const roundTripDsl = serializeFlowDsl({
+  schemaVersion: 1,
+  direction: parsed.config.direction,
+  ...flow.getState(),
+});`,
+          },
+        ],
+        apiRows: [
+          { name: 'object id "inst : Class" { attr = val }', type: 'Object Card', description: 'Renders an underlined instance : Class header and monospace attribute slot rows (or attr : Type = val).' },
+          { name: 'snapshot(id, "Label") { ... }', type: 'Snapshot Frame', description: 'Groups related runtime object instances inside a FlowGroup boundary.' },
+          { name: '-- / --> / *-- / o-- / link()', type: 'Instance Links', description: 'Creates undirected, navigable, composition, or aggregation instance links with optional roles.' },
+        ],
+      },
+    ],
+  },
+  {
     id: 'flow-markdown-api',
     title: 'Markdown Embedding (@pallattu/flow/markdown)',
     category: 'API Reference',

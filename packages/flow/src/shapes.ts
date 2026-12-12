@@ -18,6 +18,7 @@ export const VALID_FLOW_NODE_SHAPES: readonly FlowNodeShape[] = [
   'circle',
   'entity',
   'class',
+  'object',
   'sendSignal',
   'acceptEvent',
   'syncBar',
@@ -64,6 +65,16 @@ export function resolveClassNodeLayout(node: FlowNode): {
   return { headerHeight, attrHeight, methodHeight };
 }
 
+export function resolveObjectNodeLayout(node: FlowNode): {
+  headerHeight: number;
+  slotHeight: number;
+} {
+  const headerHeight = node.stereotype ? 48 : 34;
+  const slotCount = node.slots?.length ?? 0;
+  const slotHeight = slotCount > 0 ? slotCount * 20 + 10 : 0;
+  return { headerHeight, slotHeight };
+}
+
 export function resolveNodeSize(
   node: FlowNode,
   defaultWidth = DEFAULT_FLOW_NODE_WIDTH,
@@ -76,6 +87,15 @@ export function resolveNodeSize(
       node.height !== undefined
         ? node.height
         : Math.max(defaultHeight, layout.headerHeight + layout.attrHeight + layout.methodHeight + 8);
+    return { width, height };
+  }
+  if (node.shape === 'object') {
+    const layout = resolveObjectNodeLayout(node);
+    const width = node.width !== undefined ? node.width : Math.max(defaultWidth, 232);
+    const height =
+      node.height !== undefined
+        ? node.height
+        : Math.max(defaultHeight, layout.headerHeight + layout.slotHeight + 8);
     return { width, height };
   }
 
@@ -175,10 +195,10 @@ export function getNodeShapePrimitives(
       },
     ];
   }
-  if (shape === 'entity' || shape === 'class') {
+  if (shape === 'entity' || shape === 'class' || shape === 'object') {
     const offsets = dividerOffsets ?? [Math.min(32, Math.max(24, h - 12))];
     const prims: NodeShapePrimitive[] = [
-      { tag: 'rect', attrs: { x, y, width: w, height: h, rx: 8 }, role: 'body' },
+      { tag: 'rect', attrs: { x, y, width: w, height: h, rx: shape === 'object' ? 4 : 8 }, role: 'body' },
     ];
     for (const off of offsets) {
       if (off > 0 && off < h) {

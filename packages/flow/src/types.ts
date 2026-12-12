@@ -18,6 +18,7 @@ export type FlowNodeShape =
   | 'circle'
   | 'entity'
   | 'class'
+  | 'object'
   | 'sendSignal'
   | 'acceptEvent'
   | 'syncBar';
@@ -37,6 +38,12 @@ export interface FlowClassMember {
   params?: string;
   visibility?: FlowClassVisibility;
   static?: boolean;
+}
+
+export interface FlowObjectSlot {
+  name: string;
+  value: string;
+  type?: string;
 }
 
 export type FlowEdgeLineStyle = 'solid' | 'dashed' | 'dotted';
@@ -107,6 +114,7 @@ export interface FlowNode {
   fields?: FlowEntityField[];
   attributes?: FlowClassMember[];
   methods?: FlowClassMember[];
+  slots?: FlowObjectSlot[];
   color?: string;
   x: number;
   y: number;

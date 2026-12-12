@@ -12,6 +12,7 @@ import {
   buildNodeShapeSvgElements,
   resolveClassNodeLayout,
   resolveNodeSize,
+  resolveObjectNodeLayout,
   sanitizeFlowColor,
   strokeDashArrayForLineStyle,
 } from './shapes.js';
@@ -233,6 +234,9 @@ export function buildFlowSvgMarkup(
       if (clsLayout.attrHeight > 0 && clsLayout.methodHeight > 0) {
         dividerOffsets.push(clsLayout.headerHeight + clsLayout.attrHeight);
       }
+    } else if (shape === 'object') {
+      const objLayout = resolveObjectNodeLayout(node);
+      dividerOffsets = [objLayout.headerHeight];
     }
 
     const isBpmnNode =
@@ -299,7 +303,7 @@ export function buildFlowSvgMarkup(
     }
 
     parts.push(
-      `<g data-node-id="${escapeXml(node.id)}" data-shape="${escapeXml(shape)}"${node.icon ? ` data-icon="${escapeXml(node.icon)}"` : ''}${isBpmnNode && node.type ? ` data-bpmn="${escapeXml(node.type)}"` : ''}${isActivityNode && node.type ? ` data-uml-activity="${escapeXml(node.type)}"` : ''}${isComponentNode && node.type ? ` data-uml-component="${escapeXml(node.type)}"` : ''}>` +
+      `<g data-node-id="${escapeXml(node.id)}" data-shape="${escapeXml(shape)}"${node.icon ? ` data-icon="${escapeXml(node.icon)}"` : ''}${isBpmnNode && node.type ? ` data-bpmn="${escapeXml(node.type)}"` : ''}${isActivityNode && node.type ? ` data-uml-activity="${escapeXml(node.type)}"` : ''}${isComponentNode && node.type ? ` data-uml-component="${escapeXml(node.type)}"` : ''}${shape === 'object' || node.type === 'uml_object' ? ' data-uml-object="true"' : ''}>` +
         `<title>${escapeXml(node.label)}</title>` +
         shapeElements
     );
@@ -355,6 +359,29 @@ export function buildFlowSvgMarkup(
         const text = `${mem.visibility ?? '+'} ${mem.name}(${mem.params ?? ''})${mem.type ? `: ${mem.type}` : ''}`;
         parts.push(
           `<text x="${node.x + 10}" y="${my}" fill="${colors.text}" font-family="monospace" font-size="10.5"${mem.static ? ' text-decoration="underline"' : ''}>${escapeXml(text)}</text>`
+        );
+      }
+    } else if (shape === 'object') {
+      const objLayout = resolveObjectNodeLayout(node);
+      if (node.stereotype) {
+        parts.push(
+          `<text x="${node.x + nw / 2}" y="${node.y + 17}" fill="${colors.textMuted}" text-anchor="middle" font-family="system-ui, sans-serif" font-size="10.5" font-weight="600">&lt;&lt;${escapeXml(node.stereotype)}&gt;&gt;</text>`
+        );
+        parts.push(
+          `<text x="${node.x + nw / 2}" y="${node.y + 35}" fill="${colors.text}" text-anchor="middle" font-family="system-ui, sans-serif" font-size="12.5" font-weight="700" text-decoration="underline">${escapeXml(node.label)}</text>`
+        );
+      } else {
+        parts.push(
+          `<text x="${node.x + nw / 2}" y="${node.y + 22}" fill="${colors.text}" text-anchor="middle" font-family="system-ui, sans-serif" font-size="12.5" font-weight="700" text-decoration="underline">${escapeXml(node.label)}</text>`
+        );
+      }
+      const slots = node.slots ?? [];
+      for (let i = 0; i < slots.length; i++) {
+        const slot = slots[i]!;
+        const sy = node.y + objLayout.headerHeight + 18 + i * 20;
+        const text = slot.type ? `${slot.name}: ${slot.type} = ${slot.value}` : `${slot.name} = ${slot.value}`;
+        parts.push(
+          `<text x="${node.x + 10}" y="${sy}" fill="${colors.text}" font-family="monospace" font-size="10.5">${escapeXml(text)}</text>`
         );
       }
     } else if (

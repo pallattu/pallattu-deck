@@ -312,6 +312,25 @@ export function validateFlowGraph(
           }
         }
       }
+      if (node.slots !== undefined) {
+        if (!Array.isArray(node.slots)) {
+          issues.push({ path: `nodes[${i}].slots`, code: 'INVALID_OBJECT_SLOT', message: `Node "${String(node.id ?? i)}" slots must be an array.` });
+        } else {
+          for (let s = 0; s < node.slots.length; s++) {
+            const slot = node.slots[s];
+            if (!isPlainObject(slot) || typeof slot.name !== 'string' || !slot.name.trim()) {
+              issues.push({ path: `nodes[${i}].slots[${s}].name`, code: 'INVALID_OBJECT_SLOT', message: `Slot at index ${s} requires a non-empty name.` });
+              continue;
+            }
+            if (typeof slot.value !== 'string') {
+              issues.push({ path: `nodes[${i}].slots[${s}].value`, code: 'INVALID_OBJECT_SLOT', message: `Slot "${slot.name}" value must be a string.` });
+            }
+            if (slot.type !== undefined && typeof slot.type !== 'string') {
+              issues.push({ path: `nodes[${i}].slots[${s}].type`, code: 'INVALID_OBJECT_SLOT', message: `Slot "${slot.name}" type must be a string.` });
+            }
+          }
+        }
+      }
 
       const portIds = new Set<string>();
       const validPorts: FlowPort[] = [];

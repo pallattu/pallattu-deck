@@ -769,13 +769,18 @@ const FLOW_CSS = `
   align-items: center;
 }
 .pf-node[data-shape="entity"],
-.pf-node[data-shape="class"] {
+.pf-node[data-shape="class"],
+.pf-node[data-shape="object"] {
   padding: 0;
   justify-content: flex-start;
   overflow: visible;
 }
+.pf-node[data-shape="object"] {
+  border-radius: 4px;
+}
 .pf-entity-header,
-.pf-class-header {
+.pf-class-header,
+.pf-object-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -786,12 +791,45 @@ const FLOW_CSS = `
   border-radius: 7px 7px 0 0;
   min-height: 32px;
 }
-.pf-class-header {
+.pf-class-header,
+.pf-object-header {
   flex-direction: column;
   align-items: center;
   justify-content: center;
   text-align: center;
   gap: 2px;
+}
+.pf-object-header {
+  border-radius: 3px 3px 0 0;
+}
+.pf-object-title {
+  text-decoration: underline;
+}
+.pf-object-section {
+  display: flex;
+  flex-direction: column;
+  padding: 4px 0;
+}
+.pf-object-slot {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 10px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 11px;
+  line-height: 1.4;
+  min-height: 20px;
+  color: var(--pf-text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pf-object-slot-name {
+  color: var(--pf-text-muted);
+}
+.pf-object-slot-value {
+  font-weight: 600;
+  color: var(--pf-text);
 }
 .pf-class-stereotype {
   font-size: 10.5px;
