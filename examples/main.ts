@@ -5166,6 +5166,22 @@ if (qsDialog && qsInput && qsList) {
       onSelect: () => activateExamplePage('flow', 'standalone-flow-interaction', 'UML Interaction Overview'),
     },
     {
+      id: 'demo-flow-composite',
+      title: 'UML Composite Structure Diagram (Flow DSL & JSON)',
+      subtitle: 'Structured classifier containers, internal parts, square boundary ports, and assembly/delegation connectors',
+      kind: 'Demo',
+      keywords: 'flow dsl json composite compositeStructure classifier part port assembly delegate collaboration',
+      onSelect: () => activateExamplePage('flow', 'standalone-flow-composite', 'UML Composite Structure'),
+    },
+    {
+      id: 'demo-flow-profile',
+      title: 'UML Profile Diagram (Flow DSL & JSON)',
+      subtitle: '<<metaclass>>, <<stereotype>> tagged-value attributes, and filled-triangle extension arrows',
+      kind: 'Demo',
+      keywords: 'flow dsl json profile profileDiagram metaclass stereotype filledTriangle extends enumeration',
+      onSelect: () => activateExamplePage('flow', 'standalone-flow-profile', 'UML Profile'),
+    },
+    {
       id: 'demo-flow-markdown',
       title: 'Markdown Embedding (@pallattu/flow/markdown)',
       subtitle: 'Render fenced pallattu-flow DSL and JSON code blocks as static SVGs or interactive PallattuFlow canvases, plus remark and markdown-it plugins',

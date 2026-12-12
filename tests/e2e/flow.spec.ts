@@ -1006,6 +1006,40 @@ test.describe('Standalone PallattuFlow E2E & WCAG 2.2 AA (@pallattu/flow)', () =
     await intCard.locator('#btn-flow-tab-json-interaction').click();
     expect(await intCard.locator('#flow-dsl-input-interaction').inputValue()).toContain('"interactionLines"');
 
+    // 10t. Dedicated UML Composite Structure diagram page (composite classifier, square ports, assembly links, dark contrast)
+    await page.goto('http://127.0.0.1:4173/#example/standalone-flow-composite');
+    const compStrCard = page.locator('#standalone-flow-composite');
+    await compStrCard.locator('.pf-group[data-variant="composite"]').first().waitFor();
+    await expect(compStrCard.locator('.pf-node[data-uml-composite="uml_composite_part"]')).toHaveCount(2);
+    await expect(compStrCard.locator('.pf-node[data-uml-composite="uml_composite_part"] .pf-port')).toHaveCount(3);
+    const compStrLabelColor = await compStrCard
+      .locator('.pf-group[data-variant="composite"] > .pf-group-label')
+      .first()
+      .evaluate((el) => getComputedStyle(el).color);
+    expect(compStrLabelColor).not.toBe('rgb(15, 23, 42)');
+    const compStrBtnFirst = await compStrCard.locator('.pf-toolbar button').first().boundingBox();
+    const compStrBtnLast = await compStrCard.locator('.pf-toolbar button').last().boundingBox();
+    expect(Math.abs(compStrBtnFirst!.y - compStrBtnLast!.y)).toBeLessThanOrEqual(2);
+    await compStrCard.locator('#btn-flow-tab-json-composite').click();
+    expect(await compStrCard.locator('#flow-dsl-input-composite').inputValue()).toContain('"composite"');
+
+    // 10u. Dedicated UML Profile diagram page (<<metaclass>>, <<stereotype>>, filledTriangle extension arrows, dark contrast)
+    await page.goto('http://127.0.0.1:4173/#example/standalone-flow-profile');
+    const profCard = page.locator('#standalone-flow-profile');
+    await profCard.locator('.pf-node[data-uml-profile="uml_profile_metaclass"]').first().waitFor();
+    await expect(profCard.locator('.pf-node[data-uml-profile="uml_profile_stereotype"]')).toHaveCount(2);
+    await expect(profCard.locator('.pf-class-stereotype').first()).toContainText('<<metaclass>>');
+    const profColor = await profCard
+      .locator('.pf-node[data-uml-profile] .pf-node-title')
+      .first()
+      .evaluate((el) => getComputedStyle(el).color);
+    expect(profColor).not.toBe('rgb(15, 23, 42)');
+    const profBtnFirst = await profCard.locator('.pf-toolbar button').first().boundingBox();
+    const profBtnLast = await profCard.locator('.pf-toolbar button').last().boundingBox();
+    expect(Math.abs(profBtnFirst!.y - profBtnLast!.y)).toBeLessThanOrEqual(2);
+    await profCard.locator('#btn-flow-tab-json-profile').click();
+    expect(await profCard.locator('#flow-dsl-input-profile').inputValue()).toContain('"filledTriangle"');
+
     // 10l. Dedicated Markdown Embedding page (Static SVG + Interactive Canvas + dark contrast)
     await page.goto('http://127.0.0.1:4173/#example/standalone-flow-markdown');
     const mdCard = page.locator('#standalone-flow-markdown');
@@ -1073,6 +1107,10 @@ test.describe('Standalone PallattuFlow E2E & WCAG 2.2 AA (@pallattu/flow)', () =
     await expect(page.locator('#docs-content-root')).toContainText('submitOrder');
     await flowSidebar.locator('button[data-doc="flow-interaction-api"]').click();
     await expect(page.locator('#docs-content-root')).toContainText('interactionFrame');
+    await flowSidebar.locator('button[data-doc="flow-composite-api"]').click();
+    await expect(page.locator('#docs-content-root')).toContainText('OrderProcessor');
+    await flowSidebar.locator('button[data-doc="flow-profile-api"]').click();
+    await expect(page.locator('#docs-content-root')).toContainText('filledTriangle');
     await flowSidebar.locator('button[data-doc="flow-markdown-api"]').click();
     const mdDocs = page.locator('#docs-content-root');
     await expect(mdDocs).toContainText('renderFlowBlockToSvg');

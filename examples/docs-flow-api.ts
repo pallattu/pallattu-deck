@@ -1638,6 +1638,128 @@ const flow = new PallattuFlow(document.getElementById('flow')!, {
     ],
   },
   {
+    id: 'flow-composite-api',
+    title: 'UML Composite Structure Diagrams',
+    category: 'API Reference',
+    parentTitle: 'Flow API',
+    summary:
+      'Structured classifier containers (FlowGroup.variant: "composite"), internal part instances with square boundary ports, collaborations, and assembly/delegation connectors.',
+    keywords: [
+      'composite',
+      'compositeStructure',
+      'compositeDiagram',
+      'classifier',
+      'part',
+      'assembly',
+      'delegate',
+      'collaboration',
+      'variant',
+    ],
+    sections: [
+      {
+        id: 'flow-composite-overview',
+        heading: 'Structured Classifiers, Parts, Boundary Ports & Assembly Links',
+        paragraphs: [
+          'Author UML 2.5 Composite Structure diagrams via composite DSL scripts (@pallattu/flow/dsl) or PallattuFlow structured groups (variant: "composite") with internal parts and boundary ports across DOM canvas and standalone SVG export.',
+        ],
+        codeTabs: [
+          {
+            label: 'Composite Structure DSL & API',
+            language: 'ts',
+            content: `import { PallattuFlow } from '@pallattu/flow';
+import { parseFlowDsl } from '@pallattu/flow/dsl';
+
+const parsed = parseFlowDsl(\`
+  composite LR
+  classifier(proc, "OrderProcessor") {
+    port(http_in, "api : HttpPort")
+    part(val, "validator : OrderValidator") {
+      port(p_in, "ValidateIn", in, left)
+      port(p_out, "ValidOrder", out, right)
+    }
+    part(pricer, "pricing : PricingEngine") {
+      port(p_req, "QuoteReq", in, left)
+    }
+  }
+  delegate(http_in, val.p_in, "POST /orders")
+  assembly(val.p_out, pricer.p_req, "IPricing")
+\`);
+
+const flow = new PallattuFlow(document.getElementById('flow')!, {
+  nodes: parsed.config.nodes,
+  edges: parsed.config.edges,
+  groups: parsed.config.groups,
+  direction: parsed.config.direction,
+});`,
+          },
+        ],
+        apiRows: [
+          { name: 'classifier(id, "Label") { ... }', type: 'Structured Container', description: 'Creates a solid composite classifier FlowGroup (variant: "composite") with header divider bar.' },
+          { name: 'part(id, "name : Type") { port(...) }', type: 'Internal Part', description: 'Creates a structured part node with square UML boundary ports (data-uml-composite).' },
+          { name: 'assembly / delegate / connect', type: 'Connectors', description: 'Emits socket-to-lollipop assembly links, dashed delegation edges, and plain structural connectors.' },
+        ],
+      },
+    ],
+  },
+  {
+    id: 'flow-profile-api',
+    title: 'UML Profile Diagrams',
+    category: 'API Reference',
+    parentTitle: 'Flow API',
+    summary:
+      'Metamodel extension diagrams combining <<metaclass>>, <<stereotype>> tagged-value attributes, <<enumeration>>, and solid filled-triangle extension arrows (markerEnd: "filledTriangle"), completing all 14 UML 2.5 diagram types.',
+    keywords: [
+      'profile',
+      'profileDiagram',
+      'metaclass',
+      'stereotype',
+      'filledTriangle',
+      'extends',
+      'enumeration',
+      'tagged value',
+    ],
+    sections: [
+      {
+        id: 'flow-profile-overview',
+        heading: 'Metaclasses, Stereotypes, Tagged Values & Extension Arrows',
+        paragraphs: [
+          'Author UML 2.5 Profile diagrams via profile DSL scripts (@pallattu/flow/dsl) or PallattuFlow class cards (stereotype: "metaclass" | "stereotype") and solid filled-triangle extension edges (markerEnd: "filledTriangle").',
+        ],
+        codeTabs: [
+          {
+            label: 'UML Profile DSL & API',
+            language: 'ts',
+            content: `import { PallattuFlow } from '@pallattu/flow';
+import { parseFlowDsl } from '@pallattu/flow/dsl';
+
+const parsed = parseFlowDsl(\`
+  profile TB
+  profile(orm_prof, "persistenceProfile") {
+    metaclass(mc_class, "Class")
+    stereotype(st_entity, "Entity") {
+      + tableName: String
+      + audited: Boolean
+    }
+  }
+  st_entity --|> mc_class : <<extend>>
+\`);
+
+const flow = new PallattuFlow(document.getElementById('flow')!, {
+  nodes: parsed.config.nodes,
+  edges: parsed.config.edges,
+  groups: parsed.config.groups,
+  direction: parsed.config.direction,
+});`,
+          },
+        ],
+        apiRows: [
+          { name: 'metaclass(id, "Class") & stereotype(id, "Name") { ... }', type: 'Profile Elements', description: 'Declares UML metaclasses, stereotypes with tagged-value attributes, and enumerations.' },
+          { name: 'st --|> mc  |  extends(st, mc)', type: 'Extension Edge', description: 'Creates a solid extension edge ending with a filled triangle marker (markerEnd: "filledTriangle").' },
+        ],
+      },
+    ],
+  },
+  {
     id: 'flow-markdown-api',
     title: 'Markdown Embedding (@pallattu/flow/markdown)',
     category: 'API Reference',

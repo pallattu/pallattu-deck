@@ -715,6 +715,45 @@ auth_ok -> done : [denied]
 pay_flow -> audit_ref
 audit_ref -> done`;
 
+const COMPOSITE_DSL = `composite LR
+title OrderProcessor Internal Structure
+classifier(proc, "OrderProcessor") {
+  port(http_in, "api : HttpPort")
+  part(val, "validator : OrderValidator") {
+    port(p_in, "ValidateIn", in, left)
+    port(p_out, "ValidOrder", out, right)
+  }
+  part(pricer, "pricing : PricingEngine") {
+    port(p_req, "QuoteReq", in, left)
+  }
+  collaboration(rule, "PromoDiscount")
+}
+delegate(http_in, val.p_in, "POST /orders")
+assembly(val.p_out, pricer.p_req, "IPricing")
+connect(pricer, rule, "applies")`;
+
+const PROFILE_DSL = `profile TB
+title Persistence & Audit Profile
+profile(orm_prof, "persistenceProfile") {
+  metaclass(mc_class, "Class")
+  metaclass(mc_prop, "Property")
+  stereotype(st_entity, "Entity") {
+    + tableName: String
+    + audited: Boolean
+  }
+  stereotype(st_column, "Column") {
+    + name: String
+    + nullable: Boolean
+  }
+  enumeration(enum_cascade, "CascadeType") {
+    + ALL
+    + PERSIST
+  }
+}
+st_entity --|> mc_class : <<extend>>
+st_column --|> mc_prop : <<extend>>
+st_entity -.-> enum_cascade : <<use>>`;
+
 interface DualFormatCardSpec {
   hostId: string;
   key: string;
@@ -1535,6 +1574,26 @@ export function initStandaloneFlow(): void {
       label: 'UML Interaction Overview',
       kind: 'interaction',
       initialDsl: INTERACTION_DSL,
+    },
+    allFlows
+  );
+  mountDualFormatFlowCard(
+    {
+      hostId: 'standalone-flow-composite',
+      key: 'composite',
+      label: 'UML Composite Structure',
+      kind: 'composite',
+      initialDsl: COMPOSITE_DSL,
+    },
+    allFlows
+  );
+  mountDualFormatFlowCard(
+    {
+      hostId: 'standalone-flow-profile',
+      key: 'profile',
+      label: 'UML Profile',
+      kind: 'profile',
+      initialDsl: PROFILE_DSL,
     },
     allFlows
   );

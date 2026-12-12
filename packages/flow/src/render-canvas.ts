@@ -1156,6 +1156,12 @@ export function renderFlowCanvas(dom: FlowDomHandles, ctx: FlowRenderContext): v
     ) {
       card.dataset.umlComponent = node.type;
     }
+    if (node.type?.startsWith('uml_composite_')) {
+      card.dataset.umlComposite = node.type;
+    }
+    if (node.type?.startsWith('uml_profile_')) {
+      card.dataset.umlProfile = node.type;
+    }
     if (accentColor) {
       card.dataset.hasColor = 'true';
       card.style.setProperty('--pf-node-accent', accentColor);

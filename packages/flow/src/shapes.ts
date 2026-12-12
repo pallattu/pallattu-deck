@@ -38,6 +38,7 @@ export const FLOW_EDGE_MARKER_TYPES: readonly Exclude<FlowEdgeMarker, 'none'>[] 
   'arrow',
   'openArrow',
   'openTriangle',
+  'filledTriangle',
   'diamond',
   'openDiamond',
   'circle',
@@ -348,6 +349,23 @@ export function getEdgeMarkerSpec(kind: Exclude<FlowEdgeMarker, 'none'>): EdgeMa
             attrs: { d: 'M 0 1 L 10 5 L 0 9 z' },
             fillMode: 'stroke',
             strokeMode: 'none',
+          },
+        ],
+      };
+    case 'filledTriangle':
+      return {
+        id: 'filledTriangle',
+        refX: 9,
+        refY: 5,
+        markerWidth: 10,
+        markerHeight: 10,
+        primitives: [
+          {
+            tag: 'path',
+            attrs: { d: 'M 0 1 L 10 5 L 0 9 z' },
+            fillMode: 'stroke',
+            strokeMode: 'stroke',
+            strokeWidth: 1.2,
           },
         ],
       };

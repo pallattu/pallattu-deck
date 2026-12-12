@@ -391,7 +391,7 @@ export function computeGroupBounds(
     if (members.length === 0 && childBounds.length === 0) continue;
 
     const pad = group.padding ?? (isSwimlane ? 28 : 24);
-    const topPad = group.variant === 'package' ? pad + 18 : pad;
+    const topPad = group.variant === 'package' || group.variant === 'composite' ? pad + 18 : pad;
     let minX = Number.POSITIVE_INFINITY;
     let minY = Number.POSITIVE_INFINITY;
     let maxX = Number.NEGATIVE_INFINITY;

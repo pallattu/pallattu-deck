@@ -3,6 +3,7 @@ import { parseBpmnDslLines } from './dsl-bpmn.js';
 import { parseC4DslLines } from './dsl-c4.js';
 import { parseCommunicationDslLines } from './dsl-communication.js';
 import { parseComponentDslLines } from './dsl-component.js';
+import { parseCompositeDslLines } from './dsl-composite.js';
 import { parseDeployDslLines } from './dsl-deploy.js';
 import { parseGitGraphDslLines } from './dsl-gitgraph.js';
 import { parseInteractionDslLines } from './dsl-interaction.js';
@@ -10,6 +11,7 @@ import { parseJourneyDslLines } from './dsl-journey.js';
 import { parseObjectDslLines } from './dsl-object.js';
 import { parsePackageDslLines } from './dsl-package.js';
 import { parsePacketDslLines } from './dsl-packet.js';
+import { parseProfileDslLines } from './dsl-profile.js';
 import { parseQuadrantDslLines } from './dsl-quadrant.js';
 import { parseReqDslLines } from './dsl-req.js';
 import { parseSequenceDslLines } from './dsl-sequence.js';
@@ -63,7 +65,9 @@ export type FlowDiagramKind =
   | 'package'
   | 'timing'
   | 'communication'
-  | 'interaction';
+  | 'interaction'
+  | 'composite'
+  | 'profile';
 
 export class FlowDslError extends Error {
   readonly line: number;
@@ -746,11 +750,135 @@ export function parseFlowDsl(
     if (!headerSeen) {
       headerSeen = true;
       const headerMatch =
-        /^(flow|flowchart|graph|state|er|class|arch|architecture|mindmap|sequence|sequenceDiagram|swimlane|orgchart|gitgraph|gitGraph|timeline|journey|c4|c4context|c4container|c4component|deploy|infra|topology|packet|packet-beta|bpmn|req|requirement|requirementDiagram|sysml|quadrant|quadrantChart|usecase|usecaseDiagram|activity|activityDiagram|component|componentDiagram|object|objectDiagram|package|packageDiagram|timing|timingDiagram|communication|communicationDiagram|collaboration|interaction|interactionOverview|interactionDiagram)(?:\s+([A-Za-z]{2}))?$/i.exec(
+        /^(flow|flowchart|graph|state|er|class|arch|architecture|mindmap|sequence|sequenceDiagram|swimlane|orgchart|gitgraph|gitGraph|timeline|journey|c4|c4context|c4container|c4component|deploy|infra|topology|packet|packet-beta|bpmn|req|requirement|requirementDiagram|sysml|quadrant|quadrantChart|usecase|usecaseDiagram|activity|activityDiagram|component|componentDiagram|object|objectDiagram|package|packageDiagram|timing|timingDiagram|communication|communicationDiagram|collaboration|interaction|interactionOverview|interactionDiagram|composite|compositeStructure|compositeDiagram|profile|profileDiagram)(?:\s+([A-Za-z]{2}))?$/i.exec(
           stripped
         );
       if (headerMatch) {
         const kw = headerMatch[1]!.toLowerCase();
+        if (kw === 'composite' || kw === 'compositestructure' || kw === 'compositediagram') {
+          const explicitDir = headerMatch[2]?.toUpperCase();
+          if (
+            explicitDir &&
+            explicitDir !== 'LR' &&
+            explicitDir !== 'RL' &&
+            explicitDir !== 'TB' &&
+            explicitDir !== 'BT' &&
+            explicitDir !== 'TD'
+          ) {
+            throw new FlowDslError(
+              `Invalid composite structure direction "${headerMatch[2]}". Expected LR, RL, TB, or BT.`,
+              lineNum,
+              1
+            );
+          }
+          const normalizedDir =
+            explicitDir === 'TD' ? 'TB' : (explicitDir as FlowLayoutDirection | undefined);
+          const compParsed = parseCompositeDslLines(
+            lines,
+            lineIdx + 1,
+            {
+              stripComment: stripLineComment,
+              unquote: unquoteText,
+              createError: (msg, ln, col, code) => new FlowDslError(msg, ln, col, code),
+            },
+            normalizedDir ?? 'LR'
+          );
+          const compConfig: FlowGraphConfig = {
+            schemaVersion: 1,
+            ...(compParsed.title ? { title: compParsed.title } : {}),
+            direction: compParsed.direction,
+            nodes: compParsed.nodes,
+            edges: compParsed.edges,
+            ...(compParsed.groups.length > 0 ? { groups: compParsed.groups } : {}),
+          };
+          const compValidation = validateFlowGraph(compConfig);
+          if (!compValidation.valid) {
+            const first = compValidation.issues[0]!;
+            throw new FlowDslError(first.message, 1, 1, first.code);
+          }
+          if (options.autoLayout === false) {
+            return { kind: 'composite', config: compConfig };
+          }
+          const compLayout = autoLayoutFlowGraph(
+            compConfig.nodes,
+            compConfig.edges,
+            {
+              direction: compParsed.direction,
+              ...options.layoutOptions,
+            },
+            compConfig.groups
+          );
+          return {
+            kind: 'composite',
+            config: {
+              ...compConfig,
+              nodes: compLayout.nodes,
+            },
+            layout: compLayout,
+          };
+        }
+        if (kw === 'profile' || kw === 'profilediagram') {
+          const explicitDir = headerMatch[2]?.toUpperCase();
+          if (
+            explicitDir &&
+            explicitDir !== 'LR' &&
+            explicitDir !== 'RL' &&
+            explicitDir !== 'TB' &&
+            explicitDir !== 'BT' &&
+            explicitDir !== 'TD'
+          ) {
+            throw new FlowDslError(
+              `Invalid profile diagram direction "${headerMatch[2]}". Expected LR, RL, TB, or BT.`,
+              lineNum,
+              1
+            );
+          }
+          const normalizedDir =
+            explicitDir === 'TD' ? 'TB' : (explicitDir as FlowLayoutDirection | undefined);
+          const profParsed = parseProfileDslLines(
+            lines,
+            lineIdx + 1,
+            {
+              stripComment: stripLineComment,
+              unquote: unquoteText,
+              createError: (msg, ln, col, code) => new FlowDslError(msg, ln, col, code),
+            },
+            normalizedDir ?? 'TB'
+          );
+          const profConfig: FlowGraphConfig = {
+            schemaVersion: 1,
+            ...(profParsed.title ? { title: profParsed.title } : {}),
+            direction: profParsed.direction,
+            nodes: profParsed.nodes,
+            edges: profParsed.edges,
+            ...(profParsed.groups.length > 0 ? { groups: profParsed.groups } : {}),
+          };
+          const profValidation = validateFlowGraph(profConfig);
+          if (!profValidation.valid) {
+            const first = profValidation.issues[0]!;
+            throw new FlowDslError(first.message, 1, 1, first.code);
+          }
+          if (options.autoLayout === false) {
+            return { kind: 'profile', config: profConfig };
+          }
+          const profLayout = autoLayoutFlowGraph(
+            profConfig.nodes,
+            profConfig.edges,
+            {
+              direction: profParsed.direction,
+              ...options.layoutOptions,
+            },
+            profConfig.groups
+          );
+          return {
+            kind: 'profile',
+            config: {
+              ...profConfig,
+              nodes: profLayout.nodes,
+            },
+            layout: profLayout,
+          };
+        }
         if (kw === 'communication' || kw === 'communicationdiagram' || kw === 'collaboration') {
           const explicitDir = headerMatch[2]?.toUpperCase();
           if (

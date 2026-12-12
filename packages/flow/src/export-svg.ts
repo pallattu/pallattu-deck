@@ -198,6 +198,16 @@ export function buildFlowSvgMarkup(
       );
       continue;
     }
+    if (gb.variant === 'composite') {
+      parts.push(
+        `<g data-group-id="${escapeXml(gb.groupId)}" data-variant="composite">` +
+          `<rect x="${gb.x}" y="${gb.y}" width="${gb.width}" height="${gb.height}" rx="6" fill="${colors.groupBg}" stroke="${colors.groupBorder}" stroke-width="1.5"/>` +
+          `<line x1="${gb.x}" y1="${gb.y + 26}" x2="${gb.x + gb.width}" y2="${gb.y + 26}" stroke="${colors.groupBorder}" stroke-width="1"/>` +
+          `<text x="${gb.x + 12}" y="${gb.y + 17}" fill="${colors.text}" font-family="system-ui, sans-serif" font-size="11.5" font-weight="700">${escapeXml(gb.label)}</text>` +
+          `</g>`
+      );
+      continue;
+    }
     const dash = isSwimlane ? '' : ' stroke-dasharray="6 4"';
     parts.push(
       `<g data-group-id="${escapeXml(gb.groupId)}"${isSwimlane ? ' data-lane="true"' : ''}>` +
@@ -290,6 +300,8 @@ export function buildFlowSvgMarkup(
       node.type === 'uml_interface' ||
       node.type === 'uml_artifact' ||
       node.type === 'uml_database';
+    const isCompositeNode = Boolean(node.type?.startsWith('uml_composite_'));
+    const isProfileNode = Boolean(node.type?.startsWith('uml_profile_'));
     const isActivityControlGlyph =
       shape === 'syncBar' ||
       node.type === 'activity_initial' ||
@@ -329,7 +341,7 @@ export function buildFlowSvgMarkup(
     }
 
     parts.push(
-      `<g data-node-id="${escapeXml(node.id)}" data-shape="${escapeXml(shape)}"${node.icon ? ` data-icon="${escapeXml(node.icon)}"` : ''}${isBpmnNode && node.type ? ` data-bpmn="${escapeXml(node.type)}"` : ''}${isActivityNode && node.type ? ` data-uml-activity="${escapeXml(node.type)}"` : ''}${isComponentNode && node.type ? ` data-uml-component="${escapeXml(node.type)}"` : ''}${shape === 'object' || node.type === 'uml_object' ? ' data-uml-object="true"' : ''}>` +
+      `<g data-node-id="${escapeXml(node.id)}" data-shape="${escapeXml(shape)}"${node.icon ? ` data-icon="${escapeXml(node.icon)}"` : ''}${isBpmnNode && node.type ? ` data-bpmn="${escapeXml(node.type)}"` : ''}${isActivityNode && node.type ? ` data-uml-activity="${escapeXml(node.type)}"` : ''}${isComponentNode && node.type ? ` data-uml-component="${escapeXml(node.type)}"` : ''}${isCompositeNode && node.type ? ` data-uml-composite="${escapeXml(node.type)}"` : ''}${isProfileNode && node.type ? ` data-uml-profile="${escapeXml(node.type)}"` : ''}${shape === 'object' || node.type === 'uml_object' ? ' data-uml-object="true"' : ''}>` +
         `<title>${escapeXml(node.label)}</title>` +
         shapeElements
     );
@@ -494,7 +506,7 @@ export function buildFlowSvgMarkup(
         DEFAULT_NODE_WIDTH,
         DEFAULT_NODE_HEIGHT
       );
-      if (node.type === 'uml_component') {
+      if (node.type === 'uml_component' || isCompositeNode) {
         parts.push(
           `<rect x="${anchor.x - 5}" y="${anchor.y - 5}" width="10" height="10" rx="1.5" fill="${colors.portBg}" stroke="${colors.portBorder}" stroke-width="2" data-port-id="${escapeXml(port.id)}"/>`
         );

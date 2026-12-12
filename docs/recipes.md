@@ -1976,6 +1976,72 @@ const flow = new PallattuFlow(document.getElementById('interaction-host')!, {
 void flow;
 ```
 
+---
+
+## 41. UML Composite Structure Diagrams (`@pallattu/flow`, `@pallattu/flow/dsl`)
+
+Author structured classifiers (`variant: 'composite'`), internal part compartments with square boundary ports, and assembly/delegation connectors:
+
+```ts
+import { PallattuFlow } from '@pallattu/flow';
+import { parseFlowDsl } from '@pallattu/flow/dsl';
+
+const parsed = parseFlowDsl(`
+  composite LR
+  classifier(proc, "OrderProcessor") {
+    port(http_in, "api : HttpPort")
+    part(val, "validator : OrderValidator") {
+      port(p_in, "ValidateIn", in, left)
+      port(p_out, "ValidOrder", out, right)
+    }
+    part(pricer, "pricing : PricingEngine") {
+      port(p_req, "QuoteReq", in, left)
+    }
+  }
+  delegate(http_in, val.p_in, "POST /orders")
+  assembly(val.p_out, pricer.p_req, "IPricing")
+`);
+
+const flow = new PallattuFlow(document.getElementById('composite-host')!, {
+  nodes: parsed.config.nodes,
+  edges: parsed.config.edges,
+  groups: parsed.config.groups,
+  direction: parsed.config.direction,
+});
+void flow;
+```
+
+---
+
+## 42. UML Profile Diagrams (`@pallattu/flow`, `@pallattu/flow/dsl`)
+
+Define `<<metaclass>>` and `<<stereotype>>` tagged-value extensions joined by solid `filledTriangle` (`--|>`) extension arrows:
+
+```ts
+import { PallattuFlow } from '@pallattu/flow';
+import { parseFlowDsl } from '@pallattu/flow/dsl';
+
+const parsed = parseFlowDsl(`
+  profile TB
+  profile(orm_prof, "persistenceProfile") {
+    metaclass(mc_class, "Class")
+    stereotype(st_entity, "Entity") {
+      + tableName: String
+      + audited: Boolean
+    }
+  }
+  st_entity --|> mc_class : <<extend>>
+`);
+
+const flow = new PallattuFlow(document.getElementById('profile-host')!, {
+  nodes: parsed.config.nodes,
+  edges: parsed.config.edges,
+  groups: parsed.config.groups,
+  direction: parsed.config.direction,
+});
+void flow;
+```
+
 
 
 

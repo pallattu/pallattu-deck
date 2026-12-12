@@ -3,6 +3,7 @@ import { BPMN_NODE_TYPES, serializeBpmnDsl as formatBpmnDslLines } from './dsl-b
 import { C4_NODE_TYPES, serializeC4Dsl as formatC4DslLines } from './dsl-c4.js';
 import { COMM_NODE_TYPES, serializeCommunicationDsl as formatCommunicationDslLines } from './dsl-communication.js';
 import { COMPONENT_NODE_TYPES, serializeComponentDsl as formatComponentDslLines } from './dsl-component.js';
+import { COMPOSITE_NODE_TYPES, serializeCompositeDsl as formatCompositeDslLines } from './dsl-composite.js';
 import { DEPLOY_NODE_TYPES, serializeDeployDsl as formatDeployDslLines } from './dsl-deploy.js';
 import { serializeGitGraphDsl as formatGitGraphDslLines } from './dsl-gitgraph.js';
 import { INTERACTION_NODE_TYPES, serializeInteractionDsl as formatInteractionDslLines } from './dsl-interaction.js';
@@ -10,6 +11,7 @@ import { serializeJourneyDsl as formatJourneyDslLines } from './dsl-journey.js';
 import { OBJECT_NODE_TYPES, serializeObjectDsl as formatObjectDslLines } from './dsl-object.js';
 import { PACKAGE_NODE_TYPES, serializePackageDsl as formatPackageDslLines } from './dsl-package.js';
 import { serializePacketDsl as formatPacketDslLines } from './dsl-packet.js';
+import { PROFILE_NODE_TYPES, serializeProfileDsl as formatProfileDslLines } from './dsl-profile.js';
 import { serializeQuadrantDsl as formatQuadrantDslLines } from './dsl-quadrant.js';
 import { REQ_NODE_TYPES, serializeReqDsl as formatReqDslLines } from './dsl-req.js';
 import { serializeSequenceDsl as formatSequenceDslLines } from './dsl-sequence.js';
@@ -72,6 +74,15 @@ function inferDiagramKind(config: FlowGraphConfig): FlowDiagramKind {
   }
   if (config.nodes.some((n) => n.type && COMM_NODE_TYPES.has(n.type))) {
     return 'communication';
+  }
+  if (
+    config.nodes.some((n) => n.type && COMPOSITE_NODE_TYPES.has(n.type)) ||
+    config.groups?.some((g) => g.variant === 'composite')
+  ) {
+    return 'composite';
+  }
+  if (config.nodes.some((n) => n.type && PROFILE_NODE_TYPES.has(n.type))) {
+    return 'profile';
   }
   if (config.nodes.some((n) => n.type && REQ_NODE_TYPES.has(n.type))) {
     return 'req';
@@ -386,6 +397,14 @@ export function serializeFlowDsl(
 
   if (kind === 'interaction') {
     return formatInteractionDslLines(config, options.includeHeader !== false, formatDslText);
+  }
+
+  if (kind === 'composite') {
+    return formatCompositeDslLines(config, options.includeHeader !== false, formatDslText);
+  }
+
+  if (kind === 'profile') {
+    return formatProfileDslLines(config, options.includeHeader !== false, formatDslText);
   }
 
   if (kind === 'req') {

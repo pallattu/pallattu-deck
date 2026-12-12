@@ -2144,6 +2144,8 @@
             <button type="button" class="sidebar-item" data-tab-jump="flow" data-scroll-target="standalone-flow-timing">UML Timing</button>
             <button type="button" class="sidebar-item" data-tab-jump="flow" data-scroll-target="standalone-flow-communication">UML Communication</button>
             <button type="button" class="sidebar-item" data-tab-jump="flow" data-scroll-target="standalone-flow-interaction">UML Interaction Overview</button>
+            <button type="button" class="sidebar-item" data-tab-jump="flow" data-scroll-target="standalone-flow-composite">UML Composite Structure</button>
+            <button type="button" class="sidebar-item" data-tab-jump="flow" data-scroll-target="standalone-flow-profile">UML Profile</button>
             <button type="button" class="sidebar-item" data-tab-jump="flow" data-scroll-target="standalone-flow-markdown">Markdown Embedding</button>
             <button type="button" class="sidebar-item" data-tab-jump="flow" data-scroll-target="standalone-flow-wc">&lt;pallattu-flow&gt; Element</button>
 
@@ -2170,6 +2172,8 @@
             <button type="button" class="sidebar-item" data-doc="flow-timing-api">UML Timing</button>
             <button type="button" class="sidebar-item" data-doc="flow-communication-api">UML Communication</button>
             <button type="button" class="sidebar-item" data-doc="flow-interaction-api">UML Interaction Overview</button>
+            <button type="button" class="sidebar-item" data-doc="flow-composite-api">UML Composite Structure</button>
+            <button type="button" class="sidebar-item" data-doc="flow-profile-api">UML Profile</button>
             <button type="button" class="sidebar-item" data-doc="flow-markdown-api">Markdown (@pallattu/flow/markdown)</button>
             <button type="button" class="sidebar-item" data-doc="flow-ui-wc-api">Canvas &amp; Web Component</button>
 
@@ -4826,6 +4830,32 @@ const table = new PallattuTable(document.querySelector('#table')!, {
             </div>
           </div>
           <div id="standalone-flow-interaction"></div>
+        </div>
+
+        <div class="demo-card" style="margin-bottom:16px;">
+          <div class="demo-card-header">
+            <div>
+              <h2>UML Composite Structure Diagram</h2>
+              <p class="demo-card-subtitle">Structured classifier containers (<code>variant: 'composite'</code>), internal parts, square boundary ports, and assembly/delegation connectors in Flow DSL or JSON.</p>
+            </div>
+            <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+              <button type="button" class="demo-btn" data-doc="flow-composite-api">Composite Docs →</button>
+            </div>
+          </div>
+          <div id="standalone-flow-composite"></div>
+        </div>
+
+        <div class="demo-card" style="margin-bottom:16px;">
+          <div class="demo-card-header">
+            <div>
+              <h2>UML Profile Diagram</h2>
+              <p class="demo-card-subtitle">UML metamodel extensions pairing <code>&lt;&lt;metaclass&gt;&gt;</code> targets, <code>&lt;&lt;stereotype&gt;&gt;</code> tagged-value definitions, and filled-triangle extension arrows (<code>filledTriangle</code>) in Flow DSL or JSON.</p>
+            </div>
+            <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+              <button type="button" class="demo-btn" data-doc="flow-profile-api">Profile Docs →</button>
+            </div>
+          </div>
+          <div id="standalone-flow-profile"></div>
         </div>
 
         <div class="demo-card" style="margin-bottom:16px;">

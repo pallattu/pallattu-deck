@@ -57,6 +57,7 @@ export type FlowEdgeMarker =
   | 'arrow'
   | 'openArrow'
   | 'openTriangle'
+  | 'filledTriangle'
   | 'diamond'
   | 'openDiamond'
   | 'circle'
@@ -132,7 +133,7 @@ export interface FlowNode {
 export interface FlowGroup {
   id: string;
   label: string;
-  variant?: 'default' | 'package';
+  variant?: 'default' | 'package' | 'composite';
   parentGroupId?: string;
   x?: number;
   y?: number;
@@ -436,7 +437,7 @@ export interface FlowAutoLayoutOptions {
 export interface FlowGroupBounds {
   groupId: string;
   label: string;
-  variant?: 'default' | 'package';
+  variant?: 'default' | 'package' | 'composite';
   parentGroupId?: string;
   x: number;
   y: number;

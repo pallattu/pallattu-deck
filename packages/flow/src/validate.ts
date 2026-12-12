@@ -200,11 +200,16 @@ export function validateFlowGraph(
           message: 'Group label must be a string.',
         });
       }
-      if (grp.variant !== undefined && grp.variant !== 'default' && grp.variant !== 'package') {
+      if (
+        grp.variant !== undefined &&
+        grp.variant !== 'default' &&
+        grp.variant !== 'package' &&
+        grp.variant !== 'composite'
+      ) {
         issues.push({
           path: `groups[${i}].variant`,
           code: 'INVALID_GROUP',
-          message: `Group "${String(grp.id ?? i)}" variant must be "default" or "package".`,
+          message: `Group "${String(grp.id ?? i)}" variant must be "default", "package", or "composite".`,
         });
       }
       if (grp.parentGroupId !== undefined && typeof grp.parentGroupId !== 'string') {

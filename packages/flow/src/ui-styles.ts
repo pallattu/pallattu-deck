@@ -243,6 +243,21 @@ const FLOW_CSS = `
   color: var(--pf-text);
   padding: 2px 10px;
 }
+.pf-group[data-variant="composite"] {
+  border-style: solid;
+  border-radius: 6px;
+}
+.pf-group[data-variant="composite"] > .pf-group-label {
+  top: 0;
+  inset-inline-start: 0;
+  border-radius: 5px 0 5px 0;
+  border-top: none;
+  border-inline-start: none;
+  background: var(--pf-node-header);
+  color: var(--pf-text);
+  font-weight: 700;
+  padding: 2px 10px;
+}
 .pf-seq-box {
   fill: var(--pf-node-bg);
   stroke: var(--pf-node-border);
@@ -1140,7 +1155,8 @@ const FLOW_CSS = `
   padding: 0;
   z-index: 3;
 }
-.pf-node[data-uml-component="uml_component"] .pf-port {
+.pf-node[data-uml-component="uml_component"] .pf-port,
+.pf-node[data-uml-composite] .pf-port {
   width: 11px;
   height: 11px;
   border-radius: 2px;
