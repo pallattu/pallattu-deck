@@ -5142,6 +5142,14 @@ if (qsDialog && qsInput && qsList) {
       onSelect: () => activateExamplePage('flow', 'standalone-flow-package', 'UML Package'),
     },
     {
+      id: 'demo-flow-timing',
+      title: 'UML Timing Diagram (Flow DSL & JSON)',
+      subtitle: 'Stepped lifeline state waveforms over time with duration constraints and cross-lifeline event arrows',
+      kind: 'Demo',
+      keywords: 'flow dsl json timing timingDiagram FlowTimingDiagram layoutTimingDiagram lifeline waveform constraint',
+      onSelect: () => activateExamplePage('flow', 'standalone-flow-timing', 'UML Timing'),
+    },
+    {
       id: 'demo-flow-markdown',
       title: 'Markdown Embedding (@pallattu/flow/markdown)',
       subtitle: 'Render fenced pallattu-flow DSL and JSON code blocks as static SVGs or interactive PallattuFlow canvases, plus remark and markdown-it plugins',

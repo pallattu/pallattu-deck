@@ -950,6 +950,26 @@ test.describe('Standalone PallattuFlow E2E & WCAG 2.2 AA (@pallattu/flow)', () =
     await pkgCard.locator('#btn-flow-tab-json-package').click();
     expect(await pkgCard.locator('#flow-dsl-input-package').inputValue()).toContain('"parentGroupId"');
 
+    // 10q. Dedicated UML Timing diagram page (stepped waveforms, duration constraints, cross-lifeline messages, dark contrast)
+    await page.goto('http://127.0.0.1:4173/#example/standalone-flow-timing');
+    const timingCard = page.locator('#standalone-flow-timing');
+    await timingCard.locator('[data-timing-lifeline]').first().waitFor();
+    await expect(timingCard.locator('[data-timing-lifeline]')).toHaveCount(2);
+    await expect(timingCard.locator('[data-timing-waveform]')).toHaveCount(2);
+    await expect(timingCard.locator('[data-timing-constraint]')).toHaveCount(1);
+    await expect(timingCard.locator('[data-timing-message]')).toHaveCount(3);
+    await expect(timingCard.locator('#flow-dsl-status-timing')).toContainText('2 lifelines, 3 messages');
+    const timingTitleColor = await timingCard
+      .locator('.pf-timing-title')
+      .first()
+      .evaluate((el) => getComputedStyle(el).fill);
+    expect(timingTitleColor).not.toBe('rgb(15, 23, 42)');
+    const timingBtnFirst = await timingCard.locator('.pf-toolbar button').first().boundingBox();
+    const timingBtnLast = await timingCard.locator('.pf-toolbar button').last().boundingBox();
+    expect(Math.abs(timingBtnFirst!.y - timingBtnLast!.y)).toBeLessThanOrEqual(2);
+    await timingCard.locator('#btn-flow-tab-json-timing').click();
+    expect(await timingCard.locator('#flow-dsl-input-timing').inputValue()).toContain('"lifelines"');
+
     // 10l. Dedicated Markdown Embedding page (Static SVG + Interactive Canvas + dark contrast)
     await page.goto('http://127.0.0.1:4173/#example/standalone-flow-markdown');
     const mdCard = page.locator('#standalone-flow-markdown');
@@ -1011,6 +1031,8 @@ test.describe('Standalone PallattuFlow E2E & WCAG 2.2 AA (@pallattu/flow)', () =
     await expect(page.locator('#docs-content-root')).toContainText('FlowObjectSlot');
     await flowSidebar.locator('button[data-doc="flow-package-api"]').click();
     await expect(page.locator('#docs-content-root')).toContainText('parentGroupId');
+    await flowSidebar.locator('button[data-doc="flow-timing-api"]').click();
+    await expect(page.locator('#docs-content-root')).toContainText('layoutTimingDiagram');
     await flowSidebar.locator('button[data-doc="flow-markdown-api"]').click();
     const mdDocs = page.locator('#docs-content-root');
     await expect(mdDocs).toContainText('renderFlowBlockToSvg');

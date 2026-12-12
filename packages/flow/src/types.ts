@@ -310,6 +310,47 @@ export interface FlowQuadrantDiagram {
   points: FlowQuadrantPoint[];
 }
 
+export interface FlowTimingChange {
+  time: number;
+  state: string;
+  note?: string;
+}
+
+export interface FlowTimingLifeline {
+  id: string;
+  label: string;
+  states: string[];
+  changes: FlowTimingChange[];
+  color?: string;
+}
+
+export interface FlowTimingConstraint {
+  id: string;
+  lifelineId: string;
+  startTime: number;
+  endTime: number;
+  label: string;
+}
+
+export interface FlowTimingMessage {
+  id: string;
+  from: string;
+  fromTime: number;
+  to: string;
+  toTime: number;
+  label?: string;
+}
+
+export interface FlowTimingDiagram {
+  title?: string;
+  unit?: string;
+  minTime?: number;
+  maxTime?: number;
+  lifelines: FlowTimingLifeline[];
+  constraints?: FlowTimingConstraint[];
+  messages?: FlowTimingMessage[];
+}
+
 export interface FlowGraphConfig {
   schemaVersion: 1;
   id?: string;
@@ -325,6 +366,7 @@ export interface FlowGraphConfig {
   journey?: FlowJourneyDiagram;
   packet?: FlowPacketDiagram;
   quadrant?: FlowQuadrantDiagram;
+  timing?: FlowTimingDiagram;
 }
 
 export interface FlowValidationIssue {

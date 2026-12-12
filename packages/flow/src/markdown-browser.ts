@@ -46,6 +46,7 @@ export interface RenderFlowBlocksOptions {
       | 'journey'
       | 'packet'
       | 'quadrant'
+      | 'timing'
     >
   >;
   onError?: FlowBlockErrorBehavior;
@@ -249,6 +250,7 @@ export function renderFlowBlocks(
           journey: parsed.config.journey,
           packet: parsed.config.packet,
           quadrant: parsed.config.quadrant,
+          timing: parsed.config.timing,
           layoutMode: parsed.config.layoutMode,
           direction: direction ?? parsed.config.direction,
           theme,

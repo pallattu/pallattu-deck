@@ -2141,6 +2141,7 @@
             <button type="button" class="sidebar-item" data-tab-jump="flow" data-scroll-target="standalone-flow-component">UML Component</button>
             <button type="button" class="sidebar-item" data-tab-jump="flow" data-scroll-target="standalone-flow-object">UML Object</button>
             <button type="button" class="sidebar-item" data-tab-jump="flow" data-scroll-target="standalone-flow-package">UML Package</button>
+            <button type="button" class="sidebar-item" data-tab-jump="flow" data-scroll-target="standalone-flow-timing">UML Timing</button>
             <button type="button" class="sidebar-item" data-tab-jump="flow" data-scroll-target="standalone-flow-markdown">Markdown Embedding</button>
             <button type="button" class="sidebar-item" data-tab-jump="flow" data-scroll-target="standalone-flow-wc">&lt;pallattu-flow&gt; Element</button>
 
@@ -2164,6 +2165,7 @@
             <button type="button" class="sidebar-item" data-doc="flow-component-api">UML Component</button>
             <button type="button" class="sidebar-item" data-doc="flow-object-api">UML Object</button>
             <button type="button" class="sidebar-item" data-doc="flow-package-api">UML Package</button>
+            <button type="button" class="sidebar-item" data-doc="flow-timing-api">UML Timing</button>
             <button type="button" class="sidebar-item" data-doc="flow-markdown-api">Markdown (@pallattu/flow/markdown)</button>
             <button type="button" class="sidebar-item" data-doc="flow-ui-wc-api">Canvas &amp; Web Component</button>
 
@@ -4781,6 +4783,19 @@ const table = new PallattuTable(document.querySelector('#table')!, {
             </div>
           </div>
           <div id="standalone-flow-package"></div>
+        </div>
+
+        <div class="demo-card" style="margin-bottom:16px;">
+          <div class="demo-card-header">
+            <div>
+              <h2>UML Timing Diagram</h2>
+              <p class="demo-card-subtitle">Stepped lifeline waveforms over a continuous time axis with state rows, duration constraints, and cross-lifeline event messages in Flow DSL or JSON.</p>
+            </div>
+            <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+              <button type="button" class="demo-btn" data-doc="flow-timing-api">Timing Docs →</button>
+            </div>
+          </div>
+          <div id="standalone-flow-timing"></div>
         </div>
 
         <div class="demo-card" style="margin-bottom:16px;">

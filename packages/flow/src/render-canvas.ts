@@ -15,10 +15,12 @@ import {
   renderPacketCanvas,
   renderQuadrantCanvas,
   renderTimelineCanvas,
+  renderTimingCanvas,
 } from './render-special.js';
 import { resolvePortAnchor, routeAllFlowEdges } from './routing.js';
 import { layoutSequenceDiagram } from './sequence.js';
 import { layoutTimelineDiagram } from './timeline.js';
+import { layoutTimingDiagram } from './timing.js';
 import {
   FLOW_EDGE_MARKER_TYPES,
   getEdgeMarkerSpec,
@@ -43,6 +45,7 @@ import type {
   FlowRect,
   FlowSequenceDiagram,
   FlowTimelineDiagram,
+  FlowTimingDiagram,
 } from './types.js';
 import type {
   FlowAlignmentGuide,
@@ -76,6 +79,7 @@ export interface FlowRenderContext {
   journey?: FlowJourneyDiagram;
   packet?: FlowPacketDiagram;
   quadrant?: FlowQuadrantDiagram;
+  timing?: FlowTimingDiagram;
   layoutMode?: FlowLayoutMode;
   direction: FlowLayoutDirection;
   theme: FlowTheme;
@@ -370,7 +374,7 @@ function renderToolbar(doc: Document, dom: FlowDomHandles, ctx: FlowRenderContex
   spacer.setAttribute('aria-hidden', 'true');
   dom.toolbar.appendChild(spacer);
 
-  const isSpecialMode = Boolean(ctx.sequence || ctx.gitGraph || ctx.timeline || ctx.journey || ctx.packet || ctx.quadrant);
+  const isSpecialMode = Boolean(ctx.sequence || ctx.gitGraph || ctx.timeline || ctx.journey || ctx.packet || ctx.quadrant || ctx.timing);
   addButton(dom.toolbar, 'auto-layout', ctx.messages.autoLayout, !ctx.editable || isSpecialMode);
   addButton(dom.toolbar, 'undo', ctx.messages.undo, !ctx.editable || isSpecialMode || !ctx.canUndo);
   addButton(dom.toolbar, 'redo', ctx.messages.redo, !ctx.editable || isSpecialMode || !ctx.canRedo);
@@ -440,6 +444,7 @@ function renderMinimap(doc: Document, dom: FlowDomHandles, ctx: FlowRenderContex
   const jrLayout = !seqLayout && !gitLayout && !tlLayout && ctx.journey ? layoutJourneyDiagram(ctx.journey) : null;
   const pktLayout = !seqLayout && !gitLayout && !tlLayout && !jrLayout && ctx.packet ? layoutPacketDiagram(ctx.packet) : null;
   const quadLayout = !seqLayout && !gitLayout && !tlLayout && !jrLayout && !pktLayout && ctx.quadrant ? layoutQuadrantDiagram(ctx.quadrant) : null;
+  const timingLayout = !seqLayout && !gitLayout && !tlLayout && !jrLayout && !pktLayout && !quadLayout && ctx.timing ? layoutTimingDiagram(ctx.timing) : null;
   const bounds = seqLayout
     ? seqLayout.bounds
     : gitLayout
@@ -452,7 +457,9 @@ function renderMinimap(doc: Document, dom: FlowDomHandles, ctx: FlowRenderContex
             ? pktLayout.bounds
             : quadLayout
               ? quadLayout.bounds
-              : computeGraphBounds(ctx.nodes, ctx.groups, DEFAULT_NODE_WIDTH, DEFAULT_NODE_HEIGHT, {
+              : timingLayout
+                ? timingLayout.bounds
+                : computeGraphBounds(ctx.nodes, ctx.groups, DEFAULT_NODE_WIDTH, DEFAULT_NODE_HEIGHT, {
                   layoutMode: ctx.layoutMode,
                   direction: ctx.direction,
                 });
@@ -554,6 +561,20 @@ function renderMinimap(doc: Document, dom: FlowDomHandles, ctx: FlowRenderContex
           cx: pt.x,
           cy: pt.y,
           r: Math.max(8, pt.radius + 3),
+          'data-selected': 'false',
+        })
+      );
+    }
+  } else if (timingLayout) {
+    for (const lf of timingLayout.lifelines) {
+      svg.appendChild(
+        createSvgEl(doc, 'rect', {
+          class: 'pf-minimap-node',
+          x: lf.bandRect.x,
+          y: lf.bandRect.y,
+          width: lf.bandRect.width,
+          height: lf.bandRect.height,
+          rx: 4,
           'data-selected': 'false',
         })
       );
@@ -969,6 +990,15 @@ export function renderFlowCanvas(dom: FlowDomHandles, ctx: FlowRenderContext): v
     dom.nodesLayer.replaceChildren();
     dom.marqueeEl.hidden = true;
     renderQuadrantCanvas(doc, dom.edgesSvg, layoutQuadrantDiagram(ctx.quadrant));
+    renderMinimap(doc, dom, ctx);
+    restoreFocusKey(dom.root, focusKey);
+    return;
+  }
+
+  if (ctx.timing) {
+    dom.nodesLayer.replaceChildren();
+    dom.marqueeEl.hidden = true;
+    renderTimingCanvas(doc, dom.edgesSvg, layoutTimingDiagram(ctx.timing), dom.svgIdPrefix);
     renderMinimap(doc, dom, ctx);
     restoreFocusKey(dom.root, focusKey);
     return;

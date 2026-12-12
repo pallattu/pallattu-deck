@@ -542,6 +542,88 @@ const FLOW_CSS = `
   font-size: 11.5px;
   font-weight: 600;
 }
+.pf-timing-title {
+  fill: var(--pf-text);
+  font-size: 14px;
+  font-weight: 700;
+}
+.pf-timing-band {
+  fill: var(--pf-bg-subtle);
+  stroke: var(--pf-border);
+  stroke-width: 1.25px;
+}
+.pf-timing-header {
+  fill: var(--pf-node-bg);
+  stroke: var(--pf-border);
+  stroke-width: 1px;
+}
+.pf-timing-lifeline-label {
+  fill: var(--pf-text);
+  font-size: 12.5px;
+  font-weight: 700;
+}
+.pf-timing-state-label {
+  fill: var(--pf-text-muted);
+  font-size: 11px;
+}
+.pf-timing-grid {
+  stroke: var(--pf-border);
+  stroke-width: 1px;
+  stroke-dasharray: 3 3;
+  opacity: 0.65;
+}
+.pf-timing-tick-line {
+  stroke: var(--pf-border);
+  stroke-width: 1px;
+  stroke-dasharray: 4 4;
+  opacity: 0.55;
+}
+.pf-timing-axis {
+  stroke: var(--pf-border);
+  stroke-width: 1.5px;
+}
+.pf-timing-tick-label {
+  fill: var(--pf-text-muted);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 11px;
+}
+.pf-timing-waveform {
+  fill: none;
+  stroke-width: 2.5px;
+  stroke-linejoin: round;
+}
+.pf-timing-marker {
+  fill: var(--pf-bg);
+  stroke-width: 2px;
+}
+.pf-timing-note {
+  fill: var(--pf-text);
+  font-size: 10.5px;
+  font-weight: 600;
+}
+.pf-timing-constraint-line {
+  stroke: var(--pf-accent);
+  stroke-width: 1.5px;
+}
+.pf-timing-constraint-label {
+  fill: var(--pf-accent);
+  font-size: 10.5px;
+  font-weight: 600;
+}
+.pf-timing-msg-line {
+  stroke: var(--pf-edge-stroke);
+  stroke-width: 1.75px;
+}
+.pf-timing-msg-bg {
+  fill: var(--pf-bg);
+  stroke: var(--pf-border);
+  stroke-width: 1px;
+}
+.pf-timing-msg-label {
+  fill: var(--pf-text);
+  font-size: 10.5px;
+  font-weight: 600;
+}
 .pf-group-label {
   position: absolute;
   top: 6px;

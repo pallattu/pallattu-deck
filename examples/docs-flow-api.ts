@@ -1455,6 +1455,74 @@ const roundTripDsl = serializeFlowDsl({
     ],
   },
   {
+    id: 'flow-timing-api',
+    title: 'UML Timing Diagrams',
+    category: 'API Reference',
+    parentTitle: 'Flow API',
+    summary:
+      'Stepped lifeline state waveforms over a continuous numeric time axis (layoutTimingDiagram, buildTimingSvgMarkup), duration constraint brackets, and cross-lifeline event messages.',
+    keywords: [
+      'timing',
+      'timingDiagram',
+      'FlowTimingDiagram',
+      'layoutTimingDiagram',
+      'buildTimingSvgMarkup',
+      'lifeline',
+      'waveform',
+      'constraint',
+    ],
+    sections: [
+      {
+        id: 'flow-timing-overview',
+        heading: 'Lifeline Waveforms, Duration Constraints & Time-Stamped Messages',
+        paragraphs: [
+          'Author UML 2.5 Timing diagrams using timing DSL scripts (@pallattu/flow/dsl) or programmatic FlowTimingDiagram configs passed into PallattuFlow, layoutTimingDiagram(), and buildTimingSvgMarkup().',
+        ],
+        codeTabs: [
+          {
+            label: 'Timing Diagram DSL & API',
+            language: 'ts',
+            content: `import { PallattuFlow, layoutTimingDiagram, buildTimingSvgMarkup } from '@pallattu/flow';
+import { parseFlowDsl } from '@pallattu/flow/dsl';
+
+const parsed = parseFlowDsl(\`
+  timing
+  title TCP Handshake Timing
+  unit ms
+  range 0..60
+  lifeline client "Client" states [Closed, SynSent, Established]
+  lifeline server "Server" states [Listen, SynRcvd, Established]
+  at 0 client is Closed
+  at 10 client is SynSent : Send SYN
+  at 25 client is Established : ACK
+  at 0 server is Listen
+  at 15 server is SynRcvd : Recv SYN
+  at 35 server is Established : Connected
+  constraint client 10..25 : RTT 15 ms
+  client@10 -> server@15 : SYN
+  server@15 -> client@25 : SYN-ACK
+\`);
+
+const layout = layoutTimingDiagram(parsed.config.timing!);
+const svg = buildTimingSvgMarkup(parsed.config.timing!, { theme: 'light' });
+
+const flow = new PallattuFlow(document.getElementById('flow')!, {
+  nodes: [],
+  edges: [],
+  timing: parsed.config.timing,
+});`,
+          },
+        ],
+        apiRows: [
+          { name: 'lifeline <id> "Label" states [s1, s2, ...]', type: 'Timing Lifeline', description: 'Declares a horizontal state band with ordered discrete states (lowest state at bottom, highest at top).' },
+          { name: 'at <time> <id> is <state> : <note>', type: 'State Change', description: 'Adds a stepped waveform transition at a timestamp, keeping the previous state until the next timestamp.' },
+          { name: 'constraint <id> <t1>..<t2> : <label>', type: 'Duration Constraint', description: 'Draws a horizontal duration bracket across [t1, t2] inside the target lifeline band.' },
+          { name: '<from>@<t1> -> <to>@<t2> : <label>', type: 'Event Message', description: 'Connects two lifeline states across timestamps with a labeled directional arrow.' },
+        ],
+      },
+    ],
+  },
+  {
     id: 'flow-markdown-api',
     title: 'Markdown Embedding (@pallattu/flow/markdown)',
     category: 'API Reference',

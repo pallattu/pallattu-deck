@@ -262,6 +262,7 @@ export class PallattuFlowElement extends BaseElement {
       journey: base.journey,
       packet: base.packet,
       quadrant: base.quadrant,
+      timing: base.timing,
       layoutMode: base.layoutMode,
       onChange: (event: FlowChangeEvent) => {
         userOnChange?.(event);

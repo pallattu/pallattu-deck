@@ -16,6 +16,7 @@ import {
 } from './render-canvas.js';
 import { layoutSequenceDiagram } from './sequence.js';
 import { layoutTimelineDiagram } from './timeline.js';
+import { layoutTimingDiagram } from './timing.js';
 import type {
   FlowAutoLayoutOptions,
   FlowEdge,
@@ -31,6 +32,7 @@ import type {
   FlowRect,
   FlowSequenceDiagram,
   FlowTimelineDiagram,
+  FlowTimingDiagram,
 } from './types.js';
 import { ensureFlowStyles } from './ui-styles.js';
 import {
@@ -59,6 +61,7 @@ export class PallattuFlow {
   private journey: FlowJourneyDiagram | undefined;
   private packet: FlowPacketDiagram | undefined;
   private quadrant: FlowQuadrantDiagram | undefined;
+  private timing: FlowTimingDiagram | undefined;
   private layoutMode: FlowLayoutMode | undefined;
   private minimapVisible: boolean;
   private fullscreen = false;
@@ -103,6 +106,7 @@ export class PallattuFlow {
       journey: options.journey,
       packet: options.packet,
       quadrant: options.quadrant,
+      timing: options.timing,
       layoutMode: options.layoutMode,
     });
     this.nodes = snap.nodes;
@@ -114,6 +118,7 @@ export class PallattuFlow {
     this.journey = snap.journey;
     this.packet = snap.packet;
     this.quadrant = snap.quadrant;
+    this.timing = snap.timing;
     this.layoutMode = snap.layoutMode;
     this.viewport = {
       x: options.viewport?.x ?? 24,
@@ -411,6 +416,7 @@ export class PallattuFlow {
       'journey' in nextOptions ||
       'packet' in nextOptions ||
       'quadrant' in nextOptions ||
+      'timing' in nextOptions ||
       'layoutMode' in nextOptions
     ) {
       const snap = cloneFlowSnapshot({
@@ -423,6 +429,7 @@ export class PallattuFlow {
         journey: 'journey' in nextOptions ? nextOptions.journey : this.journey,
         packet: 'packet' in nextOptions ? nextOptions.packet : this.packet,
         quadrant: 'quadrant' in nextOptions ? nextOptions.quadrant : this.quadrant,
+        timing: 'timing' in nextOptions ? nextOptions.timing : this.timing,
         layoutMode: 'layoutMode' in nextOptions ? nextOptions.layoutMode : this.layoutMode,
       });
       this.nodes = snap.nodes;
@@ -434,6 +441,7 @@ export class PallattuFlow {
       this.journey = snap.journey;
       this.packet = snap.packet;
       this.quadrant = snap.quadrant;
+      this.timing = snap.timing;
       this.layoutMode = snap.layoutMode;
       this.history.clear();
     }
@@ -464,6 +472,7 @@ export class PallattuFlow {
       journey: this.journey,
       packet: this.packet,
       quadrant: this.quadrant,
+      timing: this.timing,
       layoutMode: this.layoutMode,
     });
     return {
@@ -476,6 +485,7 @@ export class PallattuFlow {
       ...(snap.journey ? { journey: snap.journey } : {}),
       ...(snap.packet ? { packet: snap.packet } : {}),
       ...(snap.quadrant ? { quadrant: snap.quadrant } : {}),
+      ...(snap.timing ? { timing: snap.timing } : {}),
       ...(snap.layoutMode ? { layoutMode: snap.layoutMode } : {}),
       viewport: { ...this.viewport },
       showMinimap: this.minimapVisible,
@@ -581,7 +591,9 @@ export class PallattuFlow {
               ? layoutPacketDiagram(this.packet).bounds
               : this.quadrant
                 ? layoutQuadrantDiagram(this.quadrant).bounds
-                : computeGraphBounds(this.nodes, this.groups, DEFAULT_NODE_WIDTH, DEFAULT_NODE_HEIGHT, {
+                : this.timing
+                  ? layoutTimingDiagram(this.timing).bounds
+                  : computeGraphBounds(this.nodes, this.groups, DEFAULT_NODE_WIDTH, DEFAULT_NODE_HEIGHT, {
                     layoutMode: this.layoutMode,
                     direction: this.getDirection(),
                   });
@@ -602,7 +614,7 @@ export class PallattuFlow {
   }
 
   autoLayout(options: FlowAutoLayoutOptions = {}): void {
-    if (this.destroyed || !this.isEditable() || this.sequence || this.gitGraph || this.timeline || this.journey || this.packet || this.quadrant) return;
+    if (this.destroyed || !this.isEditable() || this.sequence || this.gitGraph || this.timeline || this.journey || this.packet || this.quadrant || this.timing) return;
     this.history.push({ nodes: this.nodes, edges: this.edges, groups: this.groups });
     const laidOut = autoLayoutFlowGraph(
       this.nodes,
@@ -676,6 +688,7 @@ export class PallattuFlow {
         journey: this.journey,
         packet: this.packet,
         quadrant: this.quadrant,
+        timing: this.timing,
       },
       { direction: this.getDirection(), theme: this.getTheme() }
     );
@@ -720,6 +733,7 @@ export class PallattuFlow {
       journey: this.journey,
       packet: this.packet,
       quadrant: this.quadrant,
+      timing: this.timing,
       layoutMode: this.layoutMode,
       direction: this.getDirection(),
       theme: this.getTheme(),

@@ -16,6 +16,7 @@ import {
   type FlowJourneyDiagram,
   type FlowPacketDiagram,
   type FlowQuadrantDiagram,
+  type FlowTimingDiagram,
   type PallattuFlowElement,
 } from '@pallattu/flow';
 import {
@@ -666,6 +667,23 @@ access(checkout_pkg, pricing_pkg)
 merge(pricing_pkg, orders_pkg)
 depends(stripe_adp, orders_pkg)`;
 
+const TIMING_DSL = `timing
+title TCP Handshake & Session Timing
+unit ms
+range 0..60
+lifeline client "Client Socket" states [Closed, SynSent, Established]
+lifeline server "Server Socket" states [Listen, SynRcvd, Established]
+at 0 client is Closed
+at 10 client is SynSent : Send SYN
+at 25 client is Established : ACK sent
+at 0 server is Listen
+at 15 server is SynRcvd : SYN received
+at 35 server is Established : Handshake ready
+constraint client 10..25 : RTT 15 ms
+client@10 -> server@15 : SYN
+server@15 -> client@25 : SYN-ACK
+client@25 -> server@35 : ACK`;
+
 interface DualFormatCardSpec {
   hostId: string;
   key: string;
@@ -687,7 +705,11 @@ function describeConfigSummary(cfg: {
   journey?: FlowJourneyDiagram;
   packet?: FlowPacketDiagram;
   quadrant?: FlowQuadrantDiagram;
+  timing?: FlowTimingDiagram;
 }): string {
+  if (cfg.timing) {
+    return `${cfg.timing.lifelines.length} lifelines, ${cfg.timing.messages?.length ?? 0} messages`;
+  }
   if (cfg.quadrant) {
     return `${cfg.quadrant.points.length} plotted items`;
   }
@@ -730,6 +752,7 @@ function buildConfigFromFlow(
     ...(st.journey ? { journey: st.journey } : {}),
     ...(st.packet ? { packet: st.packet } : {}),
     ...(st.quadrant ? { quadrant: st.quadrant } : {}),
+    ...(st.timing ? { timing: st.timing } : {}),
   };
 }
 
@@ -808,6 +831,7 @@ function mountDualFormatFlowCard(spec: DualFormatCardSpec, allFlows: PallattuFlo
     journey: initialParsed.config.journey,
     packet: initialParsed.config.packet,
     quadrant: initialParsed.config.quadrant,
+    timing: initialParsed.config.timing,
     direction: activeDirection,
     theme: currentTheme(),
     snapToGrid: true,
@@ -864,6 +888,7 @@ function mountDualFormatFlowCard(spec: DualFormatCardSpec, allFlows: PallattuFlo
           journey: parsed.config.journey,
           packet: parsed.config.packet,
           quadrant: parsed.config.quadrant,
+          timing: parsed.config.timing,
           direction: activeDirection,
           theme: currentTheme(),
         });
@@ -884,6 +909,7 @@ function mountDualFormatFlowCard(spec: DualFormatCardSpec, allFlows: PallattuFlo
           journey: parsedJson.journey,
           packet: parsedJson.packet,
           quadrant: parsedJson.quadrant,
+          timing: parsedJson.timing,
           direction: activeDirection,
           theme: currentTheme(),
         });
@@ -923,6 +949,7 @@ function mountDualFormatFlowCard(spec: DualFormatCardSpec, allFlows: PallattuFlo
       journey: fresh.config.journey,
       packet: fresh.config.packet,
       quadrant: fresh.config.quadrant,
+      timing: fresh.config.timing,
       direction: activeDirection,
       theme: currentTheme(),
     });
@@ -1447,6 +1474,16 @@ export function initStandaloneFlow(): void {
       label: 'UML Package',
       kind: 'package',
       initialDsl: PACKAGE_DSL,
+    },
+    allFlows
+  );
+  mountDualFormatFlowCard(
+    {
+      hostId: 'standalone-flow-timing',
+      key: 'timing',
+      label: 'UML Timing',
+      kind: 'timing',
+      initialDsl: TIMING_DSL,
     },
     allFlows
   );

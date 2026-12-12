@@ -12,6 +12,7 @@ import { serializeQuadrantDsl as formatQuadrantDslLines } from './dsl-quadrant.j
 import { REQ_NODE_TYPES, serializeReqDsl as formatReqDslLines } from './dsl-req.js';
 import { serializeSequenceDsl as formatSequenceDslLines } from './dsl-sequence.js';
 import { serializeTimelineDsl as formatTimelineDslLines } from './dsl-timeline.js';
+import { serializeTimingDsl as formatTimingDslLines } from './dsl-timing.js';
 import { USECASE_NODE_TYPES, serializeUseCaseDsl as formatUseCaseDslLines } from './dsl-usecase.js';
 import type { FlowDiagramKind } from './dsl-parser.js';
 import type {
@@ -30,6 +31,9 @@ export interface SerializeFlowDslOptions {
 const ER_MARKERS = new Set<FlowEdgeMarker>(['one', 'many', 'zeroOrOne', 'zeroOrMany']);
 
 function inferDiagramKind(config: FlowGraphConfig): FlowDiagramKind {
+  if (config.timing) {
+    return 'timing';
+  }
   if (config.quadrant) {
     return 'quadrant';
   }
@@ -372,6 +376,10 @@ export function serializeFlowDsl(
     return formatQuadrantDslLines(config.quadrant, options.includeHeader !== false, formatDslText);
   }
 
+  if (kind === 'timing' && config.timing) {
+    return formatTimingDslLines(config.timing, options.includeHeader !== false, formatDslText);
+  }
+
   if (kind === 'usecase') {
     return formatUseCaseDslLines(config, options.includeHeader !== false, formatDslText);
   }
@@ -389,7 +397,8 @@ export function serializeFlowDsl(
     kind === 'timeline' ||
     kind === 'journey' ||
     kind === 'packet' ||
-    kind === 'quadrant'
+    kind === 'quadrant' ||
+    kind === 'timing'
       ? 'flow'
       : kind;
   const lines: string[] = [];

@@ -197,7 +197,8 @@ function hasSpecialDiagram(config: FlowGraphConfig): boolean {
       config.timeline ||
       config.journey ||
       config.packet ||
-      config.quadrant
+      config.quadrant ||
+      config.timing
   );
 }
 

@@ -7,6 +7,7 @@ import { buildPacketSvgMarkup } from './packet.js';
 import { buildQuadrantSvgMarkup } from './quadrant.js';
 import { buildSequenceSvgMarkup } from './sequence.js';
 import { buildTimelineSvgMarkup } from './timeline.js';
+import { buildTimingSvgMarkup } from './timing.js';
 import {
   buildEdgeMarkerSvgDefs,
   buildNodeShapeSvgElements,
@@ -31,6 +32,7 @@ import type {
   FlowQuadrantDiagram,
   FlowSequenceDiagram,
   FlowTimelineDiagram,
+  FlowTimingDiagram,
 } from './types.js';
 import type { FlowTheme } from './ui-types.js';
 
@@ -69,6 +71,7 @@ export function buildFlowSvgMarkup(
     journey?: FlowJourneyDiagram;
     packet?: FlowPacketDiagram;
     quadrant?: FlowQuadrantDiagram;
+    timing?: FlowTimingDiagram;
   },
   options: BuildFlowSvgOptions = {}
 ): string {
@@ -111,6 +114,13 @@ export function buildFlowSvgMarkup(
   }
   if (graph.quadrant) {
     return buildQuadrantSvgMarkup(graph.quadrant, {
+      theme,
+      padding: options.padding,
+      title: options.title,
+    });
+  }
+  if (graph.timing) {
+    return buildTimingSvgMarkup(graph.timing, {
       theme,
       padding: options.padding,
       title: options.title,

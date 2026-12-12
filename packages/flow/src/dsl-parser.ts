@@ -12,6 +12,7 @@ import { parseQuadrantDslLines } from './dsl-quadrant.js';
 import { parseReqDslLines } from './dsl-req.js';
 import { parseSequenceDslLines } from './dsl-sequence.js';
 import { parseTimelineDslLines } from './dsl-timeline.js';
+import { parseTimingDslLines } from './dsl-timing.js';
 import { parseUseCaseDslLines } from './dsl-usecase.js';
 import { autoLayoutFlowGraph } from './layout.js';
 import type {
@@ -57,7 +58,8 @@ export type FlowDiagramKind =
   | 'activity'
   | 'component'
   | 'object'
-  | 'package';
+  | 'package'
+  | 'timing';
 
 export class FlowDslError extends Error {
   readonly line: number;
@@ -740,11 +742,31 @@ export function parseFlowDsl(
     if (!headerSeen) {
       headerSeen = true;
       const headerMatch =
-        /^(flow|flowchart|graph|state|er|class|arch|architecture|mindmap|sequence|sequenceDiagram|swimlane|orgchart|gitgraph|gitGraph|timeline|journey|c4|c4context|c4container|c4component|deploy|infra|topology|packet|packet-beta|bpmn|req|requirement|requirementDiagram|sysml|quadrant|quadrantChart|usecase|usecaseDiagram|activity|activityDiagram|component|componentDiagram|object|objectDiagram|package|packageDiagram)(?:\s+([A-Za-z]{2}))?$/i.exec(
+        /^(flow|flowchart|graph|state|er|class|arch|architecture|mindmap|sequence|sequenceDiagram|swimlane|orgchart|gitgraph|gitGraph|timeline|journey|c4|c4context|c4container|c4component|deploy|infra|topology|packet|packet-beta|bpmn|req|requirement|requirementDiagram|sysml|quadrant|quadrantChart|usecase|usecaseDiagram|activity|activityDiagram|component|componentDiagram|object|objectDiagram|package|packageDiagram|timing|timingDiagram)(?:\s+([A-Za-z]{2}))?$/i.exec(
           stripped
         );
       if (headerMatch) {
         const kw = headerMatch[1]!.toLowerCase();
+        if (kw === 'timing' || kw === 'timingdiagram') {
+          const timing = parseTimingDslLines(lines, lineIdx + 1, {
+            stripComment: stripLineComment,
+            unquote: unquoteText,
+            createError: (msg, ln, col, code) => new FlowDslError(msg, ln, col, code),
+          });
+          const tConfig: FlowGraphConfig = {
+            schemaVersion: 1,
+            direction,
+            nodes: [],
+            edges: [],
+            timing,
+          };
+          const tValidation = validateFlowGraph(tConfig);
+          if (!tValidation.valid) {
+            const first = tValidation.issues[0]!;
+            throw new FlowDslError(first.message, 1, 1, first.code);
+          }
+          return { kind: 'timing', config: tConfig };
+        }
         if (kw === 'quadrant' || kw === 'quadrantchart') {
           const quadrant = parseQuadrantDslLines(lines, lineIdx + 1, {
             stripComment: stripLineComment,

@@ -156,7 +156,7 @@ export function canConnectPorts(
 export function validateFlowGraph(
   config: Pick<
     FlowGraphConfig,
-    'nodes' | 'edges' | 'groups' | 'layoutMode' | 'sequence' | 'gitGraph' | 'timeline' | 'journey' | 'packet' | 'quadrant'
+    'nodes' | 'edges' | 'groups' | 'layoutMode' | 'sequence' | 'gitGraph' | 'timeline' | 'journey' | 'packet' | 'quadrant' | 'timing'
   >
 ): FlowValidationResult {
   const issues: FlowValidationIssue[] = [];
@@ -867,6 +867,72 @@ export function validateFlowGraph(
             code: 'INVALID_QUADRANT',
             message: `Quadrant point "${pt.id}" coordinates (x, y) must be between 0 and 1.`,
           });
+        }
+      }
+    }
+  }
+
+  if (config.timing !== undefined) {
+    const tm = config.timing;
+    if (!tm || typeof tm !== 'object' || !Array.isArray(tm.lifelines) || tm.lifelines.length === 0) {
+      issues.push({
+        path: 'timing.lifelines',
+        code: 'INVALID_TIMING',
+        message: 'Timing diagram requires a non-empty lifelines array.',
+      });
+    } else {
+      const lfIds = new Set<string>();
+      const statesByLifeline = new Map<string, Set<string>>();
+      for (let i = 0; i < tm.lifelines.length; i++) {
+        const lf = tm.lifelines[i];
+        if (!lf || typeof lf.id !== 'string' || !lf.id.trim() || typeof lf.label !== 'string' || !lf.label.trim()) {
+          issues.push({ path: `timing.lifelines[${i}]`, code: 'INVALID_TIMING', message: 'Timing lifeline requires non-empty id and label.' });
+          continue;
+        }
+        if (lfIds.has(lf.id)) {
+          issues.push({ path: `timing.lifelines[${i}].id`, code: 'DUPLICATE_ID', message: `Duplicate timing lifeline id "${lf.id}".` });
+        } else {
+          lfIds.add(lf.id);
+        }
+        if (!Array.isArray(lf.states) || lf.states.length === 0) {
+          issues.push({ path: `timing.lifelines[${i}].states`, code: 'INVALID_TIMING', message: `Timing lifeline "${lf.id}" requires at least one declared state.` });
+          continue;
+        }
+        const stSet = new Set<string>(lf.states.filter((s): s is string => typeof s === 'string'));
+        statesByLifeline.set(lf.id, stSet);
+        if (!Array.isArray(lf.changes)) {
+          issues.push({ path: `timing.lifelines[${i}].changes`, code: 'INVALID_TIMING', message: `Timing lifeline "${lf.id}" changes must be an array.` });
+        } else {
+          for (let c = 0; c < lf.changes.length; c++) {
+            const ch = lf.changes[c];
+            if (!ch || typeof ch.time !== 'number' || !Number.isFinite(ch.time) || typeof ch.state !== 'string' || !stSet.has(ch.state)) {
+              issues.push({
+                path: `timing.lifelines[${i}].changes[${c}]`,
+                code: 'INVALID_TIMING',
+                message: `Timing change on "${lf.id}" requires a finite time and declared state.`,
+              });
+            }
+          }
+        }
+      }
+      for (let i = 0; i < (tm.constraints ?? []).length; i++) {
+        const c = tm.constraints?.[i];
+        if (!c || typeof c.lifelineId !== 'string' || !lfIds.has(c.lifelineId)) {
+          issues.push({ path: `timing.constraints[${i}]`, code: 'INVALID_TIMING', message: 'Timing constraint references unknown lifeline.' });
+          continue;
+        }
+        if (typeof c.startTime !== 'number' || !Number.isFinite(c.startTime) || typeof c.endTime !== 'number' || !Number.isFinite(c.endTime) || c.endTime < c.startTime) {
+          issues.push({ path: `timing.constraints[${i}]`, code: 'INVALID_TIMING', message: `Timing constraint "${c.id}" requires finite startTime <= endTime.` });
+        }
+      }
+      for (let i = 0; i < (tm.messages ?? []).length; i++) {
+        const m = tm.messages?.[i];
+        if (!m || !lfIds.has(m.from) || !lfIds.has(m.to)) {
+          issues.push({ path: `timing.messages[${i}]`, code: 'INVALID_TIMING', message: 'Timing message references unknown lifeline.' });
+          continue;
+        }
+        if (typeof m.fromTime !== 'number' || !Number.isFinite(m.fromTime) || typeof m.toTime !== 'number' || !Number.isFinite(m.toTime)) {
+          issues.push({ path: `timing.messages[${i}]`, code: 'INVALID_TIMING', message: 'Timing message requires finite timestamps.' });
         }
       }
     }

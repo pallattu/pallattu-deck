@@ -174,6 +174,11 @@ export function parseFlowConfig(raw: string | unknown): FlowGraphConfig {
       { path: 'quadrant', code: 'INVALID_TYPE', message: 'Expected a quadrant diagram object.' },
     ]);
   }
+  if (parsed.timing !== undefined && !isPlainRecord(parsed.timing)) {
+    throw new FlowConfigError('Flow config "timing" must be an object when provided.', [
+      { path: 'timing', code: 'INVALID_TYPE', message: 'Expected a timing diagram object.' },
+    ]);
+  }
 
   const candidate = parsed as unknown as FlowGraphConfig;
   const validation = validateFlowGraph(candidate);

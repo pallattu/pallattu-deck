@@ -1879,6 +1879,42 @@ const flow = new PallattuFlow(document.getElementById('package-host')!, {
 void flow;
 ```
 
+---
+
+## 38. UML Timing Diagrams (`@pallattu/flow`, `@pallattu/flow/dsl`)
+
+Author stepped lifeline waveforms over time with duration constraints and cross-lifeline event arrows:
+
+```ts
+import { PallattuFlow } from '@pallattu/flow';
+import { parseFlowDsl } from '@pallattu/flow/dsl';
+
+const parsed = parseFlowDsl(`
+  timing
+  title TCP Three-Way Handshake Timing
+  unit ms
+  range 0..60
+  lifeline client "Client" states [Closed, SynSent, Established]
+  lifeline server "Server" states [Listen, SynRcvd, Established]
+  at 0 client is Closed
+  at 10 client is SynSent : Send SYN
+  at 25 client is Established : ACK
+  at 0 server is Listen
+  at 15 server is SynRcvd : Recv SYN
+  at 35 server is Established : Ready
+  constraint client 10..25 : RTT 15 ms
+  client@10 -> server@15 : SYN
+  server@15 -> client@25 : SYN-ACK
+`);
+
+const flow = new PallattuFlow(document.getElementById('timing-host')!, {
+  nodes: [],
+  edges: [],
+  timing: parsed.config.timing,
+});
+void flow;
+```
+
 
 
 

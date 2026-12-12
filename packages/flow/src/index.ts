@@ -164,6 +164,18 @@ export {
   type QuadrantDiagramLayout,
   type QuadrantPointLayout,
 } from './quadrant.js';
+export {
+  layoutTimingDiagram,
+  buildTimingSvgMarkup,
+  type BuildTimingSvgOptions,
+  type TimingConstraintLayout,
+  type TimingDiagramLayout,
+  type TimingLifelineLayout,
+  type TimingMessageLayout,
+  type TimingPointMarker,
+  type TimingStateRowLayout,
+  type TimingTickLayout,
+} from './timing.js';
 export { PallattuFlow } from './flow.js';
 export {
   PallattuFlowElement,
