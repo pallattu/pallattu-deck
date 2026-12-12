@@ -27,7 +27,7 @@ export function OrdersGrid({ rows }: { rows: Record<string, unknown>[] }) {
 }
 ```
 
-Pass rows with unique `id` values. See the [editable Table example](https://github.com/jacob-git/pallattu-deck/blob/main/packages/table/README.md#react-quick-start) for keeping React state in sync with accepted edits.
+Pass rows with unique `id` values. See the [editable Table example](https://github.com/pallattu/pallattu-deck/blob/main/packages/table/README.md#react-quick-start) for keeping React state in sync with accepted edits.
 
 ### Charts-only React app (Recommended: per-family subpaths)
 ```bash
@@ -73,7 +73,7 @@ Import `@pallattu/react/charts/core` (`PallattuChartCoreView`) when composing cu
 | `@pallattu/react/charts/sunburst` | `SunburstChartView` |
 | `@pallattu/react/charts` | `PallattuChartView` (preloads all 33 families) |
 
-See the [Charts example](https://github.com/jacob-git/pallattu-deck/blob/main/packages/charts/README.md#react-quick-start) for keyboard selection and a download button.
+See the [Charts example](https://github.com/pallattu/pallattu-deck/blob/main/packages/charts/README.md#react-quick-start) for keyboard selection and a download button.
 
 ### Ingest-only React app
 ```bash
@@ -145,7 +145,7 @@ export function AnalyticsStudio() {
 }
 ```
 
-See the [Studio example](https://github.com/jacob-git/pallattu-deck/blob/main/packages/deck/README.md#react-quick-start) for saving and reopening a report.
+See the [Studio example](https://github.com/pallattu/pallattu-deck/blob/main/packages/deck/README.md#react-quick-start) for saving and reopening a report.
 
 ## Props and lifecycle
 
@@ -159,4 +159,4 @@ Each wrapper forwards a ref to its product instance (`PallattuTable`, `PallattuC
 
 ### Server rendering
 
-On the server, each wrapper renders a host `div`. The interactive widget mounts on the client. In frameworks with server and client components, put the wrapper in a client component. Read browser storage in an effect or an event handler, as shown in the [Studio save example](https://github.com/jacob-git/pallattu-deck/blob/main/packages/deck/README.md#react-quick-start).
+On the server, each wrapper renders a host `div`. The interactive widget mounts on the client. In frameworks with server and client components, put the wrapper in a client component. Read browser storage in an effect or an event handler, as shown in the [Studio save example](https://github.com/pallattu/pallattu-deck/blob/main/packages/deck/README.md#react-quick-start).

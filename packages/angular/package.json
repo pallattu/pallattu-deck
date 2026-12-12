@@ -61,11 +61,11 @@
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/jacob-git/pallattu-deck.git",
+    "url": "git+https://github.com/pallattu/pallattu-deck.git",
     "directory": "packages/angular"
   },
   "homepage": "https://deck.pallattu.dev",
-  "bugs": "https://github.com/jacob-git/pallattu-deck/issues",
+  "bugs": "https://github.com/pallattu/pallattu-deck/issues",
   "scripts": {
     "build": "ngc -p tsconfig.json",
     "typecheck": "ngc -p tsconfig.json --noEmit"

@@ -7,7 +7,7 @@ This document defines the architecture for **Pallattu Export** (`@pallattu/expor
 Pallattu Export solves two core workflows around one versioned contract (`ExportDocument` v1):
 
 1. **Instant export in Browser & Node.js:** Zero-dependency TypeScript generation of `.pptx` presentations (`@pallattu/export/pptx`), direct ISO 32000 `.pdf` files, print-ready HTML views (`@pallattu/export/pdf`), and structured/corporate template rendering (`renderExportTemplate()`, `fillPptxTemplate()`).
-2. **Cross-runtime backend integration (`@pallattu/export/schema.json` & `pallattu-export-java`):** Pure Node.js services import `@pallattu/export/pptx` and `@pallattu/export/pdf` directly, while Java 17+ / Spring Boot services use the matching zero-dependency [`pallattu-export-java`](https://github.com/jacob-git/pallattu-export-java) modules sharing the same `ExportDocument` v1 schema.
+2. **Cross-runtime backend integration (`@pallattu/export/schema.json` & `pallattu-export-java`):** Pure Node.js services import `@pallattu/export/pptx` and `@pallattu/export/pdf` directly, while Java 17+ / Spring Boot services use the matching zero-dependency [`pallattu-export-java`](https://github.com/pallattu/pallattu-export-java) modules sharing the same `ExportDocument` v1 schema.
 
 Scheduling, retries, and artifact delivery (email, object storage, webhooks) remain intentionally owned by the consuming application's existing backend scheduler and messaging stack (Spring `@Scheduled`, Kubernetes CronJobs, BullMQ, S3, SES, etc.) rather than duplicating job infrastructure inside `@pallattu/export`.
 

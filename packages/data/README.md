@@ -71,7 +71,7 @@ export function RevenueByRegion({ rows = sampleRows }: { rows?: DatasetRow[] }) 
 }
 ```
 
-Use a new array when replacing rows. For a grid, pass `totals` as the `rows` prop on the [React Table wrapper](https://github.com/jacob-git/pallattu-deck/blob/main/packages/table/README.md#react-quick-start).
+Use a new array when replacing rows. For a grid, pass `totals` as the `rows` prop on the [React Table wrapper](https://github.com/pallattu/pallattu-deck/blob/main/packages/table/README.md#react-quick-start).
 
 ## Key Exports
 

@@ -77,7 +77,7 @@ export function OrdersStudio() {
 }
 ```
 
-Add or edit a widget, click **Save**, then reload to reopen the report. The host supplies the rows again on mount. The wrapper reads `config`, `datasets`, and `onSave` when it mounts. Use `deckRef.current?.updateDatasetRows('orders', nextRows)` to refresh the data or `deckRef.current?.loadConfig(nextConfig)` to open another report in the mounted Studio. See the [React adapter guide](https://github.com/jacob-git/pallattu-deck/blob/main/packages/react/README.md#props-and-lifecycle) for live props and server rendering.
+Add or edit a widget, click **Save**, then reload to reopen the report. The host supplies the rows again on mount. The wrapper reads `config`, `datasets`, and `onSave` when it mounts. Use `deckRef.current?.updateDatasetRows('orders', nextRows)` to refresh the data or `deckRef.current?.loadConfig(nextConfig)` to open another report in the mounted Studio. See the [React adapter guide](https://github.com/pallattu/pallattu-deck/blob/main/packages/react/README.md#props-and-lifecycle) for live props and server rendering.
 
 ## Mount and save a report
 

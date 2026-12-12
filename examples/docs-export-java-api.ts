@@ -30,8 +30,8 @@ export const EXPORT_JAVA_API_PAGES: DocPage[] = [
         id: 'java-install',
         heading: 'Maven & Gradle Setup (Zero Third-Party Runtime Dependencies)',
         paragraphs: [
-          'The Java / JVM libraries live in https://github.com/jacob-git/pallattu-export-java (JDK 17+) and share the exact ExportDocument v1 contract used by @pallattu/export. Every published module keeps zero third-party runtime dependencies.',
-          'Adopt only the module you need. Standard Maven artifacts work natively in both Maven and Gradle (Kotlin DSL and Groovy DSL) with no separate Gradle build required. Full aggregated Javadocs are published at https://jacob-git.github.io/pallattu-export-java/.',
+          'The Java / JVM libraries live in https://github.com/pallattu/pallattu-export-java (JDK 17+) and share the exact ExportDocument v1 contract used by @pallattu/export. Every published module keeps zero third-party runtime dependencies.',
+          'Adopt only the module you need. Standard Maven artifacts work natively in both Maven and Gradle (Kotlin DSL and Groovy DSL) with no separate Gradle build required. Full aggregated Javadocs are published at https://pallattu.github.io/pallattu-export-java/.',
         ],
         codeTabs: [
           {

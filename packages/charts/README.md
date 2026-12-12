@@ -52,7 +52,7 @@ export function RevenueChart() {
 }
 ```
 
-Pass new `data` when your React state changes. The wrapper updates and cleans up the chart. The `onSelect` prop also makes supported marks selectable by keyboard. Use a ref for actions such as `downloadSvg()` and `downloadPng()`. See the [React adapter guide](https://github.com/jacob-git/pallattu-deck/blob/main/packages/react/README.md#props-and-lifecycle).
+Pass new `data` when your React state changes. The wrapper updates and cleans up the chart. The `onSelect` prop also makes supported marks selectable by keyboard. Use a ref for actions such as `downloadSvg()` and `downloadPng()`. See the [React adapter guide](https://github.com/pallattu/pallattu-deck/blob/main/packages/react/README.md#props-and-lifecycle).
 
 ## Supported Chart Types
 

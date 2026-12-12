@@ -1,6 +1,6 @@
 # AGENTS.md
 
-Architectural decisions, package boundaries, and engineering workflow for **Pallattu Deck** (`jacob-git/pallattu-deck`).
+Architectural decisions, package boundaries, and engineering workflow for **Pallattu Deck** (`pallattu/pallattu-deck`).
 
 ## Project Goal
 

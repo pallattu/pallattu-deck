@@ -1561,7 +1561,7 @@ async function main() {
     assert(existsSync(licensePath), `${pkg.name} missing bundled LICENSE file`);
     assert(
       typeof manifest.repository?.url === 'string' &&
-        manifest.repository.url.includes('github.com/jacob-git/pallattu-deck'),
+        manifest.repository.url.includes('github.com/pallattu/pallattu-deck'),
       `${pkg.name} missing valid repository.url required for npm provenance`
     );
     if (!pkg.foundation && pkg.name === '@pallattu/deck') {

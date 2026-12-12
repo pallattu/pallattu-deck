@@ -23,11 +23,11 @@
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/jacob-git/pallattu-deck.git",
+    "url": "git+https://github.com/pallattu/pallattu-deck.git",
     "directory": "packages/layout"
   },
   "homepage": "https://deck.pallattu.dev",
-  "bugs": "https://github.com/jacob-git/pallattu-deck/issues",
+  "bugs": "https://github.com/pallattu/pallattu-deck/issues",
   "scripts": {
     "build": "vite build && tsc --emitDeclarationOnly --declarationDir dist",
     "typecheck": "tsc --noEmit"

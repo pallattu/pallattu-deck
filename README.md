@@ -42,18 +42,18 @@ The standalone Table includes pinned records, manual row ordering, column fittin
 | `@pallattu/diff` | Standalone structured diff and approval viewer (Myers text diff, nested JSON path diff, keyed tabular cell deltas, selective patch merge, side-by-side & unified modes, keyboard navigation, undo/redo, `PallattuDiff`, and `<pallattu-diff>`) | None (`{}`) |
 | `@pallattu/forms` | Standalone schema-driven enterprise form and multi-step wizard toolkit (conditional visibility/disabled rules, repeatable field arrays, locale-aware numeric/currency formatting, sync/async & cross-field validation, focusable error summary, draft serialization, `PallattuForm`, and `<pallattu-form>`) | None (`{}`) |
 
-For Java 17+ / Spring Boot backends, see the zero-dependency companion [`pallattu-export-java` (`v0.1.0`)](https://github.com/jacob-git/pallattu-export-java) ([Javadocs](https://jacob-git.github.io/pallattu-export-java/)) sharing the `ExportDocument` v1 schema.
+For Java 17+ / Spring Boot backends, see the zero-dependency companion [`pallattu-export-java` (`v0.1.0`)](https://github.com/pallattu/pallattu-export-java) ([Javadocs](https://pallattu.github.io/pallattu-export-java/)) sharing the `ExportDocument` v1 schema.
 
 ## Try in StackBlitz
 
 Open a runnable starter directly in the browser without cloning the repo:
 
-- [Vanilla TypeScript Studio (`@pallattu/deck`, `@pallattu/export`, `@pallattu/transport`)](https://stackblitz.com/github/jacob-git/pallattu-deck/tree/main/starters/vanilla-ts)
-- [React Table + Charts + Ingest + Export (`@pallattu/react`)](https://stackblitz.com/github/jacob-git/pallattu-deck/tree/main/starters/react)
-- [Next.js App Router + Tailwind (`@pallattu/react`, `@pallattu/ingest`, `@pallattu/export`, `@pallattu/transport`)](https://stackblitz.com/github/jacob-git/pallattu-deck/tree/main/starters/nextjs-tailwind)
-- [Vue 3 Table + Charts + Ingest + Export (`@pallattu/vue`)](https://stackblitz.com/github/jacob-git/pallattu-deck/tree/main/starters/vue)
-- [Angular Standalone Table + Charts + Ingest + Export (`@pallattu/angular`)](https://stackblitz.com/github/jacob-git/pallattu-deck/tree/main/starters/angular)
-- [Svelte 5 Table + Charts + Ingest + Export (`@pallattu/svelte`)](https://stackblitz.com/github/jacob-git/pallattu-deck/tree/main/starters/svelte)
+- [Vanilla TypeScript Studio (`@pallattu/deck`, `@pallattu/export`, `@pallattu/transport`)](https://stackblitz.com/github/pallattu/pallattu-deck/tree/main/starters/vanilla-ts)
+- [React Table + Charts + Ingest + Export (`@pallattu/react`)](https://stackblitz.com/github/pallattu/pallattu-deck/tree/main/starters/react)
+- [Next.js App Router + Tailwind (`@pallattu/react`, `@pallattu/ingest`, `@pallattu/export`, `@pallattu/transport`)](https://stackblitz.com/github/pallattu/pallattu-deck/tree/main/starters/nextjs-tailwind)
+- [Vue 3 Table + Charts + Ingest + Export (`@pallattu/vue`)](https://stackblitz.com/github/pallattu/pallattu-deck/tree/main/starters/vue)
+- [Angular Standalone Table + Charts + Ingest + Export (`@pallattu/angular`)](https://stackblitz.com/github/pallattu/pallattu-deck/tree/main/starters/angular)
+- [Svelte 5 Table + Charts + Ingest + Export (`@pallattu/svelte`)](https://stackblitz.com/github/pallattu/pallattu-deck/tree/main/starters/svelte)
 
 ## Common Recipes
 

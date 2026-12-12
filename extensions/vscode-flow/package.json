@@ -12,11 +12,11 @@
   },
   "repository": {
     "type": "git",
-    "url": "https://github.com/jacob-git/pallattu-deck.git"
+    "url": "https://github.com/pallattu/pallattu-deck.git"
   },
   "homepage": "https://deck.pallattu.dev",
   "bugs": {
-    "url": "https://github.com/jacob-git/pallattu-deck/issues"
+    "url": "https://github.com/pallattu/pallattu-deck/issues"
   },
   "engines": {
     "vscode": "^1.85.0"

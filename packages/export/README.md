@@ -155,7 +155,7 @@ console.log(pptx.pageCount, pdf.pageCount, filled.pageCount);
 
 Backends written in Java (Spring Boot), Python, Go, or .NET can validate or generate `ExportDocument` v1 payloads using `@pallattu/export/schema.json` and call a small zero-dependency Node.js worker running `@pallattu/export` (`exportPptx`, `exportPdfAsync`, `fillPptxTemplate`) from `@Scheduled` or batch jobs. See `docs/export-worker-guide.md` for complete `worker.mjs`, `Dockerfile`, and Spring Boot `RestClient` examples.
 
-Java 17+ and Spring Boot backends can also generate `.pptx`, `.pdf`, print HTML, and filled corporate `.pptx` templates directly in-process with zero third-party runtime dependencies using the companion library [`pallattu-export-java` (`v0.1.0`)](https://github.com/jacob-git/pallattu-export-java) ([Javadocs](https://jacob-git.github.io/pallattu-export-java/)), which shares the exact `ExportDocument` v1 contract.
+Java 17+ and Spring Boot backends can also generate `.pptx`, `.pdf`, print HTML, and filled corporate `.pptx` templates directly in-process with zero third-party runtime dependencies using the companion library [`pallattu-export-java` (`v0.1.0`)](https://github.com/pallattu/pallattu-export-java) ([Javadocs](https://pallattu.github.io/pallattu-export-java/)), which shares the exact `ExportDocument` v1 contract.
 
 ## Built-In PDF Fonts vs. TrueType Unicode Subsetting
 

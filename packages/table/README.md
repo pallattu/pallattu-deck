@@ -59,7 +59,7 @@ export function OrdersGrid() {
 }
 ```
 
-Pass fresh rows as props when the data changes. `onCellEdit` writes accepted edits back to React state so they survive subsequent renders. Add `onBeforeEditCommit` to save via the host and let the grid handle rejected edits. The wrapper handles cleanup and accepts a ref for methods such as `getState()` and `exportCsv()`. See the [React adapter guide](https://github.com/jacob-git/pallattu-deck/blob/main/packages/react/README.md#props-and-lifecycle).
+Pass fresh rows as props when the data changes. `onCellEdit` writes accepted edits back to React state so they survive subsequent renders. Add `onBeforeEditCommit` to save via the host and let the grid handle rejected edits. The wrapper handles cleanup and accepts a ref for methods such as `getState()` and `exportCsv()`. See the [React adapter guide](https://github.com/pallattu/pallattu-deck/blob/main/packages/react/README.md#props-and-lifecycle).
 
 ## Quick Start
 

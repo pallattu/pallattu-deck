@@ -4,7 +4,7 @@
 
 If you discover a security vulnerability in Pallattu (`@pallattu/data`, `@pallattu/layout`, `@pallattu/charts`, `@pallattu/table`, or `@pallattu/deck`), please report it privately rather than opening a public GitHub issue.
 
-- **GitHub Security Advisories (preferred):** Use the "Report a vulnerability" button in the [Security tab](https://github.com/jacob-git/pallattu-deck/security/advisories/new).
+- **GitHub Security Advisories (preferred):** Use the "Report a vulnerability" button in the [Security tab](https://github.com/pallattu/pallattu-deck/security/advisories/new).
 - **What to include:** Affected package and version, reproduction steps or minimal example, expected vs. actual behavior, and potential impact.
 
 We will acknowledge reports within 3 business days and coordinate a fix and disclosure timeline.

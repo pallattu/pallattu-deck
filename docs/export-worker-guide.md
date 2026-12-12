@@ -1,6 +1,6 @@
 # Scheduled & Batch Exports for Spring Boot, Python & Go Backends
 
-For Java 17+ / Spring Boot backends, you can generate `.pptx`, `.pdf`, print HTML, and filled corporate `.pptx` templates directly in-process using the zero-dependency companion [`pallattu-export-java`](https://github.com/jacob-git/pallattu-export-java) with no Node.js sidecar at all.
+For Java 17+ / Spring Boot backends, you can generate `.pptx`, `.pdf`, print HTML, and filled corporate `.pptx` templates directly in-process using the zero-dependency companion [`pallattu-export-java`](https://github.com/pallattu/pallattu-export-java) with no Node.js sidecar at all.
 
 When a Python, Go, .NET, or polyglot backend needs to generate `.pdf` or `.pptx` files from a batch worker or cron job, run a tiny zero-dependency Node.js sidecar powered by `@pallattu/export` behind a private internal endpoint.
 
