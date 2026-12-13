@@ -5,6 +5,7 @@ import {
   resolveSeriesCurve,
   type CurvePoint,
 } from './curves.js';
+import { sampleDenseSeriesPoints, type DenseKeyboardPoint } from './dense-keyboard.js';
 import {
   appendErrorBarSvg,
   appendIntervalBandSvg,
@@ -25,7 +26,7 @@ import {
   resizeMarkerSvgElement,
   selectLabeledPointIndices,
 } from './series-style.js';
-import { bindSelectableSvg, createSvgEl } from './svg-helpers.js';
+import { bindFocusableSvgMark, bindSelectableSvg, createSvgEl } from './svg-helpers.js';
 import type { ChartDatum, ChartSeries } from './types.js';
 
 /** Renders interval bands or error bars across target cartesian series. */
@@ -132,6 +133,7 @@ export function renderCartesianLineOrAreaSeries(
     xField,
     yScale,
     y2Scale,
+    plotW,
     plotH,
     seriesColorMap,
     psCfg,
@@ -151,6 +153,7 @@ export function renderCartesianLineOrAreaSeries(
 
   let eligibleSegments = true;
   let hasInteractiveMarks = false;
+  const denseSeriesGroups: DenseKeyboardPoint[][] = [];
 
   renderCartesianIntervalLayer(shared, targetSeries, 'band', (row, i) => getRowX(row, i, isCombo));
   targetSeries.forEach((series) => {
@@ -353,6 +356,8 @@ export function renderCartesianLineOrAreaSeries(
               markList.push(markerEl);
             } else if (ctx.options.onSelect || ctx.options.onDrillThrough) {
               bindSelectableSvg(markerEl, markLabel, () => onSingle?.(), onDrill);
+            } else {
+              bindFocusableSvgMark(markerEl, markLabel);
             }
             g.appendChild(markerEl);
             seriesLastMarkerEl = markerEl;
@@ -449,8 +454,134 @@ export function renderCartesianLineOrAreaSeries(
         });
       }
     }
+
+    if (data.length > 120 && validPoints.length > 0) {
+      const seriesLabel = series.label ?? series.key;
+      const densePts: DenseKeyboardPoint[] = validPoints.map((pt) => ({
+        x: pt.x,
+        y: pt.y,
+        index: pt.index,
+        category: pt.category,
+        value: pt.value,
+        formattedValue: axisFormatter(pt.value),
+        row: pt.row,
+        seriesKey: series.key,
+        seriesLabel,
+        color,
+      }));
+      const sampled = sampleDenseSeriesPoints(densePts, 28);
+      if (sampled.length > 0) {
+        denseSeriesGroups.push(sampled);
+      }
+    }
   });
   renderCartesianIntervalLayer(shared, targetSeries, 'errorBar', (row, i) => getRowX(row, i, isCombo));
+
+  if (data.length > 120 && denseSeriesGroups.length > 0) {
+    const hoverGroup = createSvgEl('g', {
+      'data-pc-dense-hover': 'true',
+      'pointer-events': 'none',
+    });
+    const hitbox = createSvgEl('rect', {
+      x: 0,
+      y: 0,
+      width: plotW,
+      height: plotH,
+      fill: 'transparent',
+      'pointer-events': 'none',
+      tabindex: '0',
+      role: 'application',
+      'aria-label': `${ctx.options.caption ?? `${ctx.options.type} chart`} dense series explorer. Use Left or Right Arrow keys to step through sample points, Up or Down Arrow keys to switch series, Enter to select, Escape to hide tooltip.`,
+      'data-pc-dense-hitbox': 'true',
+      style: 'outline:none;',
+    });
+    g.append(hoverGroup, hitbox);
+
+    let seriesIdx = 0;
+    let ptIdx = 0;
+
+    const highlightCurrent = (): void => {
+      hoverGroup.replaceChildren();
+      const group = denseSeriesGroups[seriesIdx];
+      if (!group || group.length === 0) {
+        ctx.hideTooltip();
+        return;
+      }
+      const pt = group[Math.max(0, Math.min(group.length - 1, ptIdx))]!;
+      hoverGroup.appendChild(
+        createSvgEl('circle', {
+          cx: pt.x,
+          cy: pt.y,
+          r: 5.5,
+          fill: pt.color,
+          stroke: 'var(--pd-surface, #ffffff)',
+          'stroke-width': 2,
+        })
+      );
+      const box = hitbox.getBoundingClientRect();
+      ctx.showHtmlTooltip(box.left + pt.x, box.top + pt.y, [
+        {
+          label: `${String(pt.category)} (${pt.seriesLabel})`,
+          value: pt.formattedValue,
+          color: pt.color,
+        },
+      ]);
+    };
+
+    hitbox.addEventListener('focus', () => {
+      highlightCurrent();
+    });
+    hitbox.addEventListener('blur', () => {
+      hoverGroup.replaceChildren();
+      ctx.hideTooltip();
+    });
+    hitbox.addEventListener('keydown', (ev: KeyboardEvent) => {
+      const group = denseSeriesGroups[seriesIdx];
+      if (!group || group.length === 0) return;
+
+      if (ev.key === 'Escape') {
+        ev.preventDefault();
+        ev.stopPropagation();
+        hoverGroup.replaceChildren();
+        ctx.hideTooltip();
+        return;
+      }
+      if (ev.key === 'ArrowRight') {
+        ptIdx = Math.min(group.length - 1, ptIdx + 1);
+      } else if (ev.key === 'ArrowLeft') {
+        ptIdx = Math.max(0, ptIdx - 1);
+      } else if (ev.key === 'Home') {
+        ptIdx = 0;
+      } else if (ev.key === 'End') {
+        ptIdx = group.length - 1;
+      } else if (ev.key === 'ArrowDown' && denseSeriesGroups.length > 1) {
+        seriesIdx = (seriesIdx + 1) % denseSeriesGroups.length;
+        ptIdx = Math.min(ptIdx, denseSeriesGroups[seriesIdx]!.length - 1);
+      } else if (ev.key === 'ArrowUp' && denseSeriesGroups.length > 1) {
+        seriesIdx = (seriesIdx - 1 + denseSeriesGroups.length) % denseSeriesGroups.length;
+        ptIdx = Math.min(ptIdx, denseSeriesGroups[seriesIdx]!.length - 1);
+      } else if (ev.key === 'Enter' || ev.key === ' ') {
+        const pt = group[Math.max(0, Math.min(group.length - 1, ptIdx))];
+        if (pt && ctx.options.onSelect) {
+          ev.preventDefault();
+          ev.stopPropagation();
+          ctx.emitSelect({
+            field: xField,
+            value: pt.category,
+            seriesKey: pt.seriesKey,
+            datum: pt.row,
+          });
+        }
+        return;
+      } else {
+        return;
+      }
+
+      ev.preventDefault();
+      ev.stopPropagation();
+      highlightCurrent();
+    });
+  }
 
   return { eligibleSegments, hasInteractiveMarks };
 }

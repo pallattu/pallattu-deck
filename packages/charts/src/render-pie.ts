@@ -1,6 +1,7 @@
 import {
   annotateAccessibleSvg,
   appendLegendItem,
+  bindFocusableSvgMark,
   bindSelectableSvg,
   createSvgEl,
   describeArcSlice,
@@ -104,6 +105,11 @@ export function renderPieOrDonutChart(
               });
             }
           : undefined
+      );
+    } else {
+      bindFocusableSvgMark(
+        slice,
+        `${String(category)}: ${ctx.formatVal(value)} (${pct.toFixed(1)}%)`
       );
     }
 

@@ -3,7 +3,12 @@ import { extractRowInterval, formatIntervalBoundsText } from './intervals.js';
 import { resolvePointSelectionConfig } from './point-selection.js';
 import { formatTimeTick, type LinearScale } from './scales.js';
 import type { DataLabelCandidate } from './series-style.js';
-import { appendXAxisLabel, createSvgEl, type ChartRenderContext } from './svg-helpers.js';
+import {
+  appendXAxisLabel,
+  computeXAxisLabelLayout,
+  createSvgEl,
+  type ChartRenderContext,
+} from './svg-helpers.js';
 import type { ChartDatum, ChartSeries } from './types.js';
 
 export interface CartesianSharedContext {
@@ -212,9 +217,14 @@ export function renderCartesianXAxisLabels(
     xField,
     plotW,
     plotH,
+    margin,
     slotW,
     getRowX,
   } = shared;
+
+  const bounds = { minX: -margin.left + 4, maxX: plotW + margin.right - 4 };
+  const minGap = 2;
+  let lastLabelRight = -Infinity;
 
   if (xScale) {
     const tz = ctx.options.xAxis?.timeZone ?? 'UTC';
@@ -230,7 +240,11 @@ export function renderCartesianXAxisLabels(
         : xAxisType === 'time'
           ? formatTimeTick(tick, tz)
           : String(tick);
-      appendXAxisLabel(xTicksGroup, text, x, plotH + 18, Math.max(54, plotW / xScale.ticks.length));
+      const maxW = Math.max(54, plotW / xScale.ticks.length);
+      const layout = computeXAxisLabelLayout(text, x, maxW, bounds);
+      if (layout.left < lastLabelRight + minGap) return;
+      appendXAxisLabel(xTicksGroup, text, x, plotH + 18, maxW, bounds);
+      lastLabelRight = layout.right;
     });
     return;
   }
@@ -244,6 +258,10 @@ export function renderCartesianXAxisLabels(
       ? ctx.options.xAxis.format(String(category ?? ''))
       : String(category ?? '');
     const x = getRowX(row, i, forBar);
-    appendXAxisLabel(xTicksGroup, text, x, plotH + 18, Math.max(44, slotW * step));
+    const maxW = Math.max(36, slotW * step - 6);
+    const layout = computeXAxisLabelLayout(text, x, maxW, bounds);
+    if (layout.left < lastLabelRight + minGap) return;
+    appendXAxisLabel(xTicksGroup, text, x, plotH + 18, maxW, bounds);
+    lastLabelRight = layout.right;
   });
 }

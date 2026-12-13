@@ -1,5 +1,6 @@
-import { buildSelfContainedSvg } from './export-svg.js';
-import type { ChartExportOptions, ChartSeries } from './types.js';
+import { buildSelfContainedSvg, type ExportLegendItem } from './export-svg.js';
+import { toNumber } from './svg-helpers.js';
+import type { ChartExportOptions, ChartOptions, ChartSeries } from './types.js';
 
 export interface ChartTooltipLine {
   label: string;
@@ -82,6 +83,28 @@ export function positionChartHtmlTooltip(
   tooltipEl.style.top = `${y}px`;
 }
 
+/** Builds slice-level export legend items for pie and donut charts. */
+export function buildPieExportLegendItems(
+  options: ChartOptions,
+  palette: readonly string[]
+): ExportLegendItem[] {
+  const data = options.data ?? [];
+  const xField = options.xField ?? '';
+  const yField = options.yField ?? options.series?.[0]?.key ?? '';
+  if (!yField || data.length === 0 || palette.length === 0) return [];
+  const total = data.reduce((sum, row) => sum + Math.max(0, toNumber(row[yField])), 0);
+  if (total <= 0) return [];
+  return data.map((row, idx) => {
+    const value = Math.max(0, toNumber(row[yField]));
+    const category = xField ? row[xField] : idx;
+    const pct = (value / total) * 100;
+    return {
+      label: `${String(category)} (${pct.toFixed(0)}%)`,
+      color: palette[idx % palette.length]!,
+    };
+  });
+}
+
 /** Serializes the active chart SVG with optional resolved legend and theme background. */
 export function exportChartSvgMarkup(params: {
   rootEl: HTMLElement;
@@ -91,18 +114,20 @@ export function exportChartSvgMarkup(params: {
   hiddenSeries: ReadonlySet<string>;
   getSeriesColor: (series: ChartSeries, idx: number) => string;
   exportOptions?: ChartExportOptions;
+  legendItemsOverride?: ExportLegendItem[];
 }): string | null {
   const svg = params.canvasEl.querySelector('svg');
   if (!svg) return null;
   const legendItems = params.showLegend
-    ? params.allSeries.map((s, idx) => ({
-        label: s.label ?? s.key,
-        color: params.getSeriesColor(s, idx),
-        hidden: params.hiddenSeries.has(s.key),
-        lineStyle: s.lineStyle,
-        strokeDasharray: s.strokeDasharray,
-        marker: s.marker,
-      }))
+    ? (params.legendItemsOverride ??
+        params.allSeries.map((s, idx) => ({
+          label: s.label ?? s.key,
+          color: params.getSeriesColor(s, idx),
+          hidden: params.hiddenSeries.has(s.key),
+          lineStyle: s.lineStyle,
+          strokeDasharray: s.strokeDasharray,
+          marker: s.marker,
+        })))
     : [];
   let rasterLayer:
     | { href: string; x: number; y: number; width: number; height: number }

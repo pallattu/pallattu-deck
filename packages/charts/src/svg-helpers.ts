@@ -170,6 +170,14 @@ export function bindSelectableSvg(
   });
 }
 
+/** Makes a read-only SVG mark keyboard-focusable without button activation semantics. */
+export function bindFocusableSvgMark(el: SVGElement, ariaLabel: string): void {
+  el.setAttribute('tabindex', '0');
+  el.setAttribute('role', 'img');
+  el.setAttribute('aria-label', ariaLabel);
+  el.setAttribute('data-pc-focusable-mark', 'true');
+}
+
 export function appendChartAnnotations(
   group: SVGGElement,
   annotations: ChartAnnotation[] | undefined,
@@ -211,6 +219,53 @@ export function appendChartAnnotations(
     });
   };
 
+  const buildClampedAnnotationLabel = (
+    ann: ChartAnnotation,
+    rawX: number,
+    y: number,
+    preferredAnchor: 'start' | 'middle' | 'end'
+  ): SVGTextElement => {
+    const rawText = ann.label ?? ann.id ?? '';
+    const isRemovable = Boolean(opts.onRemove && ann.id);
+    const minX = 4;
+    const maxX = Math.max(minX + 24, opts.plotW - 4);
+    const maxAvailW = maxX - minX - (isRemovable ? 14 : 0);
+    const charW = 6.2;
+    const maxChars = Math.max(3, Math.floor(maxAvailW / charW));
+    const displayText =
+      rawText.length > maxChars ? `${rawText.slice(0, maxChars - 1)}…` : rawText;
+    const estW = displayText.length * charW + (isRemovable ? 14 : 0);
+
+    let anchor = preferredAnchor;
+    let x = Math.min(maxX, Math.max(minX, rawX));
+    if (anchor === 'start' && x + estW > maxX) {
+      x = Math.max(minX, maxX - estW);
+    } else if (anchor === 'end' && x - estW < minX) {
+      x = Math.min(maxX, minX + estW);
+    } else if (anchor === 'middle') {
+      if (x - estW / 2 < minX) {
+        anchor = 'start';
+        x = minX;
+      } else if (x + estW / 2 > maxX) {
+        anchor = 'end';
+        x = maxX;
+      }
+    }
+
+    const lbl = createSvgEl('text', {
+      x,
+      y,
+      'text-anchor': anchor,
+      fill: ann.color ?? '#f59e0b',
+      'font-size': 10,
+      'font-weight': 600,
+      'pointer-events': 'none',
+    });
+    lbl.textContent = displayText;
+    wireRemovableLabel(lbl, ann);
+    return lbl;
+  };
+
   for (const ann of annotations) {
     const color = ann.color ?? '#f59e0b';
     const axis = ann.axis ?? 'y';
@@ -236,18 +291,7 @@ export function appendChartAnnotations(
           })
         );
         if (ann.label || (opts.onRemove && ann.id)) {
-          const lbl = createSvgEl('text', {
-            x: left + w / 2,
-            y: 12,
-            'text-anchor': 'middle',
-            fill: color,
-            'font-size': 10,
-            'font-weight': 600,
-            'pointer-events': 'none',
-          });
-          lbl.textContent = ann.label ?? ann.id ?? '';
-          wireRemovableLabel(lbl, ann);
-          group.appendChild(lbl);
+          group.appendChild(buildClampedAnnotationLabel(ann, left + w / 2, 12, 'middle'));
         }
       } else {
         const y1 = mapAxisY(Number(ann.from));
@@ -267,18 +311,7 @@ export function appendChartAnnotations(
           })
         );
         if (ann.label || (opts.onRemove && ann.id)) {
-          const lbl = createSvgEl('text', {
-            x: opts.plotW - 6,
-            y: top + 12,
-            'text-anchor': 'end',
-            fill: color,
-            'font-size': 10,
-            'font-weight': 600,
-            'pointer-events': 'none',
-          });
-          lbl.textContent = ann.label ?? ann.id ?? '';
-          wireRemovableLabel(lbl, ann);
-          group.appendChild(lbl);
+          group.appendChild(buildClampedAnnotationLabel(ann, opts.plotW - 6, top + 12, 'end'));
         }
       }
       continue;
@@ -302,18 +335,10 @@ export function appendChartAnnotations(
           })
         );
         if (ann.label || (opts.onRemove && ann.id)) {
-          const lbl = createSvgEl('text', {
-            x: Math.min(opts.plotW - 4, Math.max(4, x + 4)),
-            y: 12,
-            'text-anchor': x > opts.plotW * 0.75 ? 'end' : 'start',
-            fill: color,
-            'font-size': 10,
-            'font-weight': 600,
-            'pointer-events': 'none',
-          });
-          lbl.textContent = ann.label ?? ann.id ?? '';
-          wireRemovableLabel(lbl, ann);
-          group.appendChild(lbl);
+          const anchor = x > opts.plotW * 0.75 ? 'end' : 'start';
+          group.appendChild(
+            buildClampedAnnotationLabel(ann, anchor === 'end' ? x - 4 : x + 4, 12, anchor)
+          );
         }
       } else {
         const y = mapAxisY(Number(ann.value));
@@ -331,18 +356,9 @@ export function appendChartAnnotations(
           })
         );
         if (ann.label || (opts.onRemove && ann.id)) {
-          const lbl = createSvgEl('text', {
-            x: opts.plotW - 6,
-            y: Math.max(12, y - 4),
-            'text-anchor': 'end',
-            fill: color,
-            'font-size': 10,
-            'font-weight': 600,
-            'pointer-events': 'none',
-          });
-          lbl.textContent = ann.label ?? ann.id ?? '';
-          wireRemovableLabel(lbl, ann);
-          group.appendChild(lbl);
+          group.appendChild(
+            buildClampedAnnotationLabel(ann, opts.plotW - 6, Math.max(12, y - 4), 'end')
+          );
         }
       }
       continue;
@@ -365,21 +381,58 @@ export function appendChartAnnotations(
         })
       );
       if (ann.label || (opts.onRemove && ann.id)) {
-        const lbl = createSvgEl('text', {
-          x,
-          y: Math.max(12, y - 10),
-          'text-anchor': 'middle',
-          fill: color,
-          'font-size': 10,
-          'font-weight': 600,
-          'pointer-events': 'none',
-        });
-        lbl.textContent = ann.label ?? ann.id ?? '';
-        wireRemovableLabel(lbl, ann);
-        group.appendChild(lbl);
+        group.appendChild(
+          buildClampedAnnotationLabel(ann, x, Math.max(12, y - 10), 'middle')
+        );
       }
     }
   }
+}
+
+export interface XAxisLabelExtent {
+  left: number;
+  right: number;
+  x: number;
+  anchor: 'start' | 'middle' | 'end';
+  display: string;
+}
+
+/** Computes clamped X-axis label anchor, truncated text, and horizontal pixel extent. */
+export function computeXAxisLabelLayout(
+  text: string,
+  x: number,
+  maxWidth: number,
+  bounds?: { minX: number; maxX: number }
+): XAxisLabelExtent {
+  const charW = 7.2;
+  let anchor: 'start' | 'middle' | 'end' = 'middle';
+  let targetX = x;
+  let allowedWidth = maxWidth;
+
+  if (bounds) {
+    const span = Math.max(24, bounds.maxX - bounds.minX);
+    allowedWidth = Math.min(maxWidth, span);
+    const rawChars = Math.max(3, Math.floor(allowedWidth / charW));
+    const rawDisplay = text.length > rawChars ? `${text.slice(0, rawChars - 1)}…` : text;
+    const estW = rawDisplay.length * charW;
+    if (x - estW / 2 < bounds.minX) {
+      anchor = 'start';
+      targetX = Math.max(bounds.minX, x);
+      allowedWidth = Math.min(allowedWidth, Math.max(24, bounds.maxX - targetX));
+    } else if (x + estW / 2 > bounds.maxX) {
+      anchor = 'end';
+      targetX = Math.min(bounds.maxX, x);
+      allowedWidth = Math.min(allowedWidth, Math.max(24, targetX - bounds.minX));
+    }
+  }
+
+  const maxChars = Math.max(3, Math.floor(allowedWidth / charW));
+  const display = text.length > maxChars ? `${text.slice(0, maxChars - 1)}…` : text;
+  const estW = display.length * charW;
+  const left =
+    anchor === 'start' ? targetX : anchor === 'end' ? targetX - estW : targetX - estW / 2;
+  const right = left + estW;
+  return { left, right, x: targetX, anchor, display };
 }
 
 export function appendXAxisLabel(
@@ -387,19 +440,20 @@ export function appendXAxisLabel(
   text: string,
   x: number,
   y: number,
-  maxWidth: number
-): void {
-  const maxChars = Math.max(3, Math.floor(maxWidth / 7));
-  const display = text.length > maxChars ? `${text.slice(0, maxChars - 1)}…` : text;
+  maxWidth: number,
+  bounds?: { minX: number; maxX: number }
+): XAxisLabelExtent {
+  const layout = computeXAxisLabelLayout(text, x, maxWidth, bounds);
   const el = createSvgEl('text', {
-    x,
+    x: layout.x,
     y,
-    'text-anchor': 'middle',
+    'text-anchor': layout.anchor,
     fill: 'var(--pd-text-muted, #64748b)',
     'font-size': 11,
   });
-  el.textContent = display;
+  el.textContent = layout.display;
   group.appendChild(el);
+  return layout;
 }
 
 export function appendReferenceLine(

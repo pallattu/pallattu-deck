@@ -6,6 +6,7 @@ import {
   restoreCanvasFocus,
 } from './chart-dom-scaffold.js';
 import {
+  buildPieExportLegendItems,
   downloadChartPngDataUrl,
   downloadChartSvgMarkup,
   exportChartPngDataUrlAsync,
@@ -493,14 +494,21 @@ export class PallattuChartCore {
 
   exportSvg(exportOptions?: ChartExportOptions): string | null {
     const allSeries = this.resolveSeries();
+    const isPieOrDonut = this.options.type === 'pie' || this.options.type === 'donut';
+    const showLegend = this.options.showLegend ?? (isPieOrDonut ? true : allSeries.length > 1);
+    const legendItemsOverride =
+      isPieOrDonut && showLegend
+        ? buildPieExportLegendItems(this.options, this.getPalette())
+        : undefined;
     return exportChartSvgMarkup({
       rootEl: this.rootEl,
       canvasEl: this.canvasEl,
       allSeries,
-      showLegend: this.options.showLegend ?? allSeries.length > 1,
+      showLegend,
       hiddenSeries: this.hiddenSeries,
       getSeriesColor: (s, idx) => this.getSeriesColor(s, idx),
       exportOptions,
+      legendItemsOverride,
     });
   }
 

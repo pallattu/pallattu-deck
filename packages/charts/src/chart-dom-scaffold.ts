@@ -129,7 +129,13 @@ export function createChartDomScaffold(callbacks: ChartDomCallbacks): ChartDomSc
 
   canvasEl.addEventListener('focusin', (event) => {
     const mark = event.target;
-    if (!(mark instanceof SVGElement) || mark.getAttribute('role') !== 'button') return;
+    if (!(mark instanceof SVGElement)) return;
+    if (
+      mark.getAttribute('role') !== 'button' &&
+      mark.getAttribute('data-pc-focusable-mark') !== 'true'
+    ) {
+      return;
+    }
     const label = mark.getAttribute('aria-label');
     if (!label) return;
     callbacks.onShowMarkTooltip(mark.getBoundingClientRect(), label);
@@ -151,10 +157,14 @@ export function createChartDomScaffold(callbacks: ChartDomCallbacks): ChartDomSc
     const opts = callbacks.getOptions();
     if (!opts.interactiveZoom && !opts.showNavigator) return;
     const wasHitbox =
-      ev.target instanceof Element && ev.target.getAttribute('data-pc-canvas-hitbox') === 'true';
+      ev.target instanceof Element &&
+      (ev.target.getAttribute('data-pc-canvas-hitbox') === 'true' ||
+        ev.target.getAttribute('data-pc-dense-hitbox') === 'true');
     const restoreCanvasFocus = (): void => {
       if (wasHitbox) {
-        const nextHitbox = canvasEl.querySelector<SVGElement>('[data-pc-canvas-hitbox="true"]');
+        const nextHitbox = canvasEl.querySelector<SVGElement>(
+          '[data-pc-canvas-hitbox="true"], [data-pc-dense-hitbox="true"]'
+        );
         if (nextHitbox && typeof nextHitbox.focus === 'function') {
           nextHitbox.focus();
         }
@@ -279,6 +289,7 @@ const CANVAS_FOCUS_ATTRS = [
   'data-pc-geo-region',
   'data-pc-point-key',
   'data-pc-canvas-hitbox',
+  'data-pc-dense-hitbox',
   'aria-label',
 ] as const;
 

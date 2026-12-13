@@ -6,7 +6,7 @@ import {
 import { SVG_NS, createSvgEl } from './svg-helpers.js';
 import type { SeriesLineStyle, SeriesMarkerConfig, SeriesMarkerShape } from './types.js';
 
-interface ExportLegendItem {
+export interface ExportLegendItem {
   label: string;
   color: string;
   hidden?: boolean;
@@ -26,14 +26,113 @@ export interface ResolvedSvgExportOptions {
 
 const CSS_VAR_RE = /var\(\s*(--[a-zA-Z0-9_-]+)\s*(?:,\s*([^)]+))?\)/g;
 
+export interface ExportThemeColors {
+  background: string;
+  text: string;
+  textMuted: string;
+  border: string;
+  overrides: Record<string, string>;
+}
+
+function parseRgbColor(raw: string): [number, number, number] | null {
+  const s = raw.trim().toLowerCase();
+  const hex3 = s.match(/^#([0-9a-f]{3})$/);
+  if (hex3) {
+    const h = hex3[1]!;
+    return [
+      Number.parseInt(h[0]! + h[0]!, 16),
+      Number.parseInt(h[1]! + h[1]!, 16),
+      Number.parseInt(h[2]! + h[2]!, 16),
+    ];
+  }
+  const hex6 = s.match(/^#([0-9a-f]{6})$/);
+  if (hex6) {
+    const h = hex6[1]!;
+    return [
+      Number.parseInt(h.slice(0, 2), 16),
+      Number.parseInt(h.slice(2, 4), 16),
+      Number.parseInt(h.slice(4, 6), 16),
+    ];
+  }
+  const rgb = s.match(/^rgba?\(\s*([0-9.]+)\s*,\s*([0-9.]+)\s*,\s*([0-9.]+)/);
+  if (rgb) {
+    return [Number(rgb[1]), Number(rgb[2]), Number(rgb[3])];
+  }
+  return null;
+}
+
+function relativeLuminance([r, g, b]: [number, number, number]): number {
+  const ch = [r, g, b].map((v) => {
+    const n = Math.max(0, Math.min(255, v)) / 255;
+    return n <= 0.03928 ? n / 12.92 : Math.pow((n + 0.055) / 1.055, 2.4);
+  });
+  return 0.2126 * ch[0]! + 0.7152 * ch[1]! + 0.0722 * ch[2]!;
+}
+
+/** Computes WCAG 2.x contrast ratio between two CSS hex/rgb color strings. */
+export function computeColorContrast(fg: string, bg: string): number | null {
+  const fgRgb = parseRgbColor(fg);
+  const bgRgb = parseRgbColor(bg);
+  if (!fgRgb || !bgRgb) return null;
+  const l1 = relativeLuminance(fgRgb);
+  const l2 = relativeLuminance(bgRgb);
+  const lighter = Math.max(l1, l2);
+  const darker = Math.min(l1, l2);
+  return (lighter + 0.05) / (darker + 0.05);
+}
+
+/** Resolves export surface, text, and border colors, enforcing >=4.5:1 contrast on background overrides. */
+export function resolveExportThemeColors(
+  computed: Pick<CSSStyleDeclaration, 'getPropertyValue'> | null,
+  backgroundOverride?: string
+): ExportThemeColors {
+  const read = (name: string): string => computed?.getPropertyValue(name).trim() ?? '';
+  const background = backgroundOverride || read('--pd-surface') || '#ffffff';
+  const bgRgb = parseRgbColor(background);
+  const isDarkBg = bgRgb ? relativeLuminance(bgRgb) < 0.25 : false;
+
+  const fallbackText = isDarkBg ? '#f8fafc' : '#0f172a';
+  const fallbackTextMuted = isDarkBg ? '#cbd5e1' : '#475569';
+  const fallbackBorder = isDarkBg ? '#334155' : '#e2e8f0';
+
+  const rawText = read('--pd-text');
+  const rawTextMuted = read('--pd-text-muted');
+  const rawBorder = read('--pd-border');
+
+  let text = rawText || fallbackText;
+  let textMuted = rawTextMuted || (isDarkBg ? fallbackTextMuted : '#64748b');
+  let border = rawBorder || fallbackBorder;
+  const overrides: Record<string, string> = {};
+
+  if (backgroundOverride) {
+    overrides['--pd-surface'] = backgroundOverride;
+    const mutedContrast = rawTextMuted ? computeColorContrast(rawTextMuted, background) : 0;
+    if (!rawTextMuted || (mutedContrast !== null && mutedContrast < 4.5)) {
+      textMuted = fallbackTextMuted;
+      overrides['--pd-text-muted'] = fallbackTextMuted;
+    }
+    if (!rawBorder || (mutedContrast !== null && mutedContrast < 4.5)) {
+      border = fallbackBorder;
+      overrides['--pd-border'] = fallbackBorder;
+    }
+    const textContrast = rawText ? computeColorContrast(rawText, background) : 0;
+    if (!rawText || (textContrast !== null && textContrast < 4.5)) {
+      text = fallbackText;
+      overrides['--pd-text'] = fallbackText;
+    }
+  }
+
+  return { background, text, textMuted, border, overrides };
+}
+
 function resolveCssVarsInString(
   raw: string,
   computed: CSSStyleDeclaration,
-  surfaceOverride?: string
+  overrides: Record<string, string>
 ): string {
   return raw.replace(CSS_VAR_RE, (_match, varName: string, fallback?: string) => {
-    if (varName === '--pd-surface' && surfaceOverride) {
-      return surfaceOverride;
+    if (overrides[varName]) {
+      return overrides[varName]!;
     }
     const val = computed.getPropertyValue(varName).trim();
     return val || (fallback ? fallback.trim() : '#0f172a');
@@ -179,11 +278,9 @@ function buildExportLegend(
  */
 export function buildSelfContainedSvg(opts: ResolvedSvgExportOptions): string {
   const computed = getComputedStyle(opts.rootEl);
-  const bg =
-    opts.background ??
-    (computed.getPropertyValue('--pd-surface').trim() || '#ffffff');
-  const textColor =
-    computed.getPropertyValue('--pd-text-muted').trim() || '#64748b';
+  const themeColors = resolveExportThemeColors(computed, opts.background);
+  const bg = themeColors.background;
+  const textColor = themeColors.textMuted;
   const fontFamily =
     computed.fontFamily ||
     'system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
@@ -246,7 +343,7 @@ export function buildSelfContainedSvg(opts: ResolvedSvgExportOptions): string {
   for (const el of allEls) {
     for (const attr of Array.from(el.attributes)) {
       if (attr.value.includes('var(')) {
-        el.setAttribute(attr.name, resolveCssVarsInString(attr.value, computed, opts.background));
+        el.setAttribute(attr.name, resolveCssVarsInString(attr.value, computed, themeColors.overrides));
       }
     }
   }

@@ -6,6 +6,7 @@ import {
   resolveInteractiveAnnotationConfig,
 } from './chart-annotations-interactive.js';
 import { sliceDataByViewport } from './exploration.js';
+import { formatChartValue } from './format.js';
 import { resolveDatumPointKey, resolvePointSelectionConfig } from './point-selection.js';
 import { createHybridCanvasScaffold, renderCanvasHeatmap } from './render-canvas-heatmap.js';
 import { computeLinearScale, parseNumericOrNull } from './scales.js';
@@ -15,6 +16,7 @@ import {
   appendLegendItem,
   appendReferenceLine,
   appendXAxisLabel,
+  computeXAxisLabelLayout,
   createSvgEl,
   type ChartRenderContext,
 } from './svg-helpers.js';
@@ -100,6 +102,12 @@ export function renderCanvasPlotChart(
     yMax = 1;
   }
 
+  const formatLeft = (v: number): string => {
+    if (ctx.options.yAxis?.format) return ctx.options.yAxis.format(v);
+    if (ctx.options.yAxis?.valueFormat) return formatChartValue(v, ctx.options.yAxis.valueFormat);
+    return ctx.formatVal(v);
+  };
+
   const yScale = computeLinearScale(yMin, yMax, ctx.options.yAxis?.ticks ?? 5, {
     min: ctx.options.yAxis?.min ?? (isScatter ? yMin : undefined),
     max: ctx.options.yAxis?.max,
@@ -112,12 +120,12 @@ export function renderCanvasPlotChart(
         })
       : null;
 
-  const maxYLabelLen = Math.max(3, ...yScale.ticks.map((t) => ctx.formatVal(t).length));
+  const maxYLabelLen = Math.max(3, ...yScale.ticks.map((t) => formatLeft(t).length));
   const margin = {
     top: ctx.options.referenceLine ? 24 : 16,
     right: 18,
     bottom: ctx.options.xAxis?.title ? 46 : 32,
-    left: Math.min(108, Math.max(44, Math.ceil(maxYLabelLen * 6.8 + 14))),
+    left: Math.min(Math.floor(width * 0.45), Math.max(48, Math.ceil(maxYLabelLen * 7.2) + 16)),
   };
   const plotW = Math.max(80, width - margin.left - margin.right);
   const plotH = Math.max(60, height - margin.top - margin.bottom);
@@ -165,7 +173,7 @@ export function renderCanvasPlotChart(
       fill: 'var(--pd-text-muted, #64748b)',
       'font-size': 11,
     });
-    lbl.textContent = ctx.formatVal(tick);
+    lbl.textContent = formatLeft(tick);
     g.insertBefore(lbl, hoverGroup);
   }
   g.insertBefore(
@@ -173,20 +181,34 @@ export function renderCanvasPlotChart(
     hoverGroup
   );
 
+  const xLabelBounds = { minX: -margin.left + 4, maxX: plotW + margin.right - 4 };
+  let lastXLabelRight = -Infinity;
   if (xScale) {
     for (const xt of xScale.ticks) {
-      appendXAxisLabel(g, ctx.formatVal(xt), xScale.map(xt, 0, plotW), plotH + 18, 60);
+      const x = xScale.map(xt, 0, plotW);
+      const txt = ctx.formatVal(xt);
+      const layout = computeXAxisLabelLayout(txt, x, 60, xLabelBounds);
+      if (layout.left >= lastXLabelRight + 4) {
+        appendXAxisLabel(g, txt, x, plotH + 18, 60, xLabelBounds);
+        lastXLabelRight = layout.right;
+      }
     }
   } else if (rows.length > 0) {
     const maxLabels = Math.max(2, Math.floor(plotW / 72));
     const step = Math.max(1, Math.ceil(rows.length / maxLabels));
     for (let i = 0; i < rows.length; i += step) {
-      appendXAxisLabel(g, String(rows[i]![xField] ?? ''), mapRowX(rows[i]!, i), plotH + 18, 70);
+      const x = mapRowX(rows[i]!, i);
+      const txt = String(rows[i]![xField] ?? '');
+      const layout = computeXAxisLabelLayout(txt, x, 70, xLabelBounds);
+      if (layout.left >= lastXLabelRight + 4) {
+        appendXAxisLabel(g, txt, x, plotH + 18, 70, xLabelBounds);
+        lastXLabelRight = layout.right;
+      }
     }
   }
 
   if (ctx.options.referenceLine) {
-    appendReferenceLine(g, ctx.options.referenceLine, mapY(ctx.options.referenceLine.value), plotW, ctx.formatVal);
+    appendReferenceLine(g, ctx.options.referenceLine, mapY(ctx.options.referenceLine.value), plotW, formatLeft);
   }
   const annCfg = resolveInteractiveAnnotationConfig(
     ctx.options.interactiveAnnotations,

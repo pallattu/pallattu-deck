@@ -87,3 +87,12 @@ Checks ARIA grid roles/counts/keyboard sort and selection (`@pallattu/table`), `
 | Browser | Status | Table ARIA & Keys | Charts ARIA & Keys | Studio Focus & Escape | Contrast (Light / Dark) | Console Errors |
 | --- | --- | --- | --- | --- | --- | ---: |
 | Chromium (159.0.8154.6) | Passed | Passed (grid/sort/select) | Passed (img/title/Enter) | Passed (Escape focus) | 17.9:1 / 14.0:1 | 0 |
+
+### Chart Readability, Keyboard Exploration & Export Fidelity
+
+Verified in the isolated `@pallattu/charts` packed consumer (`tests/e2e/charts-pilot-verification.spec.ts` and `packages/charts/tests/readability-keyboard-export.test.ts`) using representative pilot workloads with long category/legend labels, large currency values (`$12,450,000,000` and `-$1,350,000,000`), and 10,000-point dense series across narrow (`320px`) and wide (`960px`) layouts in both light (`#ffffff`) and dark (`#0f172a`) themes:
+
+- **Readability & Bounds Clamping:** Updated `appendXAxisLabel` (`computeXAxisLabelLayout`) and `appendChartAnnotations` in `packages/charts/src/svg-helpers.ts`, `cartesian-axes.ts`, `render-horizontal-bar.ts`, and `render-canvas-plot.ts` so X-axis tick labels, annotation labels, and `$12.45B`-scale Y-axis margins stay inside SVG bounds without overlapping or clipping.
+- **Keyboard Exploration:** Added `bindFocusableSvgMark` (`cartesian-bars.ts`, `cartesian-lines.ts`, `render-horizontal-bar.ts`, `render-pie.ts`, `chart-dom-scaffold.ts`) so read-only charts without `onSelect` expose focusable marks and tooltips, plus `sampleDenseSeriesPoints` (`packages/charts/src/dense-keyboard.ts`) and a 2-node keyboard hitbox (`data-pc-dense-hitbox`) on dense (`>120` pt) SVG line/area charts supporting `ArrowLeft`/`ArrowRight`/`Home`/`End`, `ArrowUp`/`ArrowDown` series switching, `Enter`/`Space` selection, and `Escape` tooltip dismissal (`26` total SVG nodes at 10K points).
+- **SVG & PNG Export Fidelity:** Added `resolveExportThemeColors` (`packages/charts/src/export-svg.ts`) to enforce `>= 4.5:1` contrast when exporting with light or dark `background` overrides, and wired `buildPieExportLegendItems` (`packages/charts/src/chart-export-actions.ts`, `chart-core.ts`) so Pie/Donut SVG and 2x PNG exports include slice legends alongside axis, series, and annotation colors.
+

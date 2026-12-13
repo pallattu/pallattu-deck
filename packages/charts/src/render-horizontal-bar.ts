@@ -13,7 +13,10 @@ import {
 import {
   annotateAccessibleSvg,
   appendLegendItem,
+  appendXAxisLabel,
+  bindFocusableSvgMark,
   bindSelectableSvg,
+  computeXAxisLabelLayout,
   createSvgEl,
   type ChartRenderContext,
 } from './svg-helpers.js';
@@ -122,6 +125,8 @@ export function renderHorizontalBarChart(
   });
   svg.appendChild(g);
 
+  const xLabelBounds = { minX: -margin.left + 4, maxX: plotW + margin.right - 4 };
+  let lastXLabelRight = -Infinity;
   for (const tick of xScale.ticks) {
     const x = xScale.map(tick, 0, plotW);
     if (showGrid) {
@@ -136,15 +141,13 @@ export function renderHorizontalBarChart(
         })
       );
     }
-    const label = createSvgEl('text', {
-      x,
-      y: plotH + 16,
-      'text-anchor': 'middle',
-      fill: 'var(--pd-text-muted, #64748b)',
-      'font-size': 11,
-    });
-    label.textContent = formatTickValue(tick);
-    g.appendChild(label);
+    const tickText = formatTickValue(tick);
+    const maxTickW = Math.max(64, Math.min(plotW, tickText.length * 7.2 + 4));
+    const tickLayout = computeXAxisLabelLayout(tickText, x, maxTickW, xLabelBounds);
+    if (tickLayout.left >= lastXLabelRight + 6) {
+      appendXAxisLabel(g, tickText, x, plotH + 16, maxTickW, xLabelBounds);
+      lastXLabelRight = tickLayout.right;
+    }
   }
 
   if (ctx.options.xAxis?.title) {
@@ -335,6 +338,8 @@ export function renderHorizontalBarChart(
             }
           : undefined
       );
+    } else {
+      bindFocusableSvgMark(bar, tipText);
     }
 
     g.appendChild(bar);
@@ -343,7 +348,7 @@ export function renderHorizontalBarChart(
   data.forEach((row, i) => {
     const category = xField ? row[xField] : i;
     const catText = String(category ?? '');
-    const maxChars = Math.max(4, Math.floor((margin.left - 12) / 6.8));
+    const maxChars = Math.max(4, Math.floor((margin.left - 14) / 7.2));
     const labelY = i * slotH + slotH / 2 + 4;
     const catLabel = createSvgEl('text', {
       x: -8,

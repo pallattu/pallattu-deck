@@ -10,7 +10,7 @@ import {
   resolveSeriesStyle,
   selectLabeledPointIndices,
 } from './series-style.js';
-import { bindSelectableSvg, createSvgEl } from './svg-helpers.js';
+import { bindFocusableSvgMark, bindSelectableSvg, createSvgEl } from './svg-helpers.js';
 import type { ChartDatum, ChartSeries } from './types.js';
 
 type BarLabelMap = Map<
@@ -205,6 +205,11 @@ export function renderCartesianStackedBars(shared: CartesianSharedContext): void
               }
             : undefined
         );
+      } else {
+        bindFocusableSvgMark(
+          bar,
+          `${String(category)}, ${series.label ?? series.key}: ${formatLeft(val)}`
+        );
       }
 
       g.appendChild(bar);
@@ -381,6 +386,8 @@ export function renderCartesianGroupedOrComboSeries(
           markList.push(bar);
         } else if (ctx.options.onSelect || ctx.options.onDrillThrough) {
           bindSelectableSvg(bar, barLabel, () => onSingle?.(), onDrill);
+        } else {
+          bindFocusableSvgMark(bar, barLabel);
         }
 
         g.appendChild(bar);
