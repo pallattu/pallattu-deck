@@ -527,14 +527,14 @@
       }
       .home-hero-top {
         display: flex;
-        align-items: flex-end;
-        justify-content: space-between;
-        gap: 28px;
-        flex-wrap: wrap;
-        margin-bottom: 24px;
+        flex-direction: column;
+        align-items: stretch;
+        gap: 20px;
+        margin-bottom: 20px;
       }
       .hero-copy {
-        max-width: 690px;
+        width: 100%;
+        max-width: none;
       }
       .hero-eyebrow {
         display: inline-flex;
@@ -554,9 +554,10 @@
         line-height: 1.1;
         letter-spacing: -0.035em;
       }
-      .hero p {
-        margin: 0 0 16px;
-        font-size: 15.5px;
+      .hero-copy p {
+        margin: 0 0 14px;
+        max-width: 86ch;
+        font-size: 15px;
         line-height: 1.6;
         color: var(--text-muted);
       }
@@ -742,23 +743,24 @@
         font-size: 12px;
         color: var(--text-muted);
       }
-      .hero p {
-        margin: 0;
-        font-size: 14px;
-        line-height: 1.55;
-        color: var(--text-muted);
-      }
       .hero-metrics {
-        display: flex;
-        gap: 10px;
-        flex-wrap: wrap;
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 16px;
+        width: 100%;
+      }
+      @media (max-width: 640px) {
+        .hero-metrics {
+          grid-template-columns: 1fr;
+          gap: 10px;
+        }
       }
       .metric-chip {
         background: var(--bg-elevated);
         border: 1px solid var(--border);
         border-radius: 10px;
         padding: 10px 14px;
-        min-width: 112px;
+        min-width: 0;
         box-shadow: var(--shadow-sm);
       }
       .metric-val {
