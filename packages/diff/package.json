@@ -1,6 +1,6 @@
 {
   "name": "@pallattu/diff",
-  "version": "1.4.0",
+  "version": "1.5.0",
   "description": "Zero-dependency structured diff and approval engine supporting Myers line text diffs, nested JSON/object path diffs, keyed tabular dataset cell deltas, and selective patch application.",
   "type": "module",
   "sideEffects": false,

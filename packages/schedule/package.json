@@ -1,6 +1,6 @@
 {
   "name": "@pallattu/schedule",
-  "version": "1.4.0",
+  "version": "1.5.0",
   "description": "Zero-dependency interactive Gantt chart and resource timeline scheduler with critical-path math, lane packing, and dependency routing.",
   "type": "module",
   "sideEffects": false,

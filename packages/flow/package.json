@@ -1,6 +1,6 @@
 {
   "name": "@pallattu/flow",
-  "version": "1.4.0",
+  "version": "1.5.0",
   "description": "Zero-dependency visual node and flow graph engine with typed ports, cycle-safe hierarchical auto-layout, orthogonal and Bezier edge routing, and graph serialization.",
   "type": "module",
   "sideEffects": false,
