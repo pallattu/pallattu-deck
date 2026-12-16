@@ -105,6 +105,32 @@ export function buildPieExportLegendItems(
   });
 }
 
+/** Resolves export legend visibility and items independently of the on-screen legend. */
+export function resolveExportLegendItems(params: {
+  allSeries: ChartSeries[];
+  showLegend: boolean;
+  includeLegend?: boolean;
+  hiddenSeries: ReadonlySet<string>;
+  getSeriesColor: (series: ChartSeries, idx: number) => string;
+  legendItemsOverride?: ExportLegendItem[];
+}): { includeLegend: boolean; legendItems: ExportLegendItem[] } {
+  const includeLegend = params.includeLegend ?? params.showLegend;
+  if (!includeLegend) {
+    return { includeLegend: false, legendItems: [] };
+  }
+  const legendItems =
+    params.legendItemsOverride ??
+    params.allSeries.map((s, idx) => ({
+      label: s.label ?? s.key,
+      color: params.getSeriesColor(s, idx),
+      hidden: params.hiddenSeries.has(s.key),
+      lineStyle: s.lineStyle,
+      strokeDasharray: s.strokeDasharray,
+      marker: s.marker,
+    }));
+  return { includeLegend: true, legendItems };
+}
+
 /** Serializes the active chart SVG with optional resolved legend and theme background. */
 export function exportChartSvgMarkup(params: {
   rootEl: HTMLElement;
@@ -118,17 +144,14 @@ export function exportChartSvgMarkup(params: {
 }): string | null {
   const svg = params.canvasEl.querySelector('svg');
   if (!svg) return null;
-  const legendItems = params.showLegend
-    ? (params.legendItemsOverride ??
-        params.allSeries.map((s, idx) => ({
-          label: s.label ?? s.key,
-          color: params.getSeriesColor(s, idx),
-          hidden: params.hiddenSeries.has(s.key),
-          lineStyle: s.lineStyle,
-          strokeDasharray: s.strokeDasharray,
-          marker: s.marker,
-        })))
-    : [];
+  const { includeLegend, legendItems } = resolveExportLegendItems({
+    allSeries: params.allSeries,
+    showLegend: params.showLegend,
+    includeLegend: params.exportOptions?.includeLegend,
+    hiddenSeries: params.hiddenSeries,
+    getSeriesColor: params.getSeriesColor,
+    legendItemsOverride: params.legendItemsOverride,
+  });
   let rasterLayer:
     | { href: string; x: number; y: number; width: number; height: number }
     | undefined;
@@ -152,7 +175,7 @@ export function exportChartSvgMarkup(params: {
     rootEl: params.rootEl,
     svg,
     legendItems,
-    includeLegend: params.exportOptions?.includeLegend ?? params.showLegend,
+    includeLegend,
     background: params.exportOptions?.background,
     rasterLayer,
   });

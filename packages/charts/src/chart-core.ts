@@ -496,8 +496,9 @@ export class PallattuChartCore {
     const allSeries = this.resolveSeries();
     const isPieOrDonut = this.options.type === 'pie' || this.options.type === 'donut';
     const showLegend = this.options.showLegend ?? (isPieOrDonut ? true : allSeries.length > 1);
+    const includeLegend = exportOptions?.includeLegend ?? showLegend;
     const legendItemsOverride =
-      isPieOrDonut && showLegend
+      isPieOrDonut && includeLegend
         ? buildPieExportLegendItems(this.options, this.getPalette())
         : undefined;
     return exportChartSvgMarkup({

@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { buildPieExportLegendItems } from '../src/chart-export-actions.js';
+import {
+  buildPieExportLegendItems,
+  resolveExportLegendItems,
+} from '../src/chart-export-actions.js';
 import { sampleDenseSeriesPoints, type DenseKeyboardPoint } from '../src/dense-keyboard.js';
 import { computeColorContrast, resolveExportThemeColors } from '../src/export-svg.js';
 import { computeXAxisLabelLayout } from '../src/svg-helpers.js';
@@ -98,6 +101,56 @@ describe('@pallattu/charts readability, keyboard exploration, and export helpers
     expect(items).toEqual([
       { label: 'North America (75%)', color: '#2563eb' },
       { label: 'EMEA (25%)', color: '#0d9488' },
+    ]);
+  });
+
+  it('resolves export legend independently of showLegend when includeLegend is set', () => {
+    const series = [
+      { key: 'actual', label: 'Actual Revenue' },
+      { key: 'target', label: 'Target Revenue' },
+    ];
+    const palette = ['#2563eb', '#0d9488'];
+    const base = {
+      allSeries: series,
+      hiddenSeries: new Set<string>(),
+      getSeriesColor: (_s: (typeof series)[number], idx: number) => palette[idx]!,
+    };
+
+    const hiddenDefault = resolveExportLegendItems({ ...base, showLegend: false });
+    expect(hiddenDefault).toEqual({ includeLegend: false, legendItems: [] });
+
+    const forcedInclude = resolveExportLegendItems({
+      ...base,
+      showLegend: false,
+      includeLegend: true,
+    });
+    expect(forcedInclude.includeLegend).toBe(true);
+    expect(forcedInclude.legendItems.map((i) => i.label)).toEqual([
+      'Actual Revenue',
+      'Target Revenue',
+    ]);
+
+    const pieOverride = [{ label: 'North America (75%)', color: '#2563eb' }];
+    const forcedPieInclude = resolveExportLegendItems({
+      ...base,
+      showLegend: false,
+      includeLegend: true,
+      legendItemsOverride: pieOverride,
+    });
+    expect(forcedPieInclude).toEqual({ includeLegend: true, legendItems: pieOverride });
+
+    const forcedExclude = resolveExportLegendItems({
+      ...base,
+      showLegend: true,
+      includeLegend: false,
+    });
+    expect(forcedExclude).toEqual({ includeLegend: false, legendItems: [] });
+
+    const shownDefault = resolveExportLegendItems({ ...base, showLegend: true });
+    expect(shownDefault.includeLegend).toBe(true);
+    expect(shownDefault.legendItems.map((i) => i.label)).toEqual([
+      'Actual Revenue',
+      'Target Revenue',
     ]);
   });
 });

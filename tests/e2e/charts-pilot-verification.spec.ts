@@ -562,4 +562,138 @@ test.describe('Charts Pilot Readability, Keyboard Exploration & Export Fidelity'
 
     expect(errors).toEqual([]);
   });
+
+  test('honors exportSvg includeLegend independently of showLegend for bar and pie charts', async ({
+    page,
+  }) => {
+    const errors: string[] = [];
+    page.on('pageerror', (err) => errors.push(err.message));
+    page.on('console', (msg) => {
+      if (msg.type() === 'error') errors.push(msg.text());
+    });
+
+    await page.goto(`${PACKED_BASE}/charts-only.html`);
+
+    const results = await page.evaluate(async () => {
+      const { PallattuChart } = await import('@pallattu/charts');
+      const root = document.createElement('div');
+      document.body.appendChild(root);
+
+      const makeHost = () => {
+        const el = document.createElement('div');
+        el.style.cssText = 'width:560px;height:320px;font-family:system-ui;';
+        root.appendChild(el);
+        return el;
+      };
+
+      const multiBarHidden = new PallattuChart(makeHost(), {
+        type: 'bar',
+        xField: 'quarter',
+        series: [
+          { key: 'actual', label: 'Actual Revenue' },
+          { key: 'target', label: 'Target Revenue' },
+        ],
+        showLegend: false,
+        data: [
+          { quarter: 'Q1', actual: 120, target: 100 },
+          { quarter: 'Q2', actual: 140, target: 130 },
+        ],
+      });
+
+      const multiBarShown = new PallattuChart(makeHost(), {
+        type: 'bar',
+        xField: 'quarter',
+        series: [
+          { key: 'actual', label: 'Actual Revenue' },
+          { key: 'target', label: 'Target Revenue' },
+        ],
+        showLegend: true,
+        data: [
+          { quarter: 'Q1', actual: 120, target: 100 },
+          { quarter: 'Q2', actual: 140, target: 130 },
+        ],
+      });
+
+      const singleBarDefault = new PallattuChart(makeHost(), {
+        type: 'bar',
+        xField: 'quarter',
+        yField: 'actual',
+        series: [{ key: 'actual', label: 'Quarterly ARR' }],
+        data: [
+          { quarter: 'Q1', actual: 120 },
+          { quarter: 'Q2', actual: 140 },
+        ],
+      });
+
+      const pieHidden = new PallattuChart(makeHost(), {
+        type: 'pie',
+        xField: 'region',
+        yField: 'revenue',
+        showLegend: false,
+        data: [
+          { region: 'North America', revenue: 75 },
+          { region: 'EMEA', revenue: 25 },
+        ],
+      });
+
+      const pieShown = new PallattuChart(makeHost(), {
+        type: 'pie',
+        xField: 'region',
+        yField: 'revenue',
+        showLegend: true,
+        data: [
+          { region: 'North America', revenue: 75 },
+          { region: 'EMEA', revenue: 25 },
+        ],
+      });
+
+      const out = {
+        multiBarHiddenDefault: multiBarHidden.exportSvg()!,
+        multiBarHiddenInclude: multiBarHidden.exportSvg({ includeLegend: true })!,
+        multiBarHiddenExclude: multiBarHidden.exportSvg({ includeLegend: false })!,
+        multiBarShownDefault: multiBarShown.exportSvg()!,
+        multiBarShownExclude: multiBarShown.exportSvg({ includeLegend: false })!,
+        singleBarDefault: singleBarDefault.exportSvg()!,
+        singleBarInclude: singleBarDefault.exportSvg({ includeLegend: true })!,
+        pieHiddenDefault: pieHidden.exportSvg()!,
+        pieHiddenInclude: pieHidden.exportSvg({ includeLegend: true })!,
+        pieHiddenExclude: pieHidden.exportSvg({ includeLegend: false })!,
+        pieShownDefault: pieShown.exportSvg()!,
+        pieShownExclude: pieShown.exportSvg({ includeLegend: false })!,
+      };
+
+      multiBarHidden.destroy();
+      multiBarShown.destroy();
+      singleBarDefault.destroy();
+      pieHidden.destroy();
+      pieShown.destroy();
+      root.remove();
+      return out;
+    });
+
+    expect(results.multiBarHiddenDefault).not.toContain('data-pc-export-legend');
+    expect(results.multiBarHiddenInclude).toContain('data-pc-export-legend="true"');
+    expect(results.multiBarHiddenInclude).toContain('Actual Revenue');
+    expect(results.multiBarHiddenInclude).toContain('Target Revenue');
+    expect(results.multiBarHiddenExclude).not.toContain('data-pc-export-legend');
+
+    expect(results.multiBarShownDefault).toContain('data-pc-export-legend="true"');
+    expect(results.multiBarShownExclude).not.toContain('data-pc-export-legend');
+
+    expect(results.singleBarDefault).not.toContain('data-pc-export-legend');
+    expect(results.singleBarInclude).toContain('data-pc-export-legend="true"');
+    expect(results.singleBarInclude).toContain('Quarterly ARR');
+
+    expect(results.pieHiddenDefault).not.toContain('data-pc-export-legend');
+    expect(results.pieHiddenInclude).toContain('data-pc-export-legend="true"');
+    expect(results.pieHiddenInclude).toContain('North America (75%)');
+    expect(results.pieHiddenInclude).toContain('EMEA (25%)');
+    expect(results.pieHiddenExclude).not.toContain('data-pc-export-legend');
+
+    expect(results.pieShownDefault).toContain('data-pc-export-legend="true"');
+    expect(results.pieShownDefault).toContain('North America (75%)');
+    expect(results.pieShownExclude).not.toContain('data-pc-export-legend');
+
+    expect(errors).toEqual([]);
+  });
 });
