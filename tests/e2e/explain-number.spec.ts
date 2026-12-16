@@ -105,6 +105,7 @@ test.describe('Explain this number across Table, Charts, and Studio', () => {
 
       let mode: 'fail-then-ready' | 'empty' | 'unavailable' = 'fail-then-ready';
       let attempts = 0;
+      let releaseFirstAttempt: (() => void) | null = null;
 
       const orders = [
         { order_id: 'O-1', order_month: '2026-01', product: 'Hardware', amount: 100 },
@@ -124,7 +125,11 @@ test.describe('Explain this number across Table, Charts, and Studio', () => {
           { id: 'returns', rows: returns },
         ],
         onExplainDetail: async () => {
-          await new Promise((r) => setTimeout(r, 40));
+          if (mode === 'fail-then-ready' && attempts === 0) {
+            await new Promise<void>((resolve) => {
+              releaseFirstAttempt = resolve;
+            });
+          }
           attempts += 1;
           if (mode === 'fail-then-ready' && attempts === 1) {
             throw new Error('Warehouse timeout');
@@ -183,12 +188,19 @@ test.describe('Explain this number across Table, Charts, and Studio', () => {
       ) => {
         mode = next;
       };
+      (window as unknown as Record<string, unknown>).__releaseExplainDetail = () => {
+        releaseFirstAttempt?.();
+        releaseFirstAttempt = null;
+      };
     });
 
     const hostLoc = page.locator('#explain-packed-host');
     const drawer = hostLoc.locator('[data-pd-explain-drawer="true"]');
     await hostLoc.locator('[data-pd-widget-explain="kpi-rate"]').click();
     await expect(drawer.locator('.pd-explain-state-loading')).toBeVisible();
+    await page.evaluate(() =>
+      (window as unknown as { __releaseExplainDetail: () => void }).__releaseExplainDetail()
+    );
     await expect(drawer.locator('.pd-explain-state-error')).toContainText('Warehouse timeout');
     // Aggregate summary remains visible despite host detail error
     await expect(drawer.locator('.pd-explain-value')).toHaveText('25.0%');
