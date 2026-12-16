@@ -8,7 +8,7 @@ on:
 
 jobs:
   verify:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -22,11 +22,11 @@ jobs:
       - run: npm test
       - run: npm run verify:packages
       - run: npm run verify:starters
-      - run: npx playwright install --with-deps chromium
+      - run: sudo rm -f /etc/apt/sources.list.d/microsoft*.list /etc/apt/sources.list.d/microsoft*.sources && npx playwright install --with-deps chromium
       - run: npm run test:e2e
 
   cross-browser:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     needs: verify
     steps:
       - uses: actions/checkout@v7
@@ -36,7 +36,7 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run build
-      - run: npx playwright install --with-deps firefox webkit
+      - run: sudo rm -f /etc/apt/sources.list.d/microsoft*.list /etc/apt/sources.list.d/microsoft*.sources && npx playwright install --with-deps firefox webkit
       - name: Run critical journeys in Firefox and WebKit
         env:
           PW_CROSS_BROWSER: '1'
