@@ -124,4 +124,112 @@ stereotype(s1, "Bad") {
     expect(invalid.valid).toBe(false);
     expect(invalid.issues.some((i) => i.code === 'INVALID_GROUP')).toBe(true);
   });
+
+  it('preserves solid arrow styles and custom in/out ports across composite DSL round-trips', () => {
+    const solidArrowSource = `composite LR
+part(a, "App")
+part(b, "Backend")
+a -> b : sends request`;
+
+    const parsedSolid = parseFlowDsl(solidArrowSource);
+    expect(parsedSolid.config.edges[0]).toMatchObject({
+      sourceNodeId: 'a',
+      targetNodeId: 'b',
+      lineStyle: 'solid',
+      markerStart: 'none',
+      markerEnd: 'openArrow',
+      label: 'sends request',
+    });
+
+    const serializedSolid = serializeFlowDsl(parsedSolid.config);
+    expect(serializedSolid).toContain('a -> b : sends request');
+    expect(serializedSolid).not.toContain('delegate(');
+
+    const reparsedSolid = parseFlowDsl(serializedSolid);
+    expect(reparsedSolid.config.edges[0]).toMatchObject({
+      sourceNodeId: 'a',
+      targetNodeId: 'b',
+      lineStyle: 'solid',
+      markerStart: 'none',
+      markerEnd: 'openArrow',
+      label: 'sends request',
+    });
+
+    const customPortsSource = `composite LR
+part(a, "App") {
+  port(out, "Events", out, top)
+}
+part(c, "Gateway") {
+  port(in, "Ingress", in, bottom)
+  port(out, "Forward", out, right)
+}
+part(b, "Backend")
+assembly(a.out, b.in, "Events")
+delegate(c.out, b.in, "forward")
+connect(a, c, "sync")`;
+
+    const parsedPorts = parseFlowDsl(customPortsSource);
+    const serializedPorts = serializeFlowDsl(parsedPorts.config);
+    expect(serializedPorts).toContain('part(b, "Backend")\n');
+    expect(serializedPorts).not.toContain('part(b, "Backend") {');
+
+    const reparsedPorts = parseFlowDsl(serializedPorts);
+    const partA = reparsedPorts.config.nodes.find((n) => n.id === 'a');
+    const partC = reparsedPorts.config.nodes.find((n) => n.id === 'c');
+    const partB = reparsedPorts.config.nodes.find((n) => n.id === 'b');
+
+    expect(partA?.ports).toEqual([
+      { id: 'out', label: 'Events', direction: 'out', side: 'top' },
+    ]);
+    expect(partC?.ports).toEqual([
+      { id: 'in', label: 'Ingress', direction: 'in', side: 'bottom' },
+      { id: 'out', label: 'Forward', direction: 'out', side: 'right' },
+    ]);
+    expect(partB?.ports).toEqual([
+      { id: 'in', direction: 'in', side: 'left' },
+      { id: 'out', direction: 'out', side: 'right' },
+    ]);
+
+    expect(reparsedPorts.config.edges.map((e) => ({
+      sourceNodeId: e.sourceNodeId,
+      sourcePortId: e.sourcePortId,
+      targetNodeId: e.targetNodeId,
+      targetPortId: e.targetPortId,
+      lineStyle: e.lineStyle,
+      markerStart: e.markerStart,
+      markerEnd: e.markerEnd,
+      label: e.label,
+    }))).toEqual([
+      {
+        sourceNodeId: 'a',
+        sourcePortId: 'out',
+        targetNodeId: 'b',
+        targetPortId: 'in',
+        lineStyle: 'solid',
+        markerStart: 'socket',
+        markerEnd: 'lollipop',
+        label: 'Events',
+      },
+      {
+        sourceNodeId: 'c',
+        sourcePortId: 'out',
+        targetNodeId: 'b',
+        targetPortId: 'in',
+        lineStyle: 'dashed',
+        markerStart: 'none',
+        markerEnd: 'openArrow',
+        label: 'forward',
+      },
+      {
+        sourceNodeId: 'a',
+        sourcePortId: undefined,
+        targetNodeId: 'c',
+        targetPortId: undefined,
+        lineStyle: 'solid',
+        markerStart: 'none',
+        markerEnd: 'none',
+        label: 'sync',
+      },
+    ]);
+  });
 });

@@ -402,14 +402,32 @@ export function parseCompositeDslLines(
   };
 }
 
+function isDefaultPlaceholderPorts(
+  ports: FlowPort[] | undefined,
+  direction: FlowLayoutDirection
+): boolean {
+  if (!ports || ports.length === 0) return true;
+  if (ports.length !== 2) return false;
+  const isHoriz = direction === 'LR' || direction === 'RL';
+  const defaultInSide: FlowPortSide = isHoriz ? 'left' : 'top';
+  const defaultOutSide: FlowPortSide = isHoriz ? 'right' : 'bottom';
+  const inPort = ports.find((p) => p.id === 'in' && p.direction === 'in');
+  const outPort = ports.find((p) => p.id === 'out' && p.direction === 'out');
+  if (!inPort || !outPort) return false;
+  const isDefaultIn = !inPort.label && (!inPort.side || inPort.side === defaultInSide);
+  const isDefaultOut = !outPort.label && (!outPort.side || outPort.side === defaultOutSide);
+  return isDefaultIn && isDefaultOut;
+}
+
 export function serializeCompositeDsl(
   config: FlowGraphConfig,
   includeHeader: boolean,
   formatText: (text: string, forceQuote?: boolean) => string
 ): string {
+  const dir: FlowLayoutDirection = config.direction ?? 'LR';
   const lines: string[] = [];
   if (includeHeader) {
-    lines.push(`composite ${config.direction ?? 'LR'}`);
+    lines.push(`composite ${dir}`);
   }
   if (config.title) {
     lines.push(`title ${formatText(config.title, true)}`);
@@ -439,12 +457,10 @@ export function serializeCompositeDsl(
       return;
     }
     const subPart = node.subtitle ? `, ${formatText(node.subtitle, true)}` : '';
-    const customPorts = (node.ports ?? []).filter(
-      (p) => !(p.id === 'in' && p.direction === 'in') && !(p.id === 'out' && p.direction === 'out')
-    );
-    if (customPorts.length > 0) {
+    const ports = node.ports ?? [];
+    if (!isDefaultPlaceholderPorts(ports, dir)) {
       lines.push(`${indent}part(${node.id}, ${formatText(node.label, true)}${subPart}) {`);
-      for (const p of customPorts) {
+      for (const p of ports) {
         const sidePart = p.side ? `, ${p.side}` : '';
         lines.push(`${indent}  port(${p.id}, ${formatText(p.label ?? p.id, true)}, ${p.direction}${sidePart})`);
       }
@@ -482,8 +498,13 @@ export function serializeCompositeDsl(
     const lblPart = edge.label ? `, ${formatText(edge.label, true)}` : '';
     if (edge.markerStart === 'socket' && edge.markerEnd === 'lollipop') {
       lines.push(`assembly(${src}, ${dst}${lblPart})`);
-    } else if (edge.lineStyle === 'dashed' || edge.markerEnd === 'openArrow') {
+    } else if (edge.lineStyle === 'dashed') {
       lines.push(`delegate(${src}, ${dst}${lblPart})`);
+    } else if (edge.markerEnd && edge.markerEnd !== 'none') {
+      const arrowLbl = edge.label
+        ? ` : ${formatText(edge.label, edge.label.includes('//'))}`
+        : '';
+      lines.push(`${src} -> ${dst}${arrowLbl}`);
     } else {
       lines.push(`connect(${src}, ${dst}${lblPart})`);
     }
