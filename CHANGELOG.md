@@ -2,6 +2,13 @@
 
 All notable changes to the Pallattu Deck monorepo are documented in this file.
 
+## [1.6.0] - 2026-12-16
+
+- Added `@pallattu/ui`: a zero-dependency, SSR-first, JSON-driven UI token and component library with 16 modular subpath entry points (`@pallattu/ui/tokens`, `/primitives`, `/tabs`, `/accordion`, `/stepper`, `/dialog`, `/menu`, `/toast`, `/kanban`, `/calendar`, `/timeline`, `/command`, `/split-pane`, `/date-picker`, `/combobox`, and `/tree`), WCAG 2.2 AA light and dark themes, 14 progressively enhanced interactive controllers with matching `<pallattu-*>` Custom Elements, and live Theme Builder preview parity.
+- Added optional `/ui` framework adapters (`@pallattu/react/ui`, `@pallattu/vue/ui`, `@pallattu/angular/ui`, and `@pallattu/svelte/ui`) wrapping all 14 interactive UI controllers with SSR safety, isolated packed-consumer verification, Docs Portal framework guides, and Recipe #49.
+- Added modular `@pallattu/flow` subpath entry points and Start Here interactive onboarding in the Docs Portal (`https://deck.pallattu.dev`).
+- Hardened CI and release workflows on `ubuntu-24.04`.
+
 ## [1.5.0] - 2026-12-15
 
 - Added five zero-dependency standalone packages: `@pallattu/schedule` (interactive Gantt and resource timeline scheduler with critical path, cascade dependencies, and virtualized rows), `@pallattu/flow` (visual node, pipeline, and architecture diagram canvas with `@pallattu/flow/dsl` and `@pallattu/flow/markdown` subpaths), `@pallattu/query` (typed query/filter AST builder with SQL, URL, and REST compilers), `@pallattu/diff` (Myers text, JSON path, and keyed table diff viewer), and `@pallattu/forms` (schema-driven conditional forms and multi-step wizards), each with SSR-safe Web Components and optional `@pallattu/react`, `@pallattu/vue`, `@pallattu/angular`, and `@pallattu/svelte` subpath adapters.

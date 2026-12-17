@@ -2,7 +2,7 @@
 
 Embed user-editable dashboards, a virtualized pivot and editing data grid, and 33 native SVG charts in any web app with zero third-party runtime dependencies.
 
-**MIT License | v1.5.0 | Zero Runtime Dependencies on Foundations | Strict TypeScript | React, Vue, Angular, Svelte & Web Components**
+**MIT License | v1.6.0 | Zero Runtime Dependencies on Foundations | Strict TypeScript | React, Vue, Angular, Svelte & Web Components**
 
 [Live Playground & Theme Builder](https://deck.pallattu.dev) | [StackBlitz Starters](#try-in-stackblitz) | [Common Recipes](docs/recipes.md) | [Architecture & Benchmarks](https://jacobpallattu.com/article/pallattu-deck)
 
@@ -27,10 +27,10 @@ The standalone Table includes pinned records, manual row ordering, column fittin
 | `@pallattu/table` | Standalone virtualized interactive data table (row/column virtualization, pointer drag cell range & smart series fill, single/multi/`isRowSelectable`/group-cascading row selection, proportional `flex` & locked columns, multi-tier collapsible header groups, Set & operator filter popovers with async remote distinct values, header menus, cell/batch/full-row editing & CRUD, pivot mode, drag-to-group panel, dockable side bar, status bar, inline sparklines, streaming transactions & flash, imperative scroll/group APIs, remote row model, CSV/XLSX/Print export) | None (`{}`) |
 | `@pallattu/charts` | Standalone native SVG charts (33 chart families with both full bundle and modular per-family subpath imports like `@pallattu/charts/pie`, `@pallattu/charts/cartesian`, `@pallattu/charts/core`: zoom/pan, range navigator, downsampling, annotations, SVG/PNG export) | None (`{}`) |
 | `@pallattu/deck` | Embeddable dashboard studio composing tables, charts, multi-page reports, templates, semantic joins, scoped cross-filters, custom themes, diagnostics, comments, NL authoring adapter, async sources, and `<pallattu-deck>` Web Component | `@pallattu/*` workspace packages only |
-| `@pallattu/react` | Optional thin React wrappers (`PallattuTableView`, `PallattuChartView`, `PallattuIngestView`, `PallattuScheduleView`, `PallattuFlowView`, `PallattuQueryView`, `PallattuDiffView`, `PallattuFormView`, `PallattuDeckView`) with forwarded instance refs, Strict Mode cleanup, and SSR support | `@pallattu/*` + `react >= 18` peer |
-| `@pallattu/vue` | Optional thin Vue 3 wrappers (`PallattuTableView`, `PallattuChartView`, `PallattuIngestView`, `PallattuScheduleView`, `PallattuFlowView`, `PallattuQueryView`, `PallattuDiffView`, `PallattuFormView`, `PallattuDeckView`) with independent subpath imports, instance access, and SSR support | `@pallattu/*` + `vue >= 3.3` peer |
-| `@pallattu/angular` | Optional thin standalone Angular wrappers (`PallattuTableComponent`, `PallattuChartComponent`, `PallattuIngestComponent`, `PallattuScheduleComponent`, `PallattuFlowComponent`, `PallattuQueryComponent`, `PallattuDiffComponent`, `PallattuFormComponent`, `PallattuDeckComponent`) with `NgZone.runOutsideAngular` isolation and independent subpath imports | `@pallattu/*` + `@angular/core >= 17` peer |
-| `@pallattu/svelte` | Optional zero-dependency Svelte actions (`pallattuTable`, `pallattuChart`, `pallattuIngest`, `pallattuExport`, `pallattuSchedule`, `pallattuFlow`, `pallattuQuery`, `pallattuDiff`, `pallattuForm`, `pallattuDeck`) compatible with Svelte 4, Svelte 5, and SvelteKit SSR | `@pallattu/*` + `svelte >= 4` peer |
+| `@pallattu/react` | Optional thin React wrappers (`PallattuTableView`, `PallattuChartView`, `PallattuIngestView`, `PallattuScheduleView`, `PallattuFlowView`, `PallattuQueryView`, `PallattuDiffView`, `PallattuFormView`, `@pallattu/react/ui` adapters, `PallattuDeckView`) with forwarded instance refs, Strict Mode cleanup, and SSR support | `@pallattu/*` + `react >= 18` peer |
+| `@pallattu/vue` | Optional thin Vue 3 wrappers (`PallattuTableView`, `PallattuChartView`, `PallattuIngestView`, `PallattuScheduleView`, `PallattuFlowView`, `PallattuQueryView`, `PallattuDiffView`, `PallattuFormView`, `@pallattu/vue/ui` adapters, `PallattuDeckView`) with independent subpath imports, instance access, and SSR support | `@pallattu/*` + `vue >= 3.3` peer |
+| `@pallattu/angular` | Optional thin standalone Angular wrappers (`PallattuTableComponent`, `PallattuChartComponent`, `PallattuIngestComponent`, `PallattuScheduleComponent`, `PallattuFlowComponent`, `PallattuQueryComponent`, `PallattuDiffComponent`, `PallattuFormComponent`, `@pallattu/angular/ui` adapters, `PallattuDeckComponent`) with `NgZone.runOutsideAngular` isolation and independent subpath imports | `@pallattu/*` + `@angular/core >= 17` peer |
+| `@pallattu/svelte` | Optional zero-dependency Svelte actions (`pallattuTable`, `pallattuChart`, `pallattuIngest`, `pallattuExport`, `pallattuSchedule`, `pallattuFlow`, `pallattuQuery`, `pallattuDiff`, `pallattuForm`, `@pallattu/svelte/ui` adapters, `pallattuDeck`) compatible with Svelte 4, Svelte 5, and SvelteKit SSR | `@pallattu/*` + `svelte >= 4` peer |
 | `@pallattu/data` | Standalone data engine (schema inference, filtering, grouping, aggregations, sorting, pivoting, calculated expressions, relationships, measures, CSV parser, async adapter) | None (`{}`) |
 | `@pallattu/layout` | Standalone responsive grid layout math (collision resolution, vertical compaction, breakpoints) and Pointer Events drag/resize controller | None (`{}`) |
 | `@pallattu/transport` | Standalone composable `fetch` middleware (TTL/SWR response caching with LRU eviction, deduplication, concurrency limits, retries with `Retry-After`, timeouts), `POST` SSE and NDJSON streaming readers, and structural adapters for remote Table, async Deck, and live Charts | None (`{}`) |
@@ -58,7 +58,7 @@ Open a runnable starter directly in the browser without cloning the repo:
 
 ## Common Recipes
 
-Copy-pasteable examples verified against `v1.5.0` TypeScript APIs in [docs/recipes.md](docs/recipes.md):
+Copy-pasteable examples verified against `v1.6.0` TypeScript APIs in [docs/recipes.md](docs/recipes.md):
 
 - [Editable admin table with validation, optimistic rollback, and `.xlsx` export (React)](docs/recipes.md#1-editable-admin-table-with-validation-optimistic-rollback-and-xlsx-export-react)
 - [User-customizable SaaS dashboards saved as JSON to your backend](docs/recipes.md#2-user-customizable-saas-dashboards-saved-as-json-to-your-backend)

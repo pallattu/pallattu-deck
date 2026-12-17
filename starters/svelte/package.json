@@ -9,11 +9,11 @@
     "preview": "vite preview"
   },
   "dependencies": {
-    "@pallattu/charts": "^1.5.0",
-    "@pallattu/export": "^1.5.0",
-    "@pallattu/ingest": "^1.5.0",
-    "@pallattu/svelte": "^1.5.0",
-    "@pallattu/table": "^1.5.0",
+    "@pallattu/charts": "^1.6.0",
+    "@pallattu/export": "^1.6.0",
+    "@pallattu/ingest": "^1.6.0",
+    "@pallattu/svelte": "^1.6.0",
+    "@pallattu/table": "^1.6.0",
     "svelte": "^5.20.0"
   },
   "devDependencies": {
