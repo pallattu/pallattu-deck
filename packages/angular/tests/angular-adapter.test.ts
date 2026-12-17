@@ -7,6 +7,14 @@ import {
   PallattuScheduleComponent,
   PallattuTableComponent,
 } from '../dist/index.js';
+import {
+  PallattuCalendarComponent,
+  PallattuCommandComponent,
+  PallattuKanbanComponent,
+  PallattuTabsComponent,
+  PallattuToastComponent,
+  PallattuTreeComponent,
+} from '../dist/ui.js';
 
 describe('@pallattu/angular compiled adapters & SSR safety', () => {
   it('exposes Angular Ivy partial compilation metadata on all 5 standalone components', () => {
@@ -71,5 +79,29 @@ describe('@pallattu/angular compiled adapters & SSR safety', () => {
       schedule.ngOnDestroy();
     }).not.toThrow();
     expect(schedule.getInstance()).toBeNull();
+  });
+
+  it('exposes Angular Ivy metadata and SSR safety for @pallattu/angular/ui components', () => {
+    for (const cmp of [
+      PallattuTabsComponent,
+      PallattuToastComponent,
+      PallattuKanbanComponent,
+      PallattuCalendarComponent,
+      PallattuCommandComponent,
+      PallattuTreeComponent,
+    ]) {
+      const def = cmp as unknown as { ɵcmp?: { standalone?: boolean }; ɵfac?: unknown };
+      expect(typeof def.ɵfac).toBe('function');
+      expect(def.ɵcmp?.standalone).toBe(true);
+    }
+
+    const tabs = new PallattuTabsComponent();
+    tabs.options = { items: [{ id: 'a', label: 'A', content: 'Alpha' }] };
+    expect(() => {
+      tabs.ngAfterViewInit();
+      tabs.ngOnChanges();
+      tabs.ngOnDestroy();
+    }).not.toThrow();
+    expect(tabs.getInstance()).toBeNull();
   });
 });

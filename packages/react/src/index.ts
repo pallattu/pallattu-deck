@@ -6,4 +6,5 @@ export { PallattuFlowView, type PallattuFlowViewProps } from './flow.js';
 export { PallattuQueryView, type PallattuQueryViewProps } from './query.js';
 export { PallattuDiffView, type PallattuDiffViewProps } from './diff.js';
 export { PallattuFormView, type PallattuFormViewProps } from './forms.js';
+export * from './ui.js';
 export { PallattuTableView, type PallattuTableViewProps } from './table.js';

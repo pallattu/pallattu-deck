@@ -20,6 +20,8 @@ const mockSpies = vi.hoisted(() => ({
   deckSetShowToolbar: vi.fn(),
   deckRegisterDataset: vi.fn(),
   deckHandlers: new Map<string, (payload: unknown) => void>(),
+  uiTabsUpdate: vi.fn(),
+  uiTabsDestroy: vi.fn(),
 }));
 
 vi.mock('@pallattu/table', () => ({
@@ -96,6 +98,30 @@ vi.mock('@pallattu/deck', () => ({
   },
 }));
 
+vi.mock('@pallattu/ui', () => ({
+  PallattuTabs: class {
+    constructor(
+      public readonly host: HTMLElement,
+      public readonly opts: Record<string, unknown>
+    ) {}
+    update = mockSpies.uiTabsUpdate;
+    destroy = mockSpies.uiTabsDestroy;
+  },
+  PallattuAccordion: class {},
+  PallattuStepper: class {},
+  PallattuDialog: class {},
+  PallattuMenu: class {},
+  PallattuToastRegion: class {},
+  PallattuKanban: class {},
+  PallattuCalendar: class {},
+  PallattuTimeline: class {},
+  PallattuCommand: class {},
+  PallattuSplitPane: class {},
+  PallattuDatePicker: class {},
+  PallattuCombobox: class {},
+  PallattuTree: class {},
+}));
+
 import {
   pallattuChart,
   pallattuDeck,
@@ -104,6 +130,7 @@ import {
   pallattuSchedule,
   pallattuTable,
 } from '../src/index.js';
+import { pallattuTabs } from '../src/ui.js';
 
 describe('@pallattu/svelte actions', () => {
   const originalDocument = globalThis.document;
@@ -230,5 +257,24 @@ describe('@pallattu/svelte actions', () => {
     dAction.destroy?.();
     expect(mockSpies.deckDestroy).toHaveBeenCalledTimes(1);
     expect(onDeck).toHaveBeenLastCalledWith(null);
+  });
+
+  it('mounts, updates, and destroys @pallattu/svelte/ui actions safely across SSR and DOM', () => {
+    Reflect.deleteProperty(globalThis, 'document');
+    expect(pallattuTabs({} as HTMLElement, { items: [] })).toEqual({});
+
+    globalThis.document = {} as Document;
+    const node = {} as HTMLElement;
+    const onUi = vi.fn();
+    const uiAction = pallattuTabs(node, {
+      items: [{ id: 'a', label: 'A', content: 'Alpha' }],
+      onInstance: onUi,
+    });
+    expect(onUi).toHaveBeenCalledTimes(1);
+    uiAction.update?.({ items: [{ id: 'a', label: 'B', content: 'Beta' }] });
+    expect(mockSpies.uiTabsUpdate).toHaveBeenCalledTimes(1);
+    uiAction.destroy?.();
+    expect(mockSpies.uiTabsDestroy).toHaveBeenCalledTimes(1);
+    expect(onUi).toHaveBeenLastCalledWith(null);
   });
 });

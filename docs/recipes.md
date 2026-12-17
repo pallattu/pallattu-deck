@@ -2371,6 +2371,39 @@ new PallattuTree('#tree-mount', {
 });
 ```
 
+### 49. Using `@pallattu/ui` in React, Vue, Angular, and Svelte
+
+Every interactive `@pallattu/ui` controller is wrapped under a dedicated optional `/ui` subpath in `@pallattu/react/ui`, `@pallattu/vue/ui`, `@pallattu/angular/ui`, and `@pallattu/svelte/ui`, leaving all sibling `@pallattu/*` packages optional and absent from your bundle:
+
+```tsx
+// React (@pallattu/react/ui)
+import { PallattuKanbanView, PallattuDatePickerView } from '@pallattu/react/ui';
+
+export function WorkflowPanel() {
+  return (
+    <PallattuKanbanView
+      columns={[{ id: 'todo', title: 'To Do' }, { id: 'done', title: 'Done' }]}
+      cards={[{ id: '1', columnId: 'todo', title: 'Verify tokens' }]}
+    />
+  );
+}
+```
+
+```ts
+// Angular standalone component (@pallattu/angular/ui)
+import { Component } from '@angular/core';
+import { PallattuCalendarComponent } from '@pallattu/angular/ui';
+
+@Component({
+  selector: 'app-schedule',
+  standalone: true,
+  imports: [PallattuCalendarComponent],
+  template: '<pallattu-calendar-view [options]="{ view: \'month\', events: [] }" />',
+})
+export class ScheduleComponent {}
+```
+
+
 
 
 

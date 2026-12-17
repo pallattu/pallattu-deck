@@ -88,3 +88,19 @@ import { PallattuDeckView } from '@pallattu/vue/deck';
 ```
 
 Use a template `ref` and call `viewRef.value?.getInstance()` to invoke imperative methods on `PallattuTable`, `PallattuChart`, `PallattuIngest`, or `PallattuDeck`.
+
+## UI Kit (`@pallattu/ui`)
+
+```bash
+npm install @pallattu/ui @pallattu/vue
+```
+
+```vue
+<script setup lang="ts">
+import { PallattuTabsView, PallattuCalendarView } from '@pallattu/vue/ui';
+</script>
+
+<template>
+  <PallattuTabsView :options="{ items: [{ id: 'a', label: 'Overview', content: 'Ready' }] }" />
+</template>
+```

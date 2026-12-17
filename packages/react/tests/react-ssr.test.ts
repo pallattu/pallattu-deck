@@ -18,6 +18,13 @@ import { FunnelChartView } from '../src/charts/funnel.js';
 import { GeoMapChartView } from '../src/charts/geo.js';
 import { KpiCardView } from '../src/charts/kpi.js';
 import { SankeyChartView } from '../src/charts/sankey.js';
+import {
+  PallattuCalendarView,
+  PallattuComboboxView,
+  PallattuTabsView,
+  PallattuToastView,
+  PallattuTreeView,
+} from '../src/ui.js';
 
 describe('@pallattu/react SSR rendering', () => {
   it('renders PallattuTableView, PallattuChartView, PallattuIngestView, and PallattuDeckView cleanly via renderToString', () => {
@@ -106,6 +113,20 @@ describe('@pallattu/react SSR rendering', () => {
       const code = readFileSync(resolve(chartsDistDir, file), 'utf8');
       // Must never import the root "@pallattu/charts" entry point (only "@pallattu/charts/<subpath>")
       expect(code).not.toMatch(/from\s+["']@pallattu\/charts["']/);
+    }
+  });
+
+  it('renders @pallattu/react/ui components cleanly via renderToString', () => {
+    const samples = [
+      ['ssr-ui-tabs', createElement(PallattuTabsView, { items: [{ id: 'a', label: 'A', content: 'Alpha' }], className: 'ssr-ui-tabs' })],
+      ['ssr-ui-cal', createElement(PallattuCalendarView, { events: [], className: 'ssr-ui-cal' })],
+      ['ssr-ui-toast', createElement(PallattuToastView, { className: 'ssr-ui-toast' })],
+      ['ssr-ui-combo', createElement(PallattuComboboxView, { options: [], className: 'ssr-ui-combo' })],
+      ['ssr-ui-tree', createElement(PallattuTreeView, { nodes: [], className: 'ssr-ui-tree' })],
+    ] as const;
+
+    for (const [cls, el] of samples) {
+      expect(renderToString(el)).toContain(cls);
     }
   });
 });

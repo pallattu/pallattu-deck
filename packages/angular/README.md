@@ -57,3 +57,13 @@ npm install @pallattu/deck @pallattu/angular
 ```
 
 Import `@pallattu/deck/style.css` in your global stylesheet and use `<pallattu-deck-view>` from `@pallattu/angular/deck`. Access underlying `PallattuTable`, `PallattuChart`, `PallattuIngest`, or `PallattuDeck` instances via `@ViewChild` and `getInstance()`.
+
+## UI Kit (`@pallattu/ui`)
+
+```bash
+npm install @pallattu/ui @pallattu/angular
+```
+
+```ts
+import { PallattuTabsComponent, PallattuCalendarComponent } from '@pallattu/angular/ui';
+```

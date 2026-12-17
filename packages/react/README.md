@@ -147,6 +147,18 @@ export function AnalyticsStudio() {
 
 See the [Studio example](https://github.com/pallattu/pallattu-deck/blob/main/packages/deck/README.md#react-quick-start) for saving and reopening a report.
 
+### UI Kit-only React app (`@pallattu/react/ui`)
+```bash
+npm install @pallattu/react @pallattu/ui react react-dom
+```
+```tsx
+import { PallattuTabsView, PallattuCalendarView } from '@pallattu/react/ui';
+
+export function StatusTabs() {
+  return <PallattuTabsView items={[{ id: 'a', label: 'Overview', content: 'Ready' }]} />;
+}
+```
+
 ## Props and lifecycle
 
 - **Table and Charts** apply options passed as props after a render. Give each wrapper a height or render it in a container with a height.

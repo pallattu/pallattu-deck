@@ -325,6 +325,35 @@ export class PallattuToastRegion {
     return [...this.history];
   }
 
+  /**
+   * Updates region configuration (theme, dir, position, ariaLabel, callbacks) without clearing active toasts.
+   */
+  update(nextOptions: Partial<PallattuToastRegionOptions>): void {
+    this.options = { ...this.options, ...nextOptions };
+    if (!this.regionEl) return;
+    if (nextOptions.theme) {
+      this.regionEl.setAttribute('data-theme', nextOptions.theme);
+    } else if ('theme' in nextOptions && !nextOptions.theme) {
+      this.regionEl.removeAttribute('data-theme');
+    }
+    if (nextOptions.dir) {
+      this.regionEl.setAttribute('dir', nextOptions.dir);
+    } else if ('dir' in nextOptions && !nextOptions.dir) {
+      this.regionEl.removeAttribute('dir');
+    }
+    if (nextOptions.ariaLabel) {
+      this.regionEl.setAttribute('aria-label', nextOptions.ariaLabel);
+    }
+    if (nextOptions.position) {
+      this.regionEl.classList.remove(
+        'pui-toast-region--top-end',
+        'pui-toast-region--bottom-end',
+        'pui-toast-region--bottom-center',
+      );
+      this.regionEl.classList.add(`pui-toast-region--${nextOptions.position}`);
+    }
+  }
+
   private onClick = (event: MouseEvent): void => {
     const target = event.target instanceof Element ? event.target : null;
     if (!target) return;

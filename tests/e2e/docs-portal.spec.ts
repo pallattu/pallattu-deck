@@ -522,7 +522,13 @@ test.describe('Docs Portal, Interactive Theme Builder, and Quick Search', () => 
     await expect(page.locator('#ui-combobox-mount .pui-cb')).toBeVisible();
     await expect(page.locator('#ui-tree-mount .pui-tree')).toBeVisible();
 
-    // 17. Quick Search jumps to UI Inputs API docs
+    // 17. UI Kit flat Framework sidebar links work cleanly
+    await page.locator('[data-sidebar-product="ui"] [data-doc="ui-react"]').click();
+    await expect(page.locator('#docs-content-root h2')).toHaveText('UI Kit in React');
+    await page.locator('[data-sidebar-product="ui"] [data-doc="ui-web-component"]').click();
+    await expect(page.locator('#docs-content-root h2')).toHaveText('UI Kit Web Component (<pallattu-tabs>)');
+
+    // 18. Quick Search jumps to UI Inputs API docs
     await page.locator('#btn-quick-search').click();
     await page.locator('#quick-search-input').fill('UI Date Picker, Combobox & Tree');
     await page.locator('#quick-search-input').press('Enter');

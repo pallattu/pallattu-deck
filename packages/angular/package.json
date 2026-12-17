@@ -46,6 +46,10 @@
       "types": "./dist/forms.d.ts",
       "default": "./dist/forms.js"
     },
+    "./ui": {
+      "types": "./dist/ui.d.ts",
+      "default": "./dist/ui.js"
+    },
     "./deck": {
       "types": "./dist/deck.d.ts",
       "default": "./dist/deck.js"
@@ -81,6 +85,7 @@
     "@pallattu/query": ">=1.0.0",
     "@pallattu/diff": ">=1.0.0",
     "@pallattu/forms": ">=1.0.0",
+    "@pallattu/ui": ">=1.0.0",
     "@pallattu/deck": ">=1.0.0"
   },
   "peerDependenciesMeta": {
@@ -106,6 +111,9 @@
       "optional": true
     },
     "@pallattu/forms": {
+      "optional": true
+    },
+    "@pallattu/ui": {
       "optional": true
     },
     "@pallattu/deck": {

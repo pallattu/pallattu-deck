@@ -86,6 +86,7 @@ Copy-pasteable examples verified against `v1.5.0` TypeScript APIs in [docs/recip
 - [SSR-First Calendar & Reschedulable Agenda (`@pallattu/ui/calendar`)](docs/recipes.md#46-ssr-first-calendar--reschedulable-agenda-pallattuui)
 - [Activity Timeline, Command Palette & Resizable Split-Pane Workbench (`@pallattu/ui`)](docs/recipes.md#47-activity-timeline-command-palette--resizable-split-pane-workbench-pallattuui)
 - [Date Range Picker, Virtualized Async Combobox & Accessible Tree Explorer (`@pallattu/ui`)](docs/recipes.md#48-date-range-picker-virtualized-async-combobox--accessible-tree-explorer-pallattuui)
+- [Using `@pallattu/ui` in React, Vue, Angular, and Svelte](docs/recipes.md#49-using-pallattuui-in-react-vue-angular-and-svelte)
 
 ## React Quick Start
 

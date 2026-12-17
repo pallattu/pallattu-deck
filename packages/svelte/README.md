@@ -31,6 +31,7 @@ npm install @pallattu/deck @pallattu/svelte
 - `@pallattu/svelte/charts`: `pallattuChart` action (`PallattuChartActionParams`)
 - `@pallattu/svelte/ingest`: `pallattuIngest` action (`PallattuIngestActionParams`)
 - `@pallattu/svelte/export`: `pallattuExport` action (`PallattuExportActionParams`)
+- `@pallattu/svelte/ui`: `pallattuTabs`, `pallattuCalendar`, `pallattuKanban`, `pallattuTree`, etc. (`Pallattu*ActionParams`)
 - `@pallattu/svelte/deck`: `pallattuDeck` action (`PallattuDeckActionParams`)
 - `@pallattu/svelte`: barrel re-exporting all actions and types
 

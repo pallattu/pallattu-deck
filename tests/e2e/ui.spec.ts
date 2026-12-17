@@ -538,4 +538,31 @@ test.describe('@pallattu/ui Primitives, Tabs, Accordion, Stepper & WCAG 2.2 AA',
     expect(consoleErrors).toEqual([]);
     expect(pageErrors).toEqual([]);
   });
+
+  test('UI8 Narrow-viewport reflow (390x844) and light/dark WCAG 2.2 AA contrast', async ({
+    page,
+  }) => {
+    const consoleErrors: string[] = [];
+    const pageErrors: string[] = [];
+    page.on('console', (msg) => {
+      if (msg.type() === 'error') consoleErrors.push(msg.text());
+    });
+    page.on('pageerror', (err) => pageErrors.push(err.message));
+
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto(`${DEV_BASE}/#ui`);
+
+    await expect(page.locator('#standalone-ui-primitives .pui-stat-strip')).toBeVisible();
+    await expectContrastAtLeast(page.locator('#standalone-ui-primitives .pui-stat-value').first());
+    await page.locator('#ui-split-mount').scrollIntoViewIfNeeded();
+    await expectContrastAtLeast(page.locator('#ui-split-mount .pui-split-pane-header').first());
+    await page.locator('#ui-date-picker-mount').scrollIntoViewIfNeeded();
+    await expectContrastAtLeast(page.locator('#ui-date-picker-mount .pui-dp-trigger'));
+
+    await page.locator('#btn-toggle-theme').click();
+    await expectContrastAtLeast(page.locator('#ui-date-picker-mount .pui-dp-trigger'));
+
+    expect(consoleErrors).toEqual([]);
+    expect(pageErrors).toEqual([]);
+  });
 });

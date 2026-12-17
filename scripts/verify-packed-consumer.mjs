@@ -4182,6 +4182,41 @@ if (!html.includes('isolated-react-forms')) throw new Error('Isolated @pallattu/
   );
   run(process.execPath, ['consumer.mjs'], reactFormsDir);
 
+  // 5b-8. UI-only React consumer: ONLY @pallattu/ui + @pallattu/react
+  const reactUiDir = join(consumersDir, 'react-ui-only');
+  mkdirSync(reactUiDir, { recursive: true });
+  writeFileSync(
+    join(reactUiDir, 'package.json'),
+    JSON.stringify({ name: 'react-ui-only', private: true, type: 'module' }, null, 2)
+  );
+  run(
+    'npm',
+    ['install', '--no-audit', '--no-fund', '--legacy-peer-deps', packed['@pallattu/ui'], packed['@pallattu/react']],
+    reactUiDir
+  );
+  for (const forbidden of ['deck', 'table', 'charts', 'data', 'layout', 'transport', 'ingest', 'schedule', 'flow', 'query', 'diff', 'forms']) {
+    assert(
+      !existsSync(join(reactUiDir, 'node_modules', '@pallattu', forbidden)),
+      `UI-only React consumer must not install @pallattu/${forbidden}`
+    );
+  }
+  linkReactPeers(reactUiDir);
+  writeFileSync(
+    join(reactUiDir, 'consumer.mjs'),
+    `import { createElement } from 'react';
+import { renderToString } from 'react-dom/server';
+import { PallattuTabsView, PallattuCalendarView, PallattuTreeView } from '@pallattu/react/ui';
+const html =
+  renderToString(createElement(PallattuTabsView, { items: [{ id: 'a', label: 'A', content: 'Alpha' }], className: 'iso-react-tabs' })) +
+  renderToString(createElement(PallattuCalendarView, { events: [], className: 'iso-react-cal' })) +
+  renderToString(createElement(PallattuTreeView, { nodes: [], className: 'iso-react-tree' }));
+if (!html.includes('iso-react-tabs') || !html.includes('iso-react-cal') || !html.includes('iso-react-tree')) {
+  throw new Error('Isolated @pallattu/react/ui SSR failed');
+}
+`
+  );
+  run(process.execPath, ['consumer.mjs'], reactUiDir);
+
   // 5c. Full Studio React consumer: verifies @pallattu/react/deck and root @pallattu/react imports
   const reactDir = join(consumersDir, 'react-consumer');
   mkdirSync(reactDir, { recursive: true });
@@ -4206,6 +4241,7 @@ if (!html.includes('isolated-react-forms')) throw new Error('Isolated @pallattu/
       packed['@pallattu/query'],
       packed['@pallattu/diff'],
       packed['@pallattu/forms'],
+      packed['@pallattu/ui'],
       packed['@pallattu/deck'],
       packed['@pallattu/react'],
     ],
@@ -4474,6 +4510,40 @@ if (!html.includes('isolated-vue-forms')) throw new Error('Isolated @pallattu/vu
   );
   run(process.execPath, ['consumer.mjs'], vueFormsDir);
 
+  const vueUiDir = join(consumersDir, 'vue-ui-only');
+  mkdirSync(vueUiDir, { recursive: true });
+  writeFileSync(
+    join(vueUiDir, 'package.json'),
+    JSON.stringify({ name: 'vue-ui-only', private: true, type: 'module' }, null, 2)
+  );
+  run(
+    'npm',
+    ['install', '--no-audit', '--no-fund', '--legacy-peer-deps', packed['@pallattu/ui'], packed['@pallattu/vue']],
+    vueUiDir
+  );
+  for (const forbidden of ['deck', 'table', 'charts', 'data', 'layout', 'transport', 'ingest', 'schedule', 'flow', 'query', 'diff', 'forms']) {
+    assert(
+      !existsSync(join(vueUiDir, 'node_modules', '@pallattu', forbidden)),
+      `UI-only Vue consumer must not install @pallattu/${forbidden}`
+    );
+  }
+  linkVuePeers(vueUiDir);
+  writeFileSync(
+    join(vueUiDir, 'consumer.mjs'),
+    `import { createSSRApp, h } from 'vue';
+import { renderToString } from 'vue/server-renderer';
+import { PallattuTabsView, PallattuCalendarView, PallattuTreeView } from '@pallattu/vue/ui';
+const html =
+  (await renderToString(createSSRApp({ render: () => h(PallattuTabsView, { options: { items: [] }, className: 'iso-vue-tabs' }) }))) +
+  (await renderToString(createSSRApp({ render: () => h(PallattuCalendarView, { options: { events: [] }, className: 'iso-vue-cal' }) }))) +
+  (await renderToString(createSSRApp({ render: () => h(PallattuTreeView, { options: { nodes: [] }, className: 'iso-vue-tree' }) })));
+if (!html.includes('iso-vue-tabs') || !html.includes('iso-vue-cal') || !html.includes('iso-vue-tree')) {
+  throw new Error('Isolated @pallattu/vue/ui SSR failed');
+}
+`
+  );
+  run(process.execPath, ['consumer.mjs'], vueUiDir);
+
   const vueStudioDir = join(consumersDir, 'vue-consumer');
   mkdirSync(vueStudioDir, { recursive: true });
   writeFileSync(
@@ -4497,6 +4567,7 @@ if (!html.includes('isolated-vue-forms')) throw new Error('Isolated @pallattu/vu
       packed['@pallattu/query'],
       packed['@pallattu/diff'],
       packed['@pallattu/forms'],
+      packed['@pallattu/ui'],
       packed['@pallattu/deck'],
       packed['@pallattu/vue'],
     ],
@@ -4832,6 +4903,45 @@ if (!PallattuFormComponent || !('ɵcmp' in PallattuFormComponent)) {
   );
   run(process.execPath, ['consumer.mjs'], ngFormsDir);
 
+  const ngUiDir = join(consumersDir, 'angular-ui-only');
+  mkdirSync(ngUiDir, { recursive: true });
+  writeFileSync(
+    join(ngUiDir, 'package.json'),
+    JSON.stringify({ name: 'angular-ui-only', private: true, type: 'module' }, null, 2)
+  );
+  run(
+    'npm',
+    ['install', '--no-audit', '--no-fund', '--legacy-peer-deps', packed['@pallattu/ui'], packed['@pallattu/angular']],
+    ngUiDir
+  );
+  for (const forbidden of ['deck', 'table', 'charts', 'data', 'layout', 'transport', 'ingest', 'schedule', 'flow', 'query', 'diff', 'forms']) {
+    assert(
+      !existsSync(join(ngUiDir, 'node_modules', '@pallattu', forbidden)),
+      `UI-only Angular consumer must not install @pallattu/${forbidden}`
+    );
+  }
+  linkAngularPeers(ngUiDir);
+  writeConsumerTsConfig(ngUiDir);
+  writeFileSync(
+    join(ngUiDir, 'consumer.ts'),
+    `import { PallattuTabsComponent, PallattuCalendarComponent, PallattuTreeComponent } from '@pallattu/angular/ui';
+void [PallattuTabsComponent, PallattuCalendarComponent, PallattuTreeComponent];
+`
+  );
+  run(TSC_BIN, ['-p', join(ngUiDir, 'tsconfig.json')], ngUiDir);
+  writeFileSync(
+    join(ngUiDir, 'consumer.mjs'),
+    `import '@angular/compiler';
+import { PallattuTabsComponent, PallattuCalendarComponent, PallattuTreeComponent } from '@pallattu/angular/ui';
+for (const Cmp of [PallattuTabsComponent, PallattuCalendarComponent, PallattuTreeComponent]) {
+  if (!Cmp || !('ɵcmp' in Cmp)) {
+    throw new Error('Isolated @pallattu/angular/ui missing Ivy ɵcmp definition');
+  }
+}
+`
+  );
+  run(process.execPath, ['consumer.mjs'], ngUiDir);
+
   const ngStudioDir = join(consumersDir, 'angular-consumer');
   mkdirSync(ngStudioDir, { recursive: true });
   writeFileSync(
@@ -4855,6 +4965,7 @@ if (!PallattuFormComponent || !('ɵcmp' in PallattuFormComponent)) {
       packed['@pallattu/query'],
       packed['@pallattu/diff'],
       packed['@pallattu/forms'],
+      packed['@pallattu/ui'],
       packed['@pallattu/deck'],
       packed['@pallattu/angular'],
     ],
@@ -4968,6 +5079,15 @@ for (const cmp of [PallattuDeckComponent, PallattuTableComponent, PallattuChartC
       typeSample: `const res = pallattuForm(null as unknown as HTMLElement, { schema: { schemaVersion: 1, fields: [] } });`,
       runtimeCall: `pallattuForm({}, { schema: { schemaVersion: 1, fields: [] } })`,
     },
+    {
+      name: 'svelte-ui-only',
+      pkg: '@pallattu/ui',
+      subpath: '@pallattu/svelte/ui',
+      fn: 'pallattuTabs',
+      forbidden: ['deck', 'table', 'charts', 'data', 'layout', 'transport', 'ingest', 'export', 'schedule', 'flow', 'query', 'diff', 'forms'],
+      typeSample: `const res = pallattuTabs(null as unknown as HTMLElement, { items: [] });`,
+      runtimeCall: `pallattuTabs({}, { items: [] })`,
+    },
   ];
 
   for (const check of svelteSubpathChecks) {
@@ -5033,6 +5153,7 @@ if (!hook || typeof hook !== 'object') {
       packed['@pallattu/query'],
       packed['@pallattu/diff'],
       packed['@pallattu/forms'],
+      packed['@pallattu/ui'],
       packed['@pallattu/deck'],
       packed['@pallattu/svelte'],
     ],

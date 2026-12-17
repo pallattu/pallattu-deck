@@ -1,7 +1,7 @@
 import type { DocApiRow, DocPage } from './docs-types.js';
 
 interface FrameworkProductMeta {
-  prefix: 'studio' | 'table' | 'charts' | 'ingest' | 'schedule' | 'flow' | 'query' | 'diff' | 'forms';
+  prefix: 'studio' | 'table' | 'charts' | 'ingest' | 'schedule' | 'flow' | 'query' | 'diff' | 'forms' | 'ui';
   productTitle: string;
   pkg: string;
   parentTitle: string;
@@ -866,6 +866,96 @@ export class OnboardingFormComponent {
   registerPallattuFormElement();
   const el = document.querySelector('pallattu-form');
   el.schema = { schemaVersion: FORMS_SCHEMA_VERSION, fields: [{ name: 'email', label: 'Email', type: 'email' }] };
+</script>`,
+  },
+  {
+    prefix: 'ui',
+    productTitle: 'UI Kit',
+    pkg: '@pallattu/ui',
+    parentTitle: 'Tokens & Theme Bridge',
+    cssNote: "Or render getTokensStyleTag() during SSR so tokens apply before JavaScript hydrates.",
+    reactComponent: 'PallattuTabsView',
+    reactSubpath: '@pallattu/react/ui',
+    reactExample: `import { useRef } from 'react';
+import { PallattuTabsView, PallattuCalendarView } from '@pallattu/react/ui';
+import type { PallattuCalendar } from '@pallattu/ui';
+
+export function OperationsPanel() {
+  const calRef = useRef<PallattuCalendar | null>(null);
+  return (
+    <div style={{ display: 'grid', gap: 16 }}>
+      <PallattuTabsView
+        items={[
+          { id: 'overview', label: 'Overview', content: 'Live status metrics' },
+          { id: 'audit', label: 'Audit', content: 'Policy history' },
+        ]}
+      />
+      <PallattuCalendarView
+        ref={calRef}
+        view="month"
+        focusDate="2026-05-06"
+        events={[{ id: 'e1', title: 'Sync', start: '2026-05-06' }]}
+      />
+    </div>
+  );
+}`,
+    vueComponent: 'PallattuTabsView',
+    vueSubpath: '@pallattu/vue/ui',
+    vueExample: `<script setup lang="ts">
+import { PallattuTabsView, PallattuCalendarView } from '@pallattu/vue/ui';
+</script>
+
+<template>
+  <PallattuTabsView
+    :options="{
+      items: [
+        { id: 'overview', label: 'Overview', content: 'Live status metrics' },
+        { id: 'audit', label: 'Audit', content: 'Policy history' },
+      ],
+    }"
+  />
+  <PallattuCalendarView :options="{ view: 'month', focusDate: '2026-05-06', events: [] }" />
+</template>`,
+    angularComponent: 'PallattuTabsComponent',
+    angularSelector: '<pallattu-tabs-view>',
+    angularSubpath: '@pallattu/angular/ui',
+    angularExample: `import { Component } from '@angular/core';
+import type { PallattuTabsOptions } from '@pallattu/ui';
+import { PallattuTabsComponent } from '@pallattu/angular/ui';
+
+@Component({
+  selector: 'app-ops-tabs',
+  standalone: true,
+  imports: [PallattuTabsComponent],
+  template: '<pallattu-tabs-view [options]="tabsOptions" />',
+})
+export class OpsTabsComponent {
+  tabsOptions: PallattuTabsOptions = {
+    items: [
+      { id: 'overview', label: 'Overview', content: 'Live status metrics' },
+      { id: 'audit', label: 'Audit', content: 'Policy history' },
+    ],
+  };
+}`,
+    svelteAction: 'pallattuTabs',
+    svelteSubpath: '@pallattu/svelte/ui',
+    svelteExample: `<script lang="ts">
+  import { pallattuTabs } from '@pallattu/svelte/ui';
+</script>
+
+<div use:pallattuTabs={{ items: [{ id: 'overview', label: 'Overview', content: 'Ready' }] }}></div>`,
+    wcTag: 'pallattu-tabs',
+    wcClass: 'PallattuTabsElement',
+    wcRegister: 'registerPallattuTabsElement',
+    wcEvents: 'pui-tab-change, pui-event-reschedule, pui-date-change, pui-tree-select',
+    wcExample: `<pallattu-tabs activation="automatic"></pallattu-tabs>
+<script type="module">
+  import { registerPallattuTabsElement } from '@pallattu/ui/tabs';
+  registerPallattuTabsElement();
+  document.querySelector('pallattu-tabs').items = [
+    { id: 'overview', label: 'Overview', content: 'Ready' },
+    { id: 'audit', label: 'Audit', content: 'Verified' },
+  ];
 </script>`,
   },
 ];
