@@ -518,12 +518,15 @@ test.describe('Docs Portal, Interactive Theme Builder, and Quick Search', () => 
     await expect(page.locator('#ui-timeline-mount .pui-timeline')).toBeVisible();
     await expect(page.locator('#ui-command-mount [data-pui-command-trigger]')).toBeVisible();
     await expect(page.locator('#ui-split-mount .pui-split')).toBeVisible();
+    await expect(page.locator('#ui-date-picker-mount .pui-dp')).toBeVisible();
+    await expect(page.locator('#ui-combobox-mount .pui-cb')).toBeVisible();
+    await expect(page.locator('#ui-tree-mount .pui-tree')).toBeVisible();
 
-    // 17. Quick Search jumps to UI Workbench API docs
+    // 17. Quick Search jumps to UI Inputs API docs
     await page.locator('#btn-quick-search').click();
-    await page.locator('#quick-search-input').fill('UI Timeline, Command Palette & Split-Pane');
+    await page.locator('#quick-search-input').fill('UI Date Picker, Combobox & Tree');
     await page.locator('#quick-search-input').press('Enter');
-    await expect(page.locator('#docs-content-root h2')).toHaveText('UI Timeline, Command Palette & Split-Pane (@pallattu/ui/timeline, /command, /split-pane)');
+    await expect(page.locator('#docs-content-root h2')).toHaveText('UI Date Picker, Combobox & Tree (@pallattu/ui/date-picker, /combobox, /tree)');
 
     expect(errors).toEqual([]);
   });

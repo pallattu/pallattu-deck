@@ -1,7 +1,9 @@
 import {
   PallattuAccordion,
   PallattuCalendar,
+  PallattuCombobox,
   PallattuCommand,
+  PallattuDatePicker,
   PallattuDialog,
   PallattuKanban,
   PallattuMenu,
@@ -10,12 +12,15 @@ import {
   PallattuTabs,
   PallattuTimeline,
   PallattuToastRegion,
+  PallattuTree,
   createThemeCss,
   injectUiStyles,
   mapHostPaletteToTokens,
   registerPallattuAccordionElement,
   registerPallattuCalendarElement,
+  registerPallattuComboboxElement,
   registerPallattuCommandElement,
+  registerPallattuDatePickerElement,
   registerPallattuDialogElement,
   registerPallattuKanbanElement,
   registerPallattuMenuElement,
@@ -24,6 +29,7 @@ import {
   registerPallattuTabsElement,
   registerPallattuTimelineElement,
   registerPallattuToastElement,
+  registerPallattuTreeElement,
   renderBadgeHtml,
   renderCalloutHtml,
   renderCardGridHtml,
@@ -31,7 +37,9 @@ import {
   renderStatStripHtml,
   type PallattuAccordionElement,
   type PallattuCalendarElement,
+  type PallattuComboboxElement,
   type PallattuCommandElement,
+  type PallattuDatePickerElement,
   type PallattuDialogElement,
   type PallattuKanbanElement,
   type PallattuMenuElement,
@@ -39,6 +47,7 @@ import {
   type PallattuStepperElement,
   type PallattuTabsElement,
   type PallattuTimelineElement,
+  type PallattuTreeElement,
   type UiCardGridSpec,
   type UiThemeTokens,
 } from '@pallattu/ui';
@@ -958,6 +967,174 @@ export function initStandaloneUi(): void {
       secondaryTitle: 'Execution Plan',
       primaryText: 'Filtered result set summary.',
       secondaryText: 'Stage timings and index metrics.',
+    };
+  }
+
+  // 13. Date & Date-Range Picker Demo (PallattuDatePicker + <pallattu-date-picker>)
+  const dpHost = document.getElementById('standalone-ui-date-picker');
+  if (dpHost) {
+    registerPallattuDatePickerElement();
+    dpHost.innerHTML = `
+      <div style="display:flex;gap:16px;flex-wrap:wrap;align-items:flex-start;">
+        <div id="ui-date-picker-mount"></div>
+        <div>
+          <div style="font-size:12px;font-weight:600;margin-bottom:4px;">&lt;pallattu-date-picker&gt; (Single)</div>
+          <pallattu-date-picker id="ui-date-picker-wc" mode="single" value="2026-05-06"></pallattu-date-picker>
+        </div>
+        <span id="ui-date-picker-status" style="font-size:12px;color:var(--text-muted);align-self:center;">Pick a range or click a relative preset.</span>
+      </div>
+    `;
+
+    const dpStatus = document.getElementById('ui-date-picker-status')!;
+    new PallattuDatePicker(document.getElementById('ui-date-picker-mount')!, {
+      id: 'ui-demo-dp-range',
+      label: 'Reporting Window (UTC Range)',
+      mode: 'range',
+      today: '2026-05-06',
+      focusDate: '2026-05-06',
+      clearable: true,
+      presets: [
+        { id: 'today', label: 'Today', relativeDays: 0 },
+        { id: 'last7', label: 'Last 7 days', relativeDays: 6, direction: 'past' },
+        { id: 'last30', label: 'Last 30 days', relativeDays: 29, direction: 'past' },
+        { id: 'next14', label: 'Next 14 days', relativeDays: 14, direction: 'future' },
+      ],
+      onChange: (ev) => {
+        if (ev.mode === 'range') {
+          dpStatus.textContent = ev.range.start
+            ? `Range: ${ev.range.start} to ${ev.range.end ?? '...'}`
+            : 'Range cleared';
+        } else {
+          dpStatus.textContent = `Date: ${ev.value ?? 'cleared'}`;
+        }
+      },
+    });
+
+    const dpWc = document.getElementById('ui-date-picker-wc') as PallattuDatePickerElement;
+    dpWc.options = {
+      label: 'Target Ship Date',
+      mode: 'single',
+      today: '2026-05-06',
+      value: '2026-05-06',
+      clearable: true,
+    };
+  }
+
+  // 14. Virtualized Async Combobox & Multi-Select Demo (PallattuCombobox + <pallattu-combobox>)
+  const cbHost = document.getElementById('standalone-ui-combobox');
+  if (cbHost) {
+    registerPallattuComboboxElement();
+    cbHost.innerHTML = `
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px;align-items:start;">
+        <div>
+          <div id="ui-combobox-mount"></div>
+          <span id="ui-combobox-status" style="display:block;margin-top:6px;font-size:12px;color:var(--text-muted);">500 virtualized stations loaded.</span>
+        </div>
+        <div>
+          <div style="font-size:12px;font-weight:600;margin-bottom:4px;">&lt;pallattu-combobox&gt; (Single Select)</div>
+          <pallattu-combobox id="ui-combobox-wc"></pallattu-combobox>
+        </div>
+      </div>
+    `;
+
+    const cbStatus = document.getElementById('ui-combobox-status')!;
+    const stations = Array.from({ length: 500 }, (_, i) => ({
+      value: `st-${i + 1}`,
+      label: `Station ${String(i + 1).padStart(3, '0')}`,
+      description: i % 2 === 0 ? 'North Grid' : 'South Grid',
+    }));
+
+    new PallattuCombobox(document.getElementById('ui-combobox-mount')!, {
+      id: 'ui-demo-combobox',
+      label: 'Assigned Telemetry Stations (500 virtualized)',
+      multiple: true,
+      values: ['st-1'],
+      options: stations,
+      onChange: (ev) => {
+        cbStatus.textContent = `Selected (${ev.values.length}): ${ev.values.join(', ') || 'none'}`;
+      },
+    });
+
+    const cbWc = document.getElementById('ui-combobox-wc') as PallattuComboboxElement;
+    cbWc.options = {
+      label: 'Primary Gateway',
+      multiple: false,
+      value: 'gw-a',
+      options: [
+        { value: 'gw-a', label: 'Gateway Alpha (US East)' },
+        { value: 'gw-b', label: 'Gateway Bravo (EU West)' },
+        { value: 'gw-c', label: 'Gateway Charlie (AP South)' },
+      ],
+    };
+  }
+
+  // 15. Accessible Virtualized Tree Explorer Demo (PallattuTree + <pallattu-tree>)
+  const treeHost = document.getElementById('standalone-ui-tree');
+  if (treeHost) {
+    registerPallattuTreeElement();
+    treeHost.innerHTML = `
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px;">
+        <button type="button" class="demo-btn" id="ui-tree-expand-all">Expand All (204 nodes)</button>
+        <button type="button" class="demo-btn" id="ui-tree-collapse-all">Collapse All</button>
+        <span id="ui-tree-status" style="font-size:12px;color:var(--text-muted);">Use ArrowRight/ArrowLeft to expand/collapse, Enter to select.</span>
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px;align-items:start;">
+        <div id="ui-tree-mount"></div>
+        <div>
+          <div style="font-size:12px;font-weight:600;margin-bottom:4px;">&lt;pallattu-tree&gt; Web Component</div>
+          <pallattu-tree id="ui-tree-wc"></pallattu-tree>
+        </div>
+      </div>
+    `;
+
+    const treeStatus = document.getElementById('ui-tree-status')!;
+    const makeLeaves = (prefix: string, count: number) =>
+      Array.from({ length: count }, (_, i) => ({
+        id: `${prefix}-${i + 1}`,
+        label: `${prefix.toUpperCase()} Sensor #${i + 1}`,
+        icon: 'dot' as const,
+      }));
+
+    const treeController = new PallattuTree(document.getElementById('ui-tree-mount')!, {
+      id: 'ui-demo-tree',
+      ariaLabel: 'Fleet folder explorer',
+      nodes: [
+        { id: 'ws-telemetry', label: 'Telemetry Streams', badge: '50', children: makeLeaves('tel', 50) },
+        { id: 'ws-alerts', label: 'Alert Policies', badge: '50', children: makeLeaves('alr', 50) },
+        { id: 'ws-reports', label: 'Scheduled Reports', badge: '50', children: makeLeaves('rep', 50) },
+        { id: 'ws-archive', label: 'Cold Archive', badge: '50', children: makeLeaves('arc', 50) },
+      ],
+      onSelect: (ev) => {
+        treeStatus.textContent = `Selected: ${ev.node.label} (${ev.node.id})`;
+      },
+      onToggle: (ev) => {
+        treeStatus.textContent = `Folder ${ev.id} ${ev.expanded ? 'expanded' : 'collapsed'}`;
+      },
+    });
+
+    document.getElementById('ui-tree-expand-all')!.addEventListener('click', () => {
+      treeController.expandAll();
+      treeStatus.textContent = 'Expanded all 204 tree nodes (virtualized)';
+    });
+    document.getElementById('ui-tree-collapse-all')!.addEventListener('click', () => {
+      treeController.collapseAll();
+      treeStatus.textContent = 'Collapsed all folders (4 root branches)';
+    });
+
+    const treeWc = document.getElementById('ui-tree-wc') as PallattuTreeElement;
+    treeWc.options = {
+      ariaLabel: 'Dataset schema',
+      expandedIds: ['pkg-ui'],
+      nodes: [
+        {
+          id: 'pkg-ui',
+          label: '@pallattu/ui',
+          children: [
+            { id: 'mod-tokens', label: 'tokens.ts', icon: 'shield' },
+            { id: 'mod-tree', label: 'tree.ts', icon: 'check' },
+          ],
+        },
+      ],
     };
   }
 }

@@ -3132,6 +3132,9 @@ if (validateFormSync(schema, init).valid) throw new Error('CJS/UMD @pallattu/for
   assert(!tokensBundleText.includes('renderTimelineHtml'), '@pallattu/ui/tokens bundle must not include timeline renderer');
   assert(!tokensBundleText.includes('renderCommandHtml'), '@pallattu/ui/tokens bundle must not include command renderer');
   assert(!tokensBundleText.includes('renderSplitPaneHtml'), '@pallattu/ui/tokens bundle must not include split-pane renderer');
+  assert(!tokensBundleText.includes('renderDatePickerHtml'), '@pallattu/ui/tokens bundle must not include date-picker renderer');
+  assert(!tokensBundleText.includes('renderComboboxHtml'), '@pallattu/ui/tokens bundle must not include combobox renderer');
+  assert(!tokensBundleText.includes('renderTreeHtml'), '@pallattu/ui/tokens bundle must not include tree renderer');
   writeConsumerTsConfig(uiDir);
   writeFileSync(
     join(uiDir, 'consumer.ts'),
@@ -3257,6 +3260,33 @@ import {
   validateSplitPaneSpec,
   type UiSplitPaneSpec,
 } from '@pallattu/ui/split-pane';
+import {
+  PallattuDatePicker,
+  PallattuDatePickerElement,
+  registerPallattuDatePickerElement,
+  renderDatePickerHtml,
+  resolveDatePreset,
+  validateDatePickerSpec,
+  type UiDatePickerSpec,
+} from '@pallattu/ui/date-picker';
+import {
+  PallattuCombobox,
+  PallattuComboboxElement,
+  registerPallattuComboboxElement,
+  computeVirtualWindow,
+  renderComboboxHtml,
+  validateComboboxSpec,
+  type UiComboboxSpec,
+} from '@pallattu/ui/combobox';
+import {
+  PallattuTree,
+  PallattuTreeElement,
+  registerPallattuTreeElement,
+  flattenVisibleTree,
+  renderTreeHtml,
+  validateTreeSpec,
+  type UiTreeSpec,
+} from '@pallattu/ui/tree';
 
 const overrides = mapHostPaletteToTokens({ accent: '#5234bc', radius: 12 });
 const css = createThemeCss({ light: overrides, includePrimitivesCss: true });
@@ -3310,6 +3340,18 @@ const splitSpec: UiSplitPaneSpec = { initialRatio: 0.4, primaryText: 'Left', sec
 const splitVal = validateSplitPaneSpec(splitSpec);
 const splitClamped = clampSplitRatio(0.95);
 const splitHtml = renderSplitPaneHtml(splitSpec);
+const dpSpec: UiDatePickerSpec = { mode: 'range', today: '2026-05-06', presets: [{ id: 't', label: 'Today', relativeDays: 0 }] };
+const dpVal = validateDatePickerSpec(dpSpec);
+const dpPreset = resolveDatePreset(dpSpec.presets![0]!, '2026-05-06');
+const dpHtml = renderDatePickerHtml(dpSpec);
+const cbSpec: UiComboboxSpec = { multiple: true, options: [{ value: 'a', label: 'Alpha' }] };
+const cbVal = validateComboboxSpec(cbSpec);
+const cbWin = computeVirtualWindow(100, 0, 200, 36);
+const cbHtml = renderComboboxHtml(cbSpec);
+const trSpec: UiTreeSpec = { nodes: [{ id: 'r', label: 'Root' }] };
+const trVal = validateTreeSpec(trSpec);
+const trFlat = flattenVisibleTree(trSpec.nodes, new Set());
+const trHtml = renderTreeHtml(trSpec);
 registerPallattuTabsElement();
 registerPallattuAccordionElement();
 registerPallattuStepperElement();
@@ -3321,6 +3363,9 @@ registerPallattuCalendarElement();
 registerPallattuTimelineElement();
 registerPallattuCommandElement();
 registerPallattuSplitPaneElement();
+registerPallattuDatePickerElement();
+registerPallattuComboboxElement();
+registerPallattuTreeElement();
 void [
   UI_SCHEMA_VERSION, UI_TOKENS_LIGHT, UI_TOKENS_DARK, css, badge, callout, stats, empty, validation, gridHtml, cardHtml, roundTrip,
   PallattuTabs, PallattuTabsElement, enhanceTabs, tabsHtml, tabsVal,
@@ -3334,6 +3379,9 @@ void [
   PallattuTimeline, PallattuTimelineElement, tlVal, tlFiltered, tlHtml,
   PallattuCommand, PallattuCommandElement, cmdVal, cmdFiltered, cmdHtml,
   PallattuSplitPane, PallattuSplitPaneElement, splitVal, splitClamped, splitHtml,
+  PallattuDatePicker, PallattuDatePickerElement, dpVal, dpPreset, dpHtml,
+  PallattuCombobox, PallattuComboboxElement, cbVal, cbWin, cbHtml,
+  PallattuTree, PallattuTreeElement, trVal, trFlat, trHtml,
 ];
 `
   );
@@ -3354,6 +3402,9 @@ import { renderCalendarHtml, validateCalendarSpec, registerPallattuCalendarEleme
 import { renderTimelineHtml, validateTimelineSpec, registerPallattuTimelineElement } from '@pallattu/ui/timeline';
 import { renderCommandHtml, validateCommandSpec, registerPallattuCommandElement } from '@pallattu/ui/command';
 import { renderSplitPaneHtml, validateSplitPaneSpec, registerPallattuSplitPaneElement } from '@pallattu/ui/split-pane';
+import { renderDatePickerHtml, validateDatePickerSpec, registerPallattuDatePickerElement } from '@pallattu/ui/date-picker';
+import { renderComboboxHtml, validateComboboxSpec, registerPallattuComboboxElement } from '@pallattu/ui/combobox';
+import { renderTreeHtml, validateTreeSpec, registerPallattuTreeElement } from '@pallattu/ui/tree';
 if (UI_SCHEMA_VERSION !== 1) throw new Error('ESM UI_SCHEMA_VERSION mismatch');
 if (injectUiStyles() !== null) throw new Error('injectUiStyles should return null in Node SSR');
 registerPallattuTabsElement();
@@ -3367,8 +3418,11 @@ registerPallattuCalendarElement();
 registerPallattuTimelineElement();
 registerPallattuCommandElement();
 registerPallattuSplitPaneElement();
+registerPallattuDatePickerElement();
+registerPallattuComboboxElement();
+registerPallattuTreeElement();
 const css = createThemeCss({ light: mapHostPaletteToTokens({ accent: '#5234bc' }), includePrimitivesCss: true });
-if (!css.includes('--pd-accent: #5234bc;') || !css.includes('.pui-card-grid') || !css.includes('.pui-tabs') || !css.includes('.pui-dialog') || !css.includes('.pui-kanban') || !css.includes('.pui-calendar') || !css.includes('.pui-timeline') || !css.includes('.pui-command-dialog') || !css.includes('.pui-split')) throw new Error('ESM theme CSS failed');
+if (!css.includes('--pd-accent: #5234bc;') || !css.includes('.pui-card-grid') || !css.includes('.pui-tabs') || !css.includes('.pui-dialog') || !css.includes('.pui-kanban') || !css.includes('.pui-calendar') || !css.includes('.pui-timeline') || !css.includes('.pui-command-dialog') || !css.includes('.pui-split') || !css.includes('.pui-dp') || !css.includes('.pui-cb') || !css.includes('.pui-tree')) throw new Error('ESM theme CSS failed');
 const gridSpec = { cards: [{ title: 'Row 1', href: '/r/1', badge: { label: 'OK', tone: 'success' } }] };
 if (!validateCardGridSpec(gridSpec).valid) throw new Error('ESM validateCardGridSpec failed');
 const html = renderCalloutHtml({ body: 'Ready', tone: 'info' }) + renderStatStripHtml({ items: [{ label: 'Count', value: '5' }] }) + renderBadgeHtml({ label: 'Done' }) + renderCardGridHtml(gridSpec);
@@ -3384,6 +3438,9 @@ const calSpec = { focusDate: '2026-05-06', events: [{ id: 'e1', title: 'Audit', 
 const tlSpec = { items: [{ id: 'tl1', title: 'Deployed', timestamp: '2026-05-06 09:00' }] };
 const cmdSpec = { items: [{ id: 'cm1', label: 'Run Check' }] };
 const splitSpec = { initialRatio: 0.4, primaryText: 'A', secondaryText: 'B' };
+const dpSpec = { mode: 'single', value: '2026-05-06' };
+const cbSpec = { options: [{ value: 'a', label: 'A' }] };
+const trSpec = { nodes: [{ id: 'n1', label: 'Node 1' }] };
 if (!validateTabsSpec(tabsSpec).valid || !renderTabsHtml(tabsSpec).includes('role="tablist"')) throw new Error('ESM tabs failed');
 if (!validateAccordionSpec(accSpec).valid || !renderAccordionHtml(accSpec).includes('pui-accordion-item')) throw new Error('ESM accordion failed');
 if (!validateStepperSpec(stepSpec).valid || !renderStepperHtml(stepSpec).includes('aria-current="step"')) throw new Error('ESM stepper failed');
@@ -3395,6 +3452,9 @@ if (!validateCalendarSpec(calSpec).valid || !renderCalendarHtml(calSpec).include
 if (!validateTimelineSpec(tlSpec).valid || !renderTimelineHtml(tlSpec).includes('data-pui-timeline')) throw new Error('ESM timeline failed');
 if (!validateCommandSpec(cmdSpec).valid || !renderCommandHtml(cmdSpec).includes('role="combobox"')) throw new Error('ESM command failed');
 if (!validateSplitPaneSpec(splitSpec).valid || !renderSplitPaneHtml(splitSpec).includes('role="separator"')) throw new Error('ESM split-pane failed');
+if (!validateDatePickerSpec(dpSpec).valid || !renderDatePickerHtml(dpSpec).includes('data-pui-dp')) throw new Error('ESM date-picker failed');
+if (!validateComboboxSpec(cbSpec).valid || !renderComboboxHtml(cbSpec).includes('data-pui-cb')) throw new Error('ESM combobox failed');
+if (!validateTreeSpec(trSpec).valid || !renderTreeHtml(trSpec).includes('role="tree"')) throw new Error('ESM tree failed');
 const restored = parseUiSpec(serializeUiSpec(gridSpec));
 if (restored.cards[0].title !== 'Row 1') throw new Error('ESM parseUiSpec failed');
 `
@@ -3414,6 +3474,9 @@ const { renderCalendarHtml } = require('@pallattu/ui/calendar');
 const { renderTimelineHtml } = require('@pallattu/ui/timeline');
 const { renderCommandHtml } = require('@pallattu/ui/command');
 const { renderSplitPaneHtml } = require('@pallattu/ui/split-pane');
+const { renderDatePickerHtml } = require('@pallattu/ui/date-picker');
+const { renderComboboxHtml } = require('@pallattu/ui/combobox');
+const { renderTreeHtml } = require('@pallattu/ui/tree');
 const css = createThemeCss();
 if (!css.includes('--pd-surface:')) throw new Error('CJS tokens failed');
 if (!validateCardGridSpec({ cards: [{ title: 'A' }] }).valid) throw new Error('CJS validation failed');
@@ -3429,6 +3492,9 @@ if (!renderCalendarHtml({ events: [] }).includes('pui-calendar')) throw new Erro
 if (!renderTimelineHtml({ items: [] }).includes('pui-timeline')) throw new Error('CJS timeline failed');
 if (!renderCommandHtml({ items: [] }).includes('pui-command-dialog')) throw new Error('CJS command failed');
 if (!renderSplitPaneHtml({}).includes('pui-split')) throw new Error('CJS split-pane failed');
+if (!renderDatePickerHtml({}).includes('data-pui-dp')) throw new Error('CJS date-picker failed');
+if (!renderComboboxHtml({ options: [] }).includes('data-pui-cb')) throw new Error('CJS combobox failed');
+if (!renderTreeHtml({ nodes: [] }).includes('role="tree"')) throw new Error('CJS tree failed');
 `
   );
   run(process.execPath, ['consumer-esm.mjs'], uiDir);

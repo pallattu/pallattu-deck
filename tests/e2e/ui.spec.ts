@@ -462,4 +462,80 @@ test.describe('@pallattu/ui Primitives, Tabs, Accordion, Stepper & WCAG 2.2 AA',
     expect(consoleErrors).toEqual([]);
     expect(pageErrors).toEqual([]);
   });
+
+  test('UI7 Date Picker, Virtualized Combobox & Tree Explorer: presets, 500-item virtualization, TreeView keyboard nav, and WCAG 2.2 AA contrast', async ({
+    page,
+  }) => {
+    const consoleErrors: string[] = [];
+    const pageErrors: string[] = [];
+    page.on('console', (msg) => {
+      if (msg.type() === 'error') consoleErrors.push(msg.text());
+    });
+    page.on('pageerror', (err) => pageErrors.push(err.message));
+
+    await page.goto(`${DEV_BASE}/#ui`);
+
+    // 1. Date Picker range preset & clear
+    const dpMount = page.locator('#ui-date-picker-mount');
+    await dpMount.scrollIntoViewIfNeeded();
+    await expectContrastAtLeast(dpMount.locator('.pui-dp-trigger'));
+    await dpMount.locator('[data-pui-dp-trigger]').click();
+    await expect(dpMount.locator('[data-pui-dp-popover]')).toBeVisible();
+    await expectContrastAtLeast(dpMount.locator('.pui-dp-preset').first());
+    await dpMount.locator('[data-pui-dp-preset="last7"]').click();
+    await expect(dpMount.locator('[data-pui-dp-trigger]')).toContainText('2026-04-30 to 2026-05-06');
+    await expect(page.locator('#ui-date-picker-status')).toContainText('2026-04-30 to 2026-05-06');
+    await expect(page.locator('#ui-date-picker-wc [data-pui-dp-trigger]')).toContainText('2026-05-06');
+    await dpMount.locator('[data-pui-dp-clear]').click();
+    await expect(page.locator('#ui-date-picker-status')).toContainText('Range cleared');
+
+    // 2. Virtualized Combobox over 500 options
+    const cbMount = page.locator('#ui-combobox-mount');
+    await cbMount.scrollIntoViewIfNeeded();
+    const cbInput = cbMount.locator('[data-pui-cb-input]');
+    await cbInput.click();
+    await expect(cbMount.locator('[data-pui-cb-listbox]')).toBeVisible();
+    const renderedOptionCount = await cbMount.locator('[data-pui-cb-option]').count();
+    expect(renderedOptionCount).toBeLessThan(40);
+    await expectContrastAtLeast(cbMount.locator('.pui-cb-option').first());
+    await expectContrastAtLeast(cbMount.locator('.pui-cb-chip').first());
+
+    await cbInput.fill('Station 240');
+    await expect(cbMount.locator('[data-pui-cb-option]')).toHaveCount(1);
+    await cbInput.press('Enter');
+    await expect(cbMount.locator('[data-pui-cb-chip="st-240"]')).toBeVisible();
+    await expect(page.locator('#ui-combobox-status')).toContainText('st-240');
+    await cbMount.locator('[data-pui-cb-remove="st-1"]').click();
+    await expect(cbMount.locator('[data-pui-cb-chip="st-1"]')).toHaveCount(0);
+
+    // 3. Accessible Virtualized Tree Explorer
+    const treeMount = page.locator('#ui-tree-mount');
+    await treeMount.scrollIntoViewIfNeeded();
+    const firstRoot = treeMount.locator('[data-pui-tree-id="ws-telemetry"]');
+    await expect(firstRoot).toHaveAttribute('aria-expanded', 'false');
+    await expectContrastAtLeast(firstRoot);
+
+    await firstRoot.focus();
+    await page.keyboard.press('ArrowRight');
+    await expect(treeMount.locator('[data-pui-tree-id="ws-telemetry"]')).toHaveAttribute('aria-expanded', 'true');
+    await page.keyboard.press('ArrowDown');
+    await expect(treeMount.locator('[data-pui-tree-id="tel-1"]')).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(page.locator('#ui-tree-status')).toContainText('Selected: TEL Sensor #1');
+
+    // Expand All (204 nodes) renders virtualized DOM slice cleanly
+    await page.locator('#ui-tree-expand-all').click();
+    const visibleTreeDomNodes = await treeMount.locator('[role="treeitem"]').count();
+    expect(visibleTreeDomNodes).toBeLessThan(45);
+    await expect(page.locator('#ui-tree-wc [role="treeitem"]')).toHaveCount(3);
+
+    // 4. Dark theme contrast across Date Picker, Combobox, and Tree
+    await page.locator('#btn-toggle-theme').click();
+    await expectContrastAtLeast(dpMount.locator('.pui-dp-trigger'));
+    await expectContrastAtLeast(cbMount.locator('.pui-cb-chip').first());
+    await expectContrastAtLeast(treeMount.locator('[role="treeitem"]').first());
+
+    expect(consoleErrors).toEqual([]);
+    expect(pageErrors).toEqual([]);
+  });
 });

@@ -15,3 +15,6 @@ export * from './calendar.js';
 export * from './timeline.js';
 export * from './command.js';
 export * from './split-pane.js';
+export * from './date-picker.js';
+export * from './combobox.js';
+export * from './tree.js';

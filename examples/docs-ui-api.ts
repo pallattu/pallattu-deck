@@ -622,4 +622,79 @@ new PallattuSplitPane('#split-host', {
       },
     ],
   },
+  {
+    id: 'ui-inputs-api',
+    title: 'UI Date Picker, Combobox & Tree (@pallattu/ui/date-picker, /combobox, /tree)',
+    category: 'API Reference',
+    summary:
+      'UTC-safe single and date-range picker with relative presets, virtualized async-searchable multi-select combobox with tag chips, and WAI-ARIA virtualized tree explorer.',
+    keywords: [
+      'date-picker',
+      'date range',
+      'presets',
+      'combobox',
+      'multi-select',
+      'virtualized',
+      'tree',
+      'PallattuDatePicker',
+      'PallattuCombobox',
+      'PallattuTree',
+      'pallattu-date-picker',
+      'pallattu-combobox',
+      'pallattu-tree',
+    ],
+    sections: [
+      {
+        id: 'ui-inputs-quickstart',
+        heading: 'Date Range Presets, Virtualized Combobox & TreeView',
+        paragraphs: [
+          'Import @pallattu/ui/date-picker (5.10 kB gzip ESM), @pallattu/ui/combobox (5.35 kB gzip ESM), and @pallattu/ui/tree (4.79 kB gzip ESM) standalone with zero dependencies.',
+        ],
+        code: {
+          label: 'TypeScript',
+          language: 'ts',
+          content: `import { PallattuDatePicker } from '@pallattu/ui/date-picker';
+import { PallattuCombobox } from '@pallattu/ui/combobox';
+import { PallattuTree } from '@pallattu/ui/tree';
+
+new PallattuDatePicker('#dp-host', {
+  mode: 'range',
+  today: '2026-05-06',
+  presets: [{ id: 'last7', label: 'Last 7 days', relativeDays: 6, direction: 'past' }],
+});
+
+new PallattuCombobox('#cb-host', {
+  multiple: true,
+  loadOptions: async (q, signal) => fetchOptions(q, signal),
+  options: [],
+});
+
+new PallattuTree('#tree-host', {
+  nodes: [{ id: 'root', label: 'Workspace', children: [{ id: 'c1', label: 'Reports' }] }],
+});`,
+        },
+      },
+      {
+        id: 'ui-inputs-api-table',
+        heading: 'Standalone Input APIs & Helpers',
+        apiTable: [
+          {
+            name: 'renderDatePickerHtml / PallattuDatePicker / <pallattu-date-picker>',
+            signature: '@pallattu/ui/date-picker',
+            description: 'Single/range UTC picker with resolveDatePreset(), normalizeDateRange(), isDateInBounds(), and keyboard grid navigation.',
+          },
+          {
+            name: 'renderComboboxHtml / PallattuCombobox / <pallattu-combobox>',
+            signature: '@pallattu/ui/combobox',
+            description: 'Virtualized listbox & chip multi-select with computeVirtualWindow(), filterComboboxOptions(), and AbortController loadOptions.',
+          },
+          {
+            name: 'renderTreeHtml / PallattuTree / <pallattu-tree>',
+            signature: '@pallattu/ui/tree',
+            description: 'Virtualized WAI-ARIA TreeView with flattenVisibleTree(), collectBranchIds(), typeahead, and RTL-aware Arrow navigation.',
+          },
+        ],
+      },
+    ],
+  },
 ];

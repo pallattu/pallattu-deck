@@ -469,3 +469,88 @@ export interface UiSplitPaneSpec {
   theme?: UiTheme;
   dir?: UiDirection;
 }
+
+export type UiDatePickerMode = 'single' | 'range';
+
+export interface UiDateRangeValue {
+  start: string | null;
+  end: string | null;
+}
+
+export interface UiDatePresetSpec {
+  id: string;
+  label: string;
+  start?: string;
+  end?: string;
+  relativeDays?: number;
+  direction?: 'past' | 'future';
+}
+
+export interface UiDatePickerSpec {
+  id?: string;
+  label?: string;
+  name?: string;
+  mode?: UiDatePickerMode;
+  value?: string | null;
+  range?: UiDateRangeValue;
+  minDate?: string;
+  maxDate?: string;
+  today?: string;
+  focusDate?: string;
+  weekStartsOn?: 0 | 1 | 2 | 3 | 4 | 5 | 6;
+  locale?: string;
+  presets?: UiDatePresetSpec[];
+  placeholder?: string;
+  clearable?: boolean;
+  open?: boolean;
+  theme?: UiTheme;
+  dir?: UiDirection;
+}
+
+export interface UiComboboxOptionSpec {
+  value: string;
+  label: string;
+  description?: string;
+  group?: string;
+  keywords?: string[];
+  disabled?: boolean;
+}
+
+export interface UiComboboxSpec {
+  id?: string;
+  label?: string;
+  name?: string;
+  placeholder?: string;
+  emptyMessage?: string;
+  multiple?: boolean;
+  values?: string[];
+  value?: string | null;
+  options: UiComboboxOptionSpec[];
+  itemHeight?: number;
+  viewportHeight?: number;
+  open?: boolean;
+  theme?: UiTheme;
+  dir?: UiDirection;
+}
+
+export interface UiTreeNodeSpec {
+  id: string;
+  label: string;
+  icon?: UiIconName;
+  badge?: string;
+  disabled?: boolean;
+  children?: UiTreeNodeSpec[];
+}
+
+export interface UiTreeSpec {
+  id?: string;
+  ariaLabel?: string;
+  nodes: UiTreeNodeSpec[];
+  expandedIds?: string[];
+  selectedIds?: string[];
+  selectionMode?: 'single' | 'multiple';
+  itemHeight?: number;
+  viewportHeight?: number;
+  theme?: UiTheme;
+  dir?: UiDirection;
+}

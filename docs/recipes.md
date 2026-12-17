@@ -2330,5 +2330,47 @@ new PallattuCommand('#workbench-cmd', {
 });
 ```
 
+### 48. Date Range Picker, Virtualized Async Combobox & Accessible Tree Explorer (`@pallattu/ui`)
+
+Wire UTC date-range presets, an async-searchable virtualized multi-select combobox with `AbortController`, and a virtualized WAI-ARIA tree explorer cleanly with zero runtime dependencies:
+
+```ts
+import { PallattuDatePicker } from '@pallattu/ui/date-picker';
+import { PallattuCombobox } from '@pallattu/ui/combobox';
+import { PallattuTree } from '@pallattu/ui/tree';
+
+new PallattuDatePicker('#dp-mount', {
+  label: 'Reporting Window',
+  mode: 'range',
+  today: '2026-05-06',
+  clearable: true,
+  presets: [
+    { id: 'last7', label: 'Last 7 days', relativeDays: 6, direction: 'past' },
+    { id: 'last30', label: 'Last 30 days', relativeDays: 29, direction: 'past' },
+  ],
+  onChange: ({ range }) => console.log('Window:', range),
+});
+
+new PallattuCombobox('#cb-mount', {
+  label: 'Stations',
+  multiple: true,
+  options: [],
+  loadOptions: async (query, signal) => {
+    const res = await fetch(`/api/stations?q=${encodeURIComponent(query)}`, { signal });
+    return res.json();
+  },
+  onChange: ({ values }) => console.log('Selected:', values),
+});
+
+new PallattuTree('#tree-mount', {
+  ariaLabel: 'Fleet hierarchy',
+  nodes: [
+    { id: 'north', label: 'North Grid', children: [{ id: 'n1', label: 'Station 01' }] },
+  ],
+  onSelect: ({ node }) => console.log('Active node:', node.id),
+});
+```
+
+
 
 

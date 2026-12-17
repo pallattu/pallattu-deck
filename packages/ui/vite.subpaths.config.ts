@@ -19,6 +19,9 @@ export default defineConfig({
         timeline: resolve(__dirname, 'src/timeline.ts'),
         command: resolve(__dirname, 'src/command.ts'),
         'split-pane': resolve(__dirname, 'src/split-pane.ts'),
+        'date-picker': resolve(__dirname, 'src/date-picker.ts'),
+        combobox: resolve(__dirname, 'src/combobox.ts'),
+        tree: resolve(__dirname, 'src/tree.ts'),
       },
       formats: ['es', 'cjs'],
       fileName: (format, entryName) =>

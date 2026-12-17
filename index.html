@@ -624,6 +624,9 @@
             <button type="button" class="sidebar-item" data-tab-jump="ui" data-scroll-target="standalone-ui-timeline">Activity Timeline</button>
             <button type="button" class="sidebar-item" data-tab-jump="ui" data-scroll-target="standalone-ui-command">Command Palette</button>
             <button type="button" class="sidebar-item" data-tab-jump="ui" data-scroll-target="standalone-ui-split-pane">Split-Pane Workbench</button>
+            <button type="button" class="sidebar-item" data-tab-jump="ui" data-scroll-target="standalone-ui-date-picker">Date &amp; Range Picker</button>
+            <button type="button" class="sidebar-item" data-tab-jump="ui" data-scroll-target="standalone-ui-combobox">Virtualized Combobox</button>
+            <button type="button" class="sidebar-item" data-tab-jump="ui" data-scroll-target="standalone-ui-tree">Tree Explorer</button>
 
             <div class="sidebar-heading" style="margin-top:12px;"><span>Documentation</span><code>UI API</code></div>
             <button type="button" class="sidebar-item" data-doc="ui-tokens-api">Tokens &amp; Theme Bridge</button>
@@ -633,6 +636,7 @@
             <button type="button" class="sidebar-item" data-doc="ui-kanban-api">Kanban Board</button>
             <button type="button" class="sidebar-item" data-doc="ui-calendar-api">Calendar &amp; Agenda</button>
             <button type="button" class="sidebar-item" data-doc="ui-workbench-api">Timeline, Command &amp; Split-Pane</button>
+            <button type="button" class="sidebar-item" data-doc="ui-inputs-api">Date Picker, Combobox &amp; Tree</button>
           </div>
 
           <!-- Export Scoped Sidebar -->
@@ -1608,19 +1612,20 @@
                   Render WCAG 2.2 AA badges, callouts, KPI strips, card grids, tabs, native accordions, steppers, dialogs, menus, and toasts cleanly on the server, then progressively enhance them in any browser or framework.
                 </p>
                 <div class="hero-frameworks">
-                  <span class="hero-fw-badge">@pallattu/ui/tokens (8.5 kB gzip)</span>
+                  <span class="hero-fw-badge">@pallattu/ui/tokens (9.1 kB gzip)</span>
                   <span class="hero-fw-badge">@pallattu/ui/primitives</span>
                   <span class="hero-fw-badge">Tabs · Accordion · Stepper</span>
                   <span class="hero-fw-badge">Dialog · Menu · Toast</span>
                   <span class="hero-fw-badge">Kanban · Calendar</span>
                   <span class="hero-fw-badge">Timeline · Command · Split</span>
+                  <span class="hero-fw-badge">Date Picker · Combobox · Tree</span>
                   <span class="hero-fw-badge">Custom Elements</span>
                 </div>
                 <div class="hero-ctas">
                   <button type="button" class="cta-primary" data-hero-scroll="standalone-ui-primitives">Try UI Kit Demos ↓</button>
                   <button type="button" class="cta-secondary" data-hero-doc="ui-tokens-api">Tokens &amp; Theme Docs</button>
-                  <button type="button" class="cta-secondary" data-hero-doc="ui-calendar-api">Calendar Docs</button>
                   <button type="button" class="cta-secondary" data-hero-doc="ui-workbench-api">Workbench Docs</button>
+                  <button type="button" class="cta-secondary" data-hero-doc="ui-inputs-api">Rich Inputs Docs</button>
                 </div>
               </div>
               <div class="hero-metrics">
@@ -3789,6 +3794,48 @@ const table = new PallattuTable(document.querySelector('#table')!, {
             </div>
           </div>
           <div id="standalone-ui-split-pane"></div>
+        </div>
+
+        <div class="demo-card">
+          <div class="demo-card-header">
+            <div>
+              <h2>Date &amp; Date-Range Picker (@pallattu/ui/date-picker)</h2>
+              <p class="demo-card-subtitle">UTC-safe single and range date picker with relative presets, min/max bounds, keyboard grid navigation, and &lt;pallattu-date-picker&gt;.</p>
+            </div>
+            <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+              <button type="button" class="demo-btn" data-doc="ui-inputs-api">Inputs API →</button>
+              <span class="badge">PallattuDatePicker</span>
+            </div>
+          </div>
+          <div id="standalone-ui-date-picker"></div>
+        </div>
+
+        <div class="demo-card">
+          <div class="demo-card-header">
+            <div>
+              <h2>Virtualized Combobox &amp; Multi-Select (@pallattu/ui/combobox)</h2>
+              <p class="demo-card-subtitle">500-option virtualized listbox, async AbortController loading, removable tag chips, and &lt;pallattu-combobox&gt;.</p>
+            </div>
+            <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+              <button type="button" class="demo-btn" data-doc="ui-inputs-api">Inputs API →</button>
+              <span class="badge">PallattuCombobox</span>
+            </div>
+          </div>
+          <div id="standalone-ui-combobox"></div>
+        </div>
+
+        <div class="demo-card">
+          <div class="demo-card-header">
+            <div>
+              <h2>Accessible Virtualized Tree Explorer (@pallattu/ui/tree)</h2>
+              <p class="demo-card-subtitle">WAI-ARIA TreeView over 200+ virtualized hierarchy nodes with ArrowLeft/Right expand/collapse, typeahead, and &lt;pallattu-tree&gt;.</p>
+            </div>
+            <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+              <button type="button" class="demo-btn" data-doc="ui-inputs-api">Inputs API →</button>
+              <span class="badge">PallattuTree</span>
+            </div>
+          </div>
+          <div id="standalone-ui-tree"></div>
         </div>
       </section>
 
