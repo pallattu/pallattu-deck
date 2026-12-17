@@ -34,6 +34,8 @@ export interface DocPage {
   category: string;
   parentTitle?: string;
   summary: string;
+  highlights?: string[];
+  takeaways?: string[];
   keywords: string[];
   sections: DocSection[];
 }

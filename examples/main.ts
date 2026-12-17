@@ -34,6 +34,7 @@ import { DOC_PAGES } from './docs-content.js';
 import { DocsController, initQuickSearch, type SearchEntry } from './docs-ui.js';
 import { attachDemoCodeDrawers } from './demo-code.js';
 import { initNavDropdowns } from './nav-menus.js';
+import { initStartHere, type StartHereController } from './start-here.js';
 
 let transportDemoPromise: Promise<void> | null = null;
 function loadTransportDemo(): Promise<void> {
@@ -1361,6 +1362,7 @@ let activeBrand = 'default';
 let isDarkMode = deck.exportConfig().theme?.endsWith('dark') ?? false;
 let appliedRootThemeProps: string[] = [];
 const mountedDemoCharts: PallattuChart[] = [];
+let startHereController: StartHereController | null = null;
 
 function applyActiveDemoTheme(): void {
   const mode: 'light' | 'dark' = isDarkMode ? 'dark' : 'light';
@@ -1383,6 +1385,7 @@ function applyActiveDemoTheme(): void {
 
   // Re-render mounted standalone SVG charts so they pick up new --pd-chart-* variables
   mountedDemoCharts.forEach((c) => c.resize());
+  startHereController?.refreshTheme();
   window.dispatchEvent(new Event('resize'));
 }
 
@@ -4595,6 +4598,20 @@ const qsTrigger = document.getElementById('btn-quick-search');
 if (qsDialog && qsInput && qsList) {
   const entries: SearchEntry[] = [
     {
+      id: 'start-here-intro',
+      title: 'Start Here: Beginner Guide, Try It Live & Glossary',
+      subtitle: 'Interactive 10-second Table/Chart sandbox, 12 building blocks, architecture diagram, and plain-English terms',
+      kind: 'Doc',
+      keywords: 'start here beginner overview glossary key terms try it live quickstart tutorial',
+      onSelect: () => {
+        if (window.location.hash && !window.location.hash.startsWith('#deck=')) {
+          window.history.replaceState(null, '', window.location.pathname + window.location.search);
+        }
+        activateTab('studio');
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      },
+    },
+    {
       id: 'demo-studio',
       title: 'Full Dashboard Studio (@pallattu/deck)',
       subtitle: 'Multi-page reports, drag/resize layout, semantic filters, and templates',
@@ -5447,6 +5464,22 @@ document.querySelector<HTMLAnchorElement>('.brand')?.addEventListener('click', (
   }
   activateTab('studio');
   window.scrollTo({ top: 0, behavior: 'smooth' });
+});
+
+document.getElementById('btn-start-here')?.addEventListener('click', () => {
+  if (window.location.hash && !window.location.hash.startsWith('#deck=')) {
+    window.history.replaceState(null, '', window.location.pathname + window.location.search);
+  }
+  activateTab('studio');
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+});
+
+startHereController = initStartHere({
+  onNavigateProduct: (product) => {
+    activateTab(product);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  },
+  onOpenDoc: (docId) => activateDoc(docId),
 });
 
 attachDemoCodeDrawers();

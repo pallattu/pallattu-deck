@@ -2463,6 +2463,18 @@ if (typeof PallattuSchedule !== 'function' || typeof PallattuScheduleElement !==
   type FlowTimelineDiagram,
 } from '@pallattu/flow';
 import {
+  PallattuFlowCore,
+  buildFlowSvgMarkup as buildCoreFlowSvgMarkup,
+  createFlow,
+  registerFlowRenderers,
+  unregisterFlowRenderers,
+} from '@pallattu/flow/core';
+import {
+  createSequenceFlow,
+  sequenceFlowRenderer,
+  buildSequenceSvgMarkup as buildSubSequenceSvgMarkup,
+} from '@pallattu/flow/sequence';
+import {
   FlowDslError,
   parseFlowDsl,
   serializeFlowDsl,
@@ -2692,8 +2704,55 @@ if (
 `
   );
   writeFileSync(
+    join(flowDir, 'consumer-subpaths.mjs'),
+    `import {
+  PallattuFlowCore,
+  buildFlowSvgMarkup as buildCoreFlowSvgMarkup,
+  createFlow,
+  registerFlowRenderers,
+  unregisterFlowRenderers,
+} from '@pallattu/flow/core';
+import {
+  createSequenceFlow,
+  sequenceFlowRenderer,
+  buildSequenceSvgMarkup,
+} from '@pallattu/flow/sequence';
+const basicSvg = buildCoreFlowSvgMarkup({
+  direction: 'LR',
+  nodes: [{ id: 'a', label: 'CoreA', x: 0, y: 0 }, { id: 'b', label: 'CoreB', x: 180, y: 0 }],
+  edges: [{ id: 'e1', sourceNodeId: 'a', targetNodeId: 'b' }],
+});
+const seqSubSvg = buildSequenceSvgMarkup({
+  participants: [{ id: 'c', label: 'Client' }, { id: 's', label: 'Server' }],
+  messages: [{ id: 'm1', from: 'c', to: 's', label: 'SubPing' }],
+});
+registerFlowRenderers([sequenceFlowRenderer]);
+const regSeqSvg = buildCoreFlowSvgMarkup({
+  nodes: [],
+  edges: [],
+  sequence: {
+    participants: [{ id: 'c', label: 'Client' }, { id: 's', label: 'Server' }],
+    messages: [{ id: 'm1', from: 'c', to: 's', label: 'RegPing' }],
+  },
+});
+unregisterFlowRenderers(['sequence']);
+if (
+  typeof PallattuFlowCore !== 'function' ||
+  typeof createFlow !== 'function' ||
+  typeof createSequenceFlow !== 'function' ||
+  !basicSvg.includes('CoreB') ||
+  !seqSubSvg.includes('SubPing') ||
+  !regSeqSvg.includes('RegPing')
+) {
+  throw new Error('ESM @pallattu/flow/core or @pallattu/flow/sequence verification failed');
+}
+`
+  );
+  writeFileSync(
     join(flowDir, 'consumer-cjs.cjs'),
     `const { autoLayoutFlowGraph, routeAllFlowEdges, serializeFlowConfig } = require('@pallattu/flow');
+const { PallattuFlowCore, buildFlowSvgMarkup: buildCoreFlowSvgMarkup } = require('@pallattu/flow/core');
+const { createSequenceFlow, sequenceFlowRenderer } = require('@pallattu/flow/sequence');
 const { parseFlowDsl, serializeFlowDsl } = require('@pallattu/flow/dsl');
 const { markdownItPallattuFlow, renderFlowBlockToSvg } = require('@pallattu/flow/markdown');
 const nodes = [{ id: 'a', label: 'A', x: 0, y: 0 }, { id: 'b', label: 'B', x: 0, y: 0 }];
@@ -2701,13 +2760,14 @@ const edges = [{ id: 'e1', sourceNodeId: 'a', targetNodeId: 'b' }];
 const laidOut = autoLayoutFlowGraph(nodes, edges);
 const routed = routeAllFlowEdges(laidOut.nodes, edges);
 const json = serializeFlowConfig({ schemaVersion: 1, nodes: laidOut.nodes, edges });
+const coreSvg = buildCoreFlowSvgMarkup({ nodes: laidOut.nodes, edges });
 const dslRes = parseFlowDsl('er LR\\nentity users {\\n  PK id uuid\\n}');
 const dslStr = serializeFlowDsl(dslRes.config);
 const mdCjsSvg = renderFlowBlockToSvg('flow LR\\nsrc --> dst');
 const mdCjsIt = { renderer: { rules: {} } };
 markdownItPallattuFlow(mdCjsIt);
 const mdCjsItOut = mdCjsIt.renderer.rules.fence([{ info: 'pflow', content: 'flow LR\\nu --> v' }], 0, {}, {}, { renderToken: () => '' });
-if (laidOut.nodes.length !== 2 || routed.length !== 1 || !json.includes('e1') || !dslStr.includes('entity users') || !mdCjsSvg.includes('dst') || !mdCjsItOut.includes('<svg')) {
+if (typeof PallattuFlowCore !== 'function' || typeof createSequenceFlow !== 'function' || sequenceFlowRenderer.kind !== 'sequence' || !coreSvg.includes('B') || laidOut.nodes.length !== 2 || routed.length !== 1 || !json.includes('e1') || !dslStr.includes('entity users') || !mdCjsSvg.includes('dst') || !mdCjsItOut.includes('<svg')) {
   throw new Error('CJS/UMD @pallattu/flow verification failed');
 }
 `
@@ -2716,7 +2776,63 @@ if (laidOut.nodes.length !== 2 || routed.length !== 1 || !json.includes('e1') ||
   assert(!flowRootBundle.includes('parseFlowDsl'), '@pallattu/flow root ESM bundle must exclude @pallattu/flow/dsl parser');
   assert(!flowRootBundle.includes('renderFlowBlockToSvg'), '@pallattu/flow root ESM bundle must exclude @pallattu/flow/markdown');
   run(process.execPath, ['consumer-esm.mjs'], flowDir);
+  run(process.execPath, ['consumer-subpaths.mjs'], flowDir);
   run(process.execPath, ['consumer-cjs.cjs'], flowDir);
+
+  // Verify ESM subpath bundle isolation & gzipped sizes for @pallattu/flow/core and @pallattu/flow/sequence
+  {
+    const flowDistDir = join(flowDir, 'node_modules', '@pallattu', 'flow', 'dist');
+    const measureFlowEsGraph = (entryRel) => {
+      const seen = new Set();
+      const stack = [entryRel];
+      let combinedCode = '';
+      let raw = 0;
+      let gz = 0;
+      while (stack.length > 0) {
+        const rel = stack.pop();
+        if (!rel || seen.has(rel)) continue;
+        seen.add(rel);
+        const buf = readFileSync(join(flowDistDir, rel));
+        const text = buf.toString('utf8');
+        raw += buf.length;
+        gz += gzipSync(buf).length;
+        combinedCode += text;
+        const depRe = /(?:import|export)[^;]*?from\s*["']\.\/([^"']+)["']|import\s*["']\.\/([^"']+)["']/g;
+        for (const match of text.matchAll(depRe)) {
+          const target = match[1] || match[2];
+          if (target) stack.push(target);
+        }
+      }
+      return { raw, gz, combinedCode, files: Array.from(seen) };
+    };
+    const coreRes = measureFlowEsGraph('core.es.js');
+    const seqRes = measureFlowEsGraph('sequence.es.js');
+    const fullRes = measureFlowEsGraph('index.es.js');
+    assert(!coreRes.combinedCode.includes('parseFlowDsl'), '@pallattu/flow/core must exclude parseFlowDsl');
+    assert(!fullRes.combinedCode.includes('parseFlowDsl'), '@pallattu/flow full closure must exclude parseFlowDsl');
+    assert(seqRes.combinedCode.includes('layoutSequenceDiagram'), '@pallattu/flow/sequence must include layoutSequenceDiagram');
+    for (const sym of [
+      'layoutSequenceDiagram',
+      'layoutGitGraph',
+      'layoutTimelineDiagram',
+      'layoutJourneyDiagram',
+      'layoutPacketDiagram',
+      'layoutQuadrantDiagram',
+      'layoutTimingDiagram',
+    ]) {
+      assert(!coreRes.combinedCode.includes(sym), `@pallattu/flow/core must not bundle "${sym}"`);
+      if (sym !== 'layoutSequenceDiagram') {
+        assert(!seqRes.combinedCode.includes(sym), `@pallattu/flow/sequence must not bundle "${sym}"`);
+      }
+    }
+    assert(
+      coreRes.gz < fullRes.gz,
+      `@pallattu/flow/core gzip (${coreRes.gz} B) must be smaller than full @pallattu/flow (${fullRes.gz} B)`
+    );
+    console.log(
+      `  Subpath isolation OK: @pallattu/flow/core ${(coreRes.raw / 1000).toFixed(2)} kB raw / ${(coreRes.gz / 1000).toFixed(2)} kB gz, @pallattu/flow/sequence ${(seqRes.raw / 1000).toFixed(2)} kB raw / ${(seqRes.gz / 1000).toFixed(2)} kB gz vs full ${(fullRes.raw / 1000).toFixed(2)} kB raw / ${(fullRes.gz / 1000).toFixed(2)} kB gz`
+    );
+  }
 
   console.log('[6b/13] Verifying query-only packed consumer...');
   const queryDir = join(consumersDir, 'query-only');

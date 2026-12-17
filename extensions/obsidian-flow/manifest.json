@@ -1,7 +1,7 @@
 {
   "id": "pallattu-flow",
   "name": "Pallattu Flow",
-  "version": "1.4.0",
+  "version": "1.5.0",
   "minAppVersion": "1.4.0",
   "description": "Renders fenced pallattu-flow, pflow, and pallattu-flow-json diagrams in Obsidian notes as static SVGs or interactive PallattuFlow canvases.",
   "author": "Jacob George",

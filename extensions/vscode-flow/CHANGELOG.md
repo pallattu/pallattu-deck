@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.5.0
+
+- Updated bundled `@pallattu/flow/markdown` and `@pallattu/flow/dsl` support to `v1.5.0`.
+- Added rendering support for all 28+ diagram syntaxes and all 14 official UML 2.5 diagram types (including Activity, Component, Object, Package, Timing, Communication, Interaction Overview, Composite Structure, and Profile diagrams), plus Cloud/K8s Deployment, Packet Bit-Field, BPMN 2.0, Requirement Traceability, and Quadrant Priority Matrix diagrams.
+
 ## 1.4.0
 
 - Initial release of Pallattu Flow Markdown Preview for VS Code.

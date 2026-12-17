@@ -2,7 +2,7 @@
   "name": "pallattu-flow-markdown",
   "displayName": "Pallattu Flow Markdown Preview",
   "description": "Renders fenced pallattu-flow, pflow, and pallattu-flow-json code blocks live inside VS Code's built-in Markdown preview with automatic theme adaptation and syntax highlighting.",
-  "version": "1.4.0",
+  "version": "1.5.0",
   "publisher": "Pallattu",
   "license": "MIT",
   "icon": "media/icon.png",

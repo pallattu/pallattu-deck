@@ -114,7 +114,23 @@ export {
 export { FlowHistoryStack } from './history.js';
 export { FLOW_STYLE_ID, ensureFlowStyles } from './ui-styles.js';
 export { computeAlignmentGuides } from './render-canvas.js';
-export { buildFlowSvgMarkup, exportFlowPngDataUrl, type BuildFlowSvgOptions } from './export-svg.js';
+export { buildFlowSvgMarkup, exportFlowPngDataUrl } from './flow-full-svg.js';
+export type { BuildFlowSvgOptions } from './export-svg.js';
+export {
+  registerFlowRenderers,
+  unregisterFlowRenderers,
+  getRegisteredFlowRenderer,
+  isFlowDiagramRegistered,
+  getRegisteredFlowDiagrams,
+  hasSpecialDiagram,
+  detectSpecialDiagramKind,
+  type FlowCoreConfig,
+  type FlowSpecialDiagramKind,
+  type FlowSpecialGraphSlice,
+  type FlowSpecialRendererEntry,
+  type FlowSpecialSvgBuildOptions,
+} from './flow-registry.js';
+export { ALL_FLOW_SPECIAL_RENDERERS } from './flow-renderers.js';
 export {
   layoutSequenceDiagram,
   buildSequenceSvgMarkup,
@@ -182,7 +198,7 @@ export {
   type TimingStateRowLayout,
   type TimingTickLayout,
 } from './timing.js';
-export { PallattuFlow } from './flow.js';
+export { PallattuFlow, PallattuFlowCore, createFlow } from './flow.js';
 export {
   PallattuFlowElement,
   registerPallattuFlowElement,

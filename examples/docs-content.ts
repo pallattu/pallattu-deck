@@ -21,14 +21,20 @@ export const DOC_PAGES: DocPage[] = [
     title: 'Getting Started',
     category: 'Documentation',
     summary:
-      'Adopt @pallattu/table, @pallattu/charts, or @pallattu/deck independently with zero runtime dependencies, plus optional thin React subpath wrappers.',
+      'Install only the package you need (a table, a chart, or the full dashboard studio) with zero third-party UI dependencies.',
+    highlights: ['Zero UI Dependencies', 'Install One Package or All', 'HTML, React, Vue, Angular, Svelte'],
+    takeaways: [
+      'Start small: install @pallattu/table or @pallattu/charts on its own without pulling in the rest of the suite.',
+      'Pass plain JavaScript arrays of objects directly to render a grid or chart in under 10 lines.',
+      'Use vanilla TypeScript, Web Components (<pallattu-table>), or optional thin adapters for React, Vue, Angular, and Svelte.',
+    ],
     keywords: ['install', 'npm', 'setup', 'quickstart', 'web component', 'esm', 'standalone', 'react'],
     sections: [
       {
         id: 'install',
         heading: 'Install Only What You Need',
         paragraphs: [
-          'Pallattu is organized into focused packages with strict one-way dependencies. Foundation packages (@pallattu/data, @pallattu/layout, @pallattu/transport, @pallattu/ingest, @pallattu/charts, @pallattu/table) and the framework wrapper packages each keep zero runtime dependencies and never force you to install unused products.',
+          'Every Pallattu package works independently. Pick just the table, just charts, or any building block below without pulling in unused code or third-party UI dependencies.',
         ],
         code: {
           label: 'Shell',
@@ -181,7 +187,12 @@ const chart = new PallattuChart(document.getElementById('chart')!, {
     title: 'Theming & Brand Builder',
     category: 'Customization',
     summary:
-      'Customize brand colors, typography, radius, density, and chart palettes via CSS custom properties or the TypeScript theme API.',
+      'Match your app colors, fonts, rounded corners, and dark mode using simple CSS variables or the live Theme Builder.',
+    highlights: ['CSS Variables (--pd-*)', 'Light & Dark Mode', 'registerTheme()'],
+    takeaways: [
+      'Tweak colors and spacing live below, then copy the generated TypeScript or CSS snippet.',
+      'Every component reads the same --pd-* CSS variables so tables, charts, and dashboards stay visually consistent.',
+    ],
     keywords: [
       'theme',
       'brand',
@@ -228,7 +239,12 @@ const chart = new PallattuChart(document.getElementById('chart')!, {
     title: 'Capability & Performance Matrix',
     category: 'Reference',
     summary:
-      'Transparent status of implemented capabilities across Table, Charts, Studio, and Foundations alongside measured bundle sizes and latency baselines.',
+      'See measured bundle sizes, browser speed benchmarks, and where each feature lives across standalone packages and Deck Studio.',
+    highlights: ['Measured Bundle Sizes', 'Playwright Benchmarks', 'Standalone vs Studio'],
+    takeaways: [
+      'Check exact gzipped sizes before installing (for example, ~24 kB for a standalone donut chart).',
+      'Click any link in the matrix below to jump straight to a live interactive demo or its API page.',
+    ],
     keywords: ['matrix', 'capabilities', 'performance', 'benchmarks', 'bundle size', 'roadmap', 'status'],
     sections: [
       {
@@ -285,7 +301,7 @@ const chart = new PallattuChart(document.getElementById('chart')!, {
             ['Composable HTTP transport, caching, SSE/NDJSON streaming, server pivot & aggregation adapters', '@pallattu/transport: TTL/SWR LRU cache, middleware pipeline, fetchJson, POST SSE & NDJSON streams', 'createHttpRemoteRowSource, createHttpRemotePivotSource, createHttpAsyncQueryAdapter, createHttpAggregationAdapter & connectStreamToSink', '[Transport API](#docs/transport-api) / [Caching & SWR](#docs/transport-cache-api) / [Streaming](#docs/transport-streaming-api) / [Adapters](#docs/transport-adapters-api)'],
             ['Client-side CSV/TSV/XLSX import, mapping, validation & chunked upload', '@pallattu/ingest: streaming delimited & XLSX parser, fuzzy column mapper, validation, PallattuIngest & <pallattu-ingest>', 'Zero cross-package dependencies; pair onCommit with @pallattu/transport or load validated rows into Table/Deck', '[Ingest API](#docs/ingest-api) / [Parsing](#docs/ingest-parsing-api) / [Mapping & Validation](#docs/ingest-mapping-validation-api) / [Commit & UI](#docs/ingest-commit-ui-api)'],
             ['Gantt chart, resource timeline, CPM critical path & dependency cascading', '@pallattu/schedule: UTC scales, lane packing, conflicts, CPM, PallattuSchedule & <pallattu-schedule>', 'Zero dependencies and zero cross-package imports; virtualized rows, pointer drag/resize, keyboard editing & undo/redo', '[Schedule API](#docs/schedule-api) / [Scales & Layout](#docs/schedule-scale-layout-api) / [CPM & Dependencies](#docs/schedule-dependencies-api) / [UI & Web Component](#docs/schedule-ui-wc-api)'],
-            ['Visual node & flow graph canvas, diagram shapes, auto-layout & declarative DSL', '@pallattu/flow: 15 node shapes (including interactionFrame, package, object, sendSignal, acceptEvent, syncBar), 27 SVG icon badges (FlowNodeIcon including component), UML class, object, package & ER entity cards, stereotypes & subtitles, 14 edge markers (including filledTriangle, lollipop & socket), sequence lifelines/frames, timing waveform charts, nested package & composite classifier groups, swimlanes, git branch commit graphs, timeline roadmaps, user journey maps, C4 boundaries & elements, Cloud/K8s topologies, packet bit-field headers, BPMN 2.0 event rings & gateways, requirement traceability, 2x2 quadrant matrices, all 14 official UML 2.5 diagram types (including composite structure and profile metamodel extensions), fullscreen & minimap controls, orthogonal/Bezier routing, PallattuFlow & <pallattu-flow> (plus optional @pallattu/flow/dsl and @pallattu/flow/markdown)', 'Zero dependencies and zero cross-package imports; two-way text & JSON editing plus fenced Markdown embedding across 28 diagram syntaxes including flowcharts, states, ER schemas, class diagrams, architectures, mindmaps, sequence diagrams, swimlanes, org charts, git branch graphs, timelines, user journeys, C4 diagrams, Cloud/K8s topologies, packet headers, BPMN 2.0 processes, requirement diagrams, quadrant priority matrices, and all 14 UML 2.5 diagrams (use-case, activity, component, object, package, timing, communication, interaction overview, composite structure, and profile)', '[Flow API](#docs/flow-api) / [Shapes & Edge Markers](#docs/flow-shapes-edges-api) / [Auto-Layout & Routing](#docs/flow-layout-routing-api) / [Flow DSL](#docs/flow-dsl-api) / [Sequence, Swimlanes & Fullscreen](#docs/flow-sequence-swimlane-api) / [Git Branch Graph](#docs/flow-gitgraph-api) / [Timeline Roadmap](#docs/flow-timeline-api) / [User Journey Map](#docs/flow-journey-api) / [C4 Architecture](#docs/flow-c4-api) / [Cloud & K8s Deploy](#docs/flow-deploy-api) / [Packet Bit-Field](#docs/flow-packet-api) / [BPMN 2.0 Process](#docs/flow-bpmn-api) / [Requirement & Block](#docs/flow-req-api) / [Quadrant Matrix](#docs/flow-quadrant-api) / [UML Use-Case](#docs/flow-usecase-api) / [UML Activity](#docs/flow-activity-api) / [UML Component](#docs/flow-component-api) / [UML Object](#docs/flow-object-api) / [UML Package](#docs/flow-package-api) / [UML Timing](#docs/flow-timing-api) / [UML Communication](#docs/flow-communication-api) / [UML Interaction Overview](#docs/flow-interaction-api) / [UML Composite Structure](#docs/flow-composite-api) / [UML Profile](#docs/flow-profile-api) / [Markdown Embedding](#docs/flow-markdown-api) / [UI & Web Component](#docs/flow-ui-wc-api)'],
+            ['Visual node & flow graph canvas, diagram shapes, auto-layout & declarative DSL', '@pallattu/flow: 15 node shapes (including interactionFrame, package, object, sendSignal, acceptEvent, syncBar), 27 SVG icon badges (FlowNodeIcon including component), UML class, object, package & ER entity cards, stereotypes & subtitles, 14 edge markers (including filledTriangle, lollipop & socket), sequence lifelines/frames, timing waveform charts, nested package & composite classifier groups, swimlanes, git branch commit graphs, timeline roadmaps, user journey maps, C4 boundaries & elements, Cloud/K8s topologies, packet bit-field headers, BPMN 2.0 event rings & gateways, requirement traceability, 2x2 quadrant matrices, all 14 official UML 2.5 diagram types (including composite structure and profile metamodel extensions), fullscreen & minimap controls, orthogonal/Bezier routing, PallattuFlow & <pallattu-flow> (plus optional @pallattu/flow/dsl and @pallattu/flow/markdown)', 'Zero dependencies and zero cross-package imports; two-way text & JSON editing plus fenced Markdown embedding across 28 diagram syntaxes including flowcharts, states, ER schemas, class diagrams, architectures, mindmaps, sequence diagrams, swimlanes, org charts, git branch graphs, timelines, user journeys, C4 diagrams, Cloud/K8s topologies, packet headers, BPMN 2.0 processes, requirement diagrams, quadrant priority matrices, and all 14 UML 2.5 diagrams (use-case, activity, component, object, package, timing, communication, interaction overview, composite structure, and profile)', '[Flow API](#docs/flow-api) / [Modular Imports & Subpaths](#docs/flow-modular-api) / [Shapes & Edge Markers](#docs/flow-shapes-edges-api) / [Auto-Layout & Routing](#docs/flow-layout-routing-api) / [Flow DSL](#docs/flow-dsl-api) / [Sequence, Swimlanes & Fullscreen](#docs/flow-sequence-swimlane-api) / [Git Branch Graph](#docs/flow-gitgraph-api) / [Timeline Roadmap](#docs/flow-timeline-api) / [User Journey Map](#docs/flow-journey-api) / [C4 Architecture](#docs/flow-c4-api) / [Cloud & K8s Deploy](#docs/flow-deploy-api) / [Packet Bit-Field](#docs/flow-packet-api) / [BPMN 2.0 Process](#docs/flow-bpmn-api) / [Requirement & Block](#docs/flow-req-api) / [Quadrant Matrix](#docs/flow-quadrant-api) / [UML Use-Case](#docs/flow-usecase-api) / [UML Activity](#docs/flow-activity-api) / [UML Component](#docs/flow-component-api) / [UML Object](#docs/flow-object-api) / [UML Package](#docs/flow-package-api) / [UML Timing](#docs/flow-timing-api) / [UML Communication](#docs/flow-communication-api) / [UML Interaction Overview](#docs/flow-interaction-api) / [UML Composite Structure](#docs/flow-composite-api) / [UML Profile](#docs/flow-profile-api) / [Markdown Embedding](#docs/flow-markdown-api) / [UI & Web Component](#docs/flow-ui-wc-api)'],
             ['Visual query & filter rule builder, parameterized SQL & Table/Data adapters', '@pallattu/query: nested AND/OR/NOT builder, async options, compact chips, parameterized SQL & REST/URL compilers, PallattuQuery & <pallattu-query>', 'Zero dependencies and zero cross-package imports; bridge directly via toDataFilterRules() & toTableColumnFilters()', '[Query API](#docs/query-api) / [Compilers & Adapters](#docs/query-compilers-adapters-api)'],
             ['Structured diff & approval viewer for text, JSON, and keyed datasets', '@pallattu/diff: Myers line diff, recursive JSON path diff, keyed table cell deltas, PallattuDiff & <pallattu-diff>', 'Zero dependencies and zero cross-package imports; side-by-side & unified modes, keyboard jumping, per-change Accept/Reject & undo/redo', '[Diff API](#docs/diff-api)'],
             ['Schema-driven forms, multi-step wizards, conditional rules & draft persistence', '@pallattu/forms: conditional visibility/disabled rules, repeatable field arrays, localized number/currency formatting, async validation, PallattuForm & <pallattu-form>', 'Zero dependencies and zero cross-package imports; focusable error summaries, autosave draft serialization, and WCAG 2.2 AA contrast', '[Forms API](#docs/forms-api)'],
@@ -311,7 +327,12 @@ const chart = new PallattuChart(document.getElementById('chart')!, {
     title: 'Security, CSP & Diagnostics',
     category: 'Operations',
     summary:
-      'Host security boundaries, strict Content Security Policy (CSP) guidance, CSV formula escaping, and actionable config diagnostics.',
+      'How Pallattu keeps user data in your app, avoids eval() for strict Content Security Policies, and checks dashboard configs for typos.',
+    highlights: ['100% Client-Side', 'Strict CSP Safe (No eval)', 'diagnoseDeckConfig()'],
+    takeaways: [
+      'Pallattu never phones home or sends your data to external servers.',
+      'Run deck.diagnose() in development or tests to catch misspelled field names or missing datasets early.',
+    ],
     keywords: [
       'security',
       'csp',

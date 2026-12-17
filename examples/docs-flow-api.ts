@@ -2008,4 +2008,71 @@ const result = renderFlowBlocks(document.querySelector('#article'), {
       },
     ],
   },
+  {
+    id: 'flow-modular-api',
+    title: 'Modular Flow Subpaths & Registry',
+    category: 'API Reference',
+    parentTitle: 'Flow API',
+    summary:
+      'Tree-shakeable subpath entry points (@pallattu/flow/core plus sequence, gitgraph, timeline, journey, packet, quadrant, and timing) paired with PallattuFlowCore and a runtime renderer registry.',
+    keywords: [
+      'core',
+      'subpath',
+      'modular',
+      'PallattuFlowCore',
+      'createFlow',
+      'registerFlowRenderers',
+      'sequence',
+      'gitgraph',
+      'timeline',
+      'journey',
+      'packet',
+      'quadrant',
+      'timing',
+    ],
+    sections: [
+      {
+        id: 'flow-subpath-imports',
+        heading: 'Core Engine vs Per-Family Subpath Entry Points',
+        paragraphs: [
+          'Standard node/edge flowcharts, state machines, ER schemas, UML class/use-case/activity/component/object/package/communication/interaction/composite/profile diagrams, C4, Deploy, and BPMN all run on @pallattu/flow/core (188.06 kB raw / 42.95 kB gzip ESM closure vs 280.39 kB raw / 71.28 kB gzip full bundle).',
+          'Apps that only need one specialized layout engine can import @pallattu/flow/<diagram> directly or register selected renderers into PallattuFlowCore.',
+        ],
+        codeTabs: [
+          {
+            label: 'Minimal Core + Subpath',
+            language: 'ts',
+            content: `import { createFlow, buildFlowSvgMarkup, registerFlowRenderers } from '@pallattu/flow/core';
+import { createSequenceFlow, sequenceFlowRenderer } from '@pallattu/flow/sequence';
+
+// Option A: Dedicated subpath factory (bundles core + sequence only)
+const seq = createSequenceFlow(document.getElementById('seq-host')!, {
+  sequence: {
+    participants: [
+      { id: 'client', label: 'Client' },
+      { id: 'api', label: 'API' },
+    ],
+    messages: [{ id: 'm1', from: 'client', to: 'api', label: 'GET /health' }],
+  },
+});
+
+// Option B: Register selected special renderers globally for PallattuFlowCore / core buildFlowSvgMarkup
+registerFlowRenderers([sequenceFlowRenderer]);
+const coreFlow = createFlow(document.getElementById('core-host')!, {
+  direction: 'LR',
+  nodes: [{ id: 'a', label: 'Start', x: 40, y: 60 }, { id: 'b', label: 'Done', x: 240, y: 60 }],
+  edges: [{ id: 'e1', sourceNodeId: 'a', targetNodeId: 'b' }],
+});
+void buildFlowSvgMarkup({ nodes: coreFlow.getState().nodes, edges: coreFlow.getState().edges });`,
+          },
+        ],
+        apiRows: [
+          { name: '@pallattu/flow/core', type: '42.95 kB gzip ESM closure', description: 'Exports PallattuFlowCore, createFlow, buildFlowSvgMarkup, exportFlowPngDataUrl, shapes, layout, routing, and validation with zero specialized diagram renderers.' },
+          { name: '@pallattu/flow/sequence', type: '45.84 kB gzip ESM closure', description: 'Exports createSequenceFlow, sequenceFlowRenderer, layoutSequenceDiagram, and buildSequenceSvgMarkup.' },
+          { name: '@pallattu/flow/gitgraph, timeline, journey, packet, quadrant, timing', type: 'Per-family subpaths', description: 'Each exports a dedicated create<Diagram>Flow() factory, *FlowRenderer entry, layout helper, and SVG markup builder.' },
+          { name: 'registerFlowRenderers / unregisterFlowRenderers / isFlowDiagramRegistered', type: 'Registry API', description: 'Registers or removes specialized diagram renderers globally via Symbol.for("@pallattu/flow/registry/v1").' },
+        ],
+      },
+    ],
+  },
 ];

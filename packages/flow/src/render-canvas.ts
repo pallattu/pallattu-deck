@@ -1,26 +1,17 @@
-import { layoutGitGraph } from './gitgraph.js';
+import {
+  detectSpecialDiagramKind,
+  hasSpecialDiagram,
+  resolveFlowSpecialRenderer,
+  type FlowSpecialRendererEntry,
+} from './flow-registry.js';
 import { getFlowNodeIconPaths } from './icons.js';
-import { layoutJourneyDiagram } from './journey.js';
 import {
   DEFAULT_NODE_HEIGHT,
   DEFAULT_NODE_WIDTH,
   computeGraphBounds,
   computeGroupBounds,
 } from './layout.js';
-import { layoutPacketDiagram } from './packet.js';
-import { layoutQuadrantDiagram } from './quadrant.js';
-import {
-  renderGitGraphCanvas,
-  renderJourneyCanvas,
-  renderPacketCanvas,
-  renderQuadrantCanvas,
-  renderTimelineCanvas,
-  renderTimingCanvas,
-} from './render-special.js';
 import { resolvePortAnchor, routeAllFlowEdges } from './routing.js';
-import { layoutSequenceDiagram } from './sequence.js';
-import { layoutTimelineDiagram } from './timeline.js';
-import { layoutTimingDiagram } from './timing.js';
 import {
   FLOW_EDGE_MARKER_TYPES,
   getEdgeMarkerSpec,
@@ -80,6 +71,7 @@ export interface FlowRenderContext {
   packet?: FlowPacketDiagram;
   quadrant?: FlowQuadrantDiagram;
   timing?: FlowTimingDiagram;
+  specialRenderer?: FlowSpecialRendererEntry;
   layoutMode?: FlowLayoutMode;
   direction: FlowLayoutDirection;
   theme: FlowTheme;
@@ -374,7 +366,7 @@ function renderToolbar(doc: Document, dom: FlowDomHandles, ctx: FlowRenderContex
   spacer.setAttribute('aria-hidden', 'true');
   dom.toolbar.appendChild(spacer);
 
-  const isSpecialMode = Boolean(ctx.sequence || ctx.gitGraph || ctx.timeline || ctx.journey || ctx.packet || ctx.quadrant || ctx.timing);
+  const isSpecialMode = hasSpecialDiagram(ctx);
   addButton(dom.toolbar, 'auto-layout', ctx.messages.autoLayout, !ctx.editable || isSpecialMode);
   addButton(dom.toolbar, 'undo', ctx.messages.undo, !ctx.editable || isSpecialMode || !ctx.canUndo);
   addButton(dom.toolbar, 'redo', ctx.messages.redo, !ctx.editable || isSpecialMode || !ctx.canRedo);
@@ -438,31 +430,13 @@ function renderMinimap(doc: Document, dom: FlowDomHandles, ctx: FlowRenderContex
   dom.minimap.setAttribute('role', 'region');
   dom.minimap.setAttribute('aria-label', ctx.messages.minimapLabel);
 
-  const seqLayout = ctx.sequence ? layoutSequenceDiagram(ctx.sequence) : null;
-  const gitLayout = !seqLayout && ctx.gitGraph ? layoutGitGraph(ctx.gitGraph) : null;
-  const tlLayout = !seqLayout && !gitLayout && ctx.timeline ? layoutTimelineDiagram(ctx.timeline) : null;
-  const jrLayout = !seqLayout && !gitLayout && !tlLayout && ctx.journey ? layoutJourneyDiagram(ctx.journey) : null;
-  const pktLayout = !seqLayout && !gitLayout && !tlLayout && !jrLayout && ctx.packet ? layoutPacketDiagram(ctx.packet) : null;
-  const quadLayout = !seqLayout && !gitLayout && !tlLayout && !jrLayout && !pktLayout && ctx.quadrant ? layoutQuadrantDiagram(ctx.quadrant) : null;
-  const timingLayout = !seqLayout && !gitLayout && !tlLayout && !jrLayout && !pktLayout && !quadLayout && ctx.timing ? layoutTimingDiagram(ctx.timing) : null;
-  const bounds = seqLayout
-    ? seqLayout.bounds
-    : gitLayout
-      ? gitLayout.bounds
-      : tlLayout
-        ? tlLayout.bounds
-        : jrLayout
-          ? jrLayout.bounds
-          : pktLayout
-            ? pktLayout.bounds
-            : quadLayout
-              ? quadLayout.bounds
-              : timingLayout
-                ? timingLayout.bounds
-                : computeGraphBounds(ctx.nodes, ctx.groups, DEFAULT_NODE_WIDTH, DEFAULT_NODE_HEIGHT, {
-                  layoutMode: ctx.layoutMode,
-                  direction: ctx.direction,
-                });
+  const specialRenderer = ctx.specialRenderer ?? resolveFlowSpecialRenderer(ctx);
+  const bounds = specialRenderer
+    ? specialRenderer.computeBounds(ctx)
+    : computeGraphBounds(ctx.nodes, ctx.groups, DEFAULT_NODE_WIDTH, DEFAULT_NODE_HEIGHT, {
+        layoutMode: ctx.layoutMode,
+        direction: ctx.direction,
+      });
   const pad = 40;
   const minX = bounds.x - pad;
   const minY = bounds.y - pad;
@@ -479,106 +453,8 @@ function renderMinimap(doc: Document, dom: FlowDomHandles, ctx: FlowRenderContex
     preserveAspectRatio: 'xMidYMid meet',
   });
 
-  if (seqLayout) {
-    for (const pl of seqLayout.participants) {
-      svg.appendChild(
-        createSvgEl(doc, 'rect', {
-          class: 'pf-minimap-node',
-          x: pl.topBox.x,
-          y: pl.topBox.y,
-          width: pl.topBox.width,
-          height: pl.topBox.height,
-          rx: 4,
-          'data-selected': 'false',
-        })
-      );
-    }
-  } else if (gitLayout) {
-    for (const cm of gitLayout.commits) {
-      svg.appendChild(
-        createSvgEl(doc, 'rect', {
-          class: 'pf-minimap-node',
-          x: cm.x - cm.radius,
-          y: cm.y - cm.radius,
-          width: cm.radius * 2,
-          height: cm.radius * 2,
-          rx: 4,
-          'data-selected': 'false',
-        })
-      );
-    }
-  } else if (tlLayout) {
-    for (const sec of tlLayout.sections) {
-      for (const p of sec.periods) {
-        svg.appendChild(
-          createSvgEl(doc, 'rect', {
-            class: 'pf-minimap-node',
-            x: p.badgeRect.x,
-            y: p.badgeRect.y,
-            width: p.badgeRect.width,
-            height: p.badgeRect.height,
-            rx: 4,
-            'data-selected': 'false',
-          })
-        );
-      }
-    }
-  } else if (jrLayout) {
-    for (const sec of jrLayout.sections) {
-      for (const task of sec.tasks) {
-        svg.appendChild(
-          createSvgEl(doc, 'rect', {
-            class: 'pf-minimap-node',
-            x: task.cardRect.x,
-            y: task.cardRect.y,
-            width: task.cardRect.width,
-            height: task.cardRect.height,
-            rx: 4,
-            'data-selected': 'false',
-          })
-        );
-      }
-    }
-  } else if (pktLayout) {
-    for (const blk of pktLayout.blocks) {
-      svg.appendChild(
-        createSvgEl(doc, 'rect', {
-          class: 'pf-minimap-node',
-          x: blk.rect.x,
-          y: blk.rect.y,
-          width: blk.rect.width,
-          height: blk.rect.height,
-          rx: 2,
-          'data-selected': 'false',
-        })
-      );
-    }
-  } else if (quadLayout) {
-    for (const pt of quadLayout.points) {
-      svg.appendChild(
-        createSvgEl(doc, 'circle', {
-          class: 'pf-minimap-node',
-          cx: pt.x,
-          cy: pt.y,
-          r: Math.max(8, pt.radius + 3),
-          'data-selected': 'false',
-        })
-      );
-    }
-  } else if (timingLayout) {
-    for (const lf of timingLayout.lifelines) {
-      svg.appendChild(
-        createSvgEl(doc, 'rect', {
-          class: 'pf-minimap-node',
-          x: lf.bandRect.x,
-          y: lf.bandRect.y,
-          width: lf.bandRect.width,
-          height: lf.bandRect.height,
-          rx: 4,
-          'data-selected': 'false',
-        })
-      );
-    }
+  if (specialRenderer) {
+    specialRenderer.renderMinimap(doc, svg, ctx);
   } else {
     for (const node of ctx.nodes) {
       const { width: nw, height: nh } = resolveNodeSize(node, DEFAULT_NODE_WIDTH, DEFAULT_NODE_HEIGHT);
@@ -668,7 +544,7 @@ export function renderFlowCanvas(dom: FlowDomHandles, ctx: FlowRenderContext): v
 
   // Groups
   dom.groupsLayer.replaceChildren();
-  const groupBounds = ctx.sequence
+  const groupBounds = hasSpecialDiagram(ctx)
     ? []
     : computeGroupBounds(ctx.nodes, ctx.groups, DEFAULT_NODE_WIDTH, DEFAULT_NODE_HEIGHT, {
         layoutMode: ctx.layoutMode,
@@ -759,246 +635,22 @@ export function renderFlowCanvas(dom: FlowDomHandles, ctx: FlowRenderContext): v
     g.appendChild(labelEl);
   };
 
-  if (ctx.sequence) {
+  if (hasSpecialDiagram(ctx)) {
     dom.nodesLayer.replaceChildren();
     dom.marqueeEl.hidden = true;
-    const seqLayout = layoutSequenceDiagram(ctx.sequence);
-
-    for (const fr of seqLayout.frames) {
-      const tagW = Math.max(46, fr.kind.length * 8 + 16);
-      const fg = createSvgEl(doc, 'g', { 'data-seq-frame': fr.id });
-      fg.appendChild(
-        createSvgEl(doc, 'rect', {
-          class: 'pf-seq-frame',
-          x: fr.rect.x,
-          y: fr.rect.y,
-          width: fr.rect.width,
-          height: fr.rect.height,
-          rx: 6,
-        })
-      );
-      fg.appendChild(
-        createSvgEl(doc, 'polygon', {
-          class: 'pf-seq-frame-tag',
-          points: `${fr.rect.x},${fr.rect.y} ${fr.rect.x + tagW},${fr.rect.y} ${fr.rect.x + tagW},${fr.rect.y + 15} ${fr.rect.x + tagW - 7},${fr.rect.y + 21} ${fr.rect.x},${fr.rect.y + 21}`,
-        })
-      );
-      const kindEl = createSvgEl(doc, 'text', {
+    const renderer = ctx.specialRenderer ?? resolveFlowSpecialRenderer(ctx);
+    if (renderer) {
+      renderer.renderCanvas(doc, dom.edgesSvg, ctx, dom.svgIdPrefix);
+    } else {
+      const kind = detectSpecialDiagramKind(ctx) ?? 'special';
+      const msgEl = createSvgEl(doc, 'text', {
         class: 'pf-seq-text',
-        x: fr.rect.x + 8,
-        y: fr.rect.y + 14,
+        x: 24,
+        y: 36,
       });
-      kindEl.textContent = fr.kind;
-      fg.appendChild(kindEl);
-      if (fr.label) {
-        const lbl = createSvgEl(doc, 'text', {
-          class: 'pf-seq-muted',
-          x: fr.rect.x + tagW + 10,
-          y: fr.rect.y + 14,
-        });
-        lbl.textContent = `[${fr.label}]`;
-        fg.appendChild(lbl);
-      }
-      for (const div of fr.dividers) {
-        fg.appendChild(
-          createSvgEl(doc, 'line', {
-            class: 'pf-seq-frame-divider',
-            x1: fr.rect.x,
-            y1: div.y,
-            x2: fr.rect.x + fr.rect.width,
-            y2: div.y,
-          })
-        );
-        if (div.label) {
-          const dl = createSvgEl(doc, 'text', {
-            class: 'pf-seq-muted',
-            x: fr.rect.x + 12,
-            y: div.y + 14,
-          });
-          dl.textContent = `[${div.label}]`;
-          fg.appendChild(dl);
-        }
-      }
-      dom.edgesSvg.appendChild(fg);
+      msgEl.textContent = `Renderer for "${kind}" diagram is not registered. Import "@pallattu/flow/${kind}" or registerFlowRenderers().`;
+      dom.edgesSvg.appendChild(msgEl);
     }
-
-    for (const pl of seqLayout.participants) {
-      dom.edgesSvg.appendChild(
-        createSvgEl(doc, 'line', {
-          class: 'pf-seq-lifeline',
-          x1: pl.lifelineX,
-          y1: pl.lifelineTopY,
-          x2: pl.lifelineX,
-          y2: pl.lifelineBottomY,
-        })
-      );
-    }
-
-    for (const act of seqLayout.activations) {
-      dom.edgesSvg.appendChild(
-        createSvgEl(doc, 'rect', {
-          class: 'pf-seq-activation',
-          'data-seq-activation': act.participantId,
-          x: act.x,
-          y: act.y,
-          width: act.width,
-          height: act.height,
-          rx: 2,
-        })
-      );
-    }
-
-    for (const pl of seqLayout.participants) {
-      const pg = createSvgEl(doc, 'g', { 'data-seq-participant': pl.participant.id });
-      const customStroke = sanitizeFlowColor(pl.participant.color);
-      const badge =
-        pl.participant.kind && pl.participant.kind !== 'participant'
-          ? `<<${pl.participant.kind}>>`
-          : null;
-      const drawBox = (box: FlowRect): void => {
-        const rectAttrs: Record<string, string | number> = {
-          class: 'pf-seq-box',
-          x: box.x,
-          y: box.y,
-          width: box.width,
-          height: box.height,
-          rx: 8,
-        };
-        if (customStroke) rectAttrs.stroke = customStroke;
-        pg.appendChild(createSvgEl(doc, 'rect', rectAttrs));
-        if (badge) {
-          const bEl = createSvgEl(doc, 'text', {
-            class: 'pf-seq-muted',
-            x: box.x + box.width / 2,
-            y: box.y + 16,
-            'text-anchor': 'middle',
-          });
-          bEl.textContent = badge;
-          pg.appendChild(bEl);
-          const tEl = createSvgEl(doc, 'text', {
-            class: 'pf-seq-text',
-            x: box.x + box.width / 2,
-            y: box.y + 33,
-            'text-anchor': 'middle',
-          });
-          tEl.textContent = pl.participant.label;
-          pg.appendChild(tEl);
-        } else {
-          const tEl = createSvgEl(doc, 'text', {
-            class: 'pf-seq-text',
-            x: box.x + box.width / 2,
-            y: box.y + 27,
-            'text-anchor': 'middle',
-          });
-          tEl.textContent = pl.participant.label;
-          pg.appendChild(tEl);
-        }
-      };
-      drawBox(pl.topBox);
-      drawBox(pl.bottomBox);
-      dom.edgesSvg.appendChild(pg);
-    }
-
-    for (const note of seqLayout.notes) {
-      const ng = createSvgEl(doc, 'g', { 'data-seq-note': note.id });
-      ng.appendChild(
-        createSvgEl(doc, 'rect', {
-          class: 'pf-seq-note',
-          x: note.rect.x,
-          y: note.rect.y,
-          width: note.rect.width,
-          height: note.rect.height,
-          rx: 5,
-        })
-      );
-      const nt = createSvgEl(doc, 'text', {
-        class: 'pf-seq-text',
-        x: note.rect.x + note.rect.width / 2,
-        y: note.rect.y + 23,
-        'text-anchor': 'middle',
-      });
-      nt.textContent = note.text;
-      ng.appendChild(nt);
-      dom.edgesSvg.appendChild(ng);
-    }
-
-    for (const msg of seqLayout.messages) {
-      const mg = createSvgEl(doc, 'g', { 'data-seq-message': msg.id });
-      const markerKind = msg.style === 'async' || msg.style === 'replyAsync' ? 'openArrow' : 'arrow';
-      const pathAttrs: Record<string, string | number> = {
-        class: 'pf-seq-msg',
-        d: msg.svgPath,
-        'marker-end': `url(#${dom.svgIdPrefix}${markerKind})`,
-      };
-      if (msg.style === 'reply' || msg.style === 'replyAsync') {
-        pathAttrs['stroke-dasharray'] = '6 4';
-      }
-      mg.appendChild(createSvgEl(doc, 'path', pathAttrs));
-      const ml = createSvgEl(doc, 'text', {
-        class: 'pf-seq-text',
-        x: msg.labelX,
-        y: msg.labelY,
-        'text-anchor': msg.isSelf ? 'start' : 'middle',
-      });
-      ml.textContent = msg.label;
-      mg.appendChild(ml);
-      dom.edgesSvg.appendChild(mg);
-    }
-
-    renderMinimap(doc, dom, ctx);
-    restoreFocusKey(dom.root, focusKey);
-    return;
-  }
-
-  if (ctx.gitGraph) {
-    dom.nodesLayer.replaceChildren();
-    dom.marqueeEl.hidden = true;
-    renderGitGraphCanvas(doc, dom.edgesSvg, layoutGitGraph(ctx.gitGraph));
-    renderMinimap(doc, dom, ctx);
-    restoreFocusKey(dom.root, focusKey);
-    return;
-  }
-
-  if (ctx.timeline) {
-    dom.nodesLayer.replaceChildren();
-    dom.marqueeEl.hidden = true;
-    renderTimelineCanvas(doc, dom.edgesSvg, layoutTimelineDiagram(ctx.timeline));
-    renderMinimap(doc, dom, ctx);
-    restoreFocusKey(dom.root, focusKey);
-    return;
-  }
-
-  if (ctx.journey) {
-    dom.nodesLayer.replaceChildren();
-    dom.marqueeEl.hidden = true;
-    renderJourneyCanvas(doc, dom.edgesSvg, layoutJourneyDiagram(ctx.journey));
-    renderMinimap(doc, dom, ctx);
-    restoreFocusKey(dom.root, focusKey);
-    return;
-  }
-
-  if (ctx.packet) {
-    dom.nodesLayer.replaceChildren();
-    dom.marqueeEl.hidden = true;
-    renderPacketCanvas(doc, dom.edgesSvg, layoutPacketDiagram(ctx.packet));
-    renderMinimap(doc, dom, ctx);
-    restoreFocusKey(dom.root, focusKey);
-    return;
-  }
-
-  if (ctx.quadrant) {
-    dom.nodesLayer.replaceChildren();
-    dom.marqueeEl.hidden = true;
-    renderQuadrantCanvas(doc, dom.edgesSvg, layoutQuadrantDiagram(ctx.quadrant));
-    renderMinimap(doc, dom, ctx);
-    restoreFocusKey(dom.root, focusKey);
-    return;
-  }
-
-  if (ctx.timing) {
-    dom.nodesLayer.replaceChildren();
-    dom.marqueeEl.hidden = true;
-    renderTimingCanvas(doc, dom.edgesSvg, layoutTimingDiagram(ctx.timing), dom.svgIdPrefix);
     renderMinimap(doc, dom, ctx);
     restoreFocusKey(dom.root, focusKey);
     return;

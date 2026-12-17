@@ -1,5 +1,5 @@
 import type { FlowDiagramKind, ParseFlowDslOptions } from './dsl-parser.js';
-import { buildFlowSvgMarkup } from './export-svg.js';
+import { buildFlowSvgMarkup } from './flow-full-svg.js';
 import { PallattuFlow } from './flow.js';
 import {
   FLOW_BLOCK_RENDERED_ATTR,

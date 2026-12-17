@@ -4,1664 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Pallattu | Zero-Dependency Analytics, Tables & Dashboard Studio</title>
-    <style>
-      :root {
-        --bg: #f8fafc;
-        --bg-elevated: #ffffff;
-        --bg-subtle: #f1f5f9;
-        --border: #e2e8f0;
-        --border-strong: #cbd5e1;
-        --text: #0f172a;
-        --text-muted: #475569;
-        --accent: #2563eb;
-        --accent-hover: #1d4ed8;
-        --accent-soft: rgba(37, 99, 235, 0.1);
-        --pd-surface: #ffffff;
-        --pd-surface-subtle: #f1f5f9;
-        --pd-border: #e2e8f0;
-        --pd-text: #0f172a;
-        --pd-text-muted: #64748b;
-        --pd-accent: #2563eb;
-        --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
-        --shadow-md: 0 8px 24px rgba(15, 23, 42, 0.08);
-        --radius: 12px;
-      }
-      body.dark {
-        --bg: #020617;
-        --bg-elevated: #0f172a;
-        --bg-subtle: #1e293b;
-        --border: #1e293b;
-        --border-strong: #334155;
-        --text: #f8fafc;
-        --text-muted: #94a3b8;
-        --accent: #3b82f6;
-        --accent-hover: #60a5fa;
-        --accent-soft: rgba(59, 130, 246, 0.16);
-        --pd-surface: #0f172a;
-        --pd-surface-subtle: #1e293b;
-        --pd-border: #334155;
-        --pd-text: #f8fafc;
-        --pd-text-muted: #94a3b8;
-        --pd-accent: #3b82f6;
-        --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.35);
-        --shadow-md: 0 10px 28px rgba(0, 0, 0, 0.45);
-      }
-
-      * {
-        box-sizing: border-box;
-      }
-      body {
-        margin: 0;
-        font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-        background: var(--bg);
-        color: var(--text);
-        transition: background-color 0.18s ease, color 0.18s ease;
-        -webkit-font-smoothing: antialiased;
-      }
-
-      /* Top navigation */
-      .site-nav {
-        position: sticky;
-        top: 0;
-        z-index: 40;
-        backdrop-filter: blur(12px);
-        background: color-mix(in srgb, var(--bg-elevated) 86%, transparent);
-        border-bottom: 1px solid var(--border);
-      }
-      .site-nav-inner {
-        max-width: 1360px;
-        margin: 0 auto;
-        padding: 10px 24px;
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 14px;
-        flex-wrap: wrap;
-      }
-      .nav-left {
-        display: flex;
-        align-items: center;
-        gap: 14px;
-        flex-wrap: wrap;
-      }
-      .top-product-nav {
-        display: inline-flex;
-        align-items: center;
-        gap: 6px;
-        position: relative;
-      }
-      .nav-dropdown {
-        position: relative;
-        display: inline-flex;
-      }
-      .nav-dropdown-trigger {
-        appearance: none;
-        display: inline-flex;
-        align-items: center;
-        gap: 6px;
-        border: 1px solid var(--border);
-        background: var(--bg-subtle);
-        color: var(--text);
-        padding: 6px 12px;
-        border-radius: 9px;
-        font-size: 13px;
-        font-weight: 500;
-        cursor: pointer;
-        transition: background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
-      }
-      .nav-dropdown-trigger:hover,
-      .nav-dropdown-trigger.open {
-        background: var(--bg-elevated);
-        border-color: var(--border-strong);
-        box-shadow: var(--shadow-sm);
-      }
-      .nav-dropdown-trigger:focus-visible,
-      .nav-dropdown-item:focus-visible {
-        outline: 2px solid var(--accent);
-        outline-offset: 2px;
-      }
-      .nav-dropdown-prefix {
-        color: var(--text-muted);
-        font-weight: 500;
-      }
-      .nav-dropdown-caret {
-        font-size: 11px;
-        color: var(--text-muted);
-      }
-      .nav-dropdown-menu {
-        position: absolute;
-        top: calc(100% + 6px);
-        left: 0;
-        min-width: 280px;
-        padding: 6px;
-        border-radius: 12px;
-        background: var(--bg-elevated);
-        border: 1px solid var(--border-strong);
-        box-shadow: var(--shadow-md);
-        display: flex;
-        flex-direction: column;
-        gap: 2px;
-        z-index: 60;
-      }
-      .nav-dropdown-menu[hidden] {
-        display: none;
-      }
-      .nav-dropdown-item {
-        appearance: none;
-        width: 100%;
-        border: none;
-        background: transparent;
-        color: var(--text);
-        text-align: left;
-        padding: 8px 10px;
-        border-radius: 8px;
-        cursor: pointer;
-        display: flex;
-        flex-direction: column;
-        gap: 2px;
-        font-size: 13px;
-      }
-      .nav-dropdown-item:hover {
-        background: var(--bg-subtle);
-      }
-      .nav-dropdown-item.active {
-        background: var(--accent-soft);
-        color: var(--accent);
-      }
-      .nav-dropdown-item-row {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 8px;
-        width: 100%;
-      }
-      .nav-dropdown-item-title {
-        font-weight: 600;
-      }
-      .nav-dropdown-item-pkg {
-        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-        font-size: 11px;
-        color: var(--text-muted);
-      }
-      .nav-dropdown-item.active .nav-dropdown-item-pkg {
-        color: var(--accent);
-      }
-      .nav-dropdown-item-desc {
-        font-size: 11.5px;
-        color: var(--text-muted);
-      }
-      .nav-dropdown-divider {
-        height: 1px;
-        background: var(--border);
-        margin: 4px 6px;
-      }
-      .transport-sim {
-        display: flex;
-        flex-direction: column;
-        gap: 12px;
-      }
-      .transport-sim-toolbar {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 8px;
-      }
-      .transport-sim-summary {
-        padding: 10px 12px;
-        border-radius: 8px;
-        background: var(--bg-subtle);
-        border: 1px solid var(--border);
-        font-size: 13px;
-        font-weight: 500;
-        color: var(--text);
-      }
-      .transport-sim-log {
-        margin: 0;
-        padding: 12px;
-        border-radius: 8px;
-        background: var(--bg-subtle);
-        border: 1px solid var(--border);
-        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-        font-size: 12px;
-        line-height: 1.5;
-        color: var(--text);
-        min-height: 140px;
-        max-height: 260px;
-        overflow: auto;
-        white-space: pre-wrap;
-      }
-      .brand {
-        display: inline-flex;
-        align-items: center;
-        gap: 10px;
-        text-decoration: none;
-        color: var(--text);
-      }
-      .brand-mark {
-        width: 30px;
-        height: 30px;
-        border-radius: 8px;
-        background: linear-gradient(135deg, #2563eb 0%, #0ea5e9 100%);
-        display: grid;
-        place-items: center;
-        color: #ffffff;
-        font-weight: 800;
-        font-size: 15px;
-        box-shadow: 0 4px 12px rgba(37, 99, 235, 0.3);
-      }
-      .brand-text {
-        display: flex;
-        flex-direction: column;
-        line-height: 1.15;
-      }
-      .brand-name {
-        font-size: 15px;
-        font-weight: 700;
-        letter-spacing: -0.02em;
-      }
-      .brand-sub {
-        font-size: 11px;
-        color: var(--text-muted);
-      }
-      .nav-right {
-        display: flex;
-        align-items: center;
-        gap: 10px;
-        flex-wrap: wrap;
-      }
-      .install-pill {
-        display: inline-flex;
-        align-items: center;
-        gap: 8px;
-        padding: 5px 10px;
-        border-radius: 8px;
-        border: 1px solid var(--border-strong);
-        background: var(--bg-subtle);
-        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-        font-size: 12px;
-        color: var(--text);
-        cursor: pointer;
-      }
-      .install-pill:hover {
-        border-color: var(--accent);
-      }
-      .nav-link {
-        font-size: 13px;
-        font-weight: 500;
-        color: var(--text-muted);
-        text-decoration: none;
-        padding: 6px 10px;
-        border-radius: 7px;
-      }
-      .nav-link:hover {
-        color: var(--text);
-        background: var(--bg-subtle);
-      }
-
-      /* App Shell with Collapsible Sidebar */
-      .app-frame {
-        display: flex;
-        min-height: calc(100vh - 55px);
-      }
-      .sidebar {
-        width: 248px;
-        flex: 0 0 248px;
-        background: var(--bg-elevated);
-        border-right: 1px solid var(--border);
-        padding: 16px 12px 24px;
-        display: flex;
-        flex-direction: column;
-        gap: 18px;
-        position: sticky;
-        top: 55px;
-        height: calc(100vh - 55px);
-        overflow-y: auto;
-        transition: margin-left 0.2s ease, transform 0.2s ease;
-      }
-      body.sidebar-collapsed .sidebar {
-        margin-left: -248px;
-      }
-      .sidebar-section {
-        display: flex;
-        flex-direction: column;
-        gap: 3px;
-      }
-      .sidebar-product-panel {
-        display: none;
-        flex-direction: column;
-        gap: 3px;
-      }
-      body[data-product="studio"] .sidebar-product-panel[data-sidebar-product="studio"],
-      body[data-product="table"] .sidebar-product-panel[data-sidebar-product="table"],
-      body[data-product="charts"] .sidebar-product-panel[data-sidebar-product="charts"],
-      body[data-product="transport"] .sidebar-product-panel[data-sidebar-product="transport"],
-      body[data-product="ingest"] .sidebar-product-panel[data-sidebar-product="ingest"],
-      body[data-product="schedule"] .sidebar-product-panel[data-sidebar-product="schedule"],
-      body[data-product="flow"] .sidebar-product-panel[data-sidebar-product="flow"],
-      body[data-product="query"] .sidebar-product-panel[data-sidebar-product="query"],
-      body[data-product="diff"] .sidebar-product-panel[data-sidebar-product="diff"],
-      body[data-product="forms"] .sidebar-product-panel[data-sidebar-product="forms"],
-      body[data-product="export"] .sidebar-product-panel[data-sidebar-product="export"],
-      body[data-product="layout"] .sidebar-product-panel[data-sidebar-product="layout"] {
-        display: flex;
-      }
-      .sidebar-shared-docs {
-        display: flex;
-        flex-direction: column;
-        gap: 3px;
-        padding-top: 10px;
-        border-top: 1px solid var(--border);
-      }
-      .sidebar-heading {
-        font-size: 11px;
-        font-weight: 700;
-        text-transform: uppercase;
-        letter-spacing: 0.06em;
-        color: var(--text-muted);
-        padding: 4px 10px 6px;
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-      }
-      .sidebar-heading code {
-        font-size: 10px;
-        font-weight: 600;
-        text-transform: none;
-        letter-spacing: 0;
-        color: var(--accent);
-        background: var(--accent-soft);
-        padding: 1px 6px;
-        border-radius: 999px;
-      }
-      .sidebar-item {
-        width: 100%;
-        text-align: left;
-        border: none;
-        background: transparent;
-        color: var(--text);
-        padding: 8px 10px;
-        border-radius: 8px;
-        font-size: 13px;
-        font-weight: 500;
-        cursor: pointer;
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 8px;
-        transition: background-color 0.14s ease, color 0.14s ease;
-      }
-      .sidebar-item:hover {
-        background: var(--bg-subtle);
-      }
-      .sidebar-item.active {
-        background: var(--accent-soft);
-        color: var(--accent);
-        font-weight: 600;
-      }
-      .sidebar-subitem {
-        padding: 6px 10px 6px 22px;
-        font-size: 12px;
-        color: var(--text-muted);
-      }
-      .sidebar-subitem:hover {
-        color: var(--text);
-      }
-      .docs-code-tabs {
-        display: inline-flex;
-        align-items: center;
-        gap: 4px;
-      }
-      .docs-code-tab {
-        border: 1px solid transparent;
-        background: transparent;
-        color: var(--text-muted);
-        font-size: 11px;
-        font-weight: 600;
-        padding: 3px 8px;
-        border-radius: 6px;
-        cursor: pointer;
-      }
-      .docs-code-tab:hover {
-        color: var(--text);
-        background: var(--bg-elevated);
-      }
-      .docs-code-tab.active {
-        color: var(--accent);
-        background: var(--bg-elevated);
-        border-color: var(--border);
-      }
-      .sidebar-footer {
-        margin-top: auto;
-        padding: 12px;
-        border-radius: 10px;
-        background: var(--bg-subtle);
-        border: 1px solid var(--border);
-        font-size: 11px;
-        color: var(--text-muted);
-        line-height: 1.5;
-      }
-      .sidebar-backdrop {
-        display: none;
-      }
-      .main-content {
-        flex: 1;
-        min-width: 0;
-      }
-      .sidebar-toggle-btn {
-        border: 1px solid var(--border-strong);
-        background: var(--bg-elevated);
-        color: var(--text);
-        width: 32px;
-        height: 32px;
-        border-radius: 7px;
-        display: grid;
-        place-items: center;
-        cursor: pointer;
-        font-size: 15px;
-        line-height: 1;
-      }
-      .sidebar-toggle-btn:hover {
-        border-color: var(--accent);
-        background: var(--bg-subtle);
-      }
-      @media (max-width: 900px) {
-        .sidebar {
-          position: fixed;
-          left: 0;
-          top: 55px;
-          z-index: 50;
-          transform: translateX(-100%);
-          margin-left: 0 !important;
-          box-shadow: var(--shadow-md);
-        }
-        body.sidebar-mobile-open .sidebar {
-          transform: translateX(0);
-        }
-        body.sidebar-mobile-open .sidebar-backdrop {
-          display: block;
-          position: fixed;
-          inset: 55px 0 0 0;
-          background: rgba(2, 6, 23, 0.45);
-          z-index: 45;
-        }
-      }
-
-      /* Hero band (dedicated per-product homepage) */
-      .hero {
-        max-width: 1272px;
-        margin: 20px 24px 10px;
-        padding: 34px 32px 28px;
-        border-radius: 16px;
-        border: 1px solid var(--border);
-        background:
-          radial-gradient(900px 320px at 90% -10%, color-mix(in srgb, var(--accent) 13%, transparent), transparent 65%),
-          var(--bg-elevated);
-        box-shadow: var(--shadow-sm);
-      }
-      @media (min-width: 1368px) {
-        .hero {
-          margin: 20px auto 10px;
-        }
-      }
-      @media (max-width: 720px) {
-        .hero {
-          margin: 14px 12px 8px;
-          padding: 22px 18px 20px;
-        }
-      }
-      .hero-product-panel {
-        display: none;
-      }
-      body[data-product="studio"] .hero-product-panel[data-hero-product="studio"],
-      body[data-product="table"] .hero-product-panel[data-hero-product="table"],
-      body[data-product="charts"] .hero-product-panel[data-hero-product="charts"],
-      body[data-product="transport"] .hero-product-panel[data-hero-product="transport"],
-      body[data-product="ingest"] .hero-product-panel[data-hero-product="ingest"],
-      body[data-product="schedule"] .hero-product-panel[data-hero-product="schedule"],
-      body[data-product="flow"] .hero-product-panel[data-hero-product="flow"],
-      body[data-product="query"] .hero-product-panel[data-hero-product="query"],
-      body[data-product="diff"] .hero-product-panel[data-hero-product="diff"],
-      body[data-product="forms"] .hero-product-panel[data-hero-product="forms"],
-      body[data-product="export"] .hero-product-panel[data-hero-product="export"],
-      body[data-product="layout"] .hero-product-panel[data-hero-product="layout"] {
-        display: block;
-      }
-      .home-hero-top {
-        display: flex;
-        flex-direction: column;
-        align-items: stretch;
-        gap: 20px;
-        margin-bottom: 20px;
-      }
-      .hero-copy {
-        width: 100%;
-        max-width: none;
-      }
-      .hero-eyebrow {
-        display: inline-flex;
-        align-items: center;
-        gap: 8px;
-        font-size: 12px;
-        font-weight: 600;
-        color: var(--accent);
-        background: var(--accent-soft);
-        padding: 4px 12px;
-        border-radius: 999px;
-        margin-bottom: 12px;
-      }
-      .hero h1 {
-        margin: 0 0 10px;
-        font-size: clamp(28px, 3.5vw, 44px);
-        line-height: 1.1;
-        letter-spacing: -0.035em;
-      }
-      .hero-copy p {
-        margin: 0 0 14px;
-        max-width: 86ch;
-        font-size: 15px;
-        line-height: 1.6;
-        color: var(--text-muted);
-      }
-      .hero-frameworks {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 6px;
-        margin-bottom: 18px;
-      }
-      .hero-fw-badge {
-        font-size: 11px;
-        font-weight: 600;
-        color: var(--text-muted);
-        background: var(--bg-subtle);
-        border: 1px solid var(--border);
-        border-radius: 6px;
-        padding: 3px 9px;
-      }
-      .hero-ctas {
-        display: flex;
-        align-items: center;
-        flex-wrap: wrap;
-        gap: 10px;
-      }
-      .cta-primary {
-        display: inline-flex;
-        align-items: center;
-        gap: 6px;
-        padding: 9px 18px;
-        border-radius: 8px;
-        border: 1px solid var(--accent);
-        background: var(--accent);
-        color: #ffffff;
-        font-size: 13.5px;
-        font-weight: 600;
-        cursor: pointer;
-        text-decoration: none;
-        transition: opacity 0.15s ease, transform 0.15s ease;
-      }
-      .cta-primary:hover {
-        opacity: 0.92;
-      }
-      .cta-secondary {
-        display: inline-flex;
-        align-items: center;
-        gap: 6px;
-        padding: 9px 16px;
-        border-radius: 8px;
-        border: 1px solid var(--border-strong);
-        background: var(--bg-elevated);
-        color: var(--text);
-        font-size: 13.5px;
-        font-weight: 600;
-        cursor: pointer;
-        text-decoration: none;
-      }
-      .cta-secondary:hover {
-        border-color: var(--accent);
-        color: var(--accent);
-      }
-      .product-cards {
-        display: grid;
-        grid-template-columns: repeat(3, minmax(0, 1fr));
-        gap: 16px;
-        margin-bottom: 20px;
-      }
-      @media (max-width: 960px) {
-        .product-cards {
-          grid-template-columns: 1fr;
-        }
-      }
-      .product-card {
-        background: var(--bg-elevated);
-        border: 1px solid var(--border);
-        border-radius: 12px;
-        padding: 18px 20px;
-        display: flex;
-        flex-direction: column;
-        justify-content: space-between;
-        gap: 12px;
-        box-shadow: var(--shadow-sm);
-        transition: border-color 0.15s ease, transform 0.15s ease;
-      }
-      .product-card:hover {
-        border-color: var(--accent);
-      }
-      .product-card-top {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 8px;
-      }
-      .product-card h2 {
-        margin: 0;
-        font-size: 16px;
-        letter-spacing: -0.01em;
-      }
-      .product-pkg {
-        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-        font-size: 11px;
-        color: var(--accent);
-        background: var(--accent-soft);
-        padding: 2px 8px;
-        border-radius: 999px;
-        font-weight: 600;
-      }
-      .product-card p {
-        margin: 0;
-        font-size: 13px;
-        line-height: 1.55;
-        color: var(--text-muted);
-      }
-      .product-card-footer {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 8px;
-        padding-top: 8px;
-        border-top: 1px solid var(--border);
-        font-size: 12px;
-      }
-      .product-stat {
-        color: var(--text-muted);
-        font-weight: 600;
-      }
-      .product-link-btn {
-        border: none;
-        background: none;
-        color: var(--accent);
-        font-size: 12.5px;
-        font-weight: 600;
-        cursor: pointer;
-        padding: 2px 0;
-      }
-      .product-link-btn:hover {
-        text-decoration: underline;
-      }
-      .pillars-strip {
-        display: grid;
-        grid-template-columns: repeat(4, minmax(0, 1fr));
-        gap: 12px;
-        margin-bottom: 10px;
-      }
-      @media (max-width: 960px) {
-        .pillars-strip {
-          grid-template-columns: repeat(2, minmax(0, 1fr));
-        }
-      }
-      @media (max-width: 560px) {
-        .pillars-strip {
-          grid-template-columns: 1fr;
-        }
-      }
-      .pillar-item {
-        background: var(--bg-subtle);
-        border: 1px solid var(--border);
-        border-radius: 10px;
-        padding: 12px 14px;
-      }
-      .pillar-title {
-        font-size: 13px;
-        font-weight: 700;
-        margin-bottom: 3px;
-      }
-      .pillar-desc {
-        font-size: 12px;
-        color: var(--text-muted);
-        line-height: 1.45;
-      }
-      .studio-section-label {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 12px;
-        margin: 8px 0 10px;
-      }
-      .studio-section-label h2 {
-        margin: 0;
-        font-size: 16px;
-        letter-spacing: -0.01em;
-      }
-      .studio-section-label span {
-        font-size: 12px;
-        color: var(--text-muted);
-      }
-      .hero-metrics {
-        display: grid;
-        grid-template-columns: repeat(3, minmax(0, 1fr));
-        gap: 16px;
-        width: 100%;
-      }
-      @media (max-width: 640px) {
-        .hero-metrics {
-          grid-template-columns: 1fr;
-          gap: 10px;
-        }
-      }
-      .metric-chip {
-        background: var(--bg-elevated);
-        border: 1px solid var(--border);
-        border-radius: 10px;
-        padding: 10px 14px;
-        min-width: 0;
-        box-shadow: var(--shadow-sm);
-      }
-      .metric-val {
-        font-size: 16px;
-        font-weight: 800;
-        letter-spacing: -0.02em;
-      }
-      .metric-lbl {
-        font-size: 11px;
-        color: var(--text-muted);
-        margin-top: 2px;
-      }
-
-      /* Main shell */
-      .playground-shell {
-        max-width: 1320px;
-        margin: 0 auto;
-        padding: 8px 24px 48px;
-        display: flex;
-        flex-direction: column;
-        gap: 16px;
-      }
-      .playground-bar {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        flex-wrap: wrap;
-        gap: 12px;
-      }
-      .playground-tabs {
-        display: inline-flex;
-        align-items: center;
-        flex-wrap: wrap;
-        gap: 4px;
-        padding: 4px;
-        border-radius: 10px;
-        background: var(--bg-subtle);
-        border: 1px solid var(--border);
-      }
-      .playground-tabs button {
-        border: none;
-        background: transparent;
-        color: var(--text-muted);
-        padding: 7px 14px;
-        border-radius: 7px;
-        font-size: 13px;
-        font-weight: 600;
-        cursor: pointer;
-        transition: all 0.15s ease;
-      }
-      .playground-tabs button:hover:not(.active) {
-        color: var(--text);
-      }
-      .playground-tabs button.active {
-        background: var(--bg-elevated);
-        color: var(--accent);
-        box-shadow: var(--shadow-sm);
-      }
-
-      .playground-controls {
-        display: flex;
-        align-items: center;
-        flex-wrap: wrap;
-        gap: 8px;
-      }
-      .playground-controls button,
-      .playground-controls select,
-      .demo-btn {
-        border: 1px solid var(--border-strong);
-        background: var(--bg-elevated);
-        color: var(--text);
-        padding: 6px 12px;
-        border-radius: 7px;
-        font-size: 12px;
-        font-weight: 500;
-        cursor: pointer;
-        transition: border-color 0.15s ease, background-color 0.15s ease;
-      }
-      .playground-controls button:hover,
-      .demo-btn:hover {
-        border-color: var(--accent);
-        background: var(--bg-subtle);
-      }
-      .demo-btn-primary {
-        background: var(--accent);
-        border-color: var(--accent);
-        color: #ffffff;
-      }
-      .demo-btn-primary:hover {
-        background: var(--accent-hover);
-        border-color: var(--accent-hover);
-      }
-
-      .tab-panel {
-        display: none;
-        flex-direction: column;
-        gap: 18px;
-      }
-      .tab-panel.active {
-        display: flex;
-      }
-
-      .standalone-grid {
-        display: grid;
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 16px;
-      }
-      .standalone-grid-3 {
-        display: grid;
-        grid-template-columns: repeat(3, minmax(0, 1fr));
-        gap: 16px;
-      }
-      @media (max-width: 960px) {
-        .standalone-grid,
-        .standalone-grid-3 {
-          grid-template-columns: 1fr;
-        }
-      }
-
-      .chart-quick-pills {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 6px;
-        margin: 14px 0 18px;
-      }
-      .chart-quick-pill {
-        appearance: none;
-        border: 1px solid var(--border);
-        background: var(--bg-subtle);
-        color: var(--text-muted);
-        font-size: 12px;
-        font-weight: 600;
-        padding: 5px 11px;
-        border-radius: 999px;
-        cursor: pointer;
-        transition: border-color 0.15s ease, color 0.15s ease, background-color 0.15s ease;
-      }
-      .chart-quick-pill:hover {
-        border-color: var(--accent);
-        color: var(--accent);
-        background: var(--bg-elevated);
-      }
-      .gallery-section-head {
-        display: flex;
-        align-items: baseline;
-        justify-content: space-between;
-        gap: 12px;
-        flex-wrap: wrap;
-        padding: 10px 2px 2px;
-        border-bottom: 1px solid var(--border);
-      }
-      .gallery-section-head h3 {
-        margin: 0 0 6px;
-        font-size: 15px;
-        font-weight: 700;
-        letter-spacing: -0.015em;
-      }
-      .gallery-section-head span {
-        margin-bottom: 6px;
-        font-size: 12px;
-        color: var(--text-muted);
-      }
-      .sidebar-charts-list {
-        display: flex;
-        flex-direction: column;
-        gap: 2px;
-      }
-      .demo-card {
-        background: var(--bg-elevated);
-        border: 1px solid var(--border);
-        border-radius: 14px;
-        padding: 18px 20px;
-        display: flex;
-        flex-direction: column;
-        gap: 12px;
-        box-shadow: var(--shadow-sm);
-        transition: border-color 0.15s ease;
-      }
-      .demo-card:hover {
-        border-color: color-mix(in srgb, var(--accent) 40%, var(--border));
-      }
-      .demo-card-header {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 10px;
-        flex-wrap: wrap;
-      }
-      .demo-card h2 {
-        margin: 0;
-        font-size: 14px;
-        font-weight: 700;
-        letter-spacing: -0.01em;
-      }
-      .demo-card-subtitle {
-        margin: 0;
-        font-size: 12px;
-        color: var(--text-muted);
-      }
-      .badge {
-        display: inline-flex;
-        align-items: center;
-        font-size: 11px;
-        font-weight: 600;
-        padding: 2px 8px;
-        border-radius: 999px;
-        background: var(--accent-soft);
-        color: var(--accent);
-      }
-      .demo-chart-box {
-        height: 250px;
-      }
-      .demo-chart-box-tall {
-        height: 310px;
-      }
-      .demo-table-box {
-        height: 460px;
-      }
-      .demo-table-box-sm {
-        height: 300px;
-      }
-
-      .toggle-strip {
-        display: flex;
-        align-items: center;
-        flex-wrap: wrap;
-        gap: 12px;
-        padding: 8px 12px;
-        border-radius: 8px;
-        background: var(--bg-subtle);
-        border: 1px solid var(--border);
-        font-size: 12px;
-      }
-      .toggle-strip label {
-        display: inline-flex;
-        align-items: center;
-        gap: 6px;
-        cursor: pointer;
-        user-select: none;
-      }
-
-      .code-drawer {
-        border: 1px solid var(--border);
-        border-radius: var(--radius);
-        background: var(--bg-elevated);
-        overflow: hidden;
-      }
-      .code-drawer summary {
-        padding: 10px 16px;
-        font-size: 12px;
-        font-weight: 600;
-        color: var(--text-muted);
-        cursor: pointer;
-        user-select: none;
-        list-style: none;
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-      }
-      .code-drawer pre {
-        margin: 0;
-        padding: 14px 16px;
-        background: #0b1120;
-        color: #e2e8f0;
-        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-        font-size: 12px;
-        line-height: 1.5;
-        overflow: auto;
-        max-height: 280px;
-      }
-
-      /* Per-card inline code viewer */
-      .card-code-toggle {
-        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-        font-size: 11.5px;
-        padding: 4px 9px;
-        flex-shrink: 0;
-      }
-      .card-code-panel {
-        margin-top: 12px;
-        border: 1px solid var(--border);
-        border-radius: 8px;
-        overflow: hidden;
-      }
-      .card-code-bar {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 8px;
-        padding: 6px 10px;
-        background: var(--bg-subtle);
-        border-bottom: 1px solid var(--border);
-      }
-      .card-code-tabs {
-        display: inline-flex;
-        gap: 4px;
-      }
-      .card-code-tab {
-        border: 1px solid transparent;
-        background: transparent;
-        color: var(--text-muted);
-        font-size: 12px;
-        font-weight: 600;
-        padding: 3px 9px;
-        border-radius: 5px;
-        cursor: pointer;
-      }
-      .card-code-tab.active {
-        background: var(--bg-elevated);
-        border-color: var(--border-strong);
-        color: var(--text);
-      }
-      .card-code-panel pre {
-        margin: 0;
-        padding: 12px 14px;
-        background: #0b1120;
-        color: #e2e8f0;
-        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-        font-size: 12px;
-        line-height: 1.5;
-        overflow-x: auto;
-        max-height: 260px;
-      }
-
-      .demo-layout-grid {
-        display: grid;
-        grid-template-columns: repeat(12, minmax(0, 1fr));
-        grid-auto-rows: 76px;
-        gap: 12px;
-        padding: 16px;
-        background: var(--bg-subtle);
-        border: 1px solid var(--border);
-        border-radius: 10px;
-      }
-      .demo-layout-card {
-        position: relative;
-        background: var(--bg-elevated);
-        border: 1px solid var(--border-strong);
-        border-radius: 10px;
-        display: flex;
-        flex-direction: column;
-        overflow: hidden;
-        box-shadow: var(--shadow-sm);
-      }
-      .demo-layout-header {
-        padding: 10px 12px;
-        font-size: 13px;
-        font-weight: 700;
-        border-bottom: 1px solid var(--border);
-        cursor: grab;
-        user-select: none;
-        touch-action: none;
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-      }
-      .demo-layout-body {
-        padding: 12px;
-        font-size: 12px;
-        color: var(--text-muted);
-      }
-      .demo-layout-resize {
-        position: absolute;
-        right: 0;
-        bottom: 0;
-        width: 18px;
-        height: 18px;
-        cursor: nwse-resize;
-        touch-action: none;
-      }
-      .demo-layout-resize::after {
-        content: "";
-        position: absolute;
-        right: 4px;
-        bottom: 4px;
-        width: 8px;
-        height: 8px;
-        border-right: 2px solid var(--text-muted);
-        border-bottom: 2px solid var(--text-muted);
-      }
-
-      .toast-banner {
-        position: fixed;
-        bottom: 20px;
-        right: 20px;
-        z-index: 80;
-        padding: 10px 14px;
-        border-radius: 10px;
-        background: #0f172a;
-        color: #f8fafc;
-        font-size: 12px;
-        font-weight: 500;
-        box-shadow: var(--shadow-md);
-        display: none;
-      }
-
-      dialog.json-modal {
-        border: 1px solid var(--border-strong);
-        border-radius: 12px;
-        padding: 20px;
-        width: min(700px, 92vw);
-        background: var(--bg-elevated);
-        color: var(--text);
-        box-shadow: var(--shadow-md);
-      }
-      dialog.json-modal::backdrop {
-        background: rgba(2, 6, 23, 0.55);
-      }
-      dialog.json-modal textarea {
-        width: 100%;
-        height: 280px;
-        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-        font-size: 12px;
-        padding: 10px;
-        border-radius: 8px;
-        border: 1px solid var(--border-strong);
-        background: var(--bg-subtle);
-        color: var(--text);
-      }
-      .modal-actions {
-        display: flex;
-        justify-content: flex-end;
-        gap: 8px;
-        margin-top: 12px;
-      }
-      .modal-error {
-        color: #dc2626;
-        font-size: 12px;
-        margin-top: 6px;
-      }
-
-      /* Documentation portal & subpages */
-      body.docs-mode .hero,
-      body.docs-mode #studio-live-anchor,
-      body.docs-mode .playground-bar,
-      body:not([data-product="studio"]) #studio-live-anchor,
-      body:not([data-product="studio"]) .playground-bar,
-      body.studio-subpage-mode .hero,
-      body.studio-subpage-mode #studio-live-anchor,
-      body.example-focus-mode .hero,
-      body.example-focus-mode #studio-live-anchor,
-      body.example-focus-mode .playground-bar,
-      body.example-focus-mode .gallery-section-head {
-        display: none;
-      }
-      body.docs-mode .playground-shell,
-      body.studio-subpage-mode .playground-shell,
-      body.example-focus-mode .playground-shell {
-        padding-top: 24px;
-      }
-      .studio-page-header {
-        display: none;
-        flex-direction: column;
-        gap: 8px;
-        padding-bottom: 12px;
-        border-bottom: 1px solid var(--border);
-      }
-      body.studio-subpage-mode .studio-page-header {
-        display: flex;
-      }
-      .studio-page-header-top {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 12px;
-        flex-wrap: wrap;
-      }
-      .studio-page-header h2 {
-        margin: 0;
-        font-size: 20px;
-        letter-spacing: -0.02em;
-      }
-      .studio-page-header p {
-        margin: 0;
-        font-size: 13px;
-        color: var(--text-muted);
-      }
-      body.example-focus-mode .tab-panel.active {
-        gap: 0;
-      }
-      body.example-focus-mode .tab-panel.active .demo-card:not(.focused-example),
-      body.example-focus-mode .tab-panel.active .code-drawer,
-      body.example-focus-mode .tab-panel.active .standalone-grid:not(:has(.focused-example)),
-      body.example-focus-mode .tab-panel.active .standalone-grid-3:not(:has(.focused-example)) {
-        display: none;
-      }
-      body.example-focus-mode .tab-panel.active .standalone-grid,
-      body.example-focus-mode .tab-panel.active .standalone-grid-3 {
-        grid-template-columns: 1fr;
-      }
-      body.example-focus-mode .focused-example .demo-table-box-sm {
-        height: 440px;
-      }
-      body.example-focus-mode .focused-example .demo-chart-box {
-        height: 380px;
-      }
-      .example-focus-bar {
-        display: none;
-        align-items: center;
-        justify-content: space-between;
-        gap: 12px;
-      }
-      body.example-focus-mode .example-focus-bar {
-        display: flex;
-      }
-      .docs-layout {
-        display: grid;
-        grid-template-columns: minmax(0, 1fr) 210px;
-        gap: 28px;
-        align-items: start;
-        max-width: 1200px;
-      }
-      @media (max-width: 1120px) {
-        .docs-layout {
-          grid-template-columns: minmax(0, 1fr);
-        }
-        .docs-toc {
-          display: none;
-        }
-      }
-      .docs-breadcrumb {
-        display: flex;
-        align-items: center;
-        gap: 6px;
-        font-size: 12px;
-        color: var(--text-muted);
-        margin-bottom: 12px;
-      }
-      .docs-breadcrumb strong {
-        color: var(--text);
-        font-weight: 600;
-      }
-      .docs-toc {
-        position: sticky;
-        top: 76px;
-        border-left: 1px solid var(--border);
-        padding-left: 14px;
-      }
-      .docs-toc-title {
-        font-size: 11px;
-        font-weight: 700;
-        text-transform: uppercase;
-        letter-spacing: 0.06em;
-        color: var(--text-muted);
-        margin-bottom: 8px;
-      }
-      .docs-toc-link {
-        display: block;
-        width: 100%;
-        text-align: left;
-        background: none;
-        border: none;
-        padding: 4px 0;
-        font-size: 12.5px;
-        color: var(--text-muted);
-        cursor: pointer;
-        line-height: 1.4;
-      }
-      .docs-toc-link:hover {
-        color: var(--accent);
-      }
-      .docs-article {
-        background: var(--bg-elevated);
-        border: 1px solid var(--border);
-        border-radius: var(--radius);
-        padding: 28px 32px;
-        box-shadow: var(--shadow-sm);
-        min-width: 0;
-      }
-      .docs-header {
-        border-bottom: 1px solid var(--border);
-        padding-bottom: 18px;
-        margin-bottom: 24px;
-      }
-      .docs-category {
-        display: inline-block;
-        font-size: 11px;
-        font-weight: 700;
-        text-transform: uppercase;
-        letter-spacing: 0.06em;
-        color: var(--accent);
-        background: var(--accent-soft);
-        padding: 3px 9px;
-        border-radius: 999px;
-        margin-bottom: 8px;
-      }
-      .docs-header h2 {
-        margin: 0 0 8px;
-        font-size: 24px;
-        letter-spacing: -0.02em;
-      }
-      .docs-summary {
-        margin: 0;
-        color: var(--text-muted);
-        font-size: 14px;
-        line-height: 1.55;
-      }
-      .docs-section {
-        margin-bottom: 28px;
-      }
-      .docs-section h3 {
-        margin: 0 0 10px;
-        font-size: 17px;
-        letter-spacing: -0.01em;
-      }
-      .docs-section p {
-        margin: 0 0 12px;
-        font-size: 14px;
-        line-height: 1.6;
-        color: var(--text-muted);
-      }
-      .docs-code-block {
-        border: 1px solid var(--border);
-        border-radius: 8px;
-        overflow: hidden;
-        margin-top: 8px;
-      }
-      .docs-code-bar {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        padding: 7px 12px;
-        background: var(--bg-subtle);
-        border-bottom: 1px solid var(--border);
-        font-size: 12px;
-        font-weight: 600;
-        color: var(--text-muted);
-      }
-      .docs-code-block pre {
-        margin: 0;
-        padding: 14px 16px;
-        background: #0b1120;
-        color: #e2e8f0;
-        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-        font-size: 12.5px;
-        line-height: 1.55;
-        overflow-x: auto;
-      }
-      .docs-table-wrap {
-        overflow-x: auto;
-        border: 1px solid var(--border);
-        border-radius: 8px;
-      }
-      .docs-table {
-        width: 100%;
-        border-collapse: collapse;
-        font-size: 13px;
-      }
-      .docs-table th,
-      .docs-table td {
-        text-align: left;
-        padding: 10px 12px;
-        border-bottom: 1px solid var(--border);
-        vertical-align: top;
-      }
-      .docs-table th {
-        background: var(--bg-subtle);
-        font-weight: 600;
-        font-size: 12px;
-        color: var(--text-muted);
-      }
-      .docs-table tr:last-child td {
-        border-bottom: none;
-      }
-      .docs-table code {
-        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-        font-size: 12px;
-        background: var(--bg-subtle);
-        padding: 2px 5px;
-        border-radius: 4px;
-      }
-      .docs-type {
-        color: var(--accent);
-      }
-      .docs-pager {
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        gap: 12px;
-        padding-top: 18px;
-        border-top: 1px solid var(--border);
-      }
-
-      /* Interactive Theme Builder */
-      .tb-shell {
-        display: grid;
-        grid-template-columns: minmax(280px, 380px) minmax(0, 1fr);
-        gap: 18px;
-        margin-top: 12px;
-      }
-      @media (max-width: 960px) {
-        .tb-shell {
-          grid-template-columns: 1fr;
-        }
-      }
-      .tb-controls {
-        display: flex;
-        flex-direction: column;
-        gap: 12px;
-        background: var(--bg-subtle);
-        border: 1px solid var(--border);
-        border-radius: 10px;
-        padding: 14px;
-      }
-      .tb-grid {
-        display: grid;
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 10px;
-      }
-      .tb-field {
-        display: flex;
-        flex-direction: column;
-        gap: 4px;
-        font-size: 12px;
-        font-weight: 600;
-        color: var(--text-muted);
-      }
-      .tb-field input[type="text"],
-      .tb-field select {
-        padding: 6px 8px;
-        border: 1px solid var(--border-strong);
-        border-radius: 6px;
-        background: var(--bg-elevated);
-        color: var(--text);
-        font-size: 12.5px;
-      }
-      .tb-field input[type="color"] {
-        width: 100%;
-        height: 32px;
-        padding: 2px;
-        border: 1px solid var(--border-strong);
-        border-radius: 6px;
-        background: var(--bg-elevated);
-        cursor: pointer;
-      }
-      .tb-actions {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 8px;
-      }
-      .tb-code {
-        margin: 0;
-        padding: 10px 12px;
-        background: #0b1120;
-        color: #e2e8f0;
-        border-radius: 8px;
-        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-        font-size: 11.5px;
-        line-height: 1.45;
-        max-height: 190px;
-        overflow: auto;
-      }
-      .tb-preview {
-        border: 1px solid var(--border);
-        border-radius: 10px;
-        padding: 14px;
-        display: flex;
-        flex-direction: column;
-        gap: 12px;
-        min-width: 0;
-      }
-      .tb-preview-label {
-        font-size: 12px;
-        font-weight: 700;
-        opacity: 0.75;
-      }
-
-      /* Quick Search Modal */
-      .search-trigger {
-        display: inline-flex;
-        align-items: center;
-        gap: 8px;
-        padding: 5px 10px;
-        border-radius: 7px;
-        border: 1px solid var(--border-strong);
-        background: var(--bg-subtle);
-        color: var(--text-muted);
-        font-size: 12.5px;
-        cursor: pointer;
-      }
-      .search-trigger:hover {
-        border-color: var(--accent);
-        color: var(--text);
-      }
-      .search-trigger kbd {
-        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-        font-size: 11px;
-        padding: 1px 5px;
-        border-radius: 4px;
-        border: 1px solid var(--border-strong);
-        background: var(--bg-elevated);
-      }
-      dialog.qs-modal {
-        border: 1px solid var(--border-strong);
-        border-radius: 12px;
-        padding: 0;
-        width: min(600px, 92vw);
-        background: var(--bg-elevated);
-        color: var(--text);
-        box-shadow: var(--shadow-md);
-        overflow: hidden;
-      }
-      dialog.qs-modal::backdrop {
-        background: rgba(2, 6, 23, 0.55);
-      }
-      .qs-header {
-        padding: 12px 14px;
-        border-bottom: 1px solid var(--border);
-      }
-      .qs-input {
-        width: 100%;
-        border: none;
-        outline: none;
-        background: transparent;
-        color: var(--text);
-        font-size: 14px;
-      }
-      .qs-list {
-        max-height: 360px;
-        overflow-y: auto;
-        padding: 6px;
-        display: flex;
-        flex-direction: column;
-        gap: 2px;
-      }
-      .qs-item {
-        display: flex;
-        align-items: center;
-        gap: 10px;
-        width: 100%;
-        text-align: left;
-        padding: 9px 10px;
-        border: none;
-        border-radius: 7px;
-        background: transparent;
-        color: var(--text);
-        cursor: pointer;
-      }
-      .qs-item.active,
-      .qs-item:hover {
-        background: var(--accent-soft);
-      }
-      .qs-badge {
-        font-size: 10px;
-        font-weight: 700;
-        text-transform: uppercase;
-        padding: 2px 6px;
-        border-radius: 4px;
-        flex-shrink: 0;
-      }
-      .qs-badge-doc {
-        background: rgba(37, 99, 235, 0.14);
-        color: var(--accent);
-      }
-      .qs-badge-api {
-        background: rgba(16, 185, 129, 0.16);
-        color: #059669;
-      }
-      .qs-badge-demo {
-        background: rgba(217, 119, 6, 0.16);
-        color: #b45309;
-      }
-      .qs-text {
-        display: flex;
-        flex-direction: column;
-        min-width: 0;
-      }
-      .qs-title {
-        font-size: 13px;
-        font-weight: 600;
-      }
-      .qs-sub {
-        font-size: 12px;
-        color: var(--text-muted);
-        white-space: nowrap;
-        overflow: hidden;
-        text-overflow: ellipsis;
-      }
-      .qs-empty {
-        padding: 24px;
-        text-align: center;
-        color: var(--text-muted);
-        font-size: 13px;
-      }
-
-      @media print {
-        .site-nav,
-        .sidebar,
-        .sidebar-backdrop,
-        .hero,
-        .playground-bar,
-        .code-drawer,
-        .toast-banner {
-          display: none !important;
-        }
-        .playground-shell {
-          padding: 0;
-          max-width: none;
-        }
-      }
-    </style>
+    <link rel="stylesheet" href="/examples/styles.css" />
   </head>
   <body data-product="studio">
     <header class="site-nav">
@@ -1676,6 +19,7 @@
             </span>
           </a>
           <nav class="top-product-nav" aria-label="Products and documentation">
+            <button type="button" id="btn-start-here" class="nav-dropdown-trigger" data-start-here="true">Start Here</button>
             <div class="nav-dropdown">
               <button
                 type="button"
@@ -2153,6 +497,7 @@
 
             <div class="sidebar-heading" style="margin-top:12px;"><span>Documentation</span><code>Flow API</code></div>
             <button type="button" class="sidebar-item" data-doc="flow-api">Flow API Overview</button>
+            <button type="button" class="sidebar-item" data-doc="flow-modular-api">Modular Imports &amp; Subpaths</button>
             <button type="button" class="sidebar-item" data-doc="flow-shapes-edges-api">Diagram Shapes &amp; Edge Markers</button>
             <button type="button" class="sidebar-item" data-doc="flow-layout-routing-api">Auto-Layout &amp; Routing</button>
             <button type="button" class="sidebar-item" data-doc="flow-dsl-api">Flow DSL (@pallattu/flow/dsl)</button>
@@ -2299,95 +644,301 @@
 
       <main class="main-content">
         <section class="hero">
-          <!-- Deck (Studio) Dedicated Homepage Hero -->
+          <!-- Start Here & Deck (Studio) Dedicated Homepage Hero -->
           <div class="hero-product-panel" data-hero-product="studio">
-            <div class="home-hero-top">
-              <div class="hero-copy">
-                <span class="hero-eyebrow">v1.5.0 on npm · @pallattu/deck · Embeddable Analytics &amp; Report Studio</span>
-                <h1>User-Editable Dashboards Built to Live Inside Your App</h1>
-                <p>
-                  Compose interactive KPIs, native SVG charts, virtualized tables, typed parameters, semantic joins, and metric lineage in a customizable 12-column Studio canvas with full JSON ownership and zero third-party UI dependencies.
-                </p>
-                <div class="hero-frameworks">
-                  <span class="hero-fw-badge">TypeScript</span>
-                  <span class="hero-fw-badge">@pallattu/react</span>
-                  <span class="hero-fw-badge">@pallattu/vue</span>
-                  <span class="hero-fw-badge">@pallattu/angular</span>
-                  <span class="hero-fw-badge">@pallattu/svelte</span>
-                  <span class="hero-fw-badge">&lt;pallattu-deck&gt;</span>
+            <div class="sh-stack">
+              <div class="sh-card sh-hero-card">
+                <div class="sh-pill-row">
+                  <span class="sh-pill">Free &amp; Open Source (MIT)</span>
+                  <span class="sh-pill">Zero Third-Party UI Deps</span>
+                  <span class="sh-pill">Plain HTML, React, Vue, Angular, Svelte</span>
                 </div>
+                <h1>Add interactive tables, charts, and drag-and-drop dashboards to any web app.</h1>
+                <p style="margin:0 0 14px;max-width:78ch;font-size:15.5px;line-height:1.6;color:var(--text-muted);">
+                  Pallattu is a set of standalone TypeScript UI building blocks you drop straight into your app. Start with just one data table or one pie chart, or combine them into a customizable dashboard where users can drag, filter, and save layouts as JSON.
+                </p>
                 <div class="hero-ctas">
-                  <button type="button" class="cta-primary" data-home-action="studio">Try Live Studio ↓</button>
+                  <button type="button" class="cta-primary" data-hero-scroll="sh-try-live">Try It Live ↓</button>
+                  <button type="button" class="cta-secondary" data-hero-scroll="sh-quickstart">Run Locally in 2 Minutes</button>
+                  <button type="button" class="cta-secondary" data-home-action="studio">Try Full Studio ↓</button>
                   <button type="button" class="cta-secondary" data-home-explain-8pct="true">8.0% Return Rate -&gt; Explain this number</button>
-                  <button type="button" class="cta-secondary" data-hero-doc="studio-api">Studio API</button>
-                  <button type="button" class="cta-secondary" data-home-action="theme-builder">Theme Builder</button>
+                  <button type="button" class="cta-secondary" data-home-action="docs">Getting Started</button>
                   <a class="cta-secondary" href="https://stackblitz.com/github/pallattu/pallattu-deck/tree/main/starters/vanilla-ts" target="_blank" rel="noopener">Open in StackBlitz ↗</a>
                 </div>
               </div>
-              <div class="hero-metrics">
-                <div class="metric-chip">
-                  <div class="metric-val">4 ms</div>
-                  <div class="metric-lbl">24-widget mount</div>
-                </div>
-                <div class="metric-chip">
-                  <div class="metric-val">12-col</div>
-                  <div class="metric-lbl">Responsive grid + print</div>
-                </div>
-                <div class="metric-chip">
-                  <div class="metric-val">0 3rd-party</div>
-                  <div class="metric-lbl">External UI deps</div>
-                </div>
-              </div>
-            </div>
 
-            <div class="product-cards">
-              <article class="product-card">
-                <div>
-                  <div class="product-card-top">
-                    <h2>Explain Every Number</h2>
-                    <span class="product-pkg">Lineage</span>
-                  </div>
-                  <p style="margin-top:8px;">
-                    Click any KPI, chart point, or subtotal to inspect numerator and denominator records, deduplicate multi-entry returns, reconcile splits, and share row-free question hashes.
-                  </p>
+              <section aria-labelledby="sh-what-build-heading">
+                <div class="sh-section-heading">
+                  <h2 id="sh-what-build-heading">What can you build?</h2>
+                  <p class="sh-muted">Pick one piece for a class project or side app, or snap several together.</p>
                 </div>
-                <div class="product-card-footer">
-                  <span class="product-stat">Host detail callbacks</span>
-                  <button type="button" class="product-link-btn" data-hero-template="explain-number">Open 8.0% Walkthrough →</button>
-                </div>
-              </article>
+                <div class="sh-story-grid">
+                  <article class="sh-card sh-story-card">
+                    <div>
+                      <div class="product-card-top" style="margin-bottom:8px;">
+                        <h3>1. Interactive Data Tables</h3>
+                        <span class="product-pkg">@pallattu/table</span>
+                      </div>
+                      <p>
+                        Show 10 rows or 50,000 rows without slowing down the browser. Users can search, sort, edit cells like a spreadsheet, and export to CSV or Excel.
+                      </p>
+                    </div>
+                    <div class="product-card-footer">
+                      <span class="product-stat">Zero dependencies</span>
+                      <button type="button" class="product-link-btn" data-sh-product="table">Explore Table →</button>
+                    </div>
+                  </article>
 
-              <article class="product-card">
-                <div>
-                  <div class="product-card-top">
-                    <h2>Typed Parameters &amp; Joins</h2>
-                    <span class="product-pkg">Modeling</span>
-                  </div>
-                  <p style="margin-top:8px;">
-                    Switch metrics across widgets, bind target lines via expressions, run window calculations, and define cross-widget drill paths with undo/redo snapshots.
-                  </p>
-                </div>
-                <div class="product-card-footer">
-                  <span class="product-stat">Live reactivity</span>
-                  <button type="button" class="product-link-btn" data-hero-template="parameters">Open Parameters Demo →</button>
-                </div>
-              </article>
+                  <article class="sh-card sh-story-card">
+                    <div>
+                      <div class="product-card-top" style="margin-bottom:8px;">
+                        <h3>2. Clean SVG Charts</h3>
+                        <span class="product-pkg">@pallattu/charts</span>
+                      </div>
+                      <p>
+                        Pass a plain JSON array and get crisp bar, line, donut, or map charts with hover tooltips, zoom, and one-click PNG or SVG downloads.
+                      </p>
+                    </div>
+                    <div class="product-card-footer">
+                      <span class="product-stat">33 chart types</span>
+                      <button type="button" class="product-link-btn" data-sh-product="charts">Explore Charts →</button>
+                    </div>
+                  </article>
 
-              <article class="product-card">
-                <div>
-                  <div class="product-card-top">
-                    <h2>Composed &amp; Paginated Print</h2>
-                    <span class="product-pkg">Publishing</span>
+                  <article class="sh-card sh-story-card">
+                    <div>
+                      <div class="product-card-top" style="margin-bottom:8px;">
+                        <h3>3. User-Editable Dashboards</h3>
+                        <span class="product-pkg">@pallattu/deck</span>
+                      </div>
+                      <p>
+                        Let users build their own report pages by dragging, resizing, and filtering charts, tables, and KPI cards, then save the layout as plain JSON.
+                      </p>
+                    </div>
+                    <div class="product-card-footer">
+                      <span class="product-stat">JSON layout</span>
+                      <button type="button" class="product-link-btn" data-home-action="studio">Jump to Live Studio ↓</button>
+                    </div>
+                  </article>
+                </div>
+              </section>
+
+              <section id="sh-try-live" class="sh-card" aria-labelledby="sh-try-live-heading">
+                <div class="sh-card-header">
+                  <div>
+                    <h2 id="sh-try-live-heading">Try It Live in 10 Seconds</h2>
+                    <p class="sh-muted">Flip a switch or change the chart style below to see the component and the exact code update together.</p>
                   </div>
-                  <p style="margin-top:8px;">
-                    Organize reports into collapsible sections, preview custom mobile stack order without altering desktop layout, and export paginated A4/Letter output.
-                  </p>
+                  <div id="sh-sandbox-tablist" class="sh-tablist" role="tablist" aria-label="Choose live component preview">
+                    <button type="button" role="tab" id="sh-tab-table" aria-selected="true" class="sh-tab" data-sh-sandbox-tab="table">Table</button>
+                    <button type="button" role="tab" id="sh-tab-chart" aria-selected="false" class="sh-tab" data-sh-sandbox-tab="chart">Chart</button>
+                    <button type="button" role="tab" id="sh-tab-dashboard" aria-selected="false" class="sh-tab" data-sh-sandbox-tab="dashboard">Linked Mini Dashboard</button>
+                  </div>
                 </div>
-                <div class="product-card-footer">
-                  <span class="product-stat">Print preview</span>
-                  <button type="button" class="product-link-btn" data-hero-template="page-composition">Open Composition Demo →</button>
+                <div class="sh-mini-grid">
+                  <div id="sh-mini-controls" class="sh-mini-controls"></div>
+                  <div class="sh-mini-preview-pane">
+                    <div id="sh-mini-preview" class="sh-preview-stage"></div>
+                    <div class="sh-code-header">
+                      <h3>The Code in Your App</h3>
+                      <button type="button" id="sh-mini-copy-btn" class="sh-btn">Copy Code</button>
+                    </div>
+                    <pre id="sh-mini-code" class="sh-code-box"></pre>
+                  </div>
                 </div>
-              </article>
+              </section>
+
+              <section id="sh-building-blocks" class="sh-card" aria-labelledby="sh-blocks-heading">
+                <div class="sh-section-heading">
+                  <h2 id="sh-blocks-heading">All 12 Building Blocks at a Glance</h2>
+                  <p class="sh-muted">Every tool works on its own. Click any card to try its live examples and copy-paste snippets.</p>
+                </div>
+                <div class="sh-blocks-grid">
+                  <button type="button" class="sh-block-card" data-sh-product="table">
+                    <span class="sh-block-top"><span class="sh-block-title">Table</span><span class="sh-block-pkg">@pallattu/table</span></span>
+                    <span class="sh-block-desc">Fast, spreadsheet-like data tables with search, editing, grouping, and Excel export.</span>
+                  </button>
+                  <button type="button" class="sh-block-card" data-sh-product="charts">
+                    <span class="sh-block-top"><span class="sh-block-title">Charts</span><span class="sh-block-pkg">@pallattu/charts</span></span>
+                    <span class="sh-block-desc">33 crisp SVG charts from bar and pie to heatmaps, gauges, and US/world maps.</span>
+                  </button>
+                  <button type="button" class="sh-block-card" data-sh-product="studio">
+                    <span class="sh-block-top"><span class="sh-block-title">Deck Studio</span><span class="sh-block-pkg">@pallattu/deck</span></span>
+                    <span class="sh-block-desc">Drag-and-drop dashboard builder that connects charts, tables, and filters.</span>
+                  </button>
+                  <button type="button" class="sh-block-card" data-sh-product="flow">
+                    <span class="sh-block-top"><span class="sh-block-title">Flow</span><span class="sh-block-pkg">@pallattu/flow</span></span>
+                    <span class="sh-block-desc">Draw flowcharts, architecture diagrams, database schemas, and node editors.</span>
+                  </button>
+                  <button type="button" class="sh-block-card" data-sh-product="schedule">
+                    <span class="sh-block-top"><span class="sh-block-title">Schedule</span><span class="sh-block-pkg">@pallattu/schedule</span></span>
+                    <span class="sh-block-desc">Interactive Gantt timelines for project tasks, deadlines, and team schedules.</span>
+                  </button>
+                  <button type="button" class="sh-block-card" data-sh-product="forms">
+                    <span class="sh-block-top"><span class="sh-block-title">Forms</span><span class="sh-block-pkg">@pallattu/forms</span></span>
+                    <span class="sh-block-desc">Multi-step onboarding wizards with conditional questions and saved drafts.</span>
+                  </button>
+                  <button type="button" class="sh-block-card" data-sh-product="ingest">
+                    <span class="sh-block-top"><span class="sh-block-title">Ingest</span><span class="sh-block-pkg">@pallattu/ingest</span></span>
+                    <span class="sh-block-desc">Let users upload CSV or Excel files, match columns, and fix typos before saving.</span>
+                  </button>
+                  <button type="button" class="sh-block-card" data-sh-product="export">
+                    <span class="sh-block-top"><span class="sh-block-title">Export</span><span class="sh-block-pkg">@pallattu/export</span></span>
+                    <span class="sh-block-desc">Generate PowerPoint (.pptx) slides, PDF reports, and printable pages in JS.</span>
+                  </button>
+                  <button type="button" class="sh-block-card" data-sh-product="query">
+                    <span class="sh-block-top"><span class="sh-block-title">Query</span><span class="sh-block-pkg">@pallattu/query</span></span>
+                    <span class="sh-block-desc">Visual AND/OR filter builder that outputs safe SQL or filters a table.</span>
+                  </button>
+                  <button type="button" class="sh-block-card" data-sh-product="diff">
+                    <span class="sh-block-top"><span class="sh-block-title">Diff</span><span class="sh-block-pkg">@pallattu/diff</span></span>
+                    <span class="sh-block-desc">Side-by-side comparison for text, JSON, or tables with Accept/Reject buttons.</span>
+                  </button>
+                  <button type="button" class="sh-block-card" data-sh-product="transport">
+                    <span class="sh-block-top"><span class="sh-block-title">Transport</span><span class="sh-block-pkg">@pallattu/transport</span></span>
+                    <span class="sh-block-desc">Add caching, retries, and live AI/telemetry streaming on top of standard fetch.</span>
+                  </button>
+                  <button type="button" class="sh-block-card" data-sh-product="layout">
+                    <span class="sh-block-top"><span class="sh-block-title">Foundations</span><span class="sh-block-pkg">layout + data</span></span>
+                    <span class="sh-block-desc">Lightweight drag-and-drop grid math plus joins, grouping, and CSV parsing.</span>
+                  </button>
+                </div>
+              </section>
+
+              <section id="sh-how-it-works" class="sh-card" aria-labelledby="sh-how-heading">
+                <div class="sh-section-heading">
+                  <h2 id="sh-how-heading">How It Fits in Your App</h2>
+                  <p class="sh-muted">Everything renders right inside your user's browser, with no external servers or heavy third-party UI libraries.</p>
+                </div>
+                <div class="sh-arch-svg-wrap">
+                  <svg class="sh-arch-svg" viewBox="0 0 900 220" role="img" aria-label="Diagram showing your data passing into standalone Pallattu packages and mounting into any frontend framework">
+                    <rect x="20" y="45" width="230" height="130" rx="12" class="sh-svg-box"></rect>
+                    <text x="135" y="88" text-anchor="middle" class="sh-svg-title">1. Your Data</text>
+                    <text x="135" y="114" text-anchor="middle" class="sh-svg-sub">Plain JS/JSON arrays,</text>
+                    <text x="135" y="135" text-anchor="middle" class="sh-svg-sub">REST APIs, or CSV / Excel</text>
+
+                    <line x1="250" y1="110" x2="325" y2="110" class="sh-svg-line"></line>
+                    <polygon points="325,110 314,104 314,116" class="sh-svg-arrow"></polygon>
+                    <text x="288" y="96" text-anchor="middle" class="sh-svg-edge">Pass data</text>
+
+                    <rect x="330" y="35" width="250" height="150" rx="12" class="sh-svg-box sh-svg-box-accent"></rect>
+                    <text x="455" y="80" text-anchor="middle" class="sh-svg-title">2. Pick Only What You Need</text>
+                    <text x="455" y="106" text-anchor="middle" class="sh-svg-sub">@pallattu/table, /charts, /deck...</text>
+                    <text x="455" y="128" text-anchor="middle" class="sh-svg-sub">Zero third-party UI deps</text>
+                    <text x="455" y="150" text-anchor="middle" class="sh-svg-sub">Built on native DOM &amp; SVG</text>
+
+                    <line x1="580" y1="110" x2="645" y2="110" class="sh-svg-line"></line>
+                    <polygon points="645,110 634,104 634,116" class="sh-svg-arrow"></polygon>
+                    <text x="613" y="96" text-anchor="middle" class="sh-svg-edge">Mounts</text>
+
+                    <rect x="650" y="45" width="230" height="130" rx="12" class="sh-svg-box"></rect>
+                    <text x="765" y="88" text-anchor="middle" class="sh-svg-title">3. Any Frontend</text>
+                    <text x="765" y="114" text-anchor="middle" class="sh-svg-sub">HTML, React, Vue,</text>
+                    <text x="765" y="135" text-anchor="middle" class="sh-svg-sub">Angular, or Svelte</text>
+                  </svg>
+                </div>
+                <div class="sh-arch-steps">
+                  <div class="sh-arch-step">
+                    <h3>1. Start with plain arrays</h3>
+                    <p>Pass regular JavaScript objects like <code>[{ club: 'Robotics', budget: 2400 }]</code>. You do not need a special backend format.</p>
+                  </div>
+                  <div class="sh-arch-step">
+                    <h3>2. Install only what you use</h3>
+                    <p>Need just one donut chart? Install <code>@pallattu/charts</code> and import <code>@pallattu/charts/pie</code> without pulling in the rest of the suite.</p>
+                  </div>
+                  <div class="sh-arch-step">
+                    <h3>3. Keep your data private</h3>
+                    <p>Everything runs inside the browser with no tracking calls. Your app decides where data is fetched from and where saved layouts are stored.</p>
+                  </div>
+                </div>
+              </section>
+
+              <section id="sh-quickstart" class="sh-card" aria-labelledby="sh-qs-heading">
+                <div class="sh-card-header">
+                  <div>
+                    <h2 id="sh-qs-heading">Run Locally in 2 Minutes</h2>
+                    <p class="sh-muted">Install one package, pick your framework, and paste the starter snippet into your project.</p>
+                  </div>
+                  <div class="sh-btn-group">
+                    <button type="button" class="sh-btn" data-sh-doc="getting-started">Full Getting Started Guide</button>
+                    <a class="sh-btn" href="https://stackblitz.com/github/pallattu/pallattu-deck/tree/main/starters/react" target="_blank" rel="noopener">React StackBlitz ↗</a>
+                  </div>
+                </div>
+                <div class="sh-quickstart-grid">
+                  <div class="sh-quickstart-pane">
+                    <span class="sh-control-label">1. Pick a package to install</span>
+                    <div class="sh-btn-group">
+                      <button type="button" class="sh-btn active" data-sh-qs-pkg="table">Table</button>
+                      <button type="button" class="sh-btn" data-sh-qs-pkg="charts">Charts</button>
+                      <button type="button" class="sh-btn" data-sh-qs-pkg="deck">Deck Studio</button>
+                    </div>
+                    <div class="sh-code-header">
+                      <span class="sh-muted">Run in your project folder:</span>
+                      <button type="button" id="sh-copy-install-btn" class="sh-btn">Copy</button>
+                    </div>
+                    <pre id="sh-install-cmd" class="sh-code-box">npm install @pallattu/table</pre>
+                  </div>
+                  <div class="sh-quickstart-pane">
+                    <div class="sh-card-header" style="margin-bottom:0;">
+                      <span class="sh-control-label">2. Render it in your app</span>
+                      <button type="button" id="sh-copy-fw-btn" class="sh-btn">Copy Code</button>
+                    </div>
+                    <div id="sh-fw-tablist" class="sh-tablist" role="tablist" aria-label="Choose framework">
+                      <button type="button" role="tab" aria-selected="true" class="sh-tab" data-sh-fw="html">Plain HTML</button>
+                      <button type="button" role="tab" aria-selected="false" class="sh-tab" data-sh-fw="react">React</button>
+                      <button type="button" role="tab" aria-selected="false" class="sh-tab" data-sh-fw="vue">Vue</button>
+                      <button type="button" role="tab" aria-selected="false" class="sh-tab" data-sh-fw="angular">Angular</button>
+                      <button type="button" role="tab" aria-selected="false" class="sh-tab" data-sh-fw="svelte">Svelte</button>
+                    </div>
+                    <pre id="sh-fw-code" class="sh-code-box"></pre>
+                  </div>
+                </div>
+              </section>
+
+              <section id="sh-glossary" class="sh-card sh-accordion-section" aria-labelledby="sh-glossary-heading">
+                <div class="sh-section-heading">
+                  <h2 id="sh-glossary-heading">Key Terms Explained Simply</h2>
+                  <p class="sh-muted">Plain-English answers to words you will see across the docs.</p>
+                </div>
+                <div class="sh-accordion">
+                  <details>
+                    <summary>What does "zero runtime dependencies" mean?</summary>
+                    <div class="sh-accordion-body">
+                      <p>Many npm libraries secretly install dozens of extra packages written by other people. Zero runtime dependencies means Pallattu's core packages run on plain browser APIs alone, keeping your <code>node_modules</code> clean, small, and easy to audit.</p>
+                    </div>
+                  </details>
+                  <details>
+                    <summary>What is a "virtualized" table, and why does it matter?</summary>
+                    <div class="sh-accordion-body">
+                      <p>If you put 50,000 rows into a regular HTML <code>&lt;table&gt;</code>, the browser slows to a crawl creating 50,000 DOM elements. A virtualized table draws only the ~25 rows currently on screen and swaps data smoothly as you scroll.</p>
+                    </div>
+                  </details>
+                  <details>
+                    <summary>Do I have to install all 12 packages just to draw one pie chart?</summary>
+                    <div class="sh-accordion-body">
+                      <p>No. Every package is independent. You can install only <code>@pallattu/charts</code> (and even import just <code>@pallattu/charts/pie</code>) without ever installing tables, dashboards, or forms.</p>
+                    </div>
+                  </details>
+                  <details>
+                    <summary>What is a Web Component (like &lt;pallattu-table&gt;)?</summary>
+                    <div class="sh-accordion-body">
+                      <p>It is a custom HTML tag built into the browser standard. Once registered, you can drop <code>&lt;pallattu-table&gt;</code> or <code>&lt;pallattu-chart&gt;</code> straight into HTML, Markdown, or any framework template without needing a framework-specific wrapper.</p>
+                    </div>
+                  </details>
+                  <details>
+                    <summary>Where does my app data go?</summary>
+                    <div class="sh-accordion-body">
+                      <p>Nowhere external. Everything runs inside the user's browser with zero telemetry. When a user saves a dashboard layout in Deck, your app receives a plain JSON object to store in your own database or <code>localStorage</code>.</p>
+                    </div>
+                  </details>
+                  <details>
+                    <summary>When should I use Table or Charts alone vs. Deck Studio?</summary>
+                    <div class="sh-accordion-body">
+                      <p>Use <strong>Table</strong> or <strong>Charts</strong> alone when you already know where each widget goes on your page. Use <strong>Deck Studio</strong> when you want your users to add, resize, rearrange, and save their own dashboards.</p>
+                    </div>
+                  </details>
+                </div>
+              </section>
             </div>
           </div>
 
@@ -2396,9 +947,9 @@
             <div class="home-hero-top">
               <div class="hero-copy">
                 <span class="hero-eyebrow">Zero Runtime Dependencies · @pallattu/table · Standalone Data Grid</span>
-                <h1>High-Throughput Virtualized Data Grid Built on Native DOM</h1>
+                <h1>Fast, Spreadsheet-Like Data Tables for Any App</h1>
                 <p>
-                  Render 50,000+ rows and 120 pinned columns cleanly with inline editing, undo/rollback, multi-level grouping, tree &amp; detail rows, streaming transactions, and remote 100K block loading without importing Studio CSS.
+                  Show 50,000+ rows and 120 columns smoothly without freezing the browser. Users can search, filter, edit cells, group rows, pivot data, and export to Excel, with zero third-party UI libraries.
                 </p>
                 <div class="hero-frameworks">
                   <span class="hero-fw-badge">Vanilla TS</span>
@@ -2422,7 +973,7 @@
                 </div>
                 <div class="metric-chip">
                   <div class="metric-val">120 cols</div>
-                  <div class="metric-lbl">Horizontal virtualization</div>
+                  <div class="metric-lbl">Smooth horizontal scroll</div>
                 </div>
                 <div class="metric-chip">
                   <div class="metric-val">0 deps</div>
@@ -2435,15 +986,15 @@
               <article class="product-card">
                 <div>
                   <div class="product-card-top">
-                    <h2>Edit &amp; Named Views</h2>
+                    <h2>Inline Editing &amp; Saved Views</h2>
                     <span class="product-pkg">Workflow</span>
                   </div>
                   <p style="margin-top:8px;">
-                    Cell editors with async validation, range fill, clipboard TSV copy/paste, manual row drag-reorder, pinned records, and host-persisted column views.
+                    Double-click cells to edit, drag to fill ranges, copy/paste TSV like a spreadsheet, reorder rows, and save custom column layouts.
                   </p>
                 </div>
                 <div class="product-card-footer">
-                  <span class="product-stat">Undo &amp; rollback</span>
+                  <span class="product-stat">Undo &amp; validation</span>
                   <button type="button" class="product-link-btn" data-hero-scroll="standalone-custom-table">Open Editor Demo →</button>
                 </div>
               </article>
@@ -2451,15 +1002,15 @@
               <article class="product-card">
                 <div>
                   <div class="product-card-top">
-                    <h2>Tree, Grouping &amp; Detail</h2>
+                    <h2>Grouping, Trees &amp; Subtotals</h2>
                     <span class="product-pkg">Hierarchy</span>
                   </div>
                   <p style="margin-top:8px;">
-                    Multi-level row grouping with clickable subtotal explanation hooks, expandable detail panels, cell spanning, and pinned summary rows.
+                    Group rows by category or region, expand nested detail drawers, and let users inspect how any subtotal was calculated.
                   </p>
                 </div>
                 <div class="product-card-footer">
-                  <span class="product-stat">ARIA grid navigation</span>
+                  <span class="product-stat">Full keyboard support</span>
                   <button type="button" class="product-link-btn" data-hero-scroll="standalone-grouped-table">Open Grouping Demo →</button>
                 </div>
               </article>
@@ -2467,15 +1018,15 @@
               <article class="product-card">
                 <div>
                   <div class="product-card-top">
-                    <h2>Remote 100K &amp; Streaming</h2>
+                    <h2>Server-Side 100K Rows</h2>
                     <span class="product-pkg">Scale</span>
                   </div>
                   <p style="margin-top:8px;">
-                    LRU block cache with server-side sort, filter, lazy group expansion, stale-reply cancellation, and live incremental row transactions.
+                    Load huge backend tables in small page blocks on demand as the user scrolls, sorts, or filters, plus live streaming row updates.
                   </p>
                 </div>
                 <div class="product-card-footer">
-                  <span class="product-stat">Abortable fetches</span>
+                  <span class="product-stat">Cancels stale requests</span>
                   <button type="button" class="product-link-btn" data-hero-scroll="standalone-remote-table">Open Remote 100K →</button>
                 </div>
               </article>
@@ -2487,9 +1038,9 @@
             <div class="home-hero-top">
               <div class="hero-copy">
                 <span class="hero-eyebrow">Zero Runtime Dependencies · @pallattu/charts · Native SVG Toolkit</span>
-                <h1>33 Native SVG Chart Families with Built-In Exploration</h1>
+                <h1>33 Crisp SVG Charts Built From Scratch</h1>
                 <p>
-                  Crisp, responsive SVG visualizations and KPI cards built from scratch. Import all 33 families together or pick a single tree-shakeable subpath like <code>@pallattu/charts/pie</code> (~24.5 kB gzip). Supports LTTB downsampling for 10,000+ points, zoom/pan, brush lasso, small multiples, error bars, and pure SVG/PNG export.
+                  Turn any JSON array into interactive bar, line, donut, or map charts in a few lines of code. Load all 33 chart types together or import just one family like <code>@pallattu/charts/pie</code> (~24.5 kB gzip) to keep your app tiny.
                 </p>
                 <div class="hero-frameworks">
                   <span class="hero-fw-badge">Vanilla TS</span>
@@ -2511,7 +1062,7 @@
               <div class="hero-metrics">
                 <div class="metric-chip">
                   <div class="metric-val">33 types</div>
-                  <div class="metric-lbl">All or per-family subpath</div>
+                  <div class="metric-lbl">All or single-chart import</div>
                 </div>
                 <div class="metric-chip">
                   <div class="metric-val">~24.5 kB</div>
@@ -2519,7 +1070,7 @@
                 </div>
                 <div class="metric-chip">
                   <div class="metric-val">~5 ms</div>
-                  <div class="metric-lbl">10K LTTB downsample</div>
+                  <div class="metric-lbl">10,000-point downsample</div>
                 </div>
               </div>
             </div>
@@ -2557,11 +1108,11 @@
                     <span class="product-pkg">SVG</span>
                   </div>
                   <p style="margin-top:8px;">
-                    Bar, line, area, stacked and normalized variants (vertical and horizontal), diverging tornado bars, step and smooth curves, combo dual-axis, pie/donut, scatter with trendlines, bubble, histogram, box plot, heatmap, waterfall, funnel, treemap, bullet, gantt, sankey, geographic maps, radial gauges, multi-axis radar, dumbbell/range bars, calendar heatmaps, candlestick/OHLC, sunburst hierarchies, and KPI cards.
+                    From everyday bar, line, area, pie, and KPI cards to heatmaps, waterfalls, funnels, treemaps, sankey flows, gauges, radar charts, and geographic maps.
                   </p>
                 </div>
                 <div class="product-card-footer">
-                  <span class="product-stat">Dynamic margins</span>
+                  <span class="product-stat">Auto-sized labels</span>
                   <button type="button" class="product-link-btn" data-hero-scroll="standalone-waterfall">Inspect Waterfall →</button>
                 </div>
               </article>
@@ -2569,11 +1120,11 @@
               <article class="product-card">
                 <div>
                   <div class="product-card-top">
-                    <h2>Zoom, Brush &amp; Grid Sync</h2>
+                    <h2>Zoom, Lasso &amp; Table Sync</h2>
                     <span class="product-pkg">Interactive</span>
                   </div>
                   <p style="margin-top:8px;">
-                    Keyboard-navigable data marks, crosshair with shared multi-series tooltips, range navigator, lasso selection, and bidirectional sync with standalone tables.
+                    Hover tooltips, keyboard arrow navigation, zoom/pan, freehand point selection, and one-line linking to filter a data table when a bar is clicked.
                   </p>
                 </div>
                 <div class="product-card-footer">
@@ -2585,15 +1136,15 @@
               <article class="product-card">
                 <div>
                   <div class="product-card-top">
-                    <h2>Small Multiples &amp; Annotations</h2>
+                    <h2>Small Multiples &amp; Export</h2>
                     <span class="product-pkg">Analytical</span>
                   </div>
                   <p style="margin-top:8px;">
-                    Faceted small multiples, confidence bands and asymmetric error intervals, pattern/marker colorblind-safe series, and self-contained SVG/PNG image downloads.
+                    Split charts into side-by-side panels by category, show confidence bands or error bars, and download any chart as a clean PNG or SVG image.
                   </p>
                 </div>
                 <div class="product-card-footer">
-                  <span class="product-stat">Streaming updates</span>
+                  <span class="product-stat">Live updates</span>
                   <button type="button" class="product-link-btn" data-hero-scroll="standalone-small-multiples">Small Multiples Demo →</button>
                 </div>
               </article>
@@ -2605,9 +1156,9 @@
             <div class="home-hero-top">
               <div class="hero-copy">
                 <span class="hero-eyebrow">Zero Runtime Dependencies · @pallattu/transport</span>
-                <h1>Composable Fetch Middleware &amp; Live Data Streaming</h1>
+                <h1>Smarter Fetch Calls, Caching &amp; Live Streams</h1>
                 <p>
-                  Wrap standard fetch with deduplication, concurrency limits, Retry-After backoff, and timeouts, plus POST SSE and NDJSON streams and structural adapters for remote Table, async Deck, and live Charts.
+                  Make your API calls faster and more reliable without extra libraries. Add response caching, automatic retries, duplicate-request merging, and live streaming (SSE/NDJSON) right on top of standard <code>fetch</code>.
                 </p>
                 <div class="hero-frameworks">
                   <span class="hero-fw-badge">@pallattu/transport (~9.1 kB gzip)</span>
@@ -2710,9 +1261,9 @@
             <div class="home-hero-top">
               <div class="hero-copy">
                 <span class="hero-eyebrow">Zero Runtime Dependencies · @pallattu/ingest</span>
-                <h1>Client-Side CSV, TSV &amp; XLSX Ingestion Engine</h1>
+                <h1>Let Users Upload CSV &amp; Excel Files Without Backend Hassle</h1>
                 <p>
-                  Parse delimited streams and multi-sheet .xlsx workbooks in the browser with fuzzy column mapping, locale-aware coercion, failed-row CSV export, chunked upload, and an accessible embeddable wizard.
+                  Parse CSV, TSV, and multi-sheet <code>.xlsx</code> spreadsheets right inside the browser. Users can match spreadsheet columns to your fields, fix invalid rows inline, and upload clean batches to your API.
                 </p>
                 <div class="hero-frameworks">
                   <span class="hero-fw-badge">@pallattu/ingest (~22.3 kB gzip)</span>
@@ -2815,9 +1366,9 @@
             <div class="home-hero-top">
               <div class="hero-copy">
                 <span class="hero-eyebrow">Zero Runtime Dependencies · @pallattu/schedule</span>
-                <h1>Interactive Gantt Chart &amp; Resource Timeline Scheduler</h1>
+                <h1>Interactive Project Timelines &amp; Gantt Charts</h1>
                 <p>
-                  Render virtualized resource timelines with UTC time scales, overlap-aware lane packing, conflict detection, CPM critical-path calculation, dependency cascading, and accessible keyboard editing.
+                  Show tasks, deadlines, and team schedules along a zoomable timeline. Drag bars to reschedule, spot overlapping conflicts automatically, highlight the critical path, and cascade linked dependencies.
                 </p>
                 <div class="hero-frameworks">
                   <span class="hero-fw-badge">@pallattu/schedule (~16.3 kB gzip)</span>
@@ -2854,9 +1405,9 @@
             <div class="home-hero-top">
               <div class="hero-copy">
                 <span class="hero-eyebrow">Zero Runtime Dependencies · @pallattu/flow</span>
-                <h1>Visual Node &amp; Flow Canvas</h1>
+                <h1>Interactive Flowcharts, Diagrams &amp; Node Editors</h1>
                 <p>
-                  Build interactive node editors, ETL pipelines, state machines, ER schemas, UML class and use-case diagrams, system architectures, mindmaps, sequence diagrams, swimlane processes, org charts, git branch graphs, timeline roadmaps, user journeys, C4 diagrams, Cloud/K8s deployment topologies, packet bit-fields, BPMN 2.0 processes, requirement traceability diagrams, and 2x2 quadrant priority matrices with 9 node shapes, 26 SVG icon badges, fullscreen mode, minimap toggle, typed port compatibility, group and lane auto-layout, optional two-way text parsing via <code>@pallattu/flow/dsl</code>, and fenced Markdown embedding via <code>@pallattu/flow/markdown</code>.
+                  Build drag-and-drop node editors or generate crisp flowcharts, sequence diagrams, ER database schemas, org charts, mindmaps, and all 14 UML diagram types from JSON, text DSL (<code>@pallattu/flow/dsl</code>), or fenced Markdown blocks (<code>@pallattu/flow/markdown</code>).
                 </p>
                 <div class="hero-frameworks">
                   <span class="hero-fw-badge">@pallattu/flow (49.3 kB gzip)</span>
@@ -2894,9 +1445,9 @@
             <div class="home-hero-top">
               <div class="hero-copy">
                 <span class="hero-eyebrow">Zero Runtime Dependencies · @pallattu/query</span>
-                <h1>Visual Query, Filter &amp; Rule Builder</h1>
+                <h1>Point-and-Click Filter &amp; Rule Builder</h1>
                 <p>
-                  Author nested AND/OR/NOT rule trees with typed field validation, UTC relative-date presets, async value pickers, compact chip view, and safe parameterized SQL/REST/URL compilers plus zero-import Table/Data adapters.
+                  Let users build nested AND/OR/NOT search filters visually without writing SQL. Export their rules into safe parameterized SQL queries, REST URL params, or connect straight to a Pallattu Table.
                 </p>
                 <div class="hero-frameworks">
                   <span class="hero-fw-badge">@pallattu/query (~13.8 kB gzip)</span>
@@ -2932,9 +1483,9 @@
             <div class="home-hero-top">
               <div class="hero-copy">
                 <span class="hero-eyebrow">Zero Runtime Dependencies · @pallattu/diff</span>
-                <h1>Structured Diff &amp; Approval Viewer</h1>
+                <h1>Side-by-Side Diff &amp; Change Approval Viewer</h1>
                 <p>
-                  Compare line-level text (Myers O(ND)), nested JSON configs, and keyed tabular imports with cell-level deltas, side-by-side or unified views, keyboard navigation, and per-change Accept/Reject workflows.
+                  Clearly highlight what changed between two versions of text, JSON settings, or table rows. Users can inspect changes side-by-side or unified and click Accept or Reject on individual updates.
                 </p>
                 <div class="hero-frameworks">
                   <span class="hero-fw-badge">@pallattu/diff (~10.1 kB gzip)</span>
@@ -2969,9 +1520,9 @@
             <div class="home-hero-top">
               <div class="hero-copy">
                 <span class="hero-eyebrow">Zero Runtime Dependencies · @pallattu/forms</span>
-                <h1>Schema-Driven Enterprise Forms &amp; Wizards</h1>
+                <h1>Multi-Step Forms &amp; Onboarding Wizards From JSON</h1>
                 <p>
-                  Build multi-step onboarding and configuration wizards with conditional visibility rules, repeatable item arrays, locale-aware numeric/currency parsing, sync/async cross-field validation, focusable error summaries, and versioned draft serialization.
+                  Turn a JSON schema into an accessible multi-step form with conditional fields, repeatable item lists, instant and async validation, clear error summaries, and automatic draft saving.
                 </p>
                 <div class="hero-frameworks">
                   <span class="hero-fw-badge">@pallattu/forms (~10.2 kB gzip)</span>
@@ -3006,9 +1557,9 @@
             <div class="home-hero-top">
               <div class="hero-copy">
                 <span class="hero-eyebrow">Zero Runtime Dependencies · @pallattu/export</span>
-                <h1>Isomorphic PPTX, PDF &amp; Print HTML Export SDK</h1>
+                <h1>Download Reports as PowerPoint (.pptx) &amp; PDF Files</h1>
                 <p>
-                  Generate native OpenXML .pptx decks and ISO 32000 .pdf documents directly in browsers or Node.js from a single ExportDocument v1 contract, or bridge dashboard snapshots with zero coupling.
+                  Create real, editable PowerPoint slides, PDF reports, and print-ready pages directly in the browser or Node.js from one shared document format (plus a matching Java 17+ companion).
                 </p>
                 <div class="hero-frameworks">
                   <span class="hero-fw-badge">@pallattu/export/pptx (10.5 kB gzip)</span>
@@ -3113,9 +1664,9 @@
             <div class="home-hero-top">
               <div class="hero-copy">
                 <span class="hero-eyebrow">Zero Runtime Dependencies · @pallattu/layout &amp; @pallattu/data</span>
-                <h1>Lightweight Layout Math &amp; Semantic Data Engine</h1>
+                <h1>Building-Block Grid Drag/Resize &amp; Data Helpers</h1>
                 <p>
-                  Power custom workspaces or pre-process data directly in the browser or Node SSR. Combine Pointer Events drag/resize grid compaction with pure joins, window functions, CSV parsing, and metric lineage.
+                  Use the two small engines that power Pallattu under the hood: a drag-and-resize grid controller for custom layouts and a pure TypeScript data toolkit for CSV parsing, joins, grouping, and aggregations.
                 </p>
                 <div class="hero-frameworks">
                   <span class="hero-fw-badge">@pallattu/layout (~2.8 kB gzip)</span>
@@ -3217,8 +1768,8 @@
 
         <div class="playground-shell">
           <div id="studio-live-anchor" class="studio-section-label">
-            <h2>Live Interactive Studio Preview</h2>
-            <span>Click any bar or slice to cross-filter, or click "Edit Dashboard" to drag, resize, rename, and expand widgets.</span>
+            <h2>Full Interactive Deck Studio</h2>
+            <span>Click any bar or slice to cross-filter, or click "Edit Dashboard" to drag, resize, rename, and add widgets.</span>
           </div>
           <div id="example-focus-bar" class="example-focus-bar">
             <button id="btn-back-to-gallery" class="demo-btn" type="button">← All Examples</button>

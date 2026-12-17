@@ -536,4 +536,74 @@ test.describe('Docs Portal, Interactive Theme Builder, and Quick Search', () => 
     expect(boxplotLayout.widthRatio).toBeGreaterThanOrEqual(0.9);
     expect(errors).toEqual([]);
   });
+
+  test('Start Here landing experience renders live mini-sandbox, quickstart switcher, 12 blocks, SVG diagram, glossary, and doc highlights', async ({
+    page,
+  }) => {
+    const errors: string[] = [];
+    page.on('pageerror', (err) => errors.push(err.message));
+
+    await page.goto(DEV_BASE);
+    await page.waitForSelector('.pd-root');
+
+    // Hero, story cards, 12 building blocks, and SVG architecture diagram are visible
+    await expect(page.locator('.sh-hero-card h1')).toContainText('Add interactive tables, charts, and drag-and-drop dashboards');
+    await expect(page.locator('.sh-story-card')).toHaveCount(3);
+    await expect(page.locator('#sh-building-blocks .sh-block-card')).toHaveCount(12);
+    await expect(page.locator('#sh-how-it-works svg[role="img"]')).toBeVisible();
+
+    // Try It Live: Table mode toggles update live code
+    await expect(page.locator('#sh-mini-preview .pt-table-root')).toBeVisible();
+    await expect(page.locator('#sh-mini-code')).toContainText('editable: true');
+    await page.locator('#sh-chk-editable').uncheck();
+    await expect(page.locator('#sh-mini-code')).toContainText('editable: false');
+
+    // Try It Live: Chart mode switches to Donut and updates code to @pallattu/charts/pie
+    await page.locator('#sh-tab-chart').click();
+    await expect(page.locator('#sh-tab-chart')).toHaveAttribute('aria-selected', 'true');
+    await expect(page.locator('#sh-mini-preview svg[role="img"]')).toBeVisible();
+    await page.locator('[data-sh-chart-type="donut"]').click();
+    await expect(page.locator('#sh-mini-code')).toContainText('@pallattu/charts/pie');
+
+    // Try It Live: Linked Mini Dashboard mounts chart + table without duplicating .pd-root
+    await page.locator('#sh-tab-dashboard').click();
+    await expect(page.locator('#sh-mini-preview svg[role="img"]')).toBeVisible();
+    await expect(page.locator('#sh-mini-preview .pt-table-root')).toBeVisible();
+    await expect(page.locator('.pd-root')).toHaveCount(1);
+
+    // 2-minute Quickstart switches package and framework snippets
+    await page.locator('#sh-quickstart [data-sh-qs-pkg="charts"]').click();
+    await expect(page.locator('#sh-install-cmd')).toHaveText('npm install @pallattu/charts');
+    await page.locator('#sh-fw-tablist [data-sh-fw="react"]').click();
+    await expect(page.locator('#sh-fw-code')).toContainText('@pallattu/react/charts');
+
+    // Key Terms glossary <details> expands cleanly
+    const firstTerm = page.locator('#sh-glossary details').first();
+    await expect(firstTerm).not.toHaveAttribute('open', '');
+    await firstTerm.locator('summary').click();
+    await expect(firstTerm).toHaveAttribute('open', '');
+
+    // Building block navigation switches to Flow and #btn-start-here returns home
+    await page.locator('#sh-building-blocks [data-sh-product="flow"]').click();
+    await expect(page.locator('body')).toHaveAttribute('data-product', 'flow');
+    await expect(page.locator('[data-hero-product="flow"] h1')).toContainText('Interactive Flowcharts');
+    await page.locator('#btn-start-here').click();
+    await expect(page.locator('body')).toHaveAttribute('data-product', 'studio');
+    await expect(page.locator('.sh-hero-card')).toBeVisible();
+
+    // Doc & Framework headers show highlight pills and key takeaways
+    await page.locator('[data-doc="getting-started"]').click();
+    await expect(page.locator('#docs-content-root .docs-highlights .docs-pill')).toHaveCount(3);
+    await expect(page.locator('#docs-content-root .docs-takeaways li')).toHaveCount(3);
+    await page.locator('#btn-products-menu').click();
+    await page.locator('#products-dropdown-menu [data-product-nav="table"]').click();
+    await page.locator('#app-sidebar [data-doc="table-react"]').click();
+    await expect(page.locator('#docs-content-root .docs-highlights .docs-pill')).toHaveCount(3);
+    await expect(page.locator('#docs-content-root .docs-takeaways li')).toHaveCount(3);
+
+    // Dark theme toggle causes zero errors
+    await page.locator('#btn-toggle-theme').click();
+    await expect(page.locator('body')).toHaveClass(/dark/);
+    expect(errors).toEqual([]);
+  });
 });

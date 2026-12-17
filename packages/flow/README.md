@@ -161,6 +161,40 @@ const result = renderFlowBlocks(document.querySelector('#markdown-article'), {
 
 For live local Markdown preview and syntax highlighting inside VS Code, see [`extensions/vscode-flow/`](../../extensions/vscode-flow/README.md). For Obsidian notes, see [`extensions/obsidian-flow/`](../../extensions/obsidian-flow/README.md). For self-hosted stateless SVG endpoints and hosted Git repository browser rendering without committing assets, see [`extensions/svg-service/`](../../extensions/svg-service/README.md) and [`extensions/browser-flow/`](../../extensions/browser-flow/README.md).
 
+## Modular Subpath Entry Points (`@pallattu/flow/core` + Per-Family Subpaths)
+
+Standard node-and-edge flowcharts, state machines, ER schemas, class diagrams, architectures, mindmaps, swimlanes, C4, deployment, BPMN, requirement, use-case, activity, component, object, package, communication, interaction overview, composite structure, and profile diagrams use only the shared graph engine (`@pallattu/flow/core`: `188.06 kB` raw / `42.95 kB` gzip ESM closure, vs `280.39 kB` raw / `71.28 kB` gzip when bundling every specialized diagram renderer).
+
+Import `@pallattu/flow/core` when you do not need specialized SVG layout modules, or pair it with a single diagram subpath (`sequence`, `gitgraph`, `timeline`, `journey`, `packet`, `quadrant`, `timing`):
+
+```ts
+// 1. Minimal standard flow/UML/architecture build (excludes specialized diagram renderers)
+import { PallattuFlowCore, buildFlowSvgMarkup, createFlow } from '@pallattu/flow/core';
+
+const flow = createFlow(document.getElementById('flow')!, {
+  direction: 'LR',
+  nodes: [
+    { id: 'a', label: 'API', x: 40, y: 60 },
+    { id: 'b', label: 'DB', type: 'cylinder', x: 260, y: 60 },
+  ],
+  edges: [{ id: 'e1', sourceNodeId: 'a', targetNodeId: 'b' }],
+});
+
+// 2. Single specialized diagram subpath (for example Sequence only: 198.62 kB raw / 45.84 kB gz)
+import {
+  createSequenceFlow,
+  sequenceFlowRenderer,
+  layoutSequenceDiagram,
+  buildSequenceSvgMarkup,
+} from '@pallattu/flow/sequence';
+
+// Or register selected renderers into PallattuFlowCore / core buildFlowSvgMarkup()
+import { registerFlowRenderers } from '@pallattu/flow/core';
+registerFlowRenderers([sequenceFlowRenderer]);
+```
+
+Available modular subpaths: `@pallattu/flow/core`, `@pallattu/flow/sequence`, `@pallattu/flow/gitgraph`, `@pallattu/flow/timeline`, `@pallattu/flow/journey`, `@pallattu/flow/packet`, `@pallattu/flow/quadrant`, `@pallattu/flow/timing`. Full `import { PallattuFlow, buildFlowSvgMarkup } from '@pallattu/flow'` preloads all built-in renderers for convenience.
+
 ## `<pallattu-flow>` Web Component & Framework Adapters
 
 ```html
@@ -200,7 +234,8 @@ Key controller methods: `update()`, `getState()`, `setViewport()`, `zoomBy()`, `
 
 ## Key Exports
 
-- **Interactive Canvas & Web Component (`flow.ts`, `web-component.ts`, `history.ts`, `render-canvas.ts`, `export-svg.ts`)**: `PallattuFlow` (`toggleMinimap`, `setMinimapVisible`, `isMinimapVisible`, `toggleFullscreen`, `setFullscreen`, `isFullscreen`), `PallattuFlowElement` (`show-minimap`, `show-fullscreen`), `registerPallattuFlowElement`, `FlowHistoryStack`, `computeAlignmentGuides`, `buildFlowSvgMarkup`, `exportFlowPngDataUrl`, `ensureFlowStyles`, `defaultFlowMessages`.
+- **Interactive Canvas & Web Component (`flow.ts`, `flow-core.ts`, `flow-registry.ts`, `web-component.ts`, `history.ts`, `render-canvas.ts`, `export-svg.ts`)**: `PallattuFlow`, `PallattuFlowCore`, `createFlow`, `registerFlowRenderers`, `unregisterFlowRenderers`, `getRegisteredFlowRenderer`, `isFlowDiagramRegistered`, `getRegisteredFlowDiagrams`, `ALL_FLOW_SPECIAL_RENDERERS` (`toggleMinimap`, `setMinimapVisible`, `isMinimapVisible`, `toggleFullscreen`, `setFullscreen`, `isFullscreen`), `PallattuFlowElement` (`show-minimap`, `show-fullscreen`), `registerPallattuFlowElement`, `FlowHistoryStack`, `computeAlignmentGuides`, `buildFlowSvgMarkup`, `exportFlowPngDataUrl`, `ensureFlowStyles`, `defaultFlowMessages`.
+- **Modular Subpaths (`@pallattu/flow/core`, `/sequence`, `/gitgraph`, `/timeline`, `/journey`, `/packet`, `/quadrant`, `/timing`)**: `createSequenceFlow`, `sequenceFlowRenderer`, `createGitGraphFlow`, `gitGraphFlowRenderer`, `createTimelineFlow`, `timelineFlowRenderer`, `createJourneyFlow`, `journeyFlowRenderer`, `createPacketFlow`, `packetFlowRenderer`, `createQuadrantFlow`, `quadrantFlowRenderer`, `createTimingFlow`, `timingFlowRenderer`.
 - **Sequence Diagrams (`sequence.ts`)**: `layoutSequenceDiagram`, `buildSequenceSvgMarkup`, `FlowSequenceDiagram`, `FlowSequenceParticipant`, `FlowSequenceMessage`, `FlowSequenceFrame`, `FlowSequenceNote`.
 - **Git Branch Graphs (`gitgraph.ts`)**: `layoutGitGraph`, `buildGitGraphSvgMarkup`, `FlowGitGraph`, `FlowGitBranch`, `FlowGitCommit`, `FlowGitCommitType`.
 - **Timeline Roadmaps (`timeline.ts`)**: `layoutTimelineDiagram`, `buildTimelineSvgMarkup`, `FlowTimelineDiagram`, `FlowTimelineSection`, `FlowTimelinePeriod`.

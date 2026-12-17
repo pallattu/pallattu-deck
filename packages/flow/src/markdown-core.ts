@@ -3,7 +3,7 @@ import {
   type FlowDiagramKind,
   type ParseFlowDslOptions,
 } from './dsl-parser.js';
-import { buildFlowSvgMarkup } from './export-svg.js';
+import { buildFlowSvgMarkup } from './flow-full-svg.js';
 import { autoLayoutFlowGraph } from './layout.js';
 import { parseFlowConfig, serializeFlowConfig } from './serialize.js';
 import type { FlowGraphConfig, FlowLayoutDirection } from './types.js';

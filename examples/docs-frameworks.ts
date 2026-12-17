@@ -908,6 +908,12 @@ function buildProductFrameworkPages(m: FrameworkProductMeta): DocPage[] {
       category: 'Frameworks',
       parentTitle: m.parentTitle,
       summary: `Embed ${m.pkg} independently in React 18+ using ${m.reactComponent} from ${m.reactSubpath}.`,
+      highlights: [m.pkg, m.reactSubpath, 'React 18+'],
+      takeaways: [
+        `Import only ${m.reactSubpath} so unused sibling Pallattu packages stay out of your bundle.`,
+        `Pass a ref to ${m.reactComponent} whenever you want to call imperative methods directly.`,
+        'Safe for React 18+ Strict Mode and server-side rendering (SSR) out of the box.',
+      ],
       keywords: ['react', m.prefix, m.pkg, m.reactComponent, m.reactSubpath, 'useRef', 'ssr'],
       sections: [
         {
@@ -933,6 +939,12 @@ function buildProductFrameworkPages(m: FrameworkProductMeta): DocPage[] {
       category: 'Frameworks',
       parentTitle: m.parentTitle,
       summary: `Embed ${m.pkg} independently in Vue 3 using ${m.vueComponent} from ${m.vueSubpath}.`,
+      highlights: [m.pkg, m.vueSubpath, 'Vue 3.3+'],
+      takeaways: [
+        `Import only ${m.vueSubpath} so unused sibling Pallattu packages stay out of your bundle.`,
+        `Bind props directly in your template and call getInstance() on a template ref when needed.`,
+        'Works cleanly with Vite, Vue 3 <script setup>, and SSR.',
+      ],
       keywords: ['vue', 'vue3', m.prefix, m.pkg, m.vueComponent, m.vueSubpath, 'ssr'],
       sections: [
         {
@@ -958,6 +970,12 @@ function buildProductFrameworkPages(m: FrameworkProductMeta): DocPage[] {
       category: 'Frameworks',
       parentTitle: m.parentTitle,
       summary: `Embed ${m.pkg} cleanly in Angular 17+ standalone apps using ${m.angularComponent} from ${m.angularSubpath}.`,
+      highlights: [m.pkg, m.angularSubpath, 'Angular 17+'],
+      takeaways: [
+        `Add ${m.angularComponent} directly to your standalone component imports array.`,
+        'Runs outside Angular zone automatically so scrolling, dragging, and hover stay fast.',
+        'Keeps unused Pallattu packages out of your bundle via subpath imports.',
+      ],
       keywords: ['angular', m.prefix, m.pkg, m.angularComponent, m.angularSubpath, 'NgZone', 'standalone'],
       sections: [
         {
@@ -983,6 +1001,12 @@ function buildProductFrameworkPages(m: FrameworkProductMeta): DocPage[] {
       category: 'Frameworks',
       parentTitle: m.parentTitle,
       summary: `Embed ${m.pkg} cleanly in Svelte 4 and Svelte 5 apps using ${m.svelteAction} from ${m.svelteSubpath}.`,
+      highlights: [m.pkg, m.svelteSubpath, 'Svelte 4 & 5'],
+      takeaways: [
+        `Attach use:${m.svelteAction} directly to any element in your Svelte template.`,
+        'Passes reactive updates smoothly and cleans up automatically when unmounted.',
+        'SSR-safe in SvelteKit because DOM mounting runs only in the browser.',
+      ],
       keywords: ['svelte', 'svelte5', 'sveltekit', m.prefix, m.pkg, m.svelteAction, m.svelteSubpath],
       sections: [
         {
@@ -1008,6 +1032,12 @@ function buildProductFrameworkPages(m: FrameworkProductMeta): DocPage[] {
       category: 'Frameworks',
       parentTitle: m.parentTitle,
       summary: `Use <${m.wcTag}> with zero framework wrappers in vanilla HTML, Svelte, Astro, or micro-frontends.`,
+      highlights: [m.pkg, `<${m.wcTag}>`, 'Zero Wrapper Needed'],
+      takeaways: [
+        `Call ${m.wcRegister}() once and drop <${m.wcTag}> anywhere you write HTML.`,
+        `Listen to standard DOM events (${m.wcEvents}) just like any built-in HTML element.`,
+        'Works with plain HTML, server templates, Markdown pages, and any frontend framework.',
+      ],
       keywords: ['web component', 'custom element', m.prefix, m.pkg, m.wcTag, m.wcClass, m.wcRegister],
       sections: [
         {

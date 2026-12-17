@@ -1,13 +1,12 @@
-import { buildGitGraphSvgMarkup } from './gitgraph.js';
+import {
+  detectSpecialDiagramKind,
+  hasSpecialDiagram,
+  resolveFlowSpecialRenderer,
+  type FlowSpecialRendererEntry,
+} from './flow-registry.js';
 import { buildFlowNodeIconSvgMarkup } from './icons.js';
 import { DEFAULT_NODE_HEIGHT, DEFAULT_NODE_WIDTH, computeGraphBounds, computeGroupBounds } from './layout.js';
 import { resolvePortAnchor, routeAllFlowEdges } from './routing.js';
-import { buildJourneySvgMarkup } from './journey.js';
-import { buildPacketSvgMarkup } from './packet.js';
-import { buildQuadrantSvgMarkup } from './quadrant.js';
-import { buildSequenceSvgMarkup } from './sequence.js';
-import { buildTimelineSvgMarkup } from './timeline.js';
-import { buildTimingSvgMarkup } from './timing.js';
 import {
   buildEdgeMarkerSvgDefs,
   buildNodeShapeSvgElements,
@@ -42,6 +41,7 @@ export interface BuildFlowSvgOptions {
   theme?: FlowTheme;
   padding?: number;
   title?: string;
+  renderers?: readonly FlowSpecialRendererEntry[];
 }
 
 function escapeXml(value: string): string {
@@ -78,54 +78,19 @@ export function buildFlowSvgMarkup(
 ): string {
   const theme: FlowTheme = options.theme ?? 'light';
   const direction: FlowLayoutDirection = options.direction ?? 'LR';
-  if (graph.sequence) {
-    return buildSequenceSvgMarkup(graph.sequence, {
-      theme,
-      padding: options.padding,
-      title: options.title,
-    });
-  }
-  if (graph.gitGraph) {
-    return buildGitGraphSvgMarkup(graph.gitGraph, {
-      theme,
-      padding: options.padding,
-      title: options.title,
-    });
-  }
-  if (graph.timeline) {
-    return buildTimelineSvgMarkup(graph.timeline, {
-      theme,
-      padding: options.padding,
-      title: options.title,
-    });
-  }
-  if (graph.journey) {
-    return buildJourneySvgMarkup(graph.journey, {
-      theme,
-      padding: options.padding,
-      title: options.title,
-    });
-  }
-  if (graph.packet) {
-    return buildPacketSvgMarkup(graph.packet, {
-      theme,
-      padding: options.padding,
-      title: options.title,
-    });
-  }
-  if (graph.quadrant) {
-    return buildQuadrantSvgMarkup(graph.quadrant, {
-      theme,
-      padding: options.padding,
-      title: options.title,
-    });
-  }
-  if (graph.timing) {
-    return buildTimingSvgMarkup(graph.timing, {
-      theme,
-      padding: options.padding,
-      title: options.title,
-    });
+  if (hasSpecialDiagram(graph)) {
+    const renderer = resolveFlowSpecialRenderer(graph, options.renderers);
+    if (renderer) {
+      return renderer.buildSvgMarkup(graph, {
+        theme,
+        padding: options.padding,
+        title: options.title,
+      });
+    }
+    const kind = detectSpecialDiagramKind(graph) ?? 'special';
+    throw new Error(
+      `Renderer for "${kind}" diagram is not registered. Import "@pallattu/flow/${kind}", pass renderers in BuildFlowSvgOptions, or call registerFlowRenderers().`
+    );
   }
   const padding = Math.max(16, options.padding ?? 32);
   const groups = graph.groups ?? [];

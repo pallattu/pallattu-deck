@@ -61,12 +61,26 @@ export class DocsController {
     const crumbTrail = page.parentTitle
       ? `<span>Docs</span><span>/</span><span>${escapeHtml(page.parentTitle)}</span><span>/</span><strong>${escapeHtml(page.title)}</strong>`
       : `<span>Docs</span><span>/</span><span>${escapeHtml(page.category)}</span><span>/</span><strong>${escapeHtml(page.title)}</strong>`;
+    const highlightsHtml =
+      page.highlights && page.highlights.length > 0
+        ? `<div class="docs-highlights">${page.highlights
+            .map((item) => `<span class="docs-pill">${escapeHtml(item)}</span>`)
+            .join('')}</div>`
+        : '';
+    const takeawaysHtml =
+      page.takeaways && page.takeaways.length > 0
+        ? `<ul class="docs-takeaways" aria-label="Key takeaways">${page.takeaways
+            .map((note) => `<li>${escapeHtml(note)}</li>`)
+            .join('')}</ul>`
+        : '';
     header.innerHTML = `
       <div class="docs-breadcrumb">
         ${crumbTrail}
       </div>
       <h2>${escapeHtml(page.title)}</h2>
       <p class="docs-summary">${escapeHtml(page.summary)}</p>
+      ${highlightsHtml}
+      ${takeawaysHtml}
     `;
     article.appendChild(header);
 

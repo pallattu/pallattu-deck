@@ -2051,3 +2051,36 @@ void flow;
 
 
 
+
+---
+
+## 38. Modular `@pallattu/flow/core` and Single-Diagram Subpaths
+
+Use `@pallattu/flow/core` (`42.95 kB` gzip ESM closure) for standard node/edge flowcharts, UML structural/behavioral cards, C4, Deploy, and BPMN, and optionally import only the specialized diagram subpath your page renders (`@pallattu/flow/sequence`, `gitgraph`, `timeline`, `journey`, `packet`, `quadrant`, or `timing`).
+
+```ts
+import { createFlow, registerFlowRenderers } from '@pallattu/flow/core';
+import { createSequenceFlow, sequenceFlowRenderer } from '@pallattu/flow/sequence';
+
+// Dedicated subpath factory (bundles only @pallattu/flow/core + sequence)
+const sequenceCanvas = createSequenceFlow(document.getElementById('seq-host')!, {
+  sequence: {
+    participants: [
+      { id: 'web', label: 'Browser' },
+      { id: 'api', label: 'Gateway' },
+    ],
+    messages: [{ id: 'm1', from: 'web', to: 'api', label: 'POST /orders' }],
+  },
+});
+
+// Or opt into selected special renderers globally when using createFlow() / PallattuFlowCore
+registerFlowRenderers([sequenceFlowRenderer]);
+const coreCanvas = createFlow(document.getElementById('flow-host')!, {
+  direction: 'LR',
+  nodes: [
+    { id: 'a', label: 'Ingest', x: 40, y: 60 },
+    { id: 'b', label: 'Store', type: 'cylinder', x: 260, y: 60 },
+  ],
+  edges: [{ id: 'e1', sourceNodeId: 'a', targetNodeId: 'b' }],
+});
+```

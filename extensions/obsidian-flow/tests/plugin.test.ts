@@ -204,7 +204,7 @@ describe('Obsidian Pallattu Flow plugin', () => {
       isDesktopOnly: boolean;
     };
     expect(manifest.id).toBe('pallattu-flow');
-    expect(manifest.version).toBe('1.4.0');
+    expect(manifest.version).toBe('1.5.0');
     expect(manifest.isDesktopOnly).toBe(false);
 
     const versions = JSON.parse(readFileSync(resolve(extRoot, 'versions.json'), 'utf8')) as Record<
