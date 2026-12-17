@@ -547,4 +547,79 @@ const cal = new PallattuCalendar(document.getElementById('cal-host')!, {
       },
     ],
   },
+  {
+    id: 'ui-workbench-api',
+    title: 'UI Timeline, Command Palette & Split-Pane (@pallattu/ui/timeline, /command, /split-pane)',
+    category: 'API Reference',
+    summary:
+      'Structured activity/audit timeline feeds, fuzzy-searchable native dialog command palettes with IME safety, and keyboard/pointer-resizable split-pane workbenches.',
+    keywords: [
+      'timeline',
+      'audit',
+      'command',
+      'palette',
+      'split-pane',
+      'PallattuTimeline',
+      'PallattuCommand',
+      'PallattuSplitPane',
+      'pallattu-timeline',
+      'pallattu-command',
+      'pallattu-split-pane',
+    ],
+    sections: [
+      {
+        id: 'ui-workbench-quickstart',
+        heading: 'Timeline, Fuzzy Command Palette & Resizable Split-Pane',
+        paragraphs: [
+          'Import @pallattu/ui/timeline (3.66 kB gzip ESM), @pallattu/ui/command (5.31 kB gzip ESM), and @pallattu/ui/split-pane (3.95 kB gzip ESM) independently or together.',
+        ],
+        code: {
+          label: 'TypeScript',
+          language: 'ts',
+          content: `import { PallattuTimeline } from '@pallattu/ui/timeline';
+import { PallattuCommand } from '@pallattu/ui/command';
+import { PallattuSplitPane } from '@pallattu/ui/split-pane';
+
+new PallattuTimeline('#tl-host', {
+  groupByDate: true,
+  items: [{ id: 't1', title: 'Deployed v1.6', timestamp: '2026-05-06 14:20', category: 'Deploy', tone: 'success' }],
+});
+
+new PallattuCommand('#cmd-host', {
+  triggerLabel: 'Commands',
+  items: [{ id: 'open', label: 'Open Telemetry View', shortcut: 'G T' }],
+  onSelect: ({ item }) => console.log('Selected:', item.id),
+});
+
+new PallattuSplitPane('#split-host', {
+  initialRatio: 0.35,
+  storageKey: 'app-split-ratio',
+  primaryTitle: 'Explorer',
+  secondaryTitle: 'Details',
+});`,
+        },
+      },
+      {
+        id: 'ui-workbench-api-table',
+        heading: 'Workbench APIs & Pure Helpers',
+        apiTable: [
+          {
+            name: 'renderTimelineHtml / PallattuTimeline / <pallattu-timeline>',
+            signature: '@pallattu/ui/timeline',
+            description: 'Category-filterable, date-grouped activity timeline with filterTimelineItems(), groupTimelineByDate(), and validateTimelineSpec().',
+          },
+          {
+            name: 'renderCommandHtml / PallattuCommand / <pallattu-command>',
+            signature: '@pallattu/ui/command',
+            description: 'Native <dialog> combobox command palette with scoreCommandMatch(), filterCommandItems(), IME-safe Enter, and optional Cmd/Ctrl+K.',
+          },
+          {
+            name: 'renderSplitPaneHtml / PallattuSplitPane / <pallattu-split-pane>',
+            signature: '@pallattu/ui/split-pane',
+            description: 'ARIA separator split-pane supporting pointer drag, keyboard Arrow/Home/End/Enter, clampSplitRatio(), and localStorage ratio persistence.',
+          },
+        ],
+      },
+    ],
+  },
 ];

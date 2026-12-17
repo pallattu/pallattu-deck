@@ -515,12 +515,15 @@ test.describe('Docs Portal, Interactive Theme Builder, and Quick Search', () => 
     await expect(page.locator('#standalone-ui-toast #ui-toast-success')).toBeVisible();
     await expect(page.locator('#ui-kanban-mount .pui-kanban')).toBeVisible();
     await expect(page.locator('#ui-calendar-mount .pui-calendar')).toBeVisible();
+    await expect(page.locator('#ui-timeline-mount .pui-timeline')).toBeVisible();
+    await expect(page.locator('#ui-command-mount [data-pui-command-trigger]')).toBeVisible();
+    await expect(page.locator('#ui-split-mount .pui-split')).toBeVisible();
 
-    // 17. Quick Search jumps to UI Calendar API docs
+    // 17. Quick Search jumps to UI Workbench API docs
     await page.locator('#btn-quick-search').click();
-    await page.locator('#quick-search-input').fill('UI Calendar & Agenda');
+    await page.locator('#quick-search-input').fill('UI Timeline, Command Palette & Split-Pane');
     await page.locator('#quick-search-input').press('Enter');
-    await expect(page.locator('#docs-content-root h2')).toHaveText('UI Calendar & Agenda (@pallattu/ui/calendar)');
+    await expect(page.locator('#docs-content-root h2')).toHaveText('UI Timeline, Command Palette & Split-Pane (@pallattu/ui/timeline, /command, /split-pane)');
 
     expect(errors).toEqual([]);
   });

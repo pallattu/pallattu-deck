@@ -62,6 +62,21 @@
       "types": "./dist/calendar.d.ts",
       "import": "./dist/calendar.es.js",
       "require": "./dist/calendar.cjs"
+    },
+    "./timeline": {
+      "types": "./dist/timeline.d.ts",
+      "import": "./dist/timeline.es.js",
+      "require": "./dist/timeline.cjs"
+    },
+    "./command": {
+      "types": "./dist/command.d.ts",
+      "import": "./dist/command.es.js",
+      "require": "./dist/command.cjs"
+    },
+    "./split-pane": {
+      "types": "./dist/split-pane.d.ts",
+      "import": "./dist/split-pane.es.js",
+      "require": "./dist/split-pane.cjs"
     }
   },
   "files": [

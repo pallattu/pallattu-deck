@@ -1,22 +1,28 @@
 import {
   PallattuAccordion,
   PallattuCalendar,
+  PallattuCommand,
   PallattuDialog,
   PallattuKanban,
   PallattuMenu,
+  PallattuSplitPane,
   PallattuStepper,
   PallattuTabs,
+  PallattuTimeline,
   PallattuToastRegion,
   createThemeCss,
   injectUiStyles,
   mapHostPaletteToTokens,
   registerPallattuAccordionElement,
   registerPallattuCalendarElement,
+  registerPallattuCommandElement,
   registerPallattuDialogElement,
   registerPallattuKanbanElement,
   registerPallattuMenuElement,
+  registerPallattuSplitPaneElement,
   registerPallattuStepperElement,
   registerPallattuTabsElement,
+  registerPallattuTimelineElement,
   registerPallattuToastElement,
   renderBadgeHtml,
   renderCalloutHtml,
@@ -25,11 +31,14 @@ import {
   renderStatStripHtml,
   type PallattuAccordionElement,
   type PallattuCalendarElement,
+  type PallattuCommandElement,
   type PallattuDialogElement,
   type PallattuKanbanElement,
   type PallattuMenuElement,
+  type PallattuSplitPaneElement,
   type PallattuStepperElement,
   type PallattuTabsElement,
+  type PallattuTimelineElement,
   type UiCardGridSpec,
   type UiThemeTokens,
 } from '@pallattu/ui';
@@ -766,6 +775,189 @@ export function initStandaloneUi(): void {
       today: '2026-05-06',
       allowReschedule: true,
       events: calEvents,
+    };
+  }
+
+  // 10. Activity Timeline Demo (PallattuTimeline + <pallattu-timeline>)
+  const tlHost = document.getElementById('standalone-ui-timeline');
+  if (tlHost) {
+    registerPallattuTimelineElement();
+    tlHost.innerHTML = `
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px;">
+        <span id="ui-timeline-status" style="font-size:12px;color:var(--text-muted);">Filter entries by category or click an event title.</span>
+      </div>
+      <div id="ui-timeline-mount" style="margin-bottom:16px;"></div>
+      <div>
+        <h3 style="margin:0 0 8px;font-size:14px;">&lt;pallattu-timeline&gt; Web Component</h3>
+        <pallattu-timeline id="ui-timeline-wc"></pallattu-timeline>
+      </div>
+    `;
+
+    const tlStatusEl = document.getElementById('ui-timeline-status')!;
+    const tlItems = [
+      {
+        id: 'tl-1',
+        title: 'Production Release v1.6.0',
+        timestamp: '2026-05-06 14:20',
+        category: 'Deploy',
+        actor: 'Release Bot',
+        tone: 'success' as const,
+        icon: 'check' as const,
+        description: 'Rolled out zero-dependency calendar and kanban subpaths.',
+        metadata: [{ label: 'Region', value: 'us-central1' }],
+      },
+      {
+        id: 'tl-2',
+        title: 'Rotate Edge Signing Keys',
+        timestamp: '2026-05-06 10:05',
+        category: 'Security',
+        actor: 'Nadia Patel',
+        tone: 'info' as const,
+        icon: 'shield' as const,
+        description: 'Rotated webhook verification keys cleanly with 0 dropped payloads.',
+      },
+      {
+        id: 'tl-3',
+        title: 'Verify Contrast Compliance Gate',
+        timestamp: '2026-05-05 17:40',
+        category: 'Audit',
+        actor: 'Marco Silva',
+        tone: 'warning' as const,
+        icon: 'warning' as const,
+        description: 'Confirmed >= 4.5:1 ratio across light and dark design tokens.',
+      },
+    ];
+
+    new PallattuTimeline(document.getElementById('ui-timeline-mount')!, {
+      id: 'ui-demo-timeline',
+      groupByDate: true,
+      items: tlItems,
+      onFilterChange: (ev) => {
+        tlStatusEl.textContent = `Filter: ${ev.category ?? 'All'} (${ev.visibleCount} entries)`;
+      },
+      onItemSelect: (ev) => {
+        tlStatusEl.textContent = `Selected "${ev.item.title}" (${ev.item.timestamp})`;
+      },
+    });
+
+    const tlWc = document.getElementById('ui-timeline-wc') as PallattuTimelineElement;
+    tlWc.options = {
+      items: tlItems.slice(0, 2),
+    };
+  }
+
+  // 11. Command Palette Demo (PallattuCommand + <pallattu-command>)
+  const cmdHost = document.getElementById('standalone-ui-command');
+  if (cmdHost) {
+    registerPallattuCommandElement();
+    cmdHost.innerHTML = `
+      <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
+        <div id="ui-command-mount"></div>
+        <pallattu-command id="ui-command-wc"></pallattu-command>
+        <span id="ui-command-status" style="font-size:12px;color:var(--text-muted);">Open command palette to fuzzy-search with Arrow keys + Enter.</span>
+      </div>
+    `;
+
+    const cmdStatusEl = document.getElementById('ui-command-status')!;
+    const cmdItems = [
+      {
+        id: 'cmd-cal',
+        label: 'Calibrate Gateway Sensors',
+        subtitle: 'Open station calibration flow',
+        group: 'Operations',
+        shortcut: 'G C',
+        keywords: ['sensors', 'gateway'],
+      },
+      {
+        id: 'cmd-wcag',
+        label: 'Run WCAG AA Audit',
+        subtitle: 'Verify light & dark theme contrast',
+        group: 'Quality',
+        shortcut: 'Q A',
+        keywords: ['contrast', 'accessibility'],
+      },
+      {
+        id: 'cmd-export',
+        label: 'Export Monthly Board Snapshot',
+        subtitle: 'Download offline archive bundle',
+        group: 'Reports',
+        shortcut: 'E S',
+      },
+    ];
+
+    new PallattuCommand(document.getElementById('ui-command-mount')!, {
+      id: 'ui-demo-command',
+      title: 'Workspace Commands',
+      triggerLabel: 'Open Command Palette',
+      triggerVariant: 'primary',
+      globalShortcut: false,
+      items: cmdItems,
+      onSelect: (ev) => {
+        cmdStatusEl.textContent = `Executed "${ev.item.label}" (query: "${ev.query || 'all'}")`;
+      },
+      onOpenChange: (isOpen) => {
+        if (isOpen) cmdStatusEl.textContent = 'Command palette open';
+      },
+    });
+
+    const cmdWc = document.getElementById('ui-command-wc') as PallattuCommandElement;
+    cmdWc.options = {
+      id: 'ui-demo-command-wc',
+      triggerLabel: 'Open <pallattu-command>',
+      triggerVariant: 'secondary',
+      globalShortcut: false,
+      items: cmdItems.slice(0, 2),
+    };
+  }
+
+  // 12. Split-Pane Workbench Demo (PallattuSplitPane + <pallattu-split-pane>)
+  const splitHost = document.getElementById('standalone-ui-split-pane');
+  if (splitHost) {
+    registerPallattuSplitPaneElement();
+    splitHost.innerHTML = `
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px;">
+        <button type="button" class="demo-btn" id="ui-split-reset">Reset 40% Split</button>
+        <span id="ui-split-status" style="font-size:12px;color:var(--text-muted);">Drag handle or focus divider and press ArrowLeft/ArrowRight, Home, End.</span>
+      </div>
+      <div id="ui-split-mount" style="margin-bottom:16px;"></div>
+      <div>
+        <h3 style="margin:0 0 8px;font-size:14px;">&lt;pallattu-split-pane&gt; Web Component (Vertical)</h3>
+        <pallattu-split-pane id="ui-split-wc" orientation="vertical" initial-ratio="0.45"></pallattu-split-pane>
+      </div>
+    `;
+
+    const splitStatusEl = document.getElementById('ui-split-status')!;
+    const splitController = new PallattuSplitPane(document.getElementById('ui-split-mount')!, {
+      id: 'ui-demo-split',
+      orientation: 'horizontal',
+      initialRatio: 0.4,
+      minRatio: 0.2,
+      maxRatio: 0.8,
+      collapsible: true,
+      storageKey: 'pui-demo-split-ratio',
+      minHeight: 190,
+      primaryTitle: 'Explorer',
+      secondaryTitle: 'Inspector',
+      primaryText: 'Navigation tree, saved filters, and quick workspace presets stay pinned on the primary pane.',
+      secondaryText: 'Detailed record preview, telemetry properties, and audit logs adapt cleanly as you resize the divider.',
+      onResize: (ev) => {
+        splitStatusEl.textContent = `Split ratio: ${ev.percent}% / ${100 - ev.percent}%`;
+      },
+    });
+
+    document.getElementById('ui-split-reset')!.addEventListener('click', () => {
+      splitController.reset();
+    });
+
+    const splitWc = document.getElementById('ui-split-wc') as PallattuSplitPaneElement;
+    splitWc.options = {
+      orientation: 'vertical',
+      initialRatio: 0.45,
+      minHeight: 200,
+      primaryTitle: 'Query Output',
+      secondaryTitle: 'Execution Plan',
+      primaryText: 'Filtered result set summary.',
+      secondaryText: 'Stage timings and index metrics.',
     };
   }
 }

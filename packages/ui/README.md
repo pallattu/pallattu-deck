@@ -1,6 +1,6 @@
 # @pallattu/ui
 
-Zero-dependency TypeScript SSR-first, JSON-driven UI design tokens, progressively enhanced display primitives (`Badge`, `Callout`, `StatStrip`, `EmptyState`, `Card`, `CardGrid`), navigation controls (`Tabs`, native `<details>` `Accordion`, `Stepper`), top-layer overlays (`Dialog`/`Drawer`, `Menu`, `Toast`), workflow boards (`Kanban`), and scheduling views (`Calendar`) with WCAG 2.2 AA light and dark themes.
+Zero-dependency TypeScript SSR-first, JSON-driven UI design tokens, progressively enhanced display primitives (`Badge`, `Callout`, `StatStrip`, `EmptyState`, `Card`, `CardGrid`), navigation controls (`Tabs`, native `<details>` `Accordion`, `Stepper`), top-layer overlays (`Dialog`/`Drawer`, `Menu`, `Toast`), workflow boards (`Kanban`), scheduling views (`Calendar`), and workbench primitives (`Timeline`, `Command`, `Split-Pane`) with WCAG 2.2 AA light and dark themes.
 
 ## Install
 
@@ -23,6 +23,9 @@ Subpath entry points keep bundles small when you only need tokens or SSR primiti
 - `@pallattu/ui/toast` (`renderToastRegionHtml`, `renderToastItemHtml`, `PallattuToastRegion`, `<pallattu-toast>`, `validateToastSpec`)
 - `@pallattu/ui/kanban` (`renderKanbanHtml`, `PallattuKanban`, `<pallattu-kanban>`, `validateKanbanSpec`, `moveKanbanCard`, `KanbanHistoryStack`)
 - `@pallattu/ui/calendar` (`renderCalendarHtml`, `renderCalendarAgendaHtml`, `PallattuCalendar`, `<pallattu-calendar>`, `buildMonthGrid`, `addCalendarMonths`, `rescheduleCalendarEvent`, `validateCalendarSpec`)
+- `@pallattu/ui/timeline` (`renderTimelineHtml`, `PallattuTimeline`, `<pallattu-timeline>`, `filterTimelineItems`, `groupTimelineByDate`, `validateTimelineSpec`)
+- `@pallattu/ui/command` (`renderCommandHtml`, `PallattuCommand`, `<pallattu-command>`, `scoreCommandMatch`, `filterCommandItems`, `validateCommandSpec`)
+- `@pallattu/ui/split-pane` (`renderSplitPaneHtml`, `PallattuSplitPane`, `<pallattu-split-pane>`, `clampSplitRatio`, `stepSplitRatio`, `validateSplitPaneSpec`)
 
 ## Quick Start (SSR HTML + Theme CSS)
 
@@ -87,6 +90,7 @@ void [UI_SCHEMA_VERSION, themeCss, statsHtml, bannerHtml, cardsHtml];
 - **Overlays, Menus & Toasts (`@pallattu/ui/dialog`, `/menu`, `/toast`):** `renderDialogHtml`, `enhanceDialog`, `PallattuDialog`, `PallattuDialogElement`, `registerPallattuDialogElement`; `renderMenuHtml`, `enhanceMenu`, `PallattuMenu`, `PallattuMenuElement`, `registerPallattuMenuElement`; `renderToastRegionHtml`, `renderToastItemHtml`, `PallattuToastRegion`, `PallattuToastElement`, `registerPallattuToastElement`.
 - **Kanban & Status Board (`@pallattu/ui/kanban`):** `renderKanbanHtml`, `PallattuKanban`, `PallattuKanbanElement`, `registerPallattuKanbanElement`, `validateKanbanSpec`, `createKanbanState`, `moveKanbanCard`, `canMoveKanbanCard`, `toggleKanbanColumnCollapse`, `KanbanHistoryStack`.
 - **Calendar & Agenda (`@pallattu/ui/calendar`):** `renderCalendarHtml`, `renderCalendarAgendaHtml`, `PallattuCalendar`, `PallattuCalendarElement`, `registerPallattuCalendarElement`, `validateCalendarSpec`, `createCalendarState`, `buildMonthGrid`, `buildWeekDays`, `buildAgendaGroups`, `getEventsForDate`, `addCalendarDays`, `addCalendarMonths`, `rescheduleCalendarEvent`.
+- **Timeline, Command Palette & Split-Pane (`@pallattu/ui/timeline`, `/command`, `/split-pane`):** `renderTimelineHtml`, `PallattuTimeline`, `PallattuTimelineElement`, `registerPallattuTimelineElement`, `filterTimelineItems`, `groupTimelineByDate`; `renderCommandHtml`, `PallattuCommand`, `PallattuCommandElement`, `registerPallattuCommandElement`, `scoreCommandMatch`, `filterCommandItems`; `renderSplitPaneHtml`, `PallattuSplitPane`, `PallattuSplitPaneElement`, `registerPallattuSplitPaneElement`, `clampSplitRatio`, `stepSplitRatio`.
 
 ## Accessibility & Security Boundaries
 

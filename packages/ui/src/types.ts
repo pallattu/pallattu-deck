@@ -394,3 +394,78 @@ export interface UiCalendarSpec {
   maxEventsPerDay?: number;
   allowReschedule?: boolean;
 }
+
+export interface UiTimelineItemSpec {
+  id: string;
+  title: string;
+  timestamp: string;
+  dateGroup?: string;
+  description?: string;
+  actor?: string;
+  category?: string;
+  tone?: UiTone;
+  icon?: UiIconName;
+  href?: string;
+  metadata?: Array<{ label: string; value: string }>;
+}
+
+export interface UiTimelineSpec {
+  id?: string;
+  ariaLabel?: string;
+  items: UiTimelineItemSpec[];
+  activeCategory?: string | null;
+  groupByDate?: boolean;
+  emptyTitle?: string;
+  theme?: UiTheme;
+  dir?: UiDirection;
+}
+
+export interface UiCommandItemSpec {
+  id: string;
+  label: string;
+  subtitle?: string;
+  group?: string;
+  keywords?: string[];
+  shortcut?: string;
+  icon?: UiIconName;
+  href?: string;
+  disabled?: boolean;
+}
+
+export interface UiCommandSpec {
+  id?: string;
+  title?: string;
+  placeholder?: string;
+  triggerLabel?: string;
+  triggerVariant?: UiActionSpec['variant'];
+  emptyMessage?: string;
+  items: UiCommandItemSpec[];
+  open?: boolean;
+  globalShortcut?: boolean;
+  theme?: UiTheme;
+  dir?: UiDirection;
+}
+
+export type UiSplitOrientation = 'horizontal' | 'vertical';
+
+export interface UiSplitPaneSpec {
+  id?: string;
+  ariaLabel?: string;
+  orientation?: UiSplitOrientation;
+  initialRatio?: number;
+  minRatio?: number;
+  maxRatio?: number;
+  step?: number;
+  largeStep?: number;
+  collapsible?: boolean;
+  storageKey?: string;
+  primaryTitle?: string;
+  secondaryTitle?: string;
+  primaryText?: string;
+  secondaryText?: string;
+  primaryHtml?: string;
+  secondaryHtml?: string;
+  minHeight?: number;
+  theme?: UiTheme;
+  dir?: UiDirection;
+}

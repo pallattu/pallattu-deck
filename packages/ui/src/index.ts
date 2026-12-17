@@ -12,3 +12,6 @@ export * from './menu.js';
 export * from './toast.js';
 export * from './kanban.js';
 export * from './calendar.js';
+export * from './timeline.js';
+export * from './command.js';
+export * from './split-pane.js';

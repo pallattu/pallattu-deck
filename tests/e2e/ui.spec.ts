@@ -385,4 +385,81 @@ test.describe('@pallattu/ui Primitives, Tabs, Accordion, Stepper & WCAG 2.2 AA',
     expect(consoleErrors).toEqual([]);
     expect(pageErrors).toEqual([]);
   });
+
+  test('UI6 Timeline, Command Palette & Split-Pane: category filtering, fuzzy combobox dialog, keyboard splitter, and WCAG 2.2 AA contrast', async ({
+    page,
+  }) => {
+    const consoleErrors: string[] = [];
+    const pageErrors: string[] = [];
+    page.on('console', (msg) => {
+      if (msg.type() === 'error') consoleErrors.push(msg.text());
+    });
+    page.on('pageerror', (err) => pageErrors.push(err.message));
+
+    await page.goto(`${DEV_BASE}/#ui`);
+
+    // 1. Timeline
+    const tlMount = page.locator('#ui-timeline-mount');
+    await tlMount.scrollIntoViewIfNeeded();
+    await expect(tlMount.locator('.pui-timeline-item')).toHaveCount(3);
+    await expect(page.locator('#ui-timeline-wc .pui-timeline-item')).toHaveCount(2);
+    await expectContrastAtLeast(tlMount.locator('.pui-timeline-title-btn').first());
+    await expectContrastAtLeast(tlMount.locator('.pui-timeline-desc').first());
+
+    await tlMount.locator('[data-pui-timeline-filter="Security"]').click();
+    await expect(tlMount.locator('.pui-timeline-item')).toHaveCount(1);
+    await expect(page.locator('#ui-timeline-status')).toContainText('Security (1 entries)');
+
+    // 2. Command Palette
+    const cmdMount = page.locator('#ui-command-mount');
+    await cmdMount.scrollIntoViewIfNeeded();
+    const cmdTrigger = cmdMount.locator('[data-pui-command-trigger]');
+    const cmdDialog = page.locator('#ui-demo-command');
+    await cmdTrigger.click();
+    await expect(cmdDialog).toBeVisible();
+    await expectContrastAtLeast(cmdDialog.locator('.pui-command-option').first());
+
+    const cmdInput = cmdDialog.locator('[data-pui-command-input]');
+    await cmdInput.fill('wcag');
+    await expect(cmdDialog.locator('[role="option"]')).toHaveCount(1);
+    await cmdInput.press('Enter');
+    await expect(cmdDialog).toBeHidden();
+    await expect(page.locator('#ui-command-status')).toContainText('Executed "Run WCAG AA Audit"');
+
+    // Reopen and press Escape -> restores focus to trigger
+    await cmdTrigger.click();
+    await expect(cmdDialog).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(cmdDialog).toBeHidden();
+    await expect(cmdTrigger).toBeFocused();
+
+    // 3. Split-Pane
+    const splitMount = page.locator('#ui-split-mount');
+    await splitMount.scrollIntoViewIfNeeded();
+    const separator = splitMount.locator('[role="separator"]');
+    await expect(separator).toHaveAttribute('aria-valuenow', '40');
+    await expect(page.locator('#ui-split-wc [role="separator"]')).toHaveAttribute('aria-valuenow', '45');
+    await expectContrastAtLeast(splitMount.locator('.pui-split-pane-header').first());
+    await expectContrastAtLeast(splitMount.locator('.pui-split-pane-body').first());
+
+    await separator.focus();
+    await page.keyboard.press('ArrowRight');
+    await expect(separator).toHaveAttribute('aria-valuenow', '44');
+    await page.keyboard.press('End');
+    await expect(separator).toHaveAttribute('aria-valuenow', '80');
+    await page.locator('#ui-split-reset').click();
+    await expect(separator).toHaveAttribute('aria-valuenow', '40');
+
+    // 4. Dark theme contrast across Timeline, Command, and Split-Pane
+    await page.locator('#btn-toggle-theme').click();
+    await expectContrastAtLeast(tlMount.locator('.pui-timeline-title-btn').first());
+    await expectContrastAtLeast(splitMount.locator('.pui-split-pane-header').first());
+    await cmdTrigger.click();
+    await expect(cmdDialog).toBeVisible();
+    await expectContrastAtLeast(cmdDialog.locator('.pui-command-option').first());
+    await page.keyboard.press('Escape');
+
+    expect(consoleErrors).toEqual([]);
+    expect(pageErrors).toEqual([]);
+  });
 });

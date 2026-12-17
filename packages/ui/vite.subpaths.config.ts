@@ -16,6 +16,9 @@ export default defineConfig({
         toast: resolve(__dirname, 'src/toast.ts'),
         kanban: resolve(__dirname, 'src/kanban.ts'),
         calendar: resolve(__dirname, 'src/calendar.ts'),
+        timeline: resolve(__dirname, 'src/timeline.ts'),
+        command: resolve(__dirname, 'src/command.ts'),
+        'split-pane': resolve(__dirname, 'src/split-pane.ts'),
       },
       formats: ['es', 'cjs'],
       fileName: (format, entryName) =>

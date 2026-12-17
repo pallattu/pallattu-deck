@@ -2276,4 +2276,59 @@ const calendar = new PallattuCalendar('#calendar-mount', {
 });
 ```
 
+### 47. Activity Timeline, Command Palette & Resizable Split-Pane Workbench (`@pallattu/ui`)
+
+Compose an audit-ready timeline feed, fuzzy command palette dialog, and keyboard/pointer-resizable split-pane workbench with zero runtime dependencies:
+
+```ts
+import { getTokensStyleTag } from '@pallattu/ui/tokens';
+import { PallattuTimeline, renderTimelineHtml } from '@pallattu/ui/timeline';
+import { PallattuCommand } from '@pallattu/ui/command';
+import { PallattuSplitPane, renderSplitPaneHtml } from '@pallattu/ui/split-pane';
+
+const timelineHtml = renderTimelineHtml({
+  groupByDate: true,
+  items: [
+    { id: 't1', title: 'Deployed Release v1.6', timestamp: '2026-05-06 14:20', category: 'Deploy', tone: 'success' },
+    { id: 't2', title: 'Rotated API Signing Keys', timestamp: '2026-05-06 10:05', category: 'Security', tone: 'info' },
+  ],
+});
+
+const splitHtml =
+  getTokensStyleTag() +
+  renderSplitPaneHtml({
+    initialRatio: 0.35,
+    primaryTitle: 'Activity Feed',
+    secondaryTitle: 'Inspector',
+    primaryHtml: timelineHtml,
+    secondaryText: 'Select an entry to view metadata.',
+  });
+
+const split = new PallattuSplitPane('#workbench-split', {
+  initialRatio: 0.35,
+  storageKey: 'ops-workbench-ratio',
+  primaryTitle: 'Activity Feed',
+  secondaryTitle: 'Inspector',
+  primaryHtml: timelineHtml,
+  secondaryText: 'Select an entry to view metadata.',
+});
+
+new PallattuTimeline('#workbench-split [data-pui-split-pane="primary"] .pui-split-pane-body', {
+  groupByDate: true,
+  items: [
+    { id: 't1', title: 'Deployed Release v1.6', timestamp: '2026-05-06 14:20', category: 'Deploy', tone: 'success' },
+  ],
+});
+
+new PallattuCommand('#workbench-cmd', {
+  triggerLabel: 'Commands (Cmd+K)',
+  globalShortcut: true,
+  items: [{ id: 'reset-split', label: 'Reset Split Ratio', shortcut: 'R S' }],
+  onSelect: ({ item }) => {
+    if (item.id === 'reset-split') split.reset();
+  },
+});
+```
+
+
 
