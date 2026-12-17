@@ -1,6 +1,6 @@
 # @pallattu/ui
 
-Zero-dependency TypeScript SSR-first, JSON-driven UI design tokens, progressively enhanced display primitives (`Badge`, `Callout`, `StatStrip`, `EmptyState`, `Card`, `CardGrid`), navigation controls (`Tabs`, native `<details>` `Accordion`, `Stepper`), and top-layer overlays (`Dialog`/`Drawer`, `Menu`, `Toast`) with WCAG 2.2 AA light and dark themes.
+Zero-dependency TypeScript SSR-first, JSON-driven UI design tokens, progressively enhanced display primitives (`Badge`, `Callout`, `StatStrip`, `EmptyState`, `Card`, `CardGrid`), navigation controls (`Tabs`, native `<details>` `Accordion`, `Stepper`), top-layer overlays (`Dialog`/`Drawer`, `Menu`, `Toast`), and accessible workflow boards (`Kanban`) with WCAG 2.2 AA light and dark themes.
 
 ## Install
 
@@ -21,6 +21,7 @@ Subpath entry points keep bundles small when you only need tokens or SSR primiti
 - `@pallattu/ui/dialog` (`renderDialogHtml`, `enhanceDialog`, `PallattuDialog`, `<pallattu-dialog>`, `validateDialogSpec`)
 - `@pallattu/ui/menu` (`renderMenuHtml`, `enhanceMenu`, `PallattuMenu`, `<pallattu-menu>`, `validateMenuSpec`)
 - `@pallattu/ui/toast` (`renderToastRegionHtml`, `renderToastItemHtml`, `PallattuToastRegion`, `<pallattu-toast>`, `validateToastSpec`)
+- `@pallattu/ui/kanban` (`renderKanbanHtml`, `PallattuKanban`, `<pallattu-kanban>`, `validateKanbanSpec`, `moveKanbanCard`, `KanbanHistoryStack`)
 
 ## Quick Start (SSR HTML + Theme CSS)
 
@@ -83,6 +84,7 @@ void [UI_SCHEMA_VERSION, themeCss, statsHtml, bannerHtml, cardsHtml];
 - **SSR Primitives & Validators (`@pallattu/ui/primitives`):** `renderActionHtml`, `renderBadgeHtml`, `renderCalloutHtml`, `renderStatStripHtml`, `renderEmptyStateHtml`, `renderCardHtml`, `renderCardGridHtml`, `validateActionSpec`, `validateBadgeSpec`, `validateCalloutSpec`, `validateStatStripSpec`, `validateEmptyStateSpec`, `validateCardSpec`, `validateCardGridSpec`.
 - **Navigation & Disclosure (`@pallattu/ui/tabs`, `/accordion`, `/stepper`):** `renderTabsHtml`, `enhanceTabs`, `PallattuTabs`, `PallattuTabsElement`, `registerPallattuTabsElement`; `renderAccordionHtml`, `enhanceAccordion`, `PallattuAccordion`, `PallattuAccordionElement`, `registerPallattuAccordionElement`; `renderStepperHtml`, `enhanceStepper`, `PallattuStepper`, `PallattuStepperElement`, `registerPallattuStepperElement`.
 - **Overlays, Menus & Toasts (`@pallattu/ui/dialog`, `/menu`, `/toast`):** `renderDialogHtml`, `enhanceDialog`, `PallattuDialog`, `PallattuDialogElement`, `registerPallattuDialogElement`; `renderMenuHtml`, `enhanceMenu`, `PallattuMenu`, `PallattuMenuElement`, `registerPallattuMenuElement`; `renderToastRegionHtml`, `renderToastItemHtml`, `PallattuToastRegion`, `PallattuToastElement`, `registerPallattuToastElement`.
+- **Kanban & Status Board (`@pallattu/ui/kanban`):** `renderKanbanHtml`, `PallattuKanban`, `PallattuKanbanElement`, `registerPallattuKanbanElement`, `validateKanbanSpec`, `createKanbanState`, `moveKanbanCard`, `canMoveKanbanCard`, `toggleKanbanColumnCollapse`, `KanbanHistoryStack`.
 
 ## Accessibility & Security Boundaries
 

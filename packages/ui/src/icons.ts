@@ -19,6 +19,9 @@ const ICON_PATHS: Record<UiIconName, string> = {
   chevronDown: '<path d="m4 6 4 4 4-4"/>',
   close: '<path d="M4 4l8 8M12 4l-8 8"/>',
   moreHorizontal: '<circle cx="3.5" cy="8" r="1.2" fill="currentColor" stroke="none"/><circle cx="8" cy="8" r="1.2" fill="currentColor" stroke="none"/><circle cx="12.5" cy="8" r="1.2" fill="currentColor" stroke="none"/>',
+  grip: '<circle cx="6" cy="4.5" r="1.1" fill="currentColor" stroke="none"/><circle cx="10" cy="4.5" r="1.1" fill="currentColor" stroke="none"/><circle cx="6" cy="8" r="1.1" fill="currentColor" stroke="none"/><circle cx="10" cy="8" r="1.1" fill="currentColor" stroke="none"/><circle cx="6" cy="11.5" r="1.1" fill="currentColor" stroke="none"/><circle cx="10" cy="11.5" r="1.1" fill="currentColor" stroke="none"/>',
+  arrowLeft: '<path d="M12.5 8H3.5"/><path d="M7.5 4 3.5 8l4 4"/>',
+  arrowRight: '<path d="M3.5 8h9"/><path d="m8.5 4 4 4-4 4"/>',
 };
 
 /**

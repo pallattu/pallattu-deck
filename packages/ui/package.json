@@ -52,6 +52,11 @@
       "types": "./dist/toast.d.ts",
       "import": "./dist/toast.es.js",
       "require": "./dist/toast.cjs"
+    },
+    "./kanban": {
+      "types": "./dist/kanban.d.ts",
+      "import": "./dist/kanban.es.js",
+      "require": "./dist/kanban.cjs"
     }
   },
   "files": [

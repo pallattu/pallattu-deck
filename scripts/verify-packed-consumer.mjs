@@ -3127,6 +3127,7 @@ if (validateFormSync(schema, init).valid) throw new Error('CJS/UMD @pallattu/for
   assert(!tokensBundleText.includes('renderDialogHtml'), '@pallattu/ui/tokens bundle must not include dialog renderer');
   assert(!tokensBundleText.includes('renderMenuHtml'), '@pallattu/ui/tokens bundle must not include menu renderer');
   assert(!tokensBundleText.includes('renderToastRegionHtml'), '@pallattu/ui/tokens bundle must not include toast renderer');
+  assert(!tokensBundleText.includes('renderKanbanHtml'), '@pallattu/ui/tokens bundle must not include kanban renderer');
   writeConsumerTsConfig(uiDir);
   writeFileSync(
     join(uiDir, 'consumer.ts'),
@@ -3205,6 +3206,16 @@ import {
   validateToastSpec,
   type UiToastSpec,
 } from '@pallattu/ui/toast';
+import {
+  PallattuKanban,
+  PallattuKanbanElement,
+  createKanbanState,
+  moveKanbanCard,
+  registerPallattuKanbanElement,
+  renderKanbanHtml,
+  validateKanbanSpec,
+  type UiKanbanSpec,
+} from '@pallattu/ui/kanban';
 
 const overrides = mapHostPaletteToTokens({ accent: '#5234bc', radius: 12 });
 const css = createThemeCss({ light: overrides, includePrimitivesCss: true });
@@ -3237,12 +3248,17 @@ const menuVal = validateMenuSpec(menuSpec);
 const toastSpec: UiToastSpec = { message: 'Saved', tone: 'success' };
 const toastVal = validateToastSpec(toastSpec);
 const toastRegionHtml = renderToastRegionHtml({ initialToasts: [toastSpec] });
+const kbSpec: UiKanbanSpec = { columns: [{ id: 'todo', title: 'To Do' }, { id: 'done', title: 'Done' }], cards: [{ id: 'k1', columnId: 'todo', title: 'Task' }] };
+const kbVal = validateKanbanSpec(kbSpec);
+const kbState = moveKanbanCard(createKanbanState(kbSpec), 'k1', 'done');
+const kbHtml = renderKanbanHtml(kbSpec);
 registerPallattuTabsElement();
 registerPallattuAccordionElement();
 registerPallattuStepperElement();
 registerPallattuDialogElement();
 registerPallattuMenuElement();
 registerPallattuToastElement();
+registerPallattuKanbanElement();
 void [
   UI_SCHEMA_VERSION, UI_TOKENS_LIGHT, UI_TOKENS_DARK, css, badge, callout, stats, empty, validation, gridHtml, cardHtml, roundTrip,
   PallattuTabs, PallattuTabsElement, enhanceTabs, tabsHtml, tabsVal,
@@ -3251,6 +3267,7 @@ void [
   PallattuDialog, PallattuDialogElement, enhanceDialog, dlgHtml, dlgVal,
   PallattuMenu, PallattuMenuElement, enhanceMenu, menuHtml, menuVal,
   PallattuToastRegion, PallattuToastElement, toastRegionHtml, toastVal,
+  PallattuKanban, PallattuKanbanElement, kbVal, kbState, kbHtml,
 ];
 `
   );
@@ -3266,6 +3283,7 @@ import { renderStepperHtml, validateStepperSpec, registerPallattuStepperElement 
 import { renderDialogHtml, validateDialogSpec, registerPallattuDialogElement } from '@pallattu/ui/dialog';
 import { renderMenuHtml, validateMenuSpec, registerPallattuMenuElement } from '@pallattu/ui/menu';
 import { renderToastRegionHtml, validateToastSpec, registerPallattuToastElement } from '@pallattu/ui/toast';
+import { renderKanbanHtml, validateKanbanSpec, registerPallattuKanbanElement } from '@pallattu/ui/kanban';
 if (UI_SCHEMA_VERSION !== 1) throw new Error('ESM UI_SCHEMA_VERSION mismatch');
 if (injectUiStyles() !== null) throw new Error('injectUiStyles should return null in Node SSR');
 registerPallattuTabsElement();
@@ -3274,8 +3292,9 @@ registerPallattuStepperElement();
 registerPallattuDialogElement();
 registerPallattuMenuElement();
 registerPallattuToastElement();
+registerPallattuKanbanElement();
 const css = createThemeCss({ light: mapHostPaletteToTokens({ accent: '#5234bc' }), includePrimitivesCss: true });
-if (!css.includes('--pd-accent: #5234bc;') || !css.includes('.pui-card-grid') || !css.includes('.pui-tabs') || !css.includes('.pui-dialog')) throw new Error('ESM theme CSS failed');
+if (!css.includes('--pd-accent: #5234bc;') || !css.includes('.pui-card-grid') || !css.includes('.pui-tabs') || !css.includes('.pui-dialog') || !css.includes('.pui-kanban')) throw new Error('ESM theme CSS failed');
 const gridSpec = { cards: [{ title: 'Row 1', href: '/r/1', badge: { label: 'OK', tone: 'success' } }] };
 if (!validateCardGridSpec(gridSpec).valid) throw new Error('ESM validateCardGridSpec failed');
 const html = renderCalloutHtml({ body: 'Ready', tone: 'info' }) + renderStatStripHtml({ items: [{ label: 'Count', value: '5' }] }) + renderBadgeHtml({ label: 'Done' }) + renderCardGridHtml(gridSpec);
@@ -3286,12 +3305,14 @@ const stepSpec = { steps: [{ id: 's1', label: 'Step 1' }] };
 const dlgSpec = { title: 'Confirm', body: 'Proceed?' };
 const menuSpec = { triggerLabel: 'Actions', items: [{ id: 'm1', label: 'Run' }] };
 const toastSpec = { message: 'Done', tone: 'success' };
+const kbSpec = { columns: [{ id: 'todo', title: 'To Do' }], cards: [{ id: 'k1', columnId: 'todo', title: 'Task' }] };
 if (!validateTabsSpec(tabsSpec).valid || !renderTabsHtml(tabsSpec).includes('role="tablist"')) throw new Error('ESM tabs failed');
 if (!validateAccordionSpec(accSpec).valid || !renderAccordionHtml(accSpec).includes('pui-accordion-item')) throw new Error('ESM accordion failed');
 if (!validateStepperSpec(stepSpec).valid || !renderStepperHtml(stepSpec).includes('aria-current="step"')) throw new Error('ESM stepper failed');
 if (!validateDialogSpec(dlgSpec).valid || !renderDialogHtml(dlgSpec).includes('<dialog')) throw new Error('ESM dialog failed');
 if (!validateMenuSpec(menuSpec).valid || !renderMenuHtml(menuSpec).includes('popover="auto"')) throw new Error('ESM menu failed');
 if (!validateToastSpec(toastSpec).valid || !renderToastRegionHtml({ initialToasts: [toastSpec] }).includes('popover="manual"')) throw new Error('ESM toast failed');
+if (!validateKanbanSpec(kbSpec).valid || !renderKanbanHtml(kbSpec).includes('data-pui-kanban')) throw new Error('ESM kanban failed');
 const restored = parseUiSpec(serializeUiSpec(gridSpec));
 if (restored.cards[0].title !== 'Row 1') throw new Error('ESM parseUiSpec failed');
 `
@@ -3306,6 +3327,7 @@ const { renderStepperHtml } = require('@pallattu/ui/stepper');
 const { renderDialogHtml } = require('@pallattu/ui/dialog');
 const { renderMenuHtml } = require('@pallattu/ui/menu');
 const { renderToastRegionHtml } = require('@pallattu/ui/toast');
+const { renderKanbanHtml } = require('@pallattu/ui/kanban');
 const css = createThemeCss();
 if (!css.includes('--pd-surface:')) throw new Error('CJS tokens failed');
 if (!validateCardGridSpec({ cards: [{ title: 'A' }] }).valid) throw new Error('CJS validation failed');
@@ -3316,6 +3338,7 @@ if (!renderStepperHtml({ steps: [{ id: 's1', label: 'Start' }] }).includes('aria
 if (!renderDialogHtml({ title: 'T', body: 'B' }).includes('<dialog')) throw new Error('CJS dialog failed');
 if (!renderMenuHtml({ triggerLabel: 'M', items: [{ id: 'i', label: 'I' }] }).includes('popover="auto"')) throw new Error('CJS menu failed');
 if (!renderToastRegionHtml({}).includes('role="region"')) throw new Error('CJS toast failed');
+if (!renderKanbanHtml({ columns: [{ id: 'c', title: 'C' }], cards: [] }).includes('pui-kanban')) throw new Error('CJS kanban failed');
 `
   );
   run(process.execPath, ['consumer-esm.mjs'], uiDir);

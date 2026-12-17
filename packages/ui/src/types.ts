@@ -29,7 +29,10 @@ export type UiIconName =
   | 'trendFlat'
   | 'chevronDown'
   | 'close'
-  | 'moreHorizontal';
+  | 'moreHorizontal'
+  | 'grip'
+  | 'arrowLeft'
+  | 'arrowRight';
 
 export interface UiActionSpec {
   id?: string;
@@ -312,6 +315,49 @@ export interface UiToastRegionSpec {
   position?: UiToastPosition;
   maxVisible?: number;
   initialToasts?: UiToastSpec[];
+  theme?: UiTheme;
+  dir?: UiDirection;
+}
+
+export type UiKanbanMoveReason =
+  | 'OK'
+  | 'NOT_FOUND'
+  | 'INVALID_COLUMN'
+  | 'SAME_POSITION'
+  | 'WIP_LIMIT_REACHED'
+  | 'TRANSITION_BLOCKED';
+
+export interface UiKanbanColumnSpec {
+  id: string;
+  title: string;
+  tone?: UiTone;
+  wipLimit?: number;
+  collapsed?: boolean;
+  allowedTransitions?: string[];
+}
+
+export interface UiKanbanCardSpec {
+  id: string;
+  columnId: string;
+  title: string;
+  subtitle?: string;
+  description?: string;
+  tone?: UiTone;
+  badge?: string;
+  assignee?: string;
+  tags?: string[];
+  href?: string;
+  moveFormAction?: string;
+}
+
+export interface UiKanbanSpec {
+  id?: string;
+  ariaLabel?: string;
+  columns: UiKanbanColumnSpec[];
+  cards: UiKanbanCardSpec[];
+  enforceWipLimit?: boolean;
+  allowDrag?: boolean;
+  allowColumnCollapse?: boolean;
   theme?: UiTheme;
   dir?: UiDirection;
 }

@@ -2196,3 +2196,47 @@ const menu = new PallattuMenu(document.getElementById('menu-host')!, {
   },
 });
 ```
+
+### 45. Accessible Kanban & Workflow Status Board (`@pallattu/ui/kanban`)
+
+Render a WIP-limited kanban board cleanly on the server, then hydrate it with pointer drag-and-drop, single-pointer Previous/Next Move buttons, keyboard Grab-Move-Drop (`Space`/`Enter` + `ArrowLeft`/`ArrowRight`/`ArrowUp`/`ArrowDown`), and `Ctrl/Cmd+Z` / `Ctrl/Cmd+Y` undo/redo:
+
+```ts
+import { getTokensStyleTag } from '@pallattu/ui/tokens';
+import {
+  PallattuKanban,
+  renderKanbanHtml,
+  type UiKanbanSpec,
+} from '@pallattu/ui/kanban';
+
+const spec: UiKanbanSpec = {
+  id: 'ops-board',
+  ariaLabel: 'Release readiness board',
+  enforceWipLimit: true,
+  columns: [
+    { id: 'backlog', title: 'Backlog', allowedTransitions: ['doing'] },
+    { id: 'doing', title: 'In Progress', wipLimit: 2, allowedTransitions: ['backlog', 'done'] },
+    { id: 'done', title: 'Done', allowedTransitions: ['doing'] },
+  ],
+  cards: [
+    { id: 'kb-1', columnId: 'backlog', title: 'Verify dark theme contrast', subtitle: 'WCAG AA', tone: 'warning' },
+    { id: 'kb-2', columnId: 'doing', title: 'Run packed consumer checks', badge: 'CI', tone: 'info' },
+    { id: 'kb-3', columnId: 'done', title: 'Ship tokens subpath', badge: 'Done', tone: 'success' },
+  ],
+};
+
+// Server render:
+const html = getTokensStyleTag() + renderKanbanHtml(spec);
+
+// Client hydration:
+const board = new PallattuKanban('#kanban-mount', {
+  ...spec,
+  onCardMove: ({ cardId, toColumnId, toIndex }) => {
+    console.log(`Moved ${cardId} -> ${toColumnId} (#${toIndex + 1})`);
+  },
+  onMoveRejected: ({ reason, targetColumnId }) => {
+    console.warn(`Blocked move to ${targetColumnId}: ${reason}`);
+  },
+});
+```
+

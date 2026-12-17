@@ -246,4 +246,79 @@ test.describe('@pallattu/ui Primitives, Tabs, Accordion, Stepper & WCAG 2.2 AA',
     expect(consoleErrors).toEqual([]);
     expect(pageErrors).toEqual([]);
   });
+
+  test('UI4 Kanban board: WIP limit blocks move, single-pointer & keyboard moves work, undo/redo and light/dark contrast pass', async ({
+    page,
+  }) => {
+    const consoleErrors: string[] = [];
+    const pageErrors: string[] = [];
+    page.on('console', (msg) => {
+      if (msg.type() === 'error') consoleErrors.push(msg.text());
+    });
+    page.on('pageerror', (err) => pageErrors.push(String(err)));
+
+    await page.goto(`${DEV_BASE}/#ui`);
+    const mount = page.locator('#ui-kanban-mount');
+    await mount.scrollIntoViewIfNeeded();
+    await expect(mount.locator('.pui-kanban')).toBeVisible();
+    await expect(mount.locator('.pui-kanban-col')).toHaveCount(3);
+    await expect(page.locator('#ui-kanban-wc .pui-kanban-col')).toHaveCount(2);
+
+    const status = page.locator('#ui-kanban-status');
+
+    // Light theme WCAG 2.2 AA contrast on kanban elements
+    await expectContrastAtLeast(mount.locator('.pui-kanban-col-title').first());
+    await expectContrastAtLeast(mount.locator('.pui-kanban-col-count').first());
+    await expectContrastAtLeast(mount.locator('.pui-kanban-card-title').first());
+
+    // Attempting to move kb-1 from backlog -> doing is blocked because doing is at WIP limit 2/2
+    await mount
+      .locator('[data-pui-kanban-card="kb-1"] [data-pui-move-btn="next"]')
+      .click();
+    await expect(status).toContainText('Blocked move of kb-1 to doing (WIP_LIMIT_REACHED)');
+    await expect(mount.locator('[data-pui-kanban-col="backlog"] [data-pui-kanban-card="kb-1"]')).toBeVisible();
+
+    // Move kb-2 from doing -> done (doing drops to 1/2)
+    await mount
+      .locator('[data-pui-kanban-card="kb-2"] [data-pui-move-btn="next"]')
+      .click();
+    await expect(status).toContainText('Moved kb-2: doing -> done');
+    await expect(mount.locator('[data-pui-kanban-col="done"] [data-pui-kanban-card="kb-2"]')).toBeVisible();
+
+    // Now move kb-1 from backlog -> doing succeeds via keyboard Grab-Move-Drop
+    const kb1Handle = mount.locator('[data-pui-kanban-handle="kb-1"]');
+    await kb1Handle.focus();
+    await page.keyboard.press('Space');
+    await expect(mount.locator('[data-pui-kanban-handle="kb-1"]')).toHaveAttribute('aria-pressed', 'true');
+    await page.keyboard.press('ArrowRight');
+    await page.keyboard.press('Space');
+    await expect(status).toContainText('Moved kb-1: backlog -> doing');
+    await expect(mount.locator('[data-pui-kanban-col="doing"] [data-pui-kanban-card="kb-1"]')).toBeVisible();
+    await expect(mount.locator('[data-pui-kanban-handle="kb-1"]')).toBeFocused();
+
+    // Undo and Redo buttons
+    await expect(page.locator('#ui-kanban-undo')).toBeEnabled();
+    await page.locator('#ui-kanban-undo').click();
+    await expect(mount.locator('[data-pui-kanban-col="backlog"] [data-pui-kanban-card="kb-1"]')).toBeVisible();
+    await expect(page.locator('#ui-kanban-redo')).toBeEnabled();
+    await page.locator('#ui-kanban-redo').click();
+    await expect(mount.locator('[data-pui-kanban-col="doing"] [data-pui-kanban-card="kb-1"]')).toBeVisible();
+
+    // Column collapse toggle updates aria-expanded
+    const toggleBacklog = mount.locator('[data-pui-col-toggle="backlog"]');
+    await expect(toggleBacklog).toHaveAttribute('aria-expanded', 'true');
+    await toggleBacklog.click();
+    await expect(toggleBacklog).toHaveAttribute('aria-expanded', 'false');
+    await toggleBacklog.click();
+    await expect(toggleBacklog).toHaveAttribute('aria-expanded', 'true');
+
+    // Dark theme contrast
+    await page.locator('#btn-toggle-theme').click();
+    await expectContrastAtLeast(mount.locator('.pui-kanban-col-title').first());
+    await expectContrastAtLeast(mount.locator('.pui-kanban-col-count').first());
+    await expectContrastAtLeast(mount.locator('.pui-kanban-card-title').first());
+
+    expect(consoleErrors).toEqual([]);
+    expect(pageErrors).toEqual([]);
+  });
 });

@@ -513,12 +513,13 @@ test.describe('Docs Portal, Interactive Theme Builder, and Quick Search', () => 
     await expect(page.locator('#ui-dialog-modal-mount [data-pui-dialog-trigger]')).toBeVisible();
     await expect(page.locator('#ui-menu-mount [data-pui-menu-trigger]')).toBeVisible();
     await expect(page.locator('#standalone-ui-toast #ui-toast-success')).toBeVisible();
+    await expect(page.locator('#ui-kanban-mount .pui-kanban')).toBeVisible();
 
-    // 17. Quick Search jumps to UI Overlays API docs
+    // 17. Quick Search jumps to UI Kanban API docs
     await page.locator('#btn-quick-search').click();
-    await page.locator('#quick-search-input').fill('UI Dialog, Drawer, Menu & Toast');
+    await page.locator('#quick-search-input').fill('UI Kanban & Status Board');
     await page.locator('#quick-search-input').press('Enter');
-    await expect(page.locator('#docs-content-root h2')).toHaveText('UI Dialog, Drawer, Menu & Toast (@pallattu/ui/dialog, /menu, /toast)');
+    await expect(page.locator('#docs-content-root h2')).toHaveText('UI Kanban & Status Board (@pallattu/ui/kanban)');
 
     expect(errors).toEqual([]);
   });

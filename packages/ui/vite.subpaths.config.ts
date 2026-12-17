@@ -14,6 +14,7 @@ export default defineConfig({
         dialog: resolve(__dirname, 'src/dialog.ts'),
         menu: resolve(__dirname, 'src/menu.ts'),
         toast: resolve(__dirname, 'src/toast.ts'),
+        kanban: resolve(__dirname, 'src/kanban.ts'),
       },
       formats: ['es', 'cjs'],
       fileName: (format, entryName) =>

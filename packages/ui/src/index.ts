@@ -10,3 +10,4 @@ export * from './stepper.js';
 export * from './dialog.js';
 export * from './menu.js';
 export * from './toast.js';
+export * from './kanban.js';

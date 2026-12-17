@@ -5335,6 +5335,14 @@ if (qsDialog && qsInput && qsList) {
       onSelect: () => activateExamplePage('ui', 'standalone-ui-toast', 'Toast Region'),
     },
     {
+      id: 'demo-ui-kanban',
+      title: 'Kanban & Status Board (@pallattu/ui/kanban)',
+      subtitle: 'WIP-limited columns, drag-and-drop, single-pointer Move controls, keyboard Grab-Move-Drop, and undo/redo history',
+      kind: 'Demo',
+      keywords: 'ui kanban board status column wip drag drop keyboard undo PallattuKanban pallattu-kanban renderKanbanHtml',
+      onSelect: () => activateExamplePage('ui', 'standalone-ui-kanban', 'Kanban Board'),
+    },
+    {
       id: 'demo-export-panel',
       title: 'Accessible Export Panel (@pallattu/export)',
       subtitle: 'Instant .pptx / .pdf downloads, print HTML preview, and cancellable server export jobs',

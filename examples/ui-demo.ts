@@ -1,6 +1,7 @@
 import {
   PallattuAccordion,
   PallattuDialog,
+  PallattuKanban,
   PallattuMenu,
   PallattuStepper,
   PallattuTabs,
@@ -10,6 +11,7 @@ import {
   mapHostPaletteToTokens,
   registerPallattuAccordionElement,
   registerPallattuDialogElement,
+  registerPallattuKanbanElement,
   registerPallattuMenuElement,
   registerPallattuStepperElement,
   registerPallattuTabsElement,
@@ -21,6 +23,7 @@ import {
   renderStatStripHtml,
   type PallattuAccordionElement,
   type PallattuDialogElement,
+  type PallattuKanbanElement,
   type PallattuMenuElement,
   type PallattuStepperElement,
   type PallattuTabsElement,
@@ -556,5 +559,125 @@ export function initStandaloneUi(): void {
       toastRegion.dismissAll();
       syncToastStatus(toastRegion, 'cleared');
     });
+  }
+
+  // 8. Kanban Board Demo (PallattuKanban + <pallattu-kanban>)
+  const kanbanHost = document.getElementById('standalone-ui-kanban');
+  if (kanbanHost) {
+    registerPallattuKanbanElement();
+    kanbanHost.innerHTML = `
+      <div style="display:flex;flex-direction:column;gap:12px;">
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+          <button type="button" class="demo-btn" id="ui-kanban-undo">Undo</button>
+          <button type="button" class="demo-btn" id="ui-kanban-redo">Redo</button>
+          <label style="display:inline-flex;align-items:center;gap:6px;font-size:12px;">
+            <input type="checkbox" id="ui-kanban-wip" checked /> Enforce WIP Limits
+          </label>
+          <span id="ui-kanban-status" style="font-size:12px;color:var(--text-muted);margin-left:auto;">Drag handles, use Space+Arrows, or click Move buttons.</span>
+        </div>
+        <div id="ui-kanban-mount"></div>
+        <div>
+          <div style="font-size:12px;font-weight:600;color:var(--text-muted);margin-bottom:6px;">&lt;pallattu-kanban&gt; Web Component</div>
+          <pallattu-kanban id="ui-kanban-wc"></pallattu-kanban>
+        </div>
+      </div>
+    `;
+    const kbStatusEl = document.getElementById('ui-kanban-status')!;
+    const kbUndoBtn = document.getElementById('ui-kanban-undo') as HTMLButtonElement;
+    const kbRedoBtn = document.getElementById('ui-kanban-redo') as HTMLButtonElement;
+    const kbWipCheck = document.getElementById('ui-kanban-wip') as HTMLInputElement;
+
+    let kanban: PallattuKanban;
+    const syncKbButtons = (): void => {
+      kbUndoBtn.disabled = !kanban.canUndo();
+      kbRedoBtn.disabled = !kanban.canRedo();
+    };
+
+    kanban = new PallattuKanban(document.getElementById('ui-kanban-mount')!, {
+      id: 'ui-demo-kanban',
+      ariaLabel: 'Field Operations Dispatch Board',
+      enforceWipLimit: true,
+      columns: [
+        { id: 'backlog', title: 'Backlog', tone: 'neutral' },
+        { id: 'doing', title: 'In Progress', tone: 'accent', wipLimit: 2 },
+        { id: 'done', title: 'Done', tone: 'success' },
+      ],
+      cards: [
+        {
+          id: 'kb-1',
+          columnId: 'backlog',
+          title: 'Inspect Thermal Camera #104',
+          subtitle: 'North Hub',
+          assignee: 'Nadia Patel',
+          tags: ['Field Kit', 'Urgent'],
+          tone: 'warning',
+        },
+        {
+          id: 'kb-2',
+          columnId: 'doing',
+          title: 'Calibrate Gateway #209',
+          subtitle: 'West Hub',
+          assignee: 'Marco Silva',
+          tags: ['Telemetry'],
+          tone: 'accent',
+        },
+        {
+          id: 'kb-3',
+          columnId: 'doing',
+          title: 'Verify Battery Pack #88',
+          subtitle: 'South Hub',
+          assignee: 'Ava Chen',
+          tags: ['Hardware'],
+          tone: 'info',
+        },
+        {
+          id: 'kb-4',
+          columnId: 'done',
+          title: 'Ship Spare Antenna Kit',
+          subtitle: 'East Hub',
+          assignee: 'Sam Lee',
+          tags: ['Complete'],
+          tone: 'success',
+        },
+      ],
+      onCardMove: (ev) => {
+        kbStatusEl.textContent = `Moved ${ev.cardId}: ${ev.fromColumnId} -> ${ev.toColumnId} (#${ev.toIndex + 1})`;
+        syncKbButtons();
+      },
+      onMoveRejected: (ev) => {
+        kbStatusEl.textContent = `Blocked move of ${ev.cardId} to ${ev.targetColumnId} (${ev.reason})`;
+      },
+      onColumnToggle: (ev) => {
+        kbStatusEl.textContent = `Column ${ev.columnId} ${ev.collapsed ? 'collapsed' : 'expanded'}`;
+      },
+    });
+    syncKbButtons();
+
+    kbUndoBtn.addEventListener('click', () => {
+      if (kanban.undo()) {
+        kbStatusEl.textContent = 'Undid last card move';
+        syncKbButtons();
+      }
+    });
+    kbRedoBtn.addEventListener('click', () => {
+      if (kanban.redo()) {
+        kbStatusEl.textContent = 'Redid card move';
+        syncKbButtons();
+      }
+    });
+    kbWipCheck.addEventListener('change', () => {
+      kanban.update({ enforceWipLimit: kbWipCheck.checked });
+      kbStatusEl.textContent = `WIP limit enforcement: ${kbWipCheck.checked ? 'ON' : 'OFF'}`;
+    });
+
+    const kbWc = document.getElementById('ui-kanban-wc') as PallattuKanbanElement;
+    kbWc.options = {
+      ariaLabel: 'Release checklist board',
+      columns: [
+        { id: 'queued', title: 'Queued' },
+        { id: 'shipped', title: 'Shipped', tone: 'success' },
+      ],
+      cards: [{ id: 'rel-1', columnId: 'queued', title: 'Publish v1.6 notes', assignee: 'Jacob' }],
+    };
   }
 }

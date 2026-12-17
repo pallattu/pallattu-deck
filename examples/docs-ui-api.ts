@@ -398,4 +398,80 @@ toasts.show({
       },
     ],
   },
+  {
+    id: 'ui-kanban-api',
+    title: 'UI Kanban & Status Board (@pallattu/ui/kanban)',
+    category: 'API Reference',
+    summary:
+      'Accessible Kanban board with pointer drag-and-drop handles, keyboard Grab-Move-Drop, single-pointer move buttons, WIP limits, transition rules, undo/redo, and <pallattu-kanban>.',
+    keywords: [
+      'kanban',
+      'board',
+      'drag and drop',
+      'wipLimit',
+      'PallattuKanban',
+      'pallattu-kanban',
+      'renderKanbanHtml',
+      'moveKanbanCard',
+      'validateKanbanSpec',
+    ],
+    sections: [
+      {
+        id: 'ui-kanban-quickstart',
+        heading: 'Interactive Kanban Board with WIP Limits & Keyboard Moves',
+        paragraphs: [
+          'Import @pallattu/ui/kanban (7.81 kB gzip ESM) on its own. Reorder cards via pointer drag handles, single-pointer Move Left/Right buttons (WCAG 2.5.7), or Space/Enter + Arrow keys on any handle, with WIP limits, allowedTransitions, and undo/redo history.',
+        ],
+        code: {
+          label: 'TypeScript',
+          language: 'ts',
+          content: `import { PallattuKanban, registerPallattuKanbanElement } from '@pallattu/ui/kanban';
+
+registerPallattuKanbanElement();
+
+const board = new PallattuKanban(document.getElementById('kanban-host')!, {
+  ariaLabel: 'Dispatch workflow',
+  enforceWipLimit: true,
+  columns: [
+    { id: 'backlog', title: 'Backlog' },
+    { id: 'doing', title: 'In Progress', tone: 'accent', wipLimit: 2 },
+    { id: 'done', title: 'Done', tone: 'success' },
+  ],
+  cards: [
+    { id: 'c1', columnId: 'backlog', title: 'Inspect Camera #104', assignee: 'Nadia' },
+    { id: 'c2', columnId: 'doing', title: 'Calibrate Sensor #209', assignee: 'Marco' },
+  ],
+  onCardMove: (ev) => console.log('Moved:', ev.cardId, 'to', ev.toColumnId),
+  onMoveRejected: (ev) => console.warn('Blocked:', ev.reason),
+});`,
+        },
+      },
+      {
+        id: 'ui-kanban-api-table',
+        heading: 'Kanban API & Pure State Helpers',
+        apiTable: [
+          {
+            name: 'PallattuKanban / <pallattu-kanban>',
+            signature: 'new PallattuKanban(el, options)',
+            description: 'Interactive controller and SSR-safe Custom Element supporting moveCard(), toggleColumn(), undo(), redo(), update(), and destroy().',
+          },
+          {
+            name: 'renderKanbanHtml(spec)',
+            signature: '(spec: UiKanbanSpec) => string',
+            description: 'Generates SSR-ready board HTML with polite live region, WIP count badges, drag handles, and optional POST moveFormAction forms.',
+          },
+          {
+            name: 'createKanbanState / moveKanbanCard / canMoveKanbanCard',
+            signature: '@pallattu/ui/kanban',
+            description: 'Pure zero-DOM state helpers enforcing wipLimit, allowedTransitions, and intra-column index ordering.',
+          },
+          {
+            name: 'validateKanbanSpec / KanbanHistoryStack',
+            signature: '@pallattu/ui/kanban',
+            description: 'Validates unique column/card IDs, column references, and safe URLs; manages bounded undo/redo snapshots.',
+          },
+        ],
+      },
+    ],
+  },
 ];
