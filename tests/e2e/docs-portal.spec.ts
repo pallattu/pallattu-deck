@@ -4,7 +4,7 @@ const DEV_BASE = 'http://127.0.0.1:4173';
 
 async function selectProduct(
   page: Page,
-  product: 'studio' | 'table' | 'charts' | 'transport' | 'ingest' | 'schedule' | 'flow' | 'query' | 'diff' | 'forms' | 'export' | 'layout'
+  product: 'studio' | 'table' | 'charts' | 'transport' | 'ingest' | 'schedule' | 'flow' | 'query' | 'diff' | 'forms' | 'ui' | 'export' | 'layout'
 ): Promise<void> {
   await page.locator('#btn-products-menu').click();
   await page.locator(`#products-dropdown-menu [data-product-nav="${product}"]`).click();
@@ -494,6 +494,21 @@ test.describe('Docs Portal, Interactive Theme Builder, and Quick Search', () => 
     await page.locator('#quick-search-input').press('Enter');
     await expect(page.locator('#docs-content-root h2')).toHaveText('Forms API (@pallattu/forms)');
 
+    // 16. UI Kit product showcase & all 4 demos render cleanly
+    await selectProduct(page, 'ui');
+    await expect(page.locator('[data-hero-product="ui"]')).toBeVisible();
+    await expect(page.locator('#install-pill-cmd')).toHaveText('npm i @pallattu/ui');
+    await expect(page.locator('#standalone-ui-primitives .pui-stat-strip')).toBeVisible();
+    await expect(page.locator('#ui-tabs-mount .pui-tabs')).toBeVisible();
+    await expect(page.locator('#ui-accordion-mount .pui-accordion')).toBeVisible();
+    await expect(page.locator('#ui-stepper-mount .pui-stepper')).toBeVisible();
+
+    // 17. Quick Search jumps to UI Navigation API docs
+    await page.locator('#btn-quick-search').click();
+    await page.locator('#quick-search-input').fill('UI Tabs, Accordion & Stepper');
+    await page.locator('#quick-search-input').press('Enter');
+    await expect(page.locator('#docs-content-root h2')).toHaveText('UI Tabs, Accordion & Stepper (@pallattu/ui/tabs, /accordion, /stepper)');
+
     expect(errors).toEqual([]);
   });
 
@@ -549,7 +564,7 @@ test.describe('Docs Portal, Interactive Theme Builder, and Quick Search', () => 
     // Hero, story cards, 12 building blocks, and SVG architecture diagram are visible
     await expect(page.locator('.sh-hero-card h1')).toContainText('Add interactive tables, charts, and drag-and-drop dashboards');
     await expect(page.locator('.sh-story-card')).toHaveCount(3);
-    await expect(page.locator('#sh-building-blocks .sh-block-card')).toHaveCount(12);
+    await expect(page.locator('#sh-building-blocks .sh-block-card')).toHaveCount(13);
     await expect(page.locator('#sh-how-it-works svg[role="img"]')).toBeVisible();
 
     // Try It Live: Table mode toggles update live code

@@ -1,0 +1,246 @@
+export const UI_SCHEMA_VERSION = 1 as const;
+
+export type UiTheme = 'light' | 'dark';
+
+export type UiTone = 'neutral' | 'accent' | 'info' | 'success' | 'warning' | 'danger';
+
+export type UiDirection = 'ltr' | 'rtl';
+
+export interface UiValidationIssue {
+  path: string;
+  code: string;
+  message: string;
+}
+
+export interface UiValidationResult {
+  valid: boolean;
+  issues: UiValidationIssue[];
+}
+
+export type UiBadgeIconName = 'check' | 'info' | 'warning' | 'error' | 'clock' | 'dot';
+
+export type UiEmptyStateIconName = 'inbox' | 'search' | 'folder' | 'shield' | 'calendar' | 'board';
+
+export type UiIconName =
+  | UiBadgeIconName
+  | UiEmptyStateIconName
+  | 'trendUp'
+  | 'trendDown'
+  | 'trendFlat'
+  | 'chevronDown';
+
+export interface UiActionSpec {
+  id?: string;
+  label: string;
+  href?: string;
+  formAction?: string;
+  formMethod?: 'get' | 'post';
+  variant?: 'primary' | 'secondary' | 'ghost' | 'danger';
+  disabled?: boolean;
+  ariaLabel?: string;
+  dataAction?: string;
+}
+
+export interface UiBadgeSpec {
+  label: string;
+  tone?: UiTone;
+  variant?: 'subtle' | 'solid' | 'outline';
+  dot?: boolean;
+  icon?: UiBadgeIconName;
+  size?: 'sm' | 'md';
+  id?: string;
+  ariaLabel?: string;
+}
+
+export interface UiCalloutSpec {
+  title?: string;
+  body: string;
+  tone?: UiTone;
+  role?: 'status' | 'alert' | 'note';
+  action?: UiActionSpec;
+  id?: string;
+  theme?: UiTheme;
+  dir?: UiDirection;
+}
+
+export interface UiStatItemSpec {
+  id?: string;
+  label: string;
+  value: string;
+  delta?: string;
+  deltaDirection?: 'up' | 'down' | 'flat';
+  tone?: UiTone;
+  caption?: string;
+  href?: string;
+}
+
+export interface UiStatStripSpec {
+  items: UiStatItemSpec[];
+  columns?: number;
+  ariaLabel?: string;
+  id?: string;
+  theme?: UiTheme;
+  dir?: UiDirection;
+}
+
+export interface UiEmptyStateSpec {
+  title: string;
+  description?: string;
+  icon?: UiEmptyStateIconName;
+  primaryAction?: UiActionSpec;
+  secondaryAction?: UiActionSpec;
+  id?: string;
+  theme?: UiTheme;
+  dir?: UiDirection;
+}
+
+export interface UiCardMetaItem {
+  label: string;
+  value: string;
+  tone?: UiTone;
+}
+
+export interface UiCardSpec {
+  id?: string;
+  title: string;
+  subtitle?: string;
+  body?: string;
+  href?: string;
+  badge?: UiBadgeSpec;
+  meta?: UiCardMetaItem[];
+  actions?: UiActionSpec[];
+  tone?: UiTone;
+}
+
+export interface UiCardGridSpec {
+  cards: UiCardSpec[];
+  columns?: number;
+  minColumnWidth?: number;
+  ariaLabel?: string;
+  emptyState?: UiEmptyStateSpec;
+  id?: string;
+  theme?: UiTheme;
+  dir?: UiDirection;
+}
+
+export interface UiThemeTokens {
+  bg: string;
+  surface: string;
+  surfaceSubtle: string;
+  border: string;
+  borderStrong: string;
+  text: string;
+  textMuted: string;
+  accent: string;
+  accentSurface: string;
+  accentText: string;
+  accentContrast: string;
+  focus: string;
+  successSurface: string;
+  successText: string;
+  successBorder: string;
+  warningSurface: string;
+  warningText: string;
+  warningBorder: string;
+  dangerSurface: string;
+  dangerText: string;
+  dangerBorder: string;
+  infoSurface: string;
+  infoText: string;
+  infoBorder: string;
+  radius: string;
+  radiusSm: string;
+  radiusLg: string;
+  fontSans: string;
+  fontMono: string;
+  shadowSm: string;
+  shadowMd: string;
+}
+
+export interface UiHostPaletteInput {
+  canvas?: string;
+  surface?: string;
+  surfaceSubtle?: string;
+  text?: string;
+  muted?: string;
+  border?: string;
+  inputBorder?: string;
+  accent?: string;
+  accentSurface?: string;
+  accentText?: string;
+  accentContrast?: string;
+  focus?: string;
+  successSurface?: string;
+  successText?: string;
+  warningSurface?: string;
+  warningText?: string;
+  dangerSurface?: string;
+  dangerText?: string;
+  infoSurface?: string;
+  infoText?: string;
+  radius?: number | string;
+  font?: string;
+}
+
+export interface UiTabItemSpec {
+  id: string;
+  label: string;
+  content: string;
+  badge?: string;
+  disabled?: boolean;
+  href?: string;
+}
+
+export interface UiTabsSpec {
+  id?: string;
+  ariaLabel?: string;
+  items: UiTabItemSpec[];
+  activeId?: string;
+  activation?: 'automatic' | 'manual';
+  theme?: UiTheme;
+  dir?: UiDirection;
+}
+
+export interface UiAccordionItemSpec {
+  id: string;
+  summary: string;
+  content: string;
+  open?: boolean;
+  disabled?: boolean;
+}
+
+export interface UiAccordionSpec {
+  id?: string;
+  heading?: string;
+  ariaLabel?: string;
+  items: UiAccordionItemSpec[];
+  exclusive?: boolean;
+  groupName?: string;
+  showToggleAll?: boolean;
+  expandAllLabel?: string;
+  collapseAllLabel?: string;
+  theme?: UiTheme;
+  dir?: UiDirection;
+}
+
+export type UiStepStatus = 'completed' | 'current' | 'upcoming' | 'error';
+
+export interface UiStepItemSpec {
+  id: string;
+  label: string;
+  description?: string;
+  status?: UiStepStatus;
+  href?: string;
+  disabled?: boolean;
+}
+
+export interface UiStepperSpec {
+  id?: string;
+  ariaLabel?: string;
+  steps: UiStepItemSpec[];
+  activeId?: string;
+  orientation?: 'horizontal' | 'vertical';
+  interactive?: boolean;
+  theme?: UiTheme;
+  dir?: UiDirection;
+}

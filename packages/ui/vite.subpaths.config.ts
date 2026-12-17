@@ -1,0 +1,22 @@
+import { defineConfig } from 'vite';
+import { resolve } from 'node:path';
+
+export default defineConfig({
+  build: {
+    lib: {
+      entry: {
+        index: resolve(__dirname, 'src/index.ts'),
+        tokens: resolve(__dirname, 'src/tokens.ts'),
+        primitives: resolve(__dirname, 'src/primitives.ts'),
+        tabs: resolve(__dirname, 'src/tabs.ts'),
+        accordion: resolve(__dirname, 'src/accordion.ts'),
+        stepper: resolve(__dirname, 'src/stepper.ts'),
+      },
+      formats: ['es', 'cjs'],
+      fileName: (format, entryName) =>
+        format === 'es' ? `${entryName}.es.js` : `${entryName}.cjs`,
+    },
+    sourcemap: true,
+    emptyOutDir: false,
+  },
+});

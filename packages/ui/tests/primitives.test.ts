@@ -1,0 +1,179 @@
+import { describe, expect, it } from 'vitest';
+import {
+  renderActionHtml,
+  renderBadgeHtml,
+  renderCalloutHtml,
+  renderCardGridHtml,
+  renderCardHtml,
+  renderEmptyStateHtml,
+  renderStatStripHtml,
+  validateActionSpec,
+  validateBadgeSpec,
+  validateCalloutSpec,
+  validateCardGridSpec,
+  validateCardSpec,
+  validateEmptyStateSpec,
+  validateStatStripSpec,
+} from '../src/primitives.js';
+
+describe('@pallattu/ui SSR primitives and validators', () => {
+  it('validates primitive specs and reports actionable issues', () => {
+    expect(validateActionSpec({ label: 'Open', href: '/items/1' }).valid).toBe(true);
+    const badAction = validateActionSpec({ label: '', href: 'javascript:alert(1)' });
+    expect(badAction.valid).toBe(false);
+    expect(badAction.issues.map((i) => i.code)).toEqual(['REQUIRED_STRING', 'UNSAFE_URL']);
+
+    expect(validateBadgeSpec({ label: 'Approved', tone: 'success', icon: 'check' }).valid).toBe(true);
+    expect(validateBadgeSpec({ label: '  ', tone: 'unknown' as never }).valid).toBe(false);
+
+    expect(validateCalloutSpec({ body: 'Saved changes.', tone: 'success' }).valid).toBe(true);
+    expect(validateCalloutSpec({ body: '' }).valid).toBe(false);
+
+    expect(
+      validateStatStripSpec({
+        items: [{ label: 'Open Requests', value: '18', delta: '+4', deltaDirection: 'up', tone: 'accent' }],
+        columns: 3,
+      }).valid,
+    ).toBe(true);
+    expect(validateStatStripSpec({ items: [], columns: 0 }).valid).toBe(false);
+
+    expect(validateEmptyStateSpec({ title: 'No records', icon: 'inbox' }).valid).toBe(true);
+    expect(validateEmptyStateSpec({ title: '' }).valid).toBe(false);
+
+    expect(validateCardSpec({ title: 'Asset #42', href: '/assets/42' }).valid).toBe(true);
+    expect(validateCardGridSpec({ cards: [{ title: 'Asset #42' }], minColumnWidth: 240 }).valid).toBe(true);
+    expect(validateCardGridSpec({ cards: [{ title: 'A' }], minColumnWidth: 40 }).valid).toBe(false);
+  });
+
+  it('renders progressive-enhancement actions cleanly for link, formAction, and button', () => {
+    const linkHtml = renderActionHtml({ label: 'Details', href: '/records/9', variant: 'primary' });
+    expect(linkHtml).toContain('<a class="pui-btn pui-btn--primary" href="/records/9">Details</a>');
+
+    const formHtml = renderActionHtml({
+      label: 'Approve',
+      formAction: '/records/9/approve',
+      formMethod: 'post',
+      variant: 'primary',
+    });
+    expect(formHtml).toContain('<form class="pui-inline-form" method="post" action="/records/9/approve">');
+    expect(formHtml).toContain('<button type="submit" class="pui-btn pui-btn--primary">Approve</button>');
+
+    // Unsafe href is stripped and falls back to inert button
+    const unsafeHtml = renderActionHtml({ label: '<Click>', href: 'javascript:alert(1)', disabled: true });
+    expect(unsafeHtml).toContain('<button');
+    expect(unsafeHtml).not.toContain('javascript:');
+    expect(unsafeHtml).toContain('&lt;Click&gt;');
+    expect(unsafeHtml).toContain('aria-disabled="true"');
+  });
+
+  it('renders semantic badges and accessible callouts with non-color icons and ARIA roles', () => {
+    const badge = renderBadgeHtml({
+      label: 'Escalated',
+      tone: 'warning',
+      variant: 'outline',
+      dot: true,
+      icon: 'warning',
+      size: 'sm',
+    });
+    expect(badge).toContain('pui-badge pui-badge--outline pui-tone-warning pui-badge--sm');
+    expect(badge).toContain('pui-badge-dot');
+    expect(badge).toContain('<svg class="pui-icon"');
+    expect(badge).toContain('aria-hidden="true"');
+
+    const dangerCallout = renderCalloutHtml({
+      title: 'Sync failed',
+      body: 'Check network settings and <retry>.',
+      tone: 'danger',
+      theme: 'dark',
+      dir: 'rtl',
+      action: { label: 'Retry', formAction: '/sync/retry' },
+    });
+    expect(dangerCallout).toContain('role="alert"');
+    expect(dangerCallout).toContain('data-theme="dark"');
+    expect(dangerCallout).toContain('dir="rtl"');
+    expect(dangerCallout).toContain('&lt;retry&gt;');
+    expect(dangerCallout).toContain('action="/sync/retry"');
+
+    const statusCallout = renderCalloutHtml({ body: 'Updated.', tone: 'success' });
+    expect(statusCallout).toContain('role="status"');
+  });
+
+  it('renders stat strips with screen-reader trend cues and escapes XSS payloads', () => {
+    const html = renderStatStripHtml({
+      ariaLabel: 'Operations metrics',
+      columns: 3,
+      items: [
+        {
+          label: 'Active Orders',
+          value: '142',
+          delta: '+12%',
+          deltaDirection: 'up',
+          tone: 'success',
+          href: '/orders?status=active',
+        },
+        {
+          label: '<script>x</script>',
+          value: '0',
+          href: 'javascript:alert(1)',
+        },
+      ],
+    });
+
+    expect(html).toContain('aria-label="Operations metrics"');
+    expect(html).toContain('--pui-cols: 3;');
+    expect(html).toContain('<a class="pui-stat-card pui-stat-card--link" href="/orders?status=active">');
+    expect(html).toContain('<span class="pui-sr-only">Up: </span>');
+    expect(html).toContain('&lt;script&gt;x&lt;/script&gt;');
+    expect(html).not.toContain('javascript:alert(1)');
+  });
+
+  it('renders cards, card grids, and empty-state fallbacks', () => {
+    const singleCard = renderCardHtml({
+      id: 'card-1',
+      title: 'Laptop #104',
+      subtitle: 'Field Engineering',
+      href: '/inventory/104',
+      tone: 'accent',
+      badge: { label: 'Checked Out', tone: 'info', icon: 'clock' },
+      meta: [
+        { label: 'Assignee', value: 'Ada Lovelace' },
+        { label: 'Condition', value: 'Good', tone: 'success' },
+      ],
+      actions: [{ label: 'Return', formAction: '/inventory/104/return' }],
+    });
+    expect(singleCard).toContain('id="card-1"');
+    expect(singleCard).toContain('<a class="pui-card-link" href="/inventory/104">Laptop #104</a>');
+    expect(singleCard).toContain('<dl class="pui-card-meta">');
+    expect(singleCard).toContain('action="/inventory/104/return"');
+
+    const emptyGrid = renderCardGridHtml({
+      cards: [],
+      theme: 'dark',
+      emptyState: {
+        title: 'No equipment found',
+        description: 'Clear active filters or add a new item.',
+        icon: 'search',
+        primaryAction: { label: 'Reset filters', href: '/inventory' },
+      },
+    });
+    expect(emptyGrid).toContain('pui-empty-state');
+    expect(emptyGrid).toContain('data-theme="dark"');
+    expect(emptyGrid).toContain('No equipment found');
+    expect(emptyGrid).toContain('href="/inventory"');
+
+    const populatedGrid = renderCardGridHtml({
+      cards: [{ title: 'Item A' }, { title: 'Item B' }],
+      minColumnWidth: 280,
+      columns: 2,
+    });
+    expect(populatedGrid).toContain('pui-card-grid');
+    expect(populatedGrid).toContain('--pui-cols: 2; --pui-min-col: 280px;');
+
+    const standaloneEmpty = renderEmptyStateHtml({
+      title: 'Nothing here yet',
+      secondaryAction: { label: 'Docs', href: 'https://deck.pallattu.dev' },
+    });
+    expect(standaloneEmpty).toContain('Nothing here yet');
+    expect(standaloneEmpty).toContain('href="https://deck.pallattu.dev"');
+  });
+});

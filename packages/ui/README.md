@@ -1,0 +1,87 @@
+# @pallattu/ui
+
+Zero-dependency TypeScript SSR-first, JSON-driven UI design tokens, progressively enhanced display primitives (`Badge`, `Callout`, `StatStrip`, `EmptyState`, `Card`, `CardGrid`), and navigation controls (`Tabs`, native `<details>` `Accordion`, `Stepper`, plus `<pallattu-tabs>`, `<pallattu-accordion>`, `<pallattu-stepper>`) with WCAG 2.2 AA light and dark themes.
+
+## Install
+
+```bash
+npm install @pallattu/ui
+```
+
+Runs cleanly in Node, Bun, edge runtimes, and modern browsers with `"dependencies": {}` and zero sibling `@pallattu/*` imports.
+
+Subpath entry points keep bundles small when you only need tokens or SSR primitives:
+
+- `@pallattu/ui` (all exports)
+- `@pallattu/ui/tokens` (`UI_TOKENS_LIGHT`, `UI_TOKENS_DARK`, `createThemeCss`, `mapHostPaletteToTokens`, `getUiBaseCss`, `injectUiStyles`)
+- `@pallattu/ui/primitives` (`renderBadgeHtml`, `renderCalloutHtml`, `renderStatStripHtml`, `renderEmptyStateHtml`, `renderCardHtml`, `renderCardGridHtml`, `renderActionHtml`, and `validate*Spec` helpers)
+- `@pallattu/ui/tabs` (`renderTabsHtml`, `enhanceTabs`, `PallattuTabs`, `<pallattu-tabs>`, `validateTabsSpec`)
+- `@pallattu/ui/accordion` (`renderAccordionHtml`, `enhanceAccordion`, `PallattuAccordion`, `<pallattu-accordion>`, `validateAccordionSpec`)
+- `@pallattu/ui/stepper` (`renderStepperHtml`, `enhanceStepper`, `PallattuStepper`, `<pallattu-stepper>`, `validateStepperSpec`)
+
+## Quick Start (SSR HTML + Theme CSS)
+
+```ts
+import {
+  UI_SCHEMA_VERSION,
+  parseUiSpec,
+  serializeUiSpec,
+  type UiCardGridSpec,
+} from '@pallattu/ui';
+import { createThemeCss, mapHostPaletteToTokens } from '@pallattu/ui/tokens';
+import {
+  renderCalloutHtml,
+  renderCardGridHtml,
+  renderStatStripHtml,
+  validateCardGridSpec,
+} from '@pallattu/ui/primitives';
+
+const themeCss = createThemeCss({
+  light: mapHostPaletteToTokens({ accent: '#5234bc', radius: 12 }),
+  includePrimitivesCss: true,
+});
+
+const statsHtml = renderStatStripHtml({
+  ariaLabel: 'Operations summary',
+  items: [
+    { label: 'Open Requests', value: '24', delta: '+4', deltaDirection: 'up', tone: 'accent' },
+    { label: 'SLA Met', value: '99.2%', delta: '0.0%', deltaDirection: 'flat', tone: 'success' },
+  ],
+});
+
+const gridSpec: UiCardGridSpec = {
+  columns: 2,
+  cards: [
+    {
+      id: 'item-1',
+      title: 'Field Laptop #104',
+      subtitle: 'Engineering Pool',
+      href: '/inventory/104',
+      badge: { label: 'Available', tone: 'success', icon: 'check' },
+      meta: [{ label: 'Location', value: 'Austin Hub' }],
+      actions: [{ label: 'Reserve', formAction: '/inventory/104/reserve', formMethod: 'post', variant: 'primary' }],
+    },
+  ],
+};
+
+const check = validateCardGridSpec(gridSpec);
+if (!check.valid) throw new Error(check.issues[0]?.message);
+
+const roundTripped = parseUiSpec<UiCardGridSpec>(serializeUiSpec(gridSpec));
+const bannerHtml = renderCalloutHtml({ title: 'Synced', body: 'Inventory updated.', tone: 'info' });
+const cardsHtml = renderCardGridHtml(roundTripped);
+void [UI_SCHEMA_VERSION, themeCss, statsHtml, bannerHtml, cardsHtml];
+```
+
+## Key Exports
+
+- **Design Tokens (`@pallattu/ui/tokens`):** `UI_STYLE_ID`, `UI_TOKENS_LIGHT`, `UI_TOKENS_DARK`, `UI_TOKEN_CSS_MAP`, `sanitizeCssValue`, `mapHostPaletteToTokens`, `createThemeCss`, `getUiBaseCss`, `injectUiStyles`.
+- **Safe HTML & JSON (`@pallattu/ui`):** `UI_SCHEMA_VERSION`, `escapeHtml`, `escapeAttr`, `safeHref`, `safeId`, `renderAttrs`, `serializeUiSpec`, `parseUiSpec`.
+- **SSR Primitives & Validators (`@pallattu/ui/primitives`):** `renderActionHtml`, `renderBadgeHtml`, `renderCalloutHtml`, `renderStatStripHtml`, `renderEmptyStateHtml`, `renderCardHtml`, `renderCardGridHtml`, `validateActionSpec`, `validateBadgeSpec`, `validateCalloutSpec`, `validateStatStripSpec`, `validateEmptyStateSpec`, `validateCardSpec`, `validateCardGridSpec`.
+- **Navigation & Disclosure (`@pallattu/ui/tabs`, `/accordion`, `/stepper`):** `renderTabsHtml`, `enhanceTabs`, `PallattuTabs`, `PallattuTabsElement`, `registerPallattuTabsElement`; `renderAccordionHtml`, `enhanceAccordion`, `PallattuAccordion`, `PallattuAccordionElement`, `registerPallattuAccordionElement`; `renderStepperHtml`, `enhanceStepper`, `PallattuStepper`, `PallattuStepperElement`, `registerPallattuStepperElement`.
+
+## Accessibility & Security Boundaries
+
+- **WCAG 2.2 AA contrast:** All light and dark foreground/surface token pairs clear `>= 4.5:1` contrast, and semantic states pair color with inline SVG icons (`aria-hidden="true"`) and screen-reader trend labels.
+- **No-JS progressive enhancement:** Actions with `href` render native `<a>` links, actions with `formAction` render native `<form method="get|post"><button type="submit">` controls, and plain actions render `<button type="button">`.
+- **Host-owned authorization & escaping:** All text values are HTML-escaped, `safeHref` restricts links and form actions to relative paths or `http:`/`https:`/`mailto:`/`tel:` URLs, `sanitizeCssValue` blocks rule injection in theme overrides, and `parseUiSpec` rejects prototype-pollution keys (`__proto__`, `constructor`, `prototype`). Hosts still own authentication, CSRF protection on form endpoints, and authorization checks.

@@ -1,0 +1,984 @@
+import type { UiHostPaletteInput, UiTheme, UiThemeTokens } from './types.js';
+
+export type { UiHostPaletteInput, UiTheme, UiThemeTokens } from './types.js';
+
+export const UI_STYLE_ID = 'pallattu-ui-styles';
+
+export const UI_TOKENS_LIGHT: Readonly<UiThemeTokens> = Object.freeze({
+  bg: '#f8fafc',
+  surface: '#ffffff',
+  surfaceSubtle: '#f1f5f9',
+  border: '#cbd5e1',
+  borderStrong: '#94a3b8',
+  text: '#0f172a',
+  textMuted: '#475569',
+  accent: '#1d4ed8',
+  accentSurface: '#eff6ff',
+  accentText: '#1e40af',
+  accentContrast: '#ffffff',
+  focus: '#1d4ed8',
+  successSurface: '#ecfdf5',
+  successText: '#065f46',
+  successBorder: '#059669',
+  warningSurface: '#fffbeb',
+  warningText: '#92400e',
+  warningBorder: '#d97706',
+  dangerSurface: '#fef2f2',
+  dangerText: '#991b1b',
+  dangerBorder: '#dc2626',
+  infoSurface: '#eff6ff',
+  infoText: '#1e40af',
+  infoBorder: '#2563eb',
+  radius: '10px',
+  radiusSm: '6px',
+  radiusLg: '14px',
+  fontSans: "system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif",
+  fontMono: "ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace",
+  shadowSm: '0 1px 2px rgba(15, 23, 42, 0.06)',
+  shadowMd: '0 4px 12px rgba(15, 23, 42, 0.08)',
+});
+
+export const UI_TOKENS_DARK: Readonly<UiThemeTokens> = Object.freeze({
+  bg: '#090d16',
+  surface: '#0f172a',
+  surfaceSubtle: '#1e293b',
+  border: '#334155',
+  borderStrong: '#475569',
+  text: '#f8fafc',
+  textMuted: '#cbd5e1',
+  accent: '#2563eb',
+  accentSurface: '#172554',
+  accentText: '#bfdbfe',
+  accentContrast: '#ffffff',
+  focus: '#60a5fa',
+  successSurface: '#064e3b',
+  successText: '#a7f3d0',
+  successBorder: '#34d399',
+  warningSurface: '#451a03',
+  warningText: '#fde68a',
+  warningBorder: '#fbbf24',
+  dangerSurface: '#450a0a',
+  dangerText: '#fecaca',
+  dangerBorder: '#f87171',
+  infoSurface: '#172554',
+  infoText: '#bfdbfe',
+  infoBorder: '#60a5fa',
+  radius: '10px',
+  radiusSm: '6px',
+  radiusLg: '14px',
+  fontSans: "system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif",
+  fontMono: "ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace",
+  shadowSm: '0 1px 2px rgba(0, 0, 0, 0.35)',
+  shadowMd: '0 6px 16px rgba(0, 0, 0, 0.45)',
+});
+
+export const UI_TOKEN_CSS_MAP: Readonly<Record<keyof UiThemeTokens, string>> = Object.freeze({
+  bg: '--pd-bg',
+  surface: '--pd-surface',
+  surfaceSubtle: '--pd-surface-subtle',
+  border: '--pd-border',
+  borderStrong: '--pd-border-strong',
+  text: '--pd-text',
+  textMuted: '--pd-text-muted',
+  accent: '--pd-accent',
+  accentSurface: '--pd-accent-surface',
+  accentText: '--pd-accent-text',
+  accentContrast: '--pd-accent-contrast',
+  focus: '--pd-focus',
+  successSurface: '--pd-success-surface',
+  successText: '--pd-success-text',
+  successBorder: '--pd-success-border',
+  warningSurface: '--pd-warning-surface',
+  warningText: '--pd-warning-text',
+  warningBorder: '--pd-warning-border',
+  dangerSurface: '--pd-danger-surface',
+  dangerText: '--pd-danger-text',
+  dangerBorder: '--pd-danger-border',
+  infoSurface: '--pd-info-surface',
+  infoText: '--pd-info-text',
+  infoBorder: '--pd-info-border',
+  radius: '--pd-radius',
+  radiusSm: '--pd-radius-sm',
+  radiusLg: '--pd-radius-lg',
+  fontSans: '--pd-font-sans',
+  fontMono: '--pd-font-mono',
+  shadowSm: '--pd-shadow-sm',
+  shadowMd: '--pd-shadow-md',
+});
+
+const UNSAFE_CSS_RE = /[;{}<>]|url\s*\(|expression\s*\(|@import|[\r\n\u0000-\u001f\u007f]/i;
+const UNSAFE_SELECTOR_RE = /[{};<>]|[\r\n\u0000-\u001f\u007f]/;
+
+/**
+ * Sanitizes a CSS property value so untrusted JSON theme overrides cannot inject rules or markup.
+ */
+export function sanitizeCssValue(value: unknown): string | null {
+  if (typeof value !== 'string') return null;
+  const trimmed = value.trim();
+  if (!trimmed || trimmed.length > 256) return null;
+  if (UNSAFE_CSS_RE.test(trimmed)) return null;
+  return trimmed;
+}
+
+function sanitizeSelector(selector: string, fallback: string): string {
+  const trimmed = selector.trim();
+  if (!trimmed || trimmed.length > 160 || UNSAFE_SELECTOR_RE.test(trimmed)) {
+    return fallback;
+  }
+  return trimmed;
+}
+
+function assignSanitized(
+  target: Partial<UiThemeTokens>,
+  key: keyof UiThemeTokens,
+  raw: unknown,
+): void {
+  const clean = sanitizeCssValue(raw);
+  if (clean !== null) {
+    target[key] = clean;
+  }
+}
+
+/**
+ * Converts a host palette object into sanitized UiThemeTokens overrides.
+ */
+export function mapHostPaletteToTokens(
+  palette: UiHostPaletteInput,
+  baseTheme: UiTheme = 'light',
+): Partial<UiThemeTokens> {
+  if (!palette || typeof palette !== 'object') return {};
+  const defaults = baseTheme === 'dark' ? UI_TOKENS_DARK : UI_TOKENS_LIGHT;
+  const out: Partial<UiThemeTokens> = {};
+
+  assignSanitized(out, 'bg', palette.canvas);
+  assignSanitized(out, 'surface', palette.surface);
+  assignSanitized(out, 'surfaceSubtle', palette.surfaceSubtle);
+  assignSanitized(out, 'text', palette.text);
+  assignSanitized(out, 'textMuted', palette.muted);
+  assignSanitized(out, 'border', palette.border);
+  assignSanitized(out, 'borderStrong', palette.inputBorder);
+  assignSanitized(out, 'accent', palette.accent);
+  assignSanitized(out, 'accentSurface', palette.accentSurface);
+  assignSanitized(out, 'accentText', palette.accentText);
+  assignSanitized(out, 'accentContrast', palette.accentContrast);
+  assignSanitized(out, 'focus', palette.focus ?? palette.accent);
+  assignSanitized(out, 'successSurface', palette.successSurface);
+  assignSanitized(out, 'successText', palette.successText);
+  assignSanitized(out, 'warningSurface', palette.warningSurface);
+  assignSanitized(out, 'warningText', palette.warningText);
+  assignSanitized(out, 'dangerSurface', palette.dangerSurface);
+  assignSanitized(out, 'dangerText', palette.dangerText);
+  assignSanitized(out, 'infoSurface', palette.infoSurface);
+  assignSanitized(out, 'infoText', palette.infoText);
+  assignSanitized(out, 'fontSans', palette.font);
+
+  if (typeof palette.radius === 'number' && Number.isFinite(palette.radius) && palette.radius >= 0 && palette.radius <= 64) {
+    const px = `${Math.round(palette.radius * 100) / 100}px`;
+    out.radius = px;
+    out.radiusSm = `${Math.max(2, Math.round(palette.radius * 0.6))}px`;
+    out.radiusLg = `${Math.round(palette.radius * 1.4)}px`;
+  } else if (typeof palette.radius === 'string') {
+    assignSanitized(out, 'radius', palette.radius);
+  }
+
+  // Ensure focus falls back cleanly if accent was provided without focus.
+  if (out.accent && !out.focus) {
+    out.focus = defaults.focus;
+  }
+
+  return out;
+}
+
+function renderTokenBlock(tokens: Partial<UiThemeTokens>): string {
+  const lines: string[] = [];
+  for (const key of Object.keys(UI_TOKEN_CSS_MAP) as Array<keyof UiThemeTokens>) {
+    const raw = tokens[key];
+    const clean = sanitizeCssValue(raw);
+    if (clean !== null) {
+      lines.push(`  ${UI_TOKEN_CSS_MAP[key]}: ${clean};`);
+    }
+  }
+  return lines.join('\n');
+}
+
+const UI_BASE_CSS = `
+.pui-surface {
+  --pui-bg: var(--pd-bg, ${UI_TOKENS_LIGHT.bg});
+  --pui-surface: var(--pd-surface, ${UI_TOKENS_LIGHT.surface});
+  --pui-surface-subtle: var(--pd-surface-subtle, ${UI_TOKENS_LIGHT.surfaceSubtle});
+  --pui-border: var(--pd-border, ${UI_TOKENS_LIGHT.border});
+  --pui-border-strong: var(--pd-border-strong, ${UI_TOKENS_LIGHT.borderStrong});
+  --pui-text: var(--pd-text, ${UI_TOKENS_LIGHT.text});
+  --pui-text-muted: var(--pd-text-muted, ${UI_TOKENS_LIGHT.textMuted});
+  --pui-accent: var(--pd-accent, ${UI_TOKENS_LIGHT.accent});
+  --pui-accent-surface: var(--pd-accent-surface, ${UI_TOKENS_LIGHT.accentSurface});
+  --pui-accent-text: var(--pd-accent-text, ${UI_TOKENS_LIGHT.accentText});
+  --pui-accent-contrast: var(--pd-accent-contrast, ${UI_TOKENS_LIGHT.accentContrast});
+  --pui-focus: var(--pd-focus, ${UI_TOKENS_LIGHT.focus});
+  --pui-success-surface: var(--pd-success-surface, ${UI_TOKENS_LIGHT.successSurface});
+  --pui-success-text: var(--pd-success-text, ${UI_TOKENS_LIGHT.successText});
+  --pui-success-border: var(--pd-success-border, ${UI_TOKENS_LIGHT.successBorder});
+  --pui-warning-surface: var(--pd-warning-surface, ${UI_TOKENS_LIGHT.warningSurface});
+  --pui-warning-text: var(--pd-warning-text, ${UI_TOKENS_LIGHT.warningText});
+  --pui-warning-border: var(--pd-warning-border, ${UI_TOKENS_LIGHT.warningBorder});
+  --pui-danger-surface: var(--pd-danger-surface, ${UI_TOKENS_LIGHT.dangerSurface});
+  --pui-danger-text: var(--pd-danger-text, ${UI_TOKENS_LIGHT.dangerText});
+  --pui-danger-border: var(--pd-danger-border, ${UI_TOKENS_LIGHT.dangerBorder});
+  --pui-info-surface: var(--pd-info-surface, ${UI_TOKENS_LIGHT.infoSurface});
+  --pui-info-text: var(--pd-info-text, ${UI_TOKENS_LIGHT.infoText});
+  --pui-info-border: var(--pd-info-border, ${UI_TOKENS_LIGHT.infoBorder});
+  --pui-radius: var(--pd-radius, ${UI_TOKENS_LIGHT.radius});
+  --pui-radius-sm: var(--pd-radius-sm, ${UI_TOKENS_LIGHT.radiusSm});
+  --pui-radius-lg: var(--pd-radius-lg, ${UI_TOKENS_LIGHT.radiusLg});
+  --pui-font-sans: var(--pd-font-sans, ${UI_TOKENS_LIGHT.fontSans});
+  --pui-font-mono: var(--pd-font-mono, ${UI_TOKENS_LIGHT.fontMono});
+  --pui-shadow-sm: var(--pd-shadow-sm, ${UI_TOKENS_LIGHT.shadowSm});
+  --pui-shadow-md: var(--pd-shadow-md, ${UI_TOKENS_LIGHT.shadowMd});
+  box-sizing: border-box;
+  font-family: var(--pui-font-sans);
+  color: var(--pui-text);
+  accent-color: var(--pui-accent);
+  line-height: 1.5;
+}
+.pui-surface *,
+.pui-surface *::before,
+.pui-surface *::after {
+  box-sizing: border-box;
+}
+[data-theme="dark"] .pui-surface:not([data-theme="light"]),
+.dark .pui-surface:not([data-theme="light"]),
+.pui-surface[data-theme="dark"] {
+  color-scheme: dark;
+  --pui-bg: var(--pd-bg, ${UI_TOKENS_DARK.bg});
+  --pui-surface: var(--pd-surface, ${UI_TOKENS_DARK.surface});
+  --pui-surface-subtle: var(--pd-surface-subtle, ${UI_TOKENS_DARK.surfaceSubtle});
+  --pui-border: var(--pd-border, ${UI_TOKENS_DARK.border});
+  --pui-border-strong: var(--pd-border-strong, ${UI_TOKENS_DARK.borderStrong});
+  --pui-text: var(--pd-text, ${UI_TOKENS_DARK.text});
+  --pui-text-muted: var(--pd-text-muted, ${UI_TOKENS_DARK.textMuted});
+  --pui-accent: var(--pd-accent, ${UI_TOKENS_DARK.accent});
+  --pui-accent-surface: var(--pd-accent-surface, ${UI_TOKENS_DARK.accentSurface});
+  --pui-accent-text: var(--pd-accent-text, ${UI_TOKENS_DARK.accentText});
+  --pui-accent-contrast: var(--pd-accent-contrast, ${UI_TOKENS_DARK.accentContrast});
+  --pui-focus: var(--pd-focus, ${UI_TOKENS_DARK.focus});
+  --pui-success-surface: var(--pd-success-surface, ${UI_TOKENS_DARK.successSurface});
+  --pui-success-text: var(--pd-success-text, ${UI_TOKENS_DARK.successText});
+  --pui-success-border: var(--pd-success-border, ${UI_TOKENS_DARK.successBorder});
+  --pui-warning-surface: var(--pd-warning-surface, ${UI_TOKENS_DARK.warningSurface});
+  --pui-warning-text: var(--pd-warning-text, ${UI_TOKENS_DARK.warningText});
+  --pui-warning-border: var(--pd-warning-border, ${UI_TOKENS_DARK.warningBorder});
+  --pui-danger-surface: var(--pd-danger-surface, ${UI_TOKENS_DARK.dangerSurface});
+  --pui-danger-text: var(--pd-danger-text, ${UI_TOKENS_DARK.dangerText});
+  --pui-danger-border: var(--pd-danger-border, ${UI_TOKENS_DARK.dangerBorder});
+  --pui-info-surface: var(--pd-info-surface, ${UI_TOKENS_DARK.infoSurface});
+  --pui-info-text: var(--pd-info-text, ${UI_TOKENS_DARK.infoText});
+  --pui-info-border: var(--pd-info-border, ${UI_TOKENS_DARK.infoBorder});
+  --pui-shadow-sm: var(--pd-shadow-sm, ${UI_TOKENS_DARK.shadowSm});
+  --pui-shadow-md: var(--pd-shadow-md, ${UI_TOKENS_DARK.shadowMd});
+  color: var(--pui-text);
+  accent-color: var(--pui-accent);
+}
+:where(.pui-surface[data-theme="dark"]) {
+  background: var(--pui-bg);
+}
+.pui-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+.pui-icon {
+  display: inline-block;
+  flex-shrink: 0;
+  vertical-align: middle;
+}
+.pui-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 36px;
+  padding-block: 6px;
+  padding-inline: 14px;
+  border-radius: var(--pui-radius-sm);
+  border: 1px solid var(--pui-border-strong);
+  background: var(--pui-surface);
+  color: var(--pui-text);
+  font-family: var(--pui-font-sans);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.25;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+.pui-btn:hover:not(:disabled):not([aria-disabled="true"]) {
+  background: var(--pui-surface-subtle);
+}
+.pui-btn--primary {
+  background: var(--pui-accent);
+  border-color: var(--pui-accent);
+  color: var(--pui-accent-contrast);
+}
+.pui-btn--primary:hover:not(:disabled):not([aria-disabled="true"]) {
+  filter: brightness(0.95);
+}
+.pui-btn--ghost {
+  background: transparent;
+  border-color: transparent;
+  color: var(--pui-accent-text);
+}
+.pui-btn--ghost:hover:not(:disabled):not([aria-disabled="true"]) {
+  background: var(--pui-accent-surface);
+}
+.pui-btn--danger {
+  background: var(--pui-danger-surface);
+  border-color: var(--pui-danger-border);
+  color: var(--pui-danger-text);
+}
+.pui-btn:disabled,
+.pui-btn[aria-disabled="true"] {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+.pui-btn:focus-visible,
+.pui-card-link:focus-visible,
+.pui-stat-card--link:focus-visible {
+  outline: 2px solid var(--pui-focus);
+  outline-offset: 2px;
+}
+.pui-inline-form {
+  display: inline-flex;
+  margin: 0;
+}
+.pui-badge {
+  --pui-tone-bg: var(--pui-surface-subtle);
+  --pui-tone-fg: var(--pui-text);
+  --pui-tone-border: var(--pui-border);
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding-block: 3px;
+  padding-inline: 9px;
+  border-radius: 999px;
+  border: 1px solid var(--pui-tone-border);
+  background: var(--pui-tone-bg);
+  color: var(--pui-tone-fg);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.3;
+  white-space: nowrap;
+}
+.pui-badge--sm {
+  padding-block: 2px;
+  padding-inline: 7px;
+  font-size: 11px;
+}
+.pui-badge--outline {
+  background: var(--pui-surface);
+}
+.pui-badge--solid {
+  background: var(--pui-tone-fg);
+  border-color: var(--pui-tone-fg);
+  color: var(--pui-surface);
+}
+.pui-badge-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background: currentColor;
+  flex-shrink: 0;
+}
+.pui-tone-neutral {
+  --pui-tone-bg: var(--pui-surface-subtle);
+  --pui-tone-fg: var(--pui-text);
+  --pui-tone-border: var(--pui-border);
+}
+.pui-tone-accent {
+  --pui-tone-bg: var(--pui-accent-surface);
+  --pui-tone-fg: var(--pui-accent-text);
+  --pui-tone-border: var(--pui-accent);
+}
+.pui-tone-info {
+  --pui-tone-bg: var(--pui-info-surface);
+  --pui-tone-fg: var(--pui-info-text);
+  --pui-tone-border: var(--pui-info-border);
+}
+.pui-tone-success {
+  --pui-tone-bg: var(--pui-success-surface);
+  --pui-tone-fg: var(--pui-success-text);
+  --pui-tone-border: var(--pui-success-border);
+}
+.pui-tone-warning {
+  --pui-tone-bg: var(--pui-warning-surface);
+  --pui-tone-fg: var(--pui-warning-text);
+  --pui-tone-border: var(--pui-warning-border);
+}
+.pui-tone-danger {
+  --pui-tone-bg: var(--pui-danger-surface);
+  --pui-tone-fg: var(--pui-danger-text);
+  --pui-tone-border: var(--pui-danger-border);
+}
+.pui-callout {
+  --pui-tone-bg: var(--pui-surface-subtle);
+  --pui-tone-fg: var(--pui-text);
+  --pui-tone-border: var(--pui-border-strong);
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: var(--pui-radius);
+  border: 1px solid var(--pui-tone-border);
+  border-inline-start-width: 4px;
+  background: var(--pui-tone-bg);
+  color: var(--pui-tone-fg);
+}
+.pui-callout-main {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  min-width: 0;
+  flex: 1;
+}
+.pui-callout-icon {
+  margin-top: 2px;
+}
+.pui-callout-content {
+  min-width: 0;
+  flex: 1;
+}
+.pui-callout-title {
+  margin: 0 0 2px;
+  font-size: 14px;
+  font-weight: 700;
+}
+.pui-callout-body {
+  margin: 0;
+  font-size: 13px;
+}
+.pui-callout-action {
+  flex-shrink: 0;
+}
+.pui-stat-strip {
+  display: grid;
+  grid-template-columns: repeat(var(--pui-cols, auto-fit), minmax(min(170px, 100%), 1fr));
+  gap: 12px;
+}
+.pui-stat-card {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 14px 16px;
+  border-radius: var(--pui-radius);
+  border: 1px solid var(--pui-border);
+  background: var(--pui-surface);
+  color: var(--pui-text);
+  text-decoration: none;
+  box-shadow: var(--pui-shadow-sm);
+}
+.pui-stat-card--link:hover {
+  border-color: var(--pui-accent);
+}
+.pui-stat-label {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--pui-text-muted);
+}
+.pui-stat-value-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.pui-stat-value {
+  font-size: 24px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+.pui-stat-delta {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: var(--pui-tone-bg, var(--pui-surface-subtle));
+  color: var(--pui-tone-fg, var(--pui-text));
+  font-size: 12px;
+  font-weight: 600;
+}
+.pui-stat-caption {
+  font-size: 12px;
+  color: var(--pui-text-muted);
+}
+.pui-empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 10px;
+  padding: 32px 20px;
+  border-radius: var(--pui-radius);
+  border: 1px dashed var(--pui-border-strong);
+  background: var(--pui-surface);
+  color: var(--pui-text);
+}
+.pui-empty-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 999px;
+  background: var(--pui-surface-subtle);
+  color: var(--pui-accent-text);
+}
+.pui-empty-title {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+}
+.pui-empty-desc {
+  margin: 0;
+  max-width: 46ch;
+  font-size: 13px;
+  color: var(--pui-text-muted);
+}
+.pui-empty-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 4px;
+}
+.pui-card-grid {
+  display: grid;
+  grid-template-columns: repeat(var(--pui-cols, auto-fit), minmax(min(var(--pui-min-col, 260px), 100%), 1fr));
+  gap: 14px;
+}
+.pui-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 16px;
+  border-radius: var(--pui-radius);
+  border: 1px solid var(--pui-border);
+  border-top: 3px solid var(--pui-tone-border, var(--pui-border));
+  background: var(--pui-surface);
+  color: var(--pui-text);
+  box-shadow: var(--pui-shadow-sm);
+}
+.pui-card-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+.pui-card-title-group {
+  min-width: 0;
+  flex: 1;
+}
+.pui-card-title {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.35;
+}
+.pui-card-link {
+  color: inherit;
+  text-decoration: none;
+}
+.pui-card-link:hover {
+  color: var(--pui-accent-text);
+  text-decoration: underline;
+}
+.pui-card-subtitle {
+  margin: 2px 0 0;
+  font-size: 12px;
+  color: var(--pui-text-muted);
+}
+.pui-card-body {
+  margin: 0;
+  font-size: 13px;
+  color: var(--pui-text);
+}
+.pui-card-meta {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+  gap: 8px;
+  margin: 0;
+  padding-top: 8px;
+  border-top: 1px solid var(--pui-border);
+}
+.pui-card-meta-item {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.pui-card-meta-label {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--pui-text-muted);
+}
+.pui-card-meta-value {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--pui-tone-fg, var(--pui-text));
+}
+.pui-card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: auto;
+  padding-top: 4px;
+}
+.pui-tabs {
+  border: 1px solid var(--pui-border);
+  border-radius: var(--pui-radius);
+  background: var(--pui-surface);
+  overflow: hidden;
+  box-shadow: var(--pui-shadow-sm);
+}
+.pui-tablist {
+  display: flex;
+  align-items: stretch;
+  overflow-x: auto;
+  scrollbar-width: thin;
+  border-bottom: 1px solid var(--pui-border);
+  background: var(--pui-surface-subtle);
+}
+.pui-tab {
+  flex: none;
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding-block: 10px;
+  padding-inline: 14px;
+  border: 0;
+  background: transparent;
+  color: var(--pui-text-muted);
+  font-family: var(--pui-font-sans);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.3;
+  cursor: pointer;
+  white-space: nowrap;
+  scroll-snap-align: start;
+}
+.pui-tab:hover:not(:disabled) {
+  color: var(--pui-text);
+  background: var(--pui-surface);
+}
+.pui-tab[aria-selected="true"] {
+  color: var(--pui-accent-text);
+  background: var(--pui-surface);
+}
+.pui-tab[aria-selected="true"]::after {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  inset-block-end: 0;
+  border-block-end: 3px solid var(--pui-accent);
+}
+.pui-tab:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.pui-tab:focus-visible,
+.pui-tabpanel:focus-visible,
+.pui-accordion-summary:focus-visible,
+.pui-step-trigger:focus-visible {
+  outline: 2px solid var(--pui-focus);
+  outline-offset: -2px;
+}
+.pui-tab-badge {
+  padding-block: 1px;
+  padding-inline: 6px;
+  border-radius: 999px;
+  background: var(--pui-accent-surface);
+  color: var(--pui-accent-text);
+  font-size: 11px;
+  font-weight: 700;
+}
+.pui-tabpanels {
+  display: grid;
+}
+.pui-tabpanel {
+  grid-area: 1 / 1;
+}
+.pui-tabpanel-body {
+  padding: 16px;
+  background: var(--pui-surface);
+  color: var(--pui-text);
+  font-size: 13px;
+}
+.pui-accordion {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.pui-accordion-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.pui-accordion-heading {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--pui-text);
+}
+.pui-accordion-item {
+  border: 1px solid var(--pui-border);
+  border-radius: var(--pui-radius-sm);
+  background: var(--pui-surface);
+  color: var(--pui-text);
+  overflow: hidden;
+}
+.pui-accordion-summary {
+  list-style: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-block: 11px;
+  padding-inline: 14px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--pui-text);
+  background: var(--pui-surface);
+}
+.pui-accordion-summary::-webkit-details-marker {
+  display: none;
+}
+.pui-accordion-summary:where(:not([aria-disabled="true"])) {
+  cursor: pointer;
+}
+.pui-accordion-summary:where(:not([aria-disabled="true"])):hover {
+  background: var(--pui-surface-subtle);
+}
+.pui-accordion-summary[aria-disabled="true"] {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+.pui-accordion-chevron {
+  flex-shrink: 0;
+  transform: rotate(-90deg);
+}
+[dir="rtl"] .pui-accordion-chevron,
+.pui-accordion[dir="rtl"] .pui-accordion-chevron {
+  transform: rotate(90deg);
+}
+.pui-accordion-item[open] > .pui-accordion-summary .pui-accordion-chevron {
+  transform: rotate(0deg);
+}
+.pui-accordion-body {
+  padding-block: 0 12px;
+  padding-inline: 14px;
+  padding-inline-start: 38px;
+  font-size: 13px;
+  color: var(--pui-text-muted);
+}
+.pui-accordion-item::details-content {
+  interpolate-size: allow-keywords;
+  overflow: clip;
+  contain: layout;
+}
+.pui-accordion-item:not([open])::details-content {
+  block-size: 0;
+}
+.pui-stepper {
+  padding: 12px 14px;
+  border: 1px solid var(--pui-border);
+  border-radius: var(--pui-radius);
+  background: var(--pui-surface);
+  color: var(--pui-text);
+}
+.pui-stepper-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.pui-stepper--vertical .pui-stepper-list {
+  flex-direction: column;
+  gap: 10px;
+}
+.pui-step {
+  flex: 1 1 150px;
+  min-width: 0;
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  position: relative;
+}
+.pui-stepper--vertical .pui-step {
+  flex: none;
+}
+.pui-step-trigger {
+  display: inline-flex;
+  align-items: flex-start;
+  gap: 10px;
+  width: 100%;
+  padding: 4px;
+  border: 0;
+  border-radius: var(--pui-radius-sm);
+  background: transparent;
+  color: inherit;
+  font-family: inherit;
+  text-align: start;
+  text-decoration: none;
+}
+button.pui-step-trigger,
+a.pui-step-trigger {
+  cursor: pointer;
+}
+button.pui-step-trigger:hover:not(:disabled),
+a.pui-step-trigger:hover {
+  background: var(--pui-surface-subtle);
+}
+button.pui-step-trigger:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+.pui-step-marker {
+  width: 26px;
+  height: 26px;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  font-size: 12px;
+  font-weight: 700;
+  border: 1.5px solid var(--pui-border-strong);
+  background: var(--pui-surface-subtle);
+  color: var(--pui-text-muted);
+}
+.pui-step[data-step-status="completed"] .pui-step-marker {
+  background: var(--pui-success-surface);
+  border-color: var(--pui-success-border);
+  color: var(--pui-success-text);
+}
+.pui-step[data-step-status="current"] .pui-step-marker {
+  background: var(--pui-accent);
+  border-color: var(--pui-accent);
+  color: var(--pui-accent-contrast);
+}
+.pui-step[data-step-status="error"] .pui-step-marker {
+  background: var(--pui-danger-surface);
+  border-color: var(--pui-danger-border);
+  color: var(--pui-danger-text);
+}
+.pui-step-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.pui-step-label {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--pui-text);
+}
+.pui-step[data-step-status="current"] .pui-step-label {
+  color: var(--pui-accent-text);
+  font-weight: 700;
+}
+.pui-step[data-step-status="error"] .pui-step-label {
+  color: var(--pui-danger-text);
+}
+.pui-step-desc {
+  font-size: 12px;
+  color: var(--pui-text-muted);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .pui-accordion-chevron {
+    transition: transform 0.18s ease;
+  }
+  .pui-accordion-item::details-content {
+    transition: block-size 0.22s ease, content-visibility 0.22s ease, display 0.22s ease;
+    transition-behavior: allow-discrete;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pui-btn,
+  .pui-accordion-chevron {
+    transition: none;
+  }
+}
+`;
+
+/**
+ * Emits CSS custom properties for light and dark themes, optionally including component styles.
+ */
+export function createThemeCss(options?: {
+  selector?: string;
+  darkSelector?: string;
+  light?: Partial<UiThemeTokens>;
+  dark?: Partial<UiThemeTokens>;
+  includePrimitivesCss?: boolean;
+}): string {
+  const selector = sanitizeSelector(options?.selector ?? ':root', ':root');
+  const darkSelector = sanitizeSelector(options?.darkSelector ?? '[data-theme="dark"]', '[data-theme="dark"]');
+
+  const lightTokens: UiThemeTokens = { ...UI_TOKENS_LIGHT, ...options?.light };
+  const darkTokens: UiThemeTokens = { ...UI_TOKENS_DARK, ...options?.dark };
+
+  const chunks = [
+    `${selector} {\n${renderTokenBlock(lightTokens)}\n}`,
+    `${darkSelector} {\n${renderTokenBlock(darkTokens)}\n}`,
+  ];
+
+  if (options?.includePrimitivesCss) {
+    chunks.push(UI_BASE_CSS.trim());
+  }
+
+  return chunks.join('\n\n');
+}
+
+/**
+ * Returns the standalone base CSS for @pallattu/ui primitives.
+ */
+export function getUiBaseCss(): string {
+  return UI_BASE_CSS.trim();
+}
+
+/**
+ * Injects the @pallattu/ui base stylesheet once per document or ShadowRoot. Safe no-op during SSR.
+ */
+export function injectUiStyles(target?: Document | ShadowRoot): HTMLStyleElement | null {
+  if (typeof document === 'undefined' && !target) return null;
+  const root = target ?? document;
+  if ('getElementById' in root && typeof root.getElementById === 'function') {
+    const existing = root.getElementById(UI_STYLE_ID);
+    if (existing) return existing as HTMLStyleElement;
+  } else if ('querySelector' in root) {
+    const existing = root.querySelector(`#${UI_STYLE_ID}`);
+    if (existing) return existing as HTMLStyleElement;
+  }
+
+  const ownerDoc = 'createElement' in root ? root : root.ownerDocument;
+  if (!ownerDoc) return null;
+  const styleEl = ownerDoc.createElement('style');
+  styleEl.id = UI_STYLE_ID;
+  styleEl.textContent = UI_BASE_CSS;
+  if ('head' in root && root.head) {
+    root.head.appendChild(styleEl);
+  } else {
+    root.appendChild(styleEl);
+  }
+  return styleEl;
+}

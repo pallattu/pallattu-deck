@@ -1,0 +1,66 @@
+{
+  "name": "@pallattu/ui",
+  "version": "1.5.0",
+  "description": "Zero-dependency, SSR-first, JSON-driven UI tokens and progressively enhanced app components with WCAG 2.2 AA light/dark themes.",
+  "type": "module",
+  "sideEffects": false,
+  "main": "./dist/index.umd.cjs",
+  "module": "./dist/index.es.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.es.js",
+      "require": "./dist/index.cjs"
+    },
+    "./tokens": {
+      "types": "./dist/tokens.d.ts",
+      "import": "./dist/tokens.es.js",
+      "require": "./dist/tokens.cjs"
+    },
+    "./primitives": {
+      "types": "./dist/primitives.d.ts",
+      "import": "./dist/primitives.es.js",
+      "require": "./dist/primitives.cjs"
+    },
+    "./tabs": {
+      "types": "./dist/tabs.d.ts",
+      "import": "./dist/tabs.es.js",
+      "require": "./dist/tabs.cjs"
+    },
+    "./accordion": {
+      "types": "./dist/accordion.d.ts",
+      "import": "./dist/accordion.es.js",
+      "require": "./dist/accordion.cjs"
+    },
+    "./stepper": {
+      "types": "./dist/stepper.d.ts",
+      "import": "./dist/stepper.es.js",
+      "require": "./dist/stepper.cjs"
+    }
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/pallattu/pallattu-deck.git",
+    "directory": "packages/ui"
+  },
+  "homepage": "https://deck.pallattu.dev",
+  "bugs": {
+    "url": "https://github.com/pallattu/pallattu-deck/issues"
+  },
+  "scripts": {
+    "build": "vite build && vite build --config vite.subpaths.config.ts && tsc --emitDeclarationOnly --declarationDir dist",
+    "typecheck": "tsc --noEmit"
+  },
+  "author": "Jacob George",
+  "license": "MIT",
+  "dependencies": {}
+}

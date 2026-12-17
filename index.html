@@ -110,6 +110,13 @@
                   </span>
                   <span class="nav-dropdown-item-desc">Multi-step wizards, conditional logic &amp; draft validation</span>
                 </button>
+                <button type="button" role="menuitem" class="nav-dropdown-item" data-product-nav="ui" data-tab="ui">
+                  <span class="nav-dropdown-item-row">
+                    <span class="nav-dropdown-item-title">UI Kit</span>
+                    <span class="nav-dropdown-item-pkg">@pallattu/ui</span>
+                  </span>
+                  <span class="nav-dropdown-item-desc">SSR-first tokens, cards, callouts, tabs, accordions &amp; steppers</span>
+                </button>
                 <button type="button" role="menuitem" class="nav-dropdown-item" data-product-nav="export" data-tab="export">
                   <span class="nav-dropdown-item-row">
                     <span class="nav-dropdown-item-title">Export</span>
@@ -208,6 +215,12 @@
                   <span class="nav-dropdown-item-row">
                     <span class="nav-dropdown-item-title">Forms &amp; Wizard API</span>
                     <span class="nav-dropdown-item-pkg">@pallattu/forms</span>
+                  </span>
+                </button>
+                <button type="button" role="menuitem" class="nav-dropdown-item" data-top-doc="ui-tokens-api">
+                  <span class="nav-dropdown-item-row">
+                    <span class="nav-dropdown-item-title">UI Kit &amp; Tokens API</span>
+                    <span class="nav-dropdown-item-pkg">@pallattu/ui</span>
                   </span>
                 </button>
                 <button type="button" role="menuitem" class="nav-dropdown-item" data-top-doc="export-api">
@@ -593,6 +606,23 @@
             <button type="button" class="sidebar-item" data-doc="forms-web-component">Web Component</button>
           </div>
 
+          <!-- UI Kit Scoped Sidebar -->
+          <div class="sidebar-product-panel" data-sidebar-product="ui">
+            <div class="sidebar-heading"><span>Pallattu UI Kit</span><code>@pallattu/ui</code></div>
+            <button type="button" class="sidebar-item" data-product-home="ui">UI Kit Overview</button>
+
+            <div class="sidebar-heading" style="margin-top:10px;"><span>Interactive Examples</span><code>Zero Deps</code></div>
+            <button type="button" class="sidebar-item" data-tab-jump="ui" data-scroll-target="standalone-ui-primitives">Tokens &amp; Primitives</button>
+            <button type="button" class="sidebar-item" data-tab-jump="ui" data-scroll-target="standalone-ui-tabs">Accessible Tabs</button>
+            <button type="button" class="sidebar-item" data-tab-jump="ui" data-scroll-target="standalone-ui-accordion">Native Accordion</button>
+            <button type="button" class="sidebar-item" data-tab-jump="ui" data-scroll-target="standalone-ui-stepper">Workflow Stepper</button>
+
+            <div class="sidebar-heading" style="margin-top:12px;"><span>Documentation</span><code>UI API</code></div>
+            <button type="button" class="sidebar-item" data-doc="ui-tokens-api">Tokens &amp; Theme Bridge</button>
+            <button type="button" class="sidebar-item" data-doc="ui-primitives-api">SSR Primitives</button>
+            <button type="button" class="sidebar-item" data-doc="ui-navigation-api">Tabs, Accordion &amp; Stepper</button>
+          </div>
+
           <!-- Export Scoped Sidebar -->
           <div class="sidebar-product-panel" data-sidebar-product="export">
             <div class="sidebar-heading"><span>Pallattu Export</span><code>@pallattu/export</code></div>
@@ -777,6 +807,10 @@
                   <button type="button" class="sh-block-card" data-sh-product="forms">
                     <span class="sh-block-top"><span class="sh-block-title">Forms</span><span class="sh-block-pkg">@pallattu/forms</span></span>
                     <span class="sh-block-desc">Multi-step onboarding wizards with conditional questions and saved drafts.</span>
+                  </button>
+                  <button type="button" class="sh-block-card" data-sh-product="ui">
+                    <span class="sh-block-top"><span class="sh-block-title">UI Kit</span><span class="sh-block-pkg">@pallattu/ui</span></span>
+                    <span class="sh-block-desc">SSR-first badges, callouts, stat strips, card grids, tabs, accordions, and steppers.</span>
                   </button>
                   <button type="button" class="sh-block-card" data-sh-product="ingest">
                     <span class="sh-block-top"><span class="sh-block-title">Ingest</span><span class="sh-block-pkg">@pallattu/ingest</span></span>
@@ -1547,6 +1581,44 @@
                 <div class="metric-chip">
                   <div class="metric-val">WCAG AA</div>
                   <div class="metric-lbl">Error summary &amp; RTL</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- UI Kit Dedicated Homepage Hero -->
+          <div class="hero-product-panel" data-hero-product="ui">
+            <div class="home-hero-top">
+              <div class="hero-copy">
+                <span class="hero-eyebrow">Zero Runtime Dependencies · @pallattu/ui</span>
+                <h1>SSR-First App Components &amp; Design Tokens From JSON</h1>
+                <p>
+                  Render WCAG 2.2 AA badges, callouts, KPI strips, card grids, tabs, native accordions, and steppers cleanly on the server, then progressively enhance them in any browser or framework.
+                </p>
+                <div class="hero-frameworks">
+                  <span class="hero-fw-badge">@pallattu/ui/tokens (5.2 kB gzip)</span>
+                  <span class="hero-fw-badge">@pallattu/ui/primitives</span>
+                  <span class="hero-fw-badge">Tabs · Accordion · Stepper</span>
+                  <span class="hero-fw-badge">Custom Elements</span>
+                </div>
+                <div class="hero-ctas">
+                  <button type="button" class="cta-primary" data-hero-scroll="standalone-ui-primitives">Try UI Kit Demos ↓</button>
+                  <button type="button" class="cta-secondary" data-hero-doc="ui-tokens-api">Tokens &amp; Theme Docs</button>
+                  <button type="button" class="cta-secondary" data-hero-doc="ui-navigation-api">Tabs &amp; Stepper Docs</button>
+                </div>
+              </div>
+              <div class="hero-metrics">
+                <div class="metric-chip">
+                  <div class="metric-val">3.5 kB</div>
+                  <div class="metric-lbl">Per subpath gzip</div>
+                </div>
+                <div class="metric-chip">
+                  <div class="metric-val">0 deps</div>
+                  <div class="metric-lbl">Zero dependencies</div>
+                </div>
+                <div class="metric-chip">
+                  <div class="metric-val">WCAG AA</div>
+                  <div class="metric-lbl">&gt;= 4.5:1 light &amp; dark</div>
                 </div>
               </div>
             </div>
@@ -3529,6 +3601,66 @@ const table = new PallattuTable(document.querySelector('#table')!, {
             </div>
           </div>
           <div id="standalone-forms-wc"></div>
+        </div>
+      </section>
+
+      <!-- TAB 5D: STANDALONE UI KIT -->
+      <section id="tab-ui" class="tab-panel">
+        <div class="demo-card" style="margin-bottom:16px;">
+          <div class="demo-card-header">
+            <div>
+              <h2>Design Tokens &amp; SSR Display Primitives (@pallattu/ui/tokens &amp; /primitives)</h2>
+              <p class="demo-card-subtitle">Switch host palette tokens live across StatStrip, Badges, Callouts, CardGrid, and EmptyState rendered from validated JSON specs.</p>
+            </div>
+            <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+              <button type="button" class="demo-btn" data-doc="ui-tokens-api">Tokens API →</button>
+              <button type="button" class="demo-btn" data-doc="ui-primitives-api">Primitives API →</button>
+              <span class="badge">@pallattu/ui/primitives</span>
+            </div>
+          </div>
+          <div id="standalone-ui-primitives"></div>
+        </div>
+
+        <div class="demo-card" style="margin-bottom:16px;">
+          <div class="demo-card-header">
+            <div>
+              <h2>Accessible Tabs &amp; &lt;pallattu-tabs&gt; (@pallattu/ui/tabs)</h2>
+              <p class="demo-card-subtitle">Keyboard ArrowLeft/ArrowRight, Home/End, automatic vs. manual activation, hidden="until-found" find-in-page sync, and Custom Element reconnect safety.</p>
+            </div>
+            <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+              <button type="button" class="demo-btn" data-doc="ui-navigation-api">Navigation API →</button>
+              <span class="badge">PallattuTabs</span>
+            </div>
+          </div>
+          <div id="standalone-ui-tabs"></div>
+        </div>
+
+        <div class="demo-card" style="margin-bottom:16px;">
+          <div class="demo-card-header">
+            <div>
+              <h2>Native &lt;details&gt; Accordion &amp; &lt;pallattu-accordion&gt; (@pallattu/ui/accordion)</h2>
+              <p class="demo-card-subtitle">Built on native &lt;details&gt;/&lt;summary&gt; with synchronized Expand/Collapse All controls and exclusive single-open mode.</p>
+            </div>
+            <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+              <button type="button" class="demo-btn" data-doc="ui-navigation-api">Navigation API →</button>
+              <span class="badge">PallattuAccordion</span>
+            </div>
+          </div>
+          <div id="standalone-ui-accordion"></div>
+        </div>
+
+        <div class="demo-card">
+          <div class="demo-card-header">
+            <div>
+              <h2>Workflow Stepper &amp; &lt;pallattu-stepper&gt; (@pallattu/ui/stepper)</h2>
+              <p class="demo-card-subtitle">Horizontal and vertical progress tracking with aria-current="step", non-color completion/error icons, and interactive step selection.</p>
+            </div>
+            <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+              <button type="button" class="demo-btn" data-doc="ui-navigation-api">Navigation API →</button>
+              <span class="badge">PallattuStepper</span>
+            </div>
+          </div>
+          <div id="standalone-ui-stepper"></div>
         </div>
       </section>
 

@@ -92,6 +92,14 @@ function loadFormsDemo(): Promise<void> {
   return formsDemoPromise;
 }
 
+let uiDemoPromise: Promise<void> | null = null;
+function loadUiDemo(): Promise<void> {
+  if (!uiDemoPromise) {
+    uiDemoPromise = import('./ui-demo.js').then((m) => m.initStandaloneUi());
+  }
+  return uiDemoPromise;
+}
+
 let exportDemoPromise: Promise<void> | null = null;
 function loadExportDemo(): Promise<void> {
   if (!exportDemoPromise) {
@@ -144,7 +152,7 @@ function showToast(message: string): void {
   }, 2400);
 }
 
-type SiteProduct = 'studio' | 'table' | 'charts' | 'transport' | 'ingest' | 'schedule' | 'flow' | 'query' | 'diff' | 'forms' | 'export' | 'layout';
+type SiteProduct = 'studio' | 'table' | 'charts' | 'transport' | 'ingest' | 'schedule' | 'flow' | 'query' | 'diff' | 'forms' | 'ui' | 'export' | 'layout';
 
 const PRODUCT_INSTALL_COMMANDS: Record<SiteProduct, string> = {
   studio: 'npm i @pallattu/deck',
@@ -157,6 +165,7 @@ const PRODUCT_INSTALL_COMMANDS: Record<SiteProduct, string> = {
   query: 'npm i @pallattu/query',
   diff: 'npm i @pallattu/diff',
   forms: 'npm i @pallattu/forms',
+  ui: 'npm i @pallattu/ui',
   export: 'npm i @pallattu/export',
   layout: 'npm i @pallattu/layout',
 };
@@ -172,6 +181,7 @@ const PRODUCT_LABELS: Record<SiteProduct, string> = {
   query: 'Query',
   diff: 'Diff',
   forms: 'Forms',
+  ui: 'UI Kit',
   export: 'Export',
   layout: 'Foundations',
 };
@@ -190,6 +200,7 @@ function getProductForDoc(docId: string): SiteProduct | null {
   if (docId.startsWith('query-')) return 'query';
   if (docId.startsWith('diff-')) return 'diff';
   if (docId.startsWith('forms-')) return 'forms';
+  if (docId.startsWith('ui-')) return 'ui';
   if (docId.startsWith('export-')) return 'export';
   return null;
 }
@@ -4404,6 +4415,7 @@ function activateTab(target: string, updateHash = true): void {
   if (product === 'query') void loadQueryDemo();
   if (product === 'diff') void loadDiffDemo();
   if (product === 'forms') void loadFormsDemo();
+  if (product === 'ui') void loadUiDemo();
   if (product === 'export') void loadExportDemo();
   if (product === 'layout') initStandaloneLayout();
   if (updateHash && !window.location.hash.startsWith('#deck=')) {
@@ -4442,6 +4454,7 @@ function activateExamplePage(tab: string, targetId: string, label?: string): voi
   if (product === 'query') void loadQueryDemo();
   if (product === 'diff') void loadDiffDemo();
   if (product === 'forms') void loadFormsDemo();
+  if (product === 'ui') void loadUiDemo();
   if (product === 'export') void loadExportDemo();
   if (product === 'layout') initStandaloneLayout();
 
@@ -4472,7 +4485,9 @@ function activateExamplePage(tab: string, targetId: string, label?: string): voi
                       ? 'Diff'
                       : product === 'forms'
                         ? 'Forms'
-                        : product === 'export'
+                        : product === 'ui'
+                          ? 'UI Kit'
+                          : product === 'export'
                           ? 'Export'
                           : 'Layout';
     if (backToGalleryBtn) {
@@ -4577,6 +4592,7 @@ function syncDocFromHash(): void {
     hash === '#query' ||
     hash === '#diff' ||
     hash === '#forms' ||
+    hash === '#ui' ||
     hash === '#export' ||
     hash === '#layout' ||
     hash === '#foundations'
@@ -5261,6 +5277,38 @@ if (qsDialog && qsInput && qsList) {
       kind: 'Demo',
       keywords: 'pallattu-form PallattuFormElement registerPallattuFormElement web component',
       onSelect: () => activateExamplePage('forms', 'standalone-forms-wc', '<pallattu-form> Element'),
+    },
+    {
+      id: 'demo-ui-primitives',
+      title: 'Design Tokens & Display Primitives (@pallattu/ui)',
+      subtitle: 'Live --pd-* token bridge with WCAG 2.2 AA StatStrip, Badges, Callouts, CardGrid, and EmptyState',
+      kind: 'Demo',
+      keywords: 'ui tokens primitives badge callout statstrip cardgrid emptystate createThemeCss mapHostPaletteToTokens',
+      onSelect: () => activateExamplePage('ui', 'standalone-ui-primitives', 'Tokens & Primitives'),
+    },
+    {
+      id: 'demo-ui-tabs',
+      title: 'Accessible Tabs & <pallattu-tabs> (@pallattu/ui/tabs)',
+      subtitle: 'Keyboard ArrowLeft/ArrowRight, Home/End, manual/automatic activation, and hidden="until-found" panels',
+      kind: 'Demo',
+      keywords: 'ui tabs PallattuTabs pallattu-tabs renderTabsHtml enhanceTabs',
+      onSelect: () => activateExamplePage('ui', 'standalone-ui-tabs', 'Accessible Tabs'),
+    },
+    {
+      id: 'demo-ui-accordion',
+      title: 'Native <details> Accordion & <pallattu-accordion> (@pallattu/ui/accordion)',
+      subtitle: 'Progressive <details>/<summary> accordion with Expand/Collapse All sync and exclusive mode',
+      kind: 'Demo',
+      keywords: 'ui accordion details summary PallattuAccordion pallattu-accordion renderAccordionHtml enhanceAccordion',
+      onSelect: () => activateExamplePage('ui', 'standalone-ui-accordion', 'Native Accordion'),
+    },
+    {
+      id: 'demo-ui-stepper',
+      title: 'Workflow Stepper & <pallattu-stepper> (@pallattu/ui/stepper)',
+      subtitle: 'Horizontal and vertical step indicator with aria-current="step" and interactive progress callbacks',
+      kind: 'Demo',
+      keywords: 'ui stepper progress PallattuStepper pallattu-stepper renderStepperHtml enhanceStepper',
+      onSelect: () => activateExamplePage('ui', 'standalone-ui-stepper', 'Workflow Stepper'),
     },
     {
       id: 'demo-export-panel',

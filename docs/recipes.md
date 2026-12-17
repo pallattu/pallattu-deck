@@ -2084,3 +2084,64 @@ const coreCanvas = createFlow(document.getElementById('flow-host')!, {
   edges: [{ id: 'e1', sourceNodeId: 'a', targetNodeId: 'b' }],
 });
 ```
+
+---
+
+## 43. SSR-First App UI Kit, Theme Bridge & Progressive Navigation (`@pallattu/ui`)
+
+Render WCAG 2.2 AA tokens, display primitives, tabs, native `<details>` accordions, and workflow steppers on the server with zero dependencies, then progressively enhance them in the browser:
+
+```ts
+import { createThemeCss, mapHostPaletteToTokens } from '@pallattu/ui/tokens';
+import { renderCalloutHtml, renderCardGridHtml, renderStatStripHtml } from '@pallattu/ui/primitives';
+import { enhanceTabs, renderTabsHtml } from '@pallattu/ui/tabs';
+import { enhanceAccordion, renderAccordionHtml } from '@pallattu/ui/accordion';
+import { enhanceStepper, renderStepperHtml } from '@pallattu/ui/stepper';
+
+const themeCss = createThemeCss({
+  light: mapHostPaletteToTokens({ accent: '#4338ca', radius: 12 }),
+  includePrimitivesCss: true,
+});
+
+// Server-side HTML string (works in Node, Deno, Bun, or edge workers with zero DOM)
+const html =
+  `<style>${themeCss}</style>` +
+  renderStatStripHtml({
+    items: [{ label: 'Open Requests', value: '24', delta: '+4', deltaDirection: 'up', tone: 'success' }],
+  }) +
+  renderCalloutHtml({ title: 'Synced', body: 'All devices online.', tone: 'info' }) +
+  renderStepperHtml({
+    ariaLabel: 'Approval stages',
+    interactive: true,
+    activeId: 'review',
+    steps: [
+      { id: 'draft', label: 'Draft' },
+      { id: 'review', label: 'Manager Review' },
+      { id: 'done', label: 'Approved' },
+    ],
+  }) +
+  renderTabsHtml({
+    ariaLabel: 'Record sections',
+    items: [
+      { id: 'overview', label: 'Overview', content: 'Summary details' },
+      { id: 'faq', label: 'FAQ', content: 'Operational guidelines' },
+    ],
+  }) +
+  renderAccordionHtml({
+    showToggleAll: true,
+    items: [{ id: 'ship', summary: 'Shipping schedule', content: 'Tuesdays and Thursdays', open: true }],
+  }) +
+  renderCardGridHtml({
+    columns: 2,
+    cards: [{ title: 'Camera #104', href: '/assets/104', badge: { label: 'Ready', tone: 'success' } }],
+  });
+
+// Client-side progressive enhancement (or mount PallattuTabs / <pallattu-tabs> directly)
+if (typeof document !== 'undefined') {
+  const root = document.getElementById('app')!;
+  root.innerHTML = html;
+  enhanceTabs(root, { onChange: (ev) => console.log('Tab:', ev.id) });
+  enhanceAccordion(root, { onChange: (ev) => console.log('Open:', ev.openIds) });
+  enhanceStepper(root, { onStepSelect: (ev) => console.log('Step:', ev.id) });
+}
+```

@@ -1,0 +1,291 @@
+import type { DocPage } from './docs-types.js';
+
+export const UI_API_PAGES: DocPage[] = [
+  {
+    id: 'ui-tokens-api',
+    title: 'UI Tokens & Theme Bridge (@pallattu/ui/tokens)',
+    category: 'API Reference',
+    summary:
+      'WCAG 2.2 AA light and dark --pd-* design tokens, CSS-injection-safe host palette mapping, scoped stylesheet generation, and SSR-safe style injection.',
+    keywords: [
+      'ui',
+      'tokens',
+      'theme',
+      'dark mode',
+      'UI_TOKENS_LIGHT',
+      'UI_TOKENS_DARK',
+      'createThemeCss',
+      'mapHostPaletteToTokens',
+      'injectUiStyles',
+      'sanitizeCssValue',
+    ],
+    sections: [
+      {
+        id: 'ui-tokens-quickstart',
+        heading: 'Generate Scoped Light & Dark Theme CSS',
+        paragraphs: [
+          'Import @pallattu/ui/tokens on its own (5.21 kB gzip ESM) without bundling any component renderers. Map host brand colors into --pd-* custom properties safely, or emit full component styles for Node SSR responses.',
+        ],
+        code: {
+          label: 'TypeScript',
+          language: 'ts',
+          content: `import {
+  UI_TOKENS_LIGHT,
+  UI_TOKENS_DARK,
+  createThemeCss,
+  mapHostPaletteToTokens,
+} from '@pallattu/ui/tokens';
+
+const brandLight = mapHostPaletteToTokens({
+  accent: '#4338ca',
+  accentSurface: '#eef2ff',
+  accentText: '#3730a3',
+  radius: 12,
+});
+
+const css = createThemeCss({
+  selector: ':root',
+  darkSelector: '[data-theme="dark"]',
+  light: brandLight,
+  includePrimitivesCss: true,
+});`,
+        },
+      },
+      {
+        id: 'ui-tokens-api-table',
+        heading: 'Tokens API Reference',
+        apiTable: [
+          {
+            name: 'UI_TOKENS_LIGHT / UI_TOKENS_DARK',
+            signature: 'Readonly<UiThemeTokens>',
+            description: 'Default light and dark palettes where every foreground/surface pair clears >= 4.5:1 WCAG 2.2 AA contrast.',
+          },
+          {
+            name: 'mapHostPaletteToTokens(palette, baseTheme?)',
+            signature: '(palette: UiHostPaletteInput, baseTheme?: UiTheme) => Partial<UiThemeTokens>',
+            description: 'Converts a host palette object into sanitized token overrides and proportional sm/md/lg border radii.',
+          },
+          {
+            name: 'createThemeCss(options?)',
+            signature: '(options?: { selector?, darkSelector?, light?, dark?, includePrimitivesCss? }) => string',
+            description: 'Generates :root and [data-theme="dark"] CSS variables with selector and property-value sanitization.',
+          },
+          {
+            name: 'injectUiStyles(target?)',
+            signature: '(target?: Document | ShadowRoot) => HTMLStyleElement | null',
+            description: 'Injects the @pallattu/ui stylesheet once per document or ShadowRoot. Returns null safely during Node SSR.',
+          },
+          {
+            name: 'sanitizeCssValue(value)',
+            signature: '(value: unknown) => string | null',
+            description: 'Rejects semicolons, braces, angle brackets, url(), expression(), and @import in untrusted theme strings.',
+          },
+        ],
+      },
+    ],
+  },
+  {
+    id: 'ui-primitives-api',
+    title: 'UI SSR Primitives (@pallattu/ui/primitives)',
+    category: 'API Reference',
+    summary:
+      'Pure JSON-driven, XSS-escaped SSR HTML renderers and validators for Badge, Callout, StatStrip, EmptyState, Card, CardGrid, and progressive Action buttons.',
+    keywords: [
+      'primitives',
+      'ssr',
+      'badge',
+      'callout',
+      'statStrip',
+      'emptyState',
+      'card',
+      'cardGrid',
+      'renderBadgeHtml',
+      'renderCalloutHtml',
+      'renderStatStripHtml',
+      'renderEmptyStateHtml',
+      'renderCardHtml',
+      'renderCardGridHtml',
+      'safeHref',
+      'parseUiSpec',
+    ],
+    sections: [
+      {
+        id: 'ui-primitives-quickstart',
+        heading: 'Render Validated Display Primitives on Server or Client',
+        paragraphs: [
+          'Every primitive takes a plain JSON specification, escapes text and attributes, restricts href and formAction via safeHref(), and pairs semantic color with non-color icons and screen-reader labels.',
+        ],
+        code: {
+          label: 'TypeScript',
+          language: 'ts',
+          content: `import {
+  renderCalloutHtml,
+  renderCardGridHtml,
+  renderStatStripHtml,
+  validateCardGridSpec,
+  type UiCardGridSpec,
+} from '@pallattu/ui/primitives';
+
+const gridSpec: UiCardGridSpec = {
+  columns: 2,
+  cards: [
+    {
+      title: 'Thermal Camera #104',
+      href: '/assets/104',
+      badge: { label: 'Ready', tone: 'success', icon: 'check' },
+      actions: [{ label: 'Reserve', formAction: '/assets/104/reserve', formMethod: 'post', variant: 'primary' }],
+    },
+  ],
+};
+
+const check = validateCardGridSpec(gridSpec);
+if (!check.valid) throw new Error(check.issues[0]?.message);
+
+const html =
+  renderStatStripHtml({ items: [{ label: 'Available', value: '48', delta: '+6', deltaDirection: 'up', tone: 'success' }] }) +
+  renderCalloutHtml({ title: 'Synced', body: 'All devices online.', tone: 'info' }) +
+  renderCardGridHtml(gridSpec);`,
+        },
+      },
+      {
+        id: 'ui-primitives-api-table',
+        heading: 'Primitives & Safety Helpers',
+        apiTable: [
+          {
+            name: 'renderBadgeHtml(spec) / renderCalloutHtml(spec)',
+            signature: '(spec: UiBadgeSpec | UiCalloutSpec) => string',
+            description: 'Renders semantic badges (subtle/solid/outline + optional dot/icon) and ARIA role-aware callout banners.',
+          },
+          {
+            name: 'renderStatStripHtml(spec)',
+            signature: '(spec: UiStatStripSpec) => string',
+            description: 'Renders responsive KPI cards with non-color trend icons, screen-reader direction text, and optional links.',
+          },
+          {
+            name: 'renderCardGridHtml(spec) / renderCardHtml(spec)',
+            signature: '(spec: UiCardGridSpec | UiCardSpec) => string',
+            description: 'Renders structured cards with badges, <dl> metadata, and actions, falling back to EmptyState when empty.',
+          },
+          {
+            name: 'renderEmptyStateHtml(spec) / renderActionHtml(action)',
+            signature: '(spec: UiEmptyStateSpec | UiActionSpec) => string',
+            description: 'Renders accessible empty states and progressive actions (<a> link, <form> submit button, or <button>).',
+          },
+          {
+            name: 'validate*Spec(spec) / parseUiSpec(json)',
+            signature: '(spec) => UiValidationResult',
+            description: 'Validates required fields, safe URLs, and enum values, and parses JSON while rejecting prototype-pollution keys.',
+          },
+        ],
+      },
+    ],
+  },
+  {
+    id: 'ui-navigation-api',
+    title: 'UI Tabs, Accordion & Stepper (@pallattu/ui/tabs, /accordion, /stepper)',
+    category: 'API Reference',
+    summary:
+      'SSR-first HTML renderers, progressive enhance*() hydrators, imperative controllers, and SSR-safe Custom Elements for Tabs, native <details> Accordions, and Steppers.',
+    keywords: [
+      'tabs',
+      'accordion',
+      'stepper',
+      'PallattuTabs',
+      'PallattuAccordion',
+      'PallattuStepper',
+      'pallattu-tabs',
+      'pallattu-accordion',
+      'pallattu-stepper',
+      'renderTabsHtml',
+      'enhanceTabs',
+      'renderAccordionHtml',
+      'enhanceAccordion',
+      'renderStepperHtml',
+      'enhanceStepper',
+    ],
+    sections: [
+      {
+        id: 'ui-navigation-quickstart',
+        heading: 'Progressive Enhancement or Imperative Controllers',
+        paragraphs: [
+          'Import each control from its dedicated subpath (@pallattu/ui/tabs, @pallattu/ui/accordion, @pallattu/ui/stepper). Render HTML on the server with render*Html() and upgrade with enhance*(), or mount a controller / Custom Element directly in the browser.',
+        ],
+        codeTabs: [
+          {
+            label: 'Tabs',
+            language: 'ts',
+            content: `import { PallattuTabs, registerPallattuTabsElement } from '@pallattu/ui/tabs';
+
+registerPallattuTabsElement();
+
+const tabs = new PallattuTabs(document.getElementById('tabs-host')!, {
+  ariaLabel: 'Record sections',
+  activation: 'automatic',
+  items: [
+    { id: 'overview', label: 'Overview', content: 'Summary details' },
+    { id: 'history', label: 'Audit Log', badge: '3', content: 'Transition history' },
+  ],
+  onChange: (ev) => console.log('Selected tab:', ev.id),
+});`,
+          },
+          {
+            label: 'Accordion',
+            language: 'ts',
+            content: `import { PallattuAccordion, registerPallattuAccordionElement } from '@pallattu/ui/accordion';
+
+registerPallattuAccordionElement();
+
+const accordion = new PallattuAccordion(document.getElementById('acc-host')!, {
+  heading: 'Operations FAQ',
+  showToggleAll: true,
+  items: [
+    { id: 'q1', summary: 'Shipping schedule', content: 'Dispatches every Tuesday.', open: true },
+    { id: 'q2', summary: 'Calibration cycle', content: 'Every 90 days.' },
+  ],
+});`,
+          },
+          {
+            label: 'Stepper',
+            language: 'ts',
+            content: `import { PallattuStepper, registerPallattuStepperElement } from '@pallattu/ui/stepper';
+
+registerPallattuStepperElement();
+
+const stepper = new PallattuStepper(document.getElementById('step-host')!, {
+  ariaLabel: 'Approval stages',
+  interactive: true,
+  activeId: 'review',
+  steps: [
+    { id: 'draft', label: 'Draft' },
+    { id: 'review', label: 'Manager Review' },
+    { id: 'done', label: 'Approved' },
+  ],
+  onStepSelect: (ev) => console.log('Step:', ev.id),
+});`,
+          },
+        ],
+      },
+      {
+        id: 'ui-navigation-api-table',
+        heading: 'Controllers, SSR Helpers & Custom Elements',
+        apiTable: [
+          {
+            name: 'renderTabsHtml / enhanceTabs / PallattuTabs',
+            signature: '@pallattu/ui/tabs',
+            description: 'Accessible tablist with hidden="until-found" find-in-page sync, RTL ArrowLeft/ArrowRight, Home/End, and <pallattu-tabs>.',
+          },
+          {
+            name: 'renderAccordionHtml / enhanceAccordion / PallattuAccordion',
+            signature: '@pallattu/ui/accordion',
+            description: 'Native <details>/<summary> accordion with optional exclusive mode, Expand/Collapse All button sync, and <pallattu-accordion>.',
+          },
+          {
+            name: 'renderStepperHtml / enhanceStepper / PallattuStepper',
+            signature: '@pallattu/ui/stepper',
+            description: 'Horizontal or vertical workflow progress tracker with aria-current="step", non-color status icons, and <pallattu-stepper>.',
+          },
+        ],
+      },
+    ],
+  },
+];

@@ -31,6 +31,7 @@ const PACKAGES = [
   { dir: 'packages/query', name: '@pallattu/query', foundation: true },
   { dir: 'packages/diff', name: '@pallattu/diff', foundation: true },
   { dir: 'packages/forms', name: '@pallattu/forms', foundation: true },
+  { dir: 'packages/ui', name: '@pallattu/ui', foundation: true },
   { dir: 'packages/charts', name: '@pallattu/charts', foundation: true },
   { dir: 'packages/table', name: '@pallattu/table', foundation: true },
   { dir: 'packages/deck', name: '@pallattu/deck', foundation: false },
@@ -3103,6 +3104,160 @@ if (validateFormSync(schema, init).valid) throw new Error('CJS/UMD @pallattu/for
   );
   run(process.execPath, ['consumer-esm.mjs'], formsDir);
   run(process.execPath, ['consumer-cjs.cjs'], formsDir);
+
+  console.log('[6e/13] Verifying ui-only packed consumer...');
+  const uiDir = join(consumersDir, 'ui-only');
+  mkdirSync(uiDir, { recursive: true });
+  writeFileSync(
+    join(uiDir, 'package.json'),
+    JSON.stringify({ name: 'consumer-ui-only', private: true, type: 'module' }, null, 2)
+  );
+  run('npm', ['install', '--no-audit', '--no-fund', packed['@pallattu/ui']], uiDir);
+  for (const forbidden of ['data', 'layout', 'transport', 'ingest', 'export', 'schedule', 'flow', 'query', 'diff', 'forms', 'charts', 'table', 'deck']) {
+    assert(
+      !existsSync(join(uiDir, 'node_modules', '@pallattu', forbidden)),
+      `ui-only consumer must not install @pallattu/${forbidden}`
+    );
+  }
+  const tokensBundleText = readFileSync(join(uiDir, 'node_modules', '@pallattu', 'ui', 'dist', 'tokens.es.js'), 'utf8');
+  assert(!tokensBundleText.includes('renderCardGridHtml'), '@pallattu/ui/tokens bundle must not include primitive renderers');
+  assert(!tokensBundleText.includes('renderTabsHtml'), '@pallattu/ui/tokens bundle must not include tabs renderer');
+  assert(!tokensBundleText.includes('renderAccordionHtml'), '@pallattu/ui/tokens bundle must not include accordion renderer');
+  assert(!tokensBundleText.includes('renderStepperHtml'), '@pallattu/ui/tokens bundle must not include stepper renderer');
+  writeConsumerTsConfig(uiDir);
+  writeFileSync(
+    join(uiDir, 'consumer.ts'),
+    `import {
+  UI_SCHEMA_VERSION,
+  parseUiSpec,
+  serializeUiSpec,
+  renderBadgeHtml,
+  renderCalloutHtml,
+  renderStatStripHtml,
+  renderEmptyStateHtml,
+  renderCardGridHtml,
+  type UiCardGridSpec,
+} from '@pallattu/ui';
+import {
+  UI_TOKENS_LIGHT,
+  UI_TOKENS_DARK,
+  createThemeCss,
+  mapHostPaletteToTokens,
+} from '@pallattu/ui/tokens';
+import {
+  renderCardHtml,
+  validateCardGridSpec,
+  type UiCardSpec,
+} from '@pallattu/ui/primitives';
+import {
+  PallattuTabs,
+  PallattuTabsElement,
+  enhanceTabs,
+  registerPallattuTabsElement,
+  renderTabsHtml,
+  validateTabsSpec,
+  type UiTabsSpec,
+} from '@pallattu/ui/tabs';
+import {
+  PallattuAccordion,
+  PallattuAccordionElement,
+  enhanceAccordion,
+  registerPallattuAccordionElement,
+  renderAccordionHtml,
+  validateAccordionSpec,
+  type UiAccordionSpec,
+} from '@pallattu/ui/accordion';
+import {
+  PallattuStepper,
+  PallattuStepperElement,
+  enhanceStepper,
+  registerPallattuStepperElement,
+  renderStepperHtml,
+  validateStepperSpec,
+  type UiStepperSpec,
+} from '@pallattu/ui/stepper';
+
+const overrides = mapHostPaletteToTokens({ accent: '#5234bc', radius: 12 });
+const css = createThemeCss({ light: overrides, includePrimitivesCss: true });
+const badge = renderBadgeHtml({ label: 'Active', tone: 'success', icon: 'check' });
+const callout = renderCalloutHtml({ title: 'Ready', body: 'All checks passed.', tone: 'info' });
+const stats = renderStatStripHtml({ items: [{ label: 'Open', value: '14', delta: '+2', deltaDirection: 'up', tone: 'success' }] });
+const empty = renderEmptyStateHtml({ title: 'Empty', icon: 'inbox' });
+const card: UiCardSpec = { title: 'Item 1', href: '/items/1' };
+const gridSpec: UiCardGridSpec = { cards: [card], columns: 2 };
+const validation = validateCardGridSpec(gridSpec);
+const gridHtml = renderCardGridHtml(gridSpec);
+const cardHtml = renderCardHtml(card);
+const roundTrip = parseUiSpec<UiCardGridSpec>(serializeUiSpec(gridSpec));
+
+const tabsSpec: UiTabsSpec = { items: [{ id: 'a', label: 'A', content: 'Alpha' }, { id: 'b', label: 'B', content: 'Beta' }] };
+const tabsHtml = renderTabsHtml(tabsSpec);
+const tabsVal = validateTabsSpec(tabsSpec);
+const accSpec: UiAccordionSpec = { items: [{ id: 'q1', summary: 'Q1', content: 'A1', open: true }] };
+const accHtml = renderAccordionHtml(accSpec);
+const accVal = validateAccordionSpec(accSpec);
+const stepSpec: UiStepperSpec = { activeId: 's1', steps: [{ id: 's1', label: 'Step 1' }, { id: 's2', label: 'Step 2' }] };
+const stepHtml = renderStepperHtml(stepSpec);
+const stepVal = validateStepperSpec(stepSpec);
+registerPallattuTabsElement();
+registerPallattuAccordionElement();
+registerPallattuStepperElement();
+void [
+  UI_SCHEMA_VERSION, UI_TOKENS_LIGHT, UI_TOKENS_DARK, css, badge, callout, stats, empty, validation, gridHtml, cardHtml, roundTrip,
+  PallattuTabs, PallattuTabsElement, enhanceTabs, tabsHtml, tabsVal,
+  PallattuAccordion, PallattuAccordionElement, enhanceAccordion, accHtml, accVal,
+  PallattuStepper, PallattuStepperElement, enhanceStepper, stepHtml, stepVal,
+];
+`
+  );
+  run(TSC_BIN, ['-p', join(uiDir, 'tsconfig.json')], uiDir);
+  writeFileSync(
+    join(uiDir, 'consumer-esm.mjs'),
+    `import { UI_SCHEMA_VERSION, parseUiSpec, serializeUiSpec } from '@pallattu/ui';
+import { createThemeCss, mapHostPaletteToTokens, injectUiStyles } from '@pallattu/ui/tokens';
+import { renderBadgeHtml, renderCalloutHtml, renderStatStripHtml, renderCardGridHtml, validateCardGridSpec } from '@pallattu/ui/primitives';
+import { renderTabsHtml, validateTabsSpec, registerPallattuTabsElement } from '@pallattu/ui/tabs';
+import { renderAccordionHtml, validateAccordionSpec, registerPallattuAccordionElement } from '@pallattu/ui/accordion';
+import { renderStepperHtml, validateStepperSpec, registerPallattuStepperElement } from '@pallattu/ui/stepper';
+if (UI_SCHEMA_VERSION !== 1) throw new Error('ESM UI_SCHEMA_VERSION mismatch');
+if (injectUiStyles() !== null) throw new Error('injectUiStyles should return null in Node SSR');
+registerPallattuTabsElement();
+registerPallattuAccordionElement();
+registerPallattuStepperElement();
+const css = createThemeCss({ light: mapHostPaletteToTokens({ accent: '#5234bc' }), includePrimitivesCss: true });
+if (!css.includes('--pd-accent: #5234bc;') || !css.includes('.pui-card-grid') || !css.includes('.pui-tabs')) throw new Error('ESM theme CSS failed');
+const gridSpec = { cards: [{ title: 'Row 1', href: '/r/1', badge: { label: 'OK', tone: 'success' } }] };
+if (!validateCardGridSpec(gridSpec).valid) throw new Error('ESM validateCardGridSpec failed');
+const html = renderCalloutHtml({ body: 'Ready', tone: 'info' }) + renderStatStripHtml({ items: [{ label: 'Count', value: '5' }] }) + renderBadgeHtml({ label: 'Done' }) + renderCardGridHtml(gridSpec);
+if (!html.includes('pui-card-grid') || !html.includes('href="/r/1"')) throw new Error('ESM primitives HTML failed');
+const tabsSpec = { items: [{ id: 'a', label: 'A', content: 'Alpha' }] };
+const accSpec = { items: [{ id: 'q1', summary: 'Q1', content: 'A1' }] };
+const stepSpec = { steps: [{ id: 's1', label: 'Step 1' }] };
+if (!validateTabsSpec(tabsSpec).valid || !renderTabsHtml(tabsSpec).includes('role="tablist"')) throw new Error('ESM tabs failed');
+if (!validateAccordionSpec(accSpec).valid || !renderAccordionHtml(accSpec).includes('pui-accordion-item')) throw new Error('ESM accordion failed');
+if (!validateStepperSpec(stepSpec).valid || !renderStepperHtml(stepSpec).includes('aria-current="step"')) throw new Error('ESM stepper failed');
+const restored = parseUiSpec(serializeUiSpec(gridSpec));
+if (restored.cards[0].title !== 'Row 1') throw new Error('ESM parseUiSpec failed');
+`
+  );
+  writeFileSync(
+    join(uiDir, 'consumer-cjs.cjs'),
+    `const { renderCardGridHtml, validateCardGridSpec } = require('@pallattu/ui/primitives');
+const { createThemeCss } = require('@pallattu/ui/tokens');
+const { renderTabsHtml } = require('@pallattu/ui/tabs');
+const { renderAccordionHtml } = require('@pallattu/ui/accordion');
+const { renderStepperHtml } = require('@pallattu/ui/stepper');
+const css = createThemeCss();
+if (!css.includes('--pd-surface:')) throw new Error('CJS tokens failed');
+if (!validateCardGridSpec({ cards: [{ title: 'A' }] }).valid) throw new Error('CJS validation failed');
+if (!renderCardGridHtml({ cards: [{ title: 'A' }] }).includes('pui-card-grid')) throw new Error('CJS renderCardGridHtml failed');
+if (!renderTabsHtml({ items: [{ id: 't1', label: 'One', content: 'Body' }] }).includes('role="tab"')) throw new Error('CJS tabs failed');
+if (!renderAccordionHtml({ items: [{ id: 'a1', summary: 'Sum', content: 'Body' }] }).includes('<details')) throw new Error('CJS accordion failed');
+if (!renderStepperHtml({ steps: [{ id: 's1', label: 'Start' }] }).includes('aria-current="step"')) throw new Error('CJS stepper failed');
+`
+  );
+  run(process.execPath, ['consumer-esm.mjs'], uiDir);
+  run(process.execPath, ['consumer-cjs.cjs'], uiDir);
 
   // 6. Table-only isolated consumer
   console.log('[7/13] Verifying table-only packed consumer...');
