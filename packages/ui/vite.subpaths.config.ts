@@ -11,6 +11,9 @@ export default defineConfig({
         tabs: resolve(__dirname, 'src/tabs.ts'),
         accordion: resolve(__dirname, 'src/accordion.ts'),
         stepper: resolve(__dirname, 'src/stepper.ts'),
+        dialog: resolve(__dirname, 'src/dialog.ts'),
+        menu: resolve(__dirname, 'src/menu.ts'),
+        toast: resolve(__dirname, 'src/toast.ts'),
       },
       formats: ['es', 'cjs'],
       fileName: (format, entryName) =>

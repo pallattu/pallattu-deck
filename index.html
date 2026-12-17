@@ -616,11 +616,15 @@
             <button type="button" class="sidebar-item" data-tab-jump="ui" data-scroll-target="standalone-ui-tabs">Accessible Tabs</button>
             <button type="button" class="sidebar-item" data-tab-jump="ui" data-scroll-target="standalone-ui-accordion">Native Accordion</button>
             <button type="button" class="sidebar-item" data-tab-jump="ui" data-scroll-target="standalone-ui-stepper">Workflow Stepper</button>
+            <button type="button" class="sidebar-item" data-tab-jump="ui" data-scroll-target="standalone-ui-dialog">Modal &amp; Drawer</button>
+            <button type="button" class="sidebar-item" data-tab-jump="ui" data-scroll-target="standalone-ui-menu">Action Menu</button>
+            <button type="button" class="sidebar-item" data-tab-jump="ui" data-scroll-target="standalone-ui-toast">Toast Region</button>
 
             <div class="sidebar-heading" style="margin-top:12px;"><span>Documentation</span><code>UI API</code></div>
             <button type="button" class="sidebar-item" data-doc="ui-tokens-api">Tokens &amp; Theme Bridge</button>
             <button type="button" class="sidebar-item" data-doc="ui-primitives-api">SSR Primitives</button>
             <button type="button" class="sidebar-item" data-doc="ui-navigation-api">Tabs, Accordion &amp; Stepper</button>
+            <button type="button" class="sidebar-item" data-doc="ui-overlays-api">Dialog, Menu &amp; Toast</button>
           </div>
 
           <!-- Export Scoped Sidebar -->
@@ -1593,18 +1597,20 @@
                 <span class="hero-eyebrow">Zero Runtime Dependencies · @pallattu/ui</span>
                 <h1>SSR-First App Components &amp; Design Tokens From JSON</h1>
                 <p>
-                  Render WCAG 2.2 AA badges, callouts, KPI strips, card grids, tabs, native accordions, and steppers cleanly on the server, then progressively enhance them in any browser or framework.
+                  Render WCAG 2.2 AA badges, callouts, KPI strips, card grids, tabs, native accordions, steppers, dialogs, menus, and toasts cleanly on the server, then progressively enhance them in any browser or framework.
                 </p>
                 <div class="hero-frameworks">
-                  <span class="hero-fw-badge">@pallattu/ui/tokens (5.2 kB gzip)</span>
+                  <span class="hero-fw-badge">@pallattu/ui/tokens (6.2 kB gzip)</span>
                   <span class="hero-fw-badge">@pallattu/ui/primitives</span>
                   <span class="hero-fw-badge">Tabs · Accordion · Stepper</span>
+                  <span class="hero-fw-badge">Dialog · Menu · Toast</span>
                   <span class="hero-fw-badge">Custom Elements</span>
                 </div>
                 <div class="hero-ctas">
                   <button type="button" class="cta-primary" data-hero-scroll="standalone-ui-primitives">Try UI Kit Demos ↓</button>
                   <button type="button" class="cta-secondary" data-hero-doc="ui-tokens-api">Tokens &amp; Theme Docs</button>
                   <button type="button" class="cta-secondary" data-hero-doc="ui-navigation-api">Tabs &amp; Stepper Docs</button>
+                  <button type="button" class="cta-secondary" data-hero-doc="ui-overlays-api">Overlays Docs</button>
                 </div>
               </div>
               <div class="hero-metrics">
@@ -3661,6 +3667,48 @@ const table = new PallattuTable(document.querySelector('#table')!, {
             </div>
           </div>
           <div id="standalone-ui-stepper"></div>
+        </div>
+
+        <div class="demo-card" style="margin-bottom:16px;">
+          <div class="demo-card-header">
+            <div>
+              <h2>Native Modal Dialog &amp; Slide-Over Drawer (@pallattu/ui/dialog)</h2>
+              <p class="demo-card-subtitle">Top-layer &lt;dialog&gt; modals and RTL-aware drawers with scroll containment, closedby light-dismiss fallback, returnValue handling, and &lt;pallattu-dialog&gt;.</p>
+            </div>
+            <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+              <button type="button" class="demo-btn" data-doc="ui-overlays-api">Overlays API →</button>
+              <span class="badge">PallattuDialog</span>
+            </div>
+          </div>
+          <div id="standalone-ui-dialog"></div>
+        </div>
+
+        <div class="demo-card" style="margin-bottom:16px;">
+          <div class="demo-card-header">
+            <div>
+              <h2>Popover Action Menu &amp; &lt;pallattu-menu&gt; (@pallattu/ui/menu)</h2>
+              <p class="demo-card-subtitle">commandfor/command="toggle-popover" trigger, focusgroup="menu nomemory", anchor positioning, checkboxes, radio groups, and separators.</p>
+            </div>
+            <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+              <button type="button" class="demo-btn" data-doc="ui-overlays-api">Overlays API →</button>
+              <span class="badge">PallattuMenu</span>
+            </div>
+          </div>
+          <div id="standalone-ui-menu"></div>
+        </div>
+
+        <div class="demo-card">
+          <div class="demo-card-header">
+            <div>
+              <h2>Persistent Toast Notification Region (@pallattu/ui/toast)</h2>
+              <p class="demo-card-subtitle">Non-light-dismissing popover="manual" stack with ariaNotify + live-region fallback, focus/hover timer pause, and accessible dismissal.</p>
+            </div>
+            <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+              <button type="button" class="demo-btn" data-doc="ui-overlays-api">Overlays API →</button>
+              <span class="badge">PallattuToastRegion</span>
+            </div>
+          </div>
+          <div id="standalone-ui-toast"></div>
         </div>
       </section>
 

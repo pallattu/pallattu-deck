@@ -1,19 +1,27 @@
 import {
   PallattuAccordion,
+  PallattuDialog,
+  PallattuMenu,
   PallattuStepper,
   PallattuTabs,
+  PallattuToastRegion,
   createThemeCss,
   injectUiStyles,
   mapHostPaletteToTokens,
   registerPallattuAccordionElement,
+  registerPallattuDialogElement,
+  registerPallattuMenuElement,
   registerPallattuStepperElement,
   registerPallattuTabsElement,
+  registerPallattuToastElement,
   renderBadgeHtml,
   renderCalloutHtml,
   renderCardGridHtml,
   renderEmptyStateHtml,
   renderStatStripHtml,
   type PallattuAccordionElement,
+  type PallattuDialogElement,
+  type PallattuMenuElement,
   type PallattuStepperElement,
   type PallattuTabsElement,
   type UiCardGridSpec,
@@ -384,4 +392,169 @@ export function initStandaloneUi(): void {
       { id: 'publish', label: 'Publish Release', status: 'upcoming', description: 'Waiting on preflight' },
     ],
   };
+
+  // 5. Dialog & Drawer Demo (PallattuDialog + <pallattu-dialog>)
+  const dialogHost = document.getElementById('standalone-ui-dialog');
+  if (dialogHost) {
+    registerPallattuDialogElement();
+    dialogHost.innerHTML = `
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+        <div id="ui-dialog-modal-mount"></div>
+        <div id="ui-dialog-drawer-mount"></div>
+        <button type="button" class="demo-btn" id="ui-dialog-wc-open">Open &lt;pallattu-dialog&gt;</button>
+        <pallattu-dialog id="ui-dialog-wc" variant="modal" closed-by="any"></pallattu-dialog>
+        <span id="ui-dialog-status" style="font-size:12px;color:var(--text-muted);">No dialog closed yet.</span>
+      </div>
+    `;
+    const dialogStatusEl = document.getElementById('ui-dialog-status')!;
+
+    new PallattuDialog(document.getElementById('ui-dialog-modal-mount')!, {
+      id: 'ui-demo-confirm-modal',
+      title: 'Archive Equipment Record',
+      body: 'Archiving removes this asset from active dispatch pools while retaining its inspection history.',
+      variant: 'modal',
+      closedBy: 'any',
+      triggerLabel: 'Open Confirmation Modal',
+      triggerVariant: 'primary',
+      secondaryAction: { label: 'Cancel', returnValue: 'cancel', autofocus: true },
+      primaryAction: { label: 'Archive Record', returnValue: 'archive', variant: 'danger' },
+      onClose: (ev) => {
+        dialogStatusEl.textContent = `Modal closed (returnValue: "${ev.returnValue || 'dismissed'}")`;
+      },
+    });
+
+    new PallattuDialog(document.getElementById('ui-dialog-drawer-mount')!, {
+      id: 'ui-demo-detail-drawer',
+      title: 'Inspection Details',
+      body: 'Slide-over drawer built on native <dialog> with logical RTL-aware edge alignment and scroll containment.',
+      variant: 'drawer-end',
+      closedBy: 'any',
+      triggerLabel: 'Open Slide-Over Drawer',
+      triggerVariant: 'secondary',
+      secondaryAction: { label: 'Close Drawer', returnValue: 'close', autofocus: true },
+      onClose: (ev) => {
+        dialogStatusEl.textContent = `Drawer closed (returnValue: "${ev.returnValue || 'dismissed'}")`;
+      },
+    });
+
+    const dialogWc = document.getElementById('ui-dialog-wc') as PallattuDialogElement;
+    dialogWc.options = {
+      id: 'ui-demo-wc-dialog',
+      title: 'Custom Element Dialog',
+      body: 'Rendered via <pallattu-dialog> with top-layer showModal() and Escape support.',
+      secondaryAction: { label: 'Done', returnValue: 'done', autofocus: true },
+      onClose: (ev) => {
+        dialogStatusEl.textContent = `<pallattu-dialog> closed (returnValue: "${ev.returnValue || 'dismissed'}")`;
+      },
+    };
+    document.getElementById('ui-dialog-wc-open')!.addEventListener('click', () => dialogWc.open());
+  }
+
+  // 6. Action Menu Demo (PallattuMenu + <pallattu-menu>)
+  const menuHost = document.getElementById('standalone-ui-menu');
+  if (menuHost) {
+    registerPallattuMenuElement();
+    menuHost.innerHTML = `
+      <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:center;">
+        <div id="ui-menu-mount"></div>
+        <pallattu-menu id="ui-menu-wc"></pallattu-menu>
+        <span id="ui-menu-status" style="font-size:12px;color:var(--text-muted);">Open a menu with click or ArrowDown.</span>
+      </div>
+    `;
+    const menuStatusEl = document.getElementById('ui-menu-status')!;
+
+    new PallattuMenu(document.getElementById('ui-menu-mount')!, {
+      id: 'ui-demo-actions-menu',
+      triggerLabel: 'Record Actions ▾',
+      triggerVariant: 'secondary',
+      items: [
+        { id: 'duplicate', label: 'Duplicate Record', shortcut: 'D' },
+        { id: 'pin', kind: 'checkbox', label: 'Pin to Top', checked: true },
+        { id: 'sep-1', kind: 'separator' },
+        { id: 'view-compact', kind: 'radio', label: 'Compact Density', group: 'density', checked: false },
+        { id: 'view-comfy', kind: 'radio', label: 'Comfortable Density', group: 'density', checked: true },
+        { id: 'sep-2', kind: 'separator' },
+        { id: 'archive', label: 'Archive Record', danger: true },
+      ],
+      onSelect: (ev) => {
+        menuStatusEl.textContent = `Selected "${ev.id}" (${ev.kind}${ev.checked !== undefined ? `, checked=${ev.checked}` : ''})`;
+      },
+    });
+
+    const menuWc = document.getElementById('ui-menu-wc') as PallattuMenuElement;
+    menuWc.options = {
+      id: 'ui-demo-wc-menu',
+      triggerLabel: '<pallattu-menu> Options ▾',
+      items: [
+        { id: 'export-csv', label: 'Export CSV' },
+        { id: 'docs-link', kind: 'link', label: 'Open Overlays API', href: '#docs/ui-overlays-api' },
+      ],
+      onSelect: (ev) => {
+        menuStatusEl.textContent = `<pallattu-menu> selected "${ev.id}"`;
+      },
+    };
+  }
+
+  // 7. Toast Notifications Demo (PallattuToastRegion + <pallattu-toast>)
+  const toastHost = document.getElementById('standalone-ui-toast');
+  if (toastHost) {
+    registerPallattuToastElement();
+    toastHost.innerHTML = `
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+        <button type="button" class="demo-btn primary" id="ui-toast-success">Show Success + Undo</button>
+        <button type="button" class="demo-btn" id="ui-toast-warning">Show Warning</button>
+        <button type="button" class="demo-btn" id="ui-toast-danger">Show Persistent Error</button>
+        <button type="button" class="demo-btn" id="ui-toast-clear">Dismiss All</button>
+        <span id="ui-toast-status" style="font-size:12px;color:var(--text-muted);">Active: 0 | History: 0</span>
+      </div>
+      <div id="ui-toast-region-mount"></div>
+    `;
+    const toastStatusEl = document.getElementById('ui-toast-status')!;
+    const syncToastStatus = (region: PallattuToastRegion, note?: string): void => {
+      const base = `Active: ${region.getToasts().length} | History: ${region.getHistory().length}`;
+      toastStatusEl.textContent = note ? `${base} (${note})` : base;
+    };
+
+    const toastRegion = new PallattuToastRegion(document.getElementById('ui-toast-region-mount')!, {
+      id: 'ui-demo-toasts',
+      position: 'bottom-end',
+      maxVisible: 4,
+      onAction: (toast) => syncToastStatus(toastRegion, `action clicked on ${toast.title ?? toast.id}`),
+      onDismiss: () => syncToastStatus(toastRegion),
+    });
+
+    document.getElementById('ui-toast-success')!.addEventListener('click', () => {
+      toastRegion.show({
+        title: 'Inventory Updated',
+        message: 'Assigned Thermal Camera #104 to North Hub.',
+        tone: 'success',
+        action: { label: 'Undo' },
+      });
+      syncToastStatus(toastRegion);
+    });
+
+    document.getElementById('ui-toast-warning')!.addEventListener('click', () => {
+      toastRegion.show({
+        title: 'Calibration Due',
+        message: 'Gateway Sensor #209 is due within 48 hours.',
+        tone: 'warning',
+      });
+      syncToastStatus(toastRegion);
+    });
+
+    document.getElementById('ui-toast-danger')!.addEventListener('click', () => {
+      toastRegion.show({
+        title: 'Sync Failed',
+        message: 'Could not reach telemetry endpoint. Retry from the toolbar.',
+        tone: 'danger',
+        persistent: true,
+      });
+      syncToastStatus(toastRegion);
+    });
+
+    document.getElementById('ui-toast-clear')!.addEventListener('click', () => {
+      toastRegion.dismissAll();
+      syncToastStatus(toastRegion, 'cleared');
+    });
+  }
 }

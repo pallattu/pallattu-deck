@@ -153,4 +153,97 @@ test.describe('@pallattu/ui Primitives, Tabs, Accordion, Stepper & WCAG 2.2 AA',
     expect(consoleErrors).toEqual([]);
     expect(pageErrors).toEqual([]);
   });
+
+  test('operates native modal dialog, slide-over drawer, popover action menu, and toast region with WCAG 2.2 AA contrast', async ({
+    page,
+  }) => {
+    const consoleErrors: string[] = [];
+    const pageErrors: string[] = [];
+    page.on('console', (msg) => {
+      if (msg.type() === 'error') consoleErrors.push(msg.text());
+    });
+    page.on('pageerror', (err) => pageErrors.push(err.message));
+
+    await page.goto(`${DEV_BASE}/#ui`);
+    await expect(page.locator('#standalone-ui-dialog')).toBeVisible();
+    await expect(page.locator('#standalone-ui-menu')).toBeVisible();
+    await expect(page.locator('#standalone-ui-toast')).toBeVisible();
+
+    // 1. Modal dialog open, contrast check, confirm submit & Escape dismissal
+    await page.locator('[data-pui-dialog-trigger="ui-demo-confirm-modal"]').click();
+    const modal = page.locator('#ui-demo-confirm-modal');
+    await expect(modal).toBeVisible();
+    await expectContrastAtLeast(modal.locator('.pui-dialog-title'));
+    await expectContrastAtLeast(modal.locator('.pui-dialog-body'));
+    await modal.locator('button[value="archive"]').click();
+    await expect(modal).toBeHidden();
+    await expect(page.locator('#ui-dialog-status')).toContainText('returnValue: "archive"');
+
+    // Reopen and close via Escape
+    await page.locator('[data-pui-dialog-trigger="ui-demo-confirm-modal"]').click();
+    await expect(modal).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(modal).toBeHidden();
+
+    // Slide-over drawer
+    await page.locator('[data-pui-dialog-trigger="ui-demo-detail-drawer"]').click();
+    const drawer = page.locator('#ui-demo-detail-drawer');
+    await expect(drawer).toBeVisible();
+    await drawer.locator('[data-pui-dialog-close]').click();
+    await expect(drawer).toBeHidden();
+
+    // 2. Action menu keyboard open, Space checkbox keep-open, Enter close + focus return
+    const menuTrigger = page.locator('#ui-menu-mount [data-pui-menu-trigger]');
+    await menuTrigger.focus();
+    await page.keyboard.press('ArrowDown');
+    const menuPopover = page.locator('#ui-demo-actions-menu-popover');
+    await expect(menuPopover).toBeVisible();
+    await expectContrastAtLeast(menuPopover.locator('.pui-menu-item').first());
+
+    const checkboxItem = menuPopover.locator('[data-pui-menu-id="pin"]');
+    await checkboxItem.focus();
+    await page.keyboard.press('Space');
+    await expect(checkboxItem).toHaveAttribute('aria-checked', 'false');
+    await expect(menuPopover).toBeVisible();
+
+    const dupItem = menuPopover.locator('[data-pui-menu-id="duplicate"]');
+    await dupItem.focus();
+    await page.keyboard.press('Enter');
+    await expect(menuPopover).toBeHidden();
+    await expect(menuTrigger).toBeFocused();
+    await expect(page.locator('#ui-menu-status')).toContainText('duplicate');
+
+    // 3. Toast region show, contrast check, action click & dismiss all
+    await page.locator('#ui-toast-success').click();
+    const toastRegion = page.locator('#ui-demo-toasts');
+    await expect(toastRegion).toBeVisible();
+    await expect(toastRegion.locator('.pui-toast')).toHaveCount(1);
+    await expectContrastAtLeast(toastRegion.locator('.pui-toast-title').first());
+    await expectContrastAtLeast(toastRegion.locator('.pui-toast-msg').first());
+
+    await toastRegion.locator('[data-pui-toast-action]').first().click();
+    await expect(page.locator('#ui-toast-status')).toContainText('action clicked');
+    await expect(toastRegion.locator('.pui-toast')).toHaveCount(0);
+
+    // 4. Dark mode contrast for open Dialog, Menu, and Toast
+    await page.locator('#btn-toggle-theme').click();
+    await page.locator('#ui-toast-danger').click();
+    await expectContrastAtLeast(toastRegion.locator('.pui-toast-title').first());
+    await expectContrastAtLeast(toastRegion.locator('.pui-toast-msg').first());
+    await page.locator('#ui-toast-clear').click();
+
+    await menuTrigger.click();
+    await expect(menuPopover).toBeVisible();
+    await expectContrastAtLeast(menuPopover.locator('.pui-menu-item').first());
+    await page.keyboard.press('Escape');
+
+    await page.locator('[data-pui-dialog-trigger="ui-demo-confirm-modal"]').click();
+    await expect(modal).toBeVisible();
+    await expectContrastAtLeast(modal.locator('.pui-dialog-title'));
+    await expectContrastAtLeast(modal.locator('.pui-dialog-body'));
+    await page.keyboard.press('Escape');
+
+    expect(consoleErrors).toEqual([]);
+    expect(pageErrors).toEqual([]);
+  });
 });

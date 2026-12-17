@@ -2145,3 +2145,54 @@ if (typeof document !== 'undefined') {
   enhanceStepper(root, { onStepSelect: (ev) => console.log('Step:', ev.id) });
 }
 ```
+
+---
+
+## 44. Native Modal Dialogs, Slide-Over Drawers, Action Menus & Toasts (`@pallattu/ui`)
+
+Compose top-layer native `<dialog>` confirmation modals and slide-over drawers (`@pallattu/ui/dialog`), popover action menus (`@pallattu/ui/menu`), and persistent-friendly toast regions (`@pallattu/ui/toast`) with zero third-party dependencies:
+
+```ts
+import { PallattuDialog } from '@pallattu/ui/dialog';
+import { PallattuMenu } from '@pallattu/ui/menu';
+import { PallattuToastRegion } from '@pallattu/ui/toast';
+
+const toasts = new PallattuToastRegion(document.getElementById('toast-host')!, {
+  position: 'bottom-end',
+  onAction: (toast) => console.log('Undo triggered for', toast.id),
+});
+
+const drawer = new PallattuDialog(document.getElementById('drawer-host')!, {
+  id: 'asset-drawer',
+  title: 'Archive Equipment',
+  body: 'Archiving removes this asset from dispatch while keeping audit logs.',
+  variant: 'drawer-end',
+  closedBy: 'any',
+  triggerLabel: 'Open Drawer',
+  secondaryAction: { label: 'Cancel', returnValue: 'cancel', autofocus: true },
+  primaryAction: { label: 'Archive', returnValue: 'archive', variant: 'danger' },
+  onClose: ({ returnValue }) => {
+    if (returnValue === 'archive') {
+      toasts.show({
+        title: 'Archived',
+        message: 'Record moved to archive.',
+        tone: 'success',
+        action: { label: 'Undo' },
+      });
+    }
+  },
+});
+
+const menu = new PallattuMenu(document.getElementById('menu-host')!, {
+  triggerLabel: 'Actions',
+  items: [
+    { id: 'duplicate', label: 'Duplicate', shortcut: 'D' },
+    { id: 'pin', kind: 'checkbox', label: 'Pinned', checked: true },
+    { id: 'sep', kind: 'separator' },
+    { id: 'archive', label: 'Archive...', danger: true },
+  ],
+  onSelect: ({ id }) => {
+    if (id === 'archive') drawer.open();
+  },
+});
+```

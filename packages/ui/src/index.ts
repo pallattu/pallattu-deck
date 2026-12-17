@@ -7,3 +7,6 @@ export * from './primitives.js';
 export * from './tabs.js';
 export * from './accordion.js';
 export * from './stepper.js';
+export * from './dialog.js';
+export * from './menu.js';
+export * from './toast.js';

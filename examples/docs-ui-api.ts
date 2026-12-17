@@ -288,4 +288,114 @@ const stepper = new PallattuStepper(document.getElementById('step-host')!, {
       },
     ],
   },
+  {
+    id: 'ui-overlays-api',
+    title: 'UI Dialog, Drawer, Menu & Toast (@pallattu/ui/dialog, /menu, /toast)',
+    category: 'API Reference',
+    summary:
+      'Top-layer native <dialog> modals and slide-over drawers, popover action menus with focusgroup keyboard navigation, and non-light-dismissing toast notification regions.',
+    keywords: [
+      'dialog',
+      'modal',
+      'drawer',
+      'menu',
+      'popover',
+      'toast',
+      'notification',
+      'PallattuDialog',
+      'PallattuMenu',
+      'PallattuToastRegion',
+      'pallattu-dialog',
+      'pallattu-menu',
+      'pallattu-toast',
+    ],
+    sections: [
+      {
+        id: 'ui-overlays-quickstart',
+        heading: 'Modals, Drawers, Menus & Toast Regions',
+        paragraphs: [
+          'Import each overlay from its own tree-shakeable subpath (@pallattu/ui/dialog, @pallattu/ui/menu, @pallattu/ui/toast). All three ship SSR HTML renderers, progressive enhance*() helpers, controller classes, and SSR-safe Custom Elements.',
+        ],
+        codeTabs: [
+          {
+            label: 'Dialog & Drawer',
+            language: 'ts',
+            content: `import { PallattuDialog, registerPallattuDialogElement } from '@pallattu/ui/dialog';
+
+registerPallattuDialogElement();
+
+const drawer = new PallattuDialog(document.getElementById('dlg-host')!, {
+  id: 'asset-drawer',
+  title: 'Inspection Details',
+  body: 'Review sensor calibration logs before dispatch.',
+  variant: 'drawer-end',
+  closedBy: 'any',
+  triggerLabel: 'Open Drawer',
+  secondaryAction: { label: 'Close', returnValue: 'close', autofocus: true },
+  onClose: (ev) => console.log('returnValue:', ev.returnValue),
+});`,
+          },
+          {
+            label: 'Action Menu',
+            language: 'ts',
+            content: `import { PallattuMenu, registerPallattuMenuElement } from '@pallattu/ui/menu';
+
+registerPallattuMenuElement();
+
+const menu = new PallattuMenu(document.getElementById('menu-host')!, {
+  triggerLabel: 'Actions',
+  items: [
+    { id: 'duplicate', label: 'Duplicate', shortcut: 'D' },
+    { id: 'pin', kind: 'checkbox', label: 'Pin Row', checked: true },
+    { id: 'sep', kind: 'separator' },
+    { id: 'archive', label: 'Archive', danger: true },
+  ],
+  onSelect: (ev) => console.log('Menu item:', ev.id, ev.checked),
+});`,
+          },
+          {
+            label: 'Toast Region',
+            language: 'ts',
+            content: `import { PallattuToastRegion, registerPallattuToastElement } from '@pallattu/ui/toast';
+
+registerPallattuToastElement();
+
+const toasts = new PallattuToastRegion(document.getElementById('toast-host')!, {
+  position: 'bottom-end',
+  maxVisible: 4,
+  onAction: (toast) => console.log('Undo clicked for', toast.id),
+});
+
+toasts.show({
+  title: 'Saved',
+  message: 'Updated equipment assignment.',
+  tone: 'success',
+  action: { label: 'Undo' },
+});`,
+          },
+        ],
+      },
+      {
+        id: 'ui-overlays-api-table',
+        heading: 'Overlays API Reference',
+        apiTable: [
+          {
+            name: 'renderDialogHtml / enhanceDialog / PallattuDialog',
+            signature: '@pallattu/ui/dialog',
+            description: 'Native <dialog> modal and drawer-start/drawer-end panels with closedby light-dismiss fallback, returnValue reset, and <pallattu-dialog>.',
+          },
+          {
+            name: 'renderMenuHtml / enhanceMenu / PallattuMenu',
+            signature: '@pallattu/ui/menu',
+            description: 'Popover action menu using commandfor/command="toggle-popover", focusgroup="menu nomemory", checkboxes/radios, and <pallattu-menu>.',
+          },
+          {
+            name: 'renderToastRegionHtml / PallattuToastRegion / <pallattu-toast>',
+            signature: '@pallattu/ui/toast',
+            description: 'Non-light-dismissing popover="manual" region with ariaNotify + live-region fallback, hover/focus pause, and focus-safe dismissal.',
+          },
+        ],
+      },
+    ],
+  },
 ];

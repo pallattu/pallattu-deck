@@ -37,6 +37,21 @@
       "types": "./dist/stepper.d.ts",
       "import": "./dist/stepper.es.js",
       "require": "./dist/stepper.cjs"
+    },
+    "./dialog": {
+      "types": "./dist/dialog.d.ts",
+      "import": "./dist/dialog.es.js",
+      "require": "./dist/dialog.cjs"
+    },
+    "./menu": {
+      "types": "./dist/menu.d.ts",
+      "import": "./dist/menu.es.js",
+      "require": "./dist/menu.cjs"
+    },
+    "./toast": {
+      "types": "./dist/toast.d.ts",
+      "import": "./dist/toast.es.js",
+      "require": "./dist/toast.cjs"
     }
   },
   "files": [

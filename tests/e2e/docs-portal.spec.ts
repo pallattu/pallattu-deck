@@ -30,8 +30,16 @@ test.describe('Docs Portal, Interactive Theme Builder, and Quick Search', () => 
     // Navigate to Theming & Builder
     await page.locator('[data-doc="theming-api"]').click();
     await expect(page.locator('#docs-content-root h2')).toHaveText('Theming & Brand Builder');
-    await expect(page.locator('#docs-theme-builder-host .tb-preview svg')).toBeVisible();
+    await expect(page.locator('#docs-theme-builder-host .tb-preview-chart svg')).toBeVisible();
     await expect(page.locator('#docs-theme-builder-host .pt-table-root')).toBeVisible();
+    await expect(page.locator('#docs-theme-builder-host .tb-preview-ui .pui-callout')).toBeVisible();
+    await expect(page.locator('#docs-theme-builder-host .tb-preview-ui .pui-stepper')).toBeVisible();
+
+    await page.locator('[data-tb="fontFamily"]').selectOption('ui-monospace, SFMono-Regular, Menlo, monospace');
+    const uiFontFamily = await page
+      .locator('#docs-theme-builder-host .tb-preview-ui .pui-callout')
+      .evaluate((el) => getComputedStyle(el).fontFamily);
+    expect(uiFontFamily.toLowerCase()).toContain('mono');
 
     // Change density to compact and verify preview table row height + generated TS snippet update
     await page.locator('[data-tb="density"]').selectOption('compact');
@@ -502,12 +510,15 @@ test.describe('Docs Portal, Interactive Theme Builder, and Quick Search', () => 
     await expect(page.locator('#ui-tabs-mount .pui-tabs')).toBeVisible();
     await expect(page.locator('#ui-accordion-mount .pui-accordion')).toBeVisible();
     await expect(page.locator('#ui-stepper-mount .pui-stepper')).toBeVisible();
+    await expect(page.locator('#ui-dialog-modal-mount [data-pui-dialog-trigger]')).toBeVisible();
+    await expect(page.locator('#ui-menu-mount [data-pui-menu-trigger]')).toBeVisible();
+    await expect(page.locator('#standalone-ui-toast #ui-toast-success')).toBeVisible();
 
-    // 17. Quick Search jumps to UI Navigation API docs
+    // 17. Quick Search jumps to UI Overlays API docs
     await page.locator('#btn-quick-search').click();
-    await page.locator('#quick-search-input').fill('UI Tabs, Accordion & Stepper');
+    await page.locator('#quick-search-input').fill('UI Dialog, Drawer, Menu & Toast');
     await page.locator('#quick-search-input').press('Enter');
-    await expect(page.locator('#docs-content-root h2')).toHaveText('UI Tabs, Accordion & Stepper (@pallattu/ui/tabs, /accordion, /stepper)');
+    await expect(page.locator('#docs-content-root h2')).toHaveText('UI Dialog, Drawer, Menu & Toast (@pallattu/ui/dialog, /menu, /toast)');
 
     expect(errors).toEqual([]);
   });

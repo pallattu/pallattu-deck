@@ -1,6 +1,7 @@
 import { PallattuChart } from '@pallattu/charts';
 import { applyThemeTokensToElement, type DeckDensity, type DeckThemeTokens } from '@pallattu/deck';
 import { PallattuTable } from '@pallattu/table';
+import { injectUiStyles, renderBadgeHtml, renderCalloutHtml, renderStepperHtml } from '@pallattu/ui';
 
 export interface ThemeBuilderOptions {
   onApplyToSite?: (tokens: DeckThemeTokens, density: DeckDensity) => void;
@@ -119,17 +120,40 @@ export function mountThemeBuilder(
   const preview = document.createElement('div');
   preview.className = 'tb-preview';
   preview.innerHTML = `
-    <div class="tb-preview-label">Live Preview (@pallattu/charts + @pallattu/table)</div>
+    <div class="tb-preview-label">Live Preview (@pallattu/charts + @pallattu/table + @pallattu/ui)</div>
     <div class="tb-preview-chart" style="height:210px;"></div>
     <div class="tb-preview-table" style="height:210px;"></div>
+    <div class="tb-preview-ui" style="display:flex;flex-direction:column;gap:8px;margin-top:8px;"></div>
   `;
 
   root.append(controls, preview);
   container.appendChild(root);
 
+  injectUiStyles(container.ownerDocument);
   const chartHost = preview.querySelector<HTMLElement>('.tb-preview-chart')!;
   const tableHost = preview.querySelector<HTMLElement>('.tb-preview-table')!;
+  const uiHost = preview.querySelector<HTMLElement>('.tb-preview-ui')!;
   const codeEl = controls.querySelector<HTMLElement>('[data-tb-code]')!;
+
+  uiHost.innerHTML =
+    `<div class="pui-surface" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">` +
+    renderBadgeHtml({ label: 'Active Theme', tone: 'accent', variant: 'solid' }) +
+    renderBadgeHtml({ label: 'WCAG AA Ready', tone: 'success', icon: 'check' }) +
+    `</div>` +
+    renderCalloutHtml({
+      title: 'UI Kit Token Sync',
+      body: 'Accent, surface, border, font family, and radius apply across @pallattu/ui.',
+      tone: 'info',
+    }) +
+    renderStepperHtml({
+      ariaLabel: 'Theme preview steps',
+      activeId: 'preview',
+      steps: [
+        { id: 'tokens', label: 'Tokens' },
+        { id: 'preview', label: 'Preview' },
+        { id: 'export', label: 'Export' },
+      ],
+    });
 
   const previewChart = new PallattuChart(chartHost, {
     type: 'stackedBar',

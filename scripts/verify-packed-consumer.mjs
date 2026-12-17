@@ -3124,6 +3124,9 @@ if (validateFormSync(schema, init).valid) throw new Error('CJS/UMD @pallattu/for
   assert(!tokensBundleText.includes('renderTabsHtml'), '@pallattu/ui/tokens bundle must not include tabs renderer');
   assert(!tokensBundleText.includes('renderAccordionHtml'), '@pallattu/ui/tokens bundle must not include accordion renderer');
   assert(!tokensBundleText.includes('renderStepperHtml'), '@pallattu/ui/tokens bundle must not include stepper renderer');
+  assert(!tokensBundleText.includes('renderDialogHtml'), '@pallattu/ui/tokens bundle must not include dialog renderer');
+  assert(!tokensBundleText.includes('renderMenuHtml'), '@pallattu/ui/tokens bundle must not include menu renderer');
+  assert(!tokensBundleText.includes('renderToastRegionHtml'), '@pallattu/ui/tokens bundle must not include toast renderer');
   writeConsumerTsConfig(uiDir);
   writeFileSync(
     join(uiDir, 'consumer.ts'),
@@ -3176,6 +3179,32 @@ import {
   validateStepperSpec,
   type UiStepperSpec,
 } from '@pallattu/ui/stepper';
+import {
+  PallattuDialog,
+  PallattuDialogElement,
+  enhanceDialog,
+  registerPallattuDialogElement,
+  renderDialogHtml,
+  validateDialogSpec,
+  type UiDialogSpec,
+} from '@pallattu/ui/dialog';
+import {
+  PallattuMenu,
+  PallattuMenuElement,
+  enhanceMenu,
+  registerPallattuMenuElement,
+  renderMenuHtml,
+  validateMenuSpec,
+  type UiMenuSpec,
+} from '@pallattu/ui/menu';
+import {
+  PallattuToastRegion,
+  PallattuToastElement,
+  registerPallattuToastElement,
+  renderToastRegionHtml,
+  validateToastSpec,
+  type UiToastSpec,
+} from '@pallattu/ui/toast';
 
 const overrides = mapHostPaletteToTokens({ accent: '#5234bc', radius: 12 });
 const css = createThemeCss({ light: overrides, includePrimitivesCss: true });
@@ -3199,14 +3228,29 @@ const accVal = validateAccordionSpec(accSpec);
 const stepSpec: UiStepperSpec = { activeId: 's1', steps: [{ id: 's1', label: 'Step 1' }, { id: 's2', label: 'Step 2' }] };
 const stepHtml = renderStepperHtml(stepSpec);
 const stepVal = validateStepperSpec(stepSpec);
+const dlgSpec: UiDialogSpec = { title: 'Confirm', body: 'Proceed?', triggerLabel: 'Open' };
+const dlgHtml = renderDialogHtml(dlgSpec);
+const dlgVal = validateDialogSpec(dlgSpec);
+const menuSpec: UiMenuSpec = { triggerLabel: 'Menu', items: [{ id: 'm1', label: 'One' }] };
+const menuHtml = renderMenuHtml(menuSpec);
+const menuVal = validateMenuSpec(menuSpec);
+const toastSpec: UiToastSpec = { message: 'Saved', tone: 'success' };
+const toastVal = validateToastSpec(toastSpec);
+const toastRegionHtml = renderToastRegionHtml({ initialToasts: [toastSpec] });
 registerPallattuTabsElement();
 registerPallattuAccordionElement();
 registerPallattuStepperElement();
+registerPallattuDialogElement();
+registerPallattuMenuElement();
+registerPallattuToastElement();
 void [
   UI_SCHEMA_VERSION, UI_TOKENS_LIGHT, UI_TOKENS_DARK, css, badge, callout, stats, empty, validation, gridHtml, cardHtml, roundTrip,
   PallattuTabs, PallattuTabsElement, enhanceTabs, tabsHtml, tabsVal,
   PallattuAccordion, PallattuAccordionElement, enhanceAccordion, accHtml, accVal,
   PallattuStepper, PallattuStepperElement, enhanceStepper, stepHtml, stepVal,
+  PallattuDialog, PallattuDialogElement, enhanceDialog, dlgHtml, dlgVal,
+  PallattuMenu, PallattuMenuElement, enhanceMenu, menuHtml, menuVal,
+  PallattuToastRegion, PallattuToastElement, toastRegionHtml, toastVal,
 ];
 `
   );
@@ -3219,13 +3263,19 @@ import { renderBadgeHtml, renderCalloutHtml, renderStatStripHtml, renderCardGrid
 import { renderTabsHtml, validateTabsSpec, registerPallattuTabsElement } from '@pallattu/ui/tabs';
 import { renderAccordionHtml, validateAccordionSpec, registerPallattuAccordionElement } from '@pallattu/ui/accordion';
 import { renderStepperHtml, validateStepperSpec, registerPallattuStepperElement } from '@pallattu/ui/stepper';
+import { renderDialogHtml, validateDialogSpec, registerPallattuDialogElement } from '@pallattu/ui/dialog';
+import { renderMenuHtml, validateMenuSpec, registerPallattuMenuElement } from '@pallattu/ui/menu';
+import { renderToastRegionHtml, validateToastSpec, registerPallattuToastElement } from '@pallattu/ui/toast';
 if (UI_SCHEMA_VERSION !== 1) throw new Error('ESM UI_SCHEMA_VERSION mismatch');
 if (injectUiStyles() !== null) throw new Error('injectUiStyles should return null in Node SSR');
 registerPallattuTabsElement();
 registerPallattuAccordionElement();
 registerPallattuStepperElement();
+registerPallattuDialogElement();
+registerPallattuMenuElement();
+registerPallattuToastElement();
 const css = createThemeCss({ light: mapHostPaletteToTokens({ accent: '#5234bc' }), includePrimitivesCss: true });
-if (!css.includes('--pd-accent: #5234bc;') || !css.includes('.pui-card-grid') || !css.includes('.pui-tabs')) throw new Error('ESM theme CSS failed');
+if (!css.includes('--pd-accent: #5234bc;') || !css.includes('.pui-card-grid') || !css.includes('.pui-tabs') || !css.includes('.pui-dialog')) throw new Error('ESM theme CSS failed');
 const gridSpec = { cards: [{ title: 'Row 1', href: '/r/1', badge: { label: 'OK', tone: 'success' } }] };
 if (!validateCardGridSpec(gridSpec).valid) throw new Error('ESM validateCardGridSpec failed');
 const html = renderCalloutHtml({ body: 'Ready', tone: 'info' }) + renderStatStripHtml({ items: [{ label: 'Count', value: '5' }] }) + renderBadgeHtml({ label: 'Done' }) + renderCardGridHtml(gridSpec);
@@ -3233,9 +3283,15 @@ if (!html.includes('pui-card-grid') || !html.includes('href="/r/1"')) throw new 
 const tabsSpec = { items: [{ id: 'a', label: 'A', content: 'Alpha' }] };
 const accSpec = { items: [{ id: 'q1', summary: 'Q1', content: 'A1' }] };
 const stepSpec = { steps: [{ id: 's1', label: 'Step 1' }] };
+const dlgSpec = { title: 'Confirm', body: 'Proceed?' };
+const menuSpec = { triggerLabel: 'Actions', items: [{ id: 'm1', label: 'Run' }] };
+const toastSpec = { message: 'Done', tone: 'success' };
 if (!validateTabsSpec(tabsSpec).valid || !renderTabsHtml(tabsSpec).includes('role="tablist"')) throw new Error('ESM tabs failed');
 if (!validateAccordionSpec(accSpec).valid || !renderAccordionHtml(accSpec).includes('pui-accordion-item')) throw new Error('ESM accordion failed');
 if (!validateStepperSpec(stepSpec).valid || !renderStepperHtml(stepSpec).includes('aria-current="step"')) throw new Error('ESM stepper failed');
+if (!validateDialogSpec(dlgSpec).valid || !renderDialogHtml(dlgSpec).includes('<dialog')) throw new Error('ESM dialog failed');
+if (!validateMenuSpec(menuSpec).valid || !renderMenuHtml(menuSpec).includes('popover="auto"')) throw new Error('ESM menu failed');
+if (!validateToastSpec(toastSpec).valid || !renderToastRegionHtml({ initialToasts: [toastSpec] }).includes('popover="manual"')) throw new Error('ESM toast failed');
 const restored = parseUiSpec(serializeUiSpec(gridSpec));
 if (restored.cards[0].title !== 'Row 1') throw new Error('ESM parseUiSpec failed');
 `
@@ -3247,6 +3303,9 @@ const { createThemeCss } = require('@pallattu/ui/tokens');
 const { renderTabsHtml } = require('@pallattu/ui/tabs');
 const { renderAccordionHtml } = require('@pallattu/ui/accordion');
 const { renderStepperHtml } = require('@pallattu/ui/stepper');
+const { renderDialogHtml } = require('@pallattu/ui/dialog');
+const { renderMenuHtml } = require('@pallattu/ui/menu');
+const { renderToastRegionHtml } = require('@pallattu/ui/toast');
 const css = createThemeCss();
 if (!css.includes('--pd-surface:')) throw new Error('CJS tokens failed');
 if (!validateCardGridSpec({ cards: [{ title: 'A' }] }).valid) throw new Error('CJS validation failed');
@@ -3254,6 +3313,9 @@ if (!renderCardGridHtml({ cards: [{ title: 'A' }] }).includes('pui-card-grid')) 
 if (!renderTabsHtml({ items: [{ id: 't1', label: 'One', content: 'Body' }] }).includes('role="tab"')) throw new Error('CJS tabs failed');
 if (!renderAccordionHtml({ items: [{ id: 'a1', summary: 'Sum', content: 'Body' }] }).includes('<details')) throw new Error('CJS accordion failed');
 if (!renderStepperHtml({ steps: [{ id: 's1', label: 'Start' }] }).includes('aria-current="step"')) throw new Error('CJS stepper failed');
+if (!renderDialogHtml({ title: 'T', body: 'B' }).includes('<dialog')) throw new Error('CJS dialog failed');
+if (!renderMenuHtml({ triggerLabel: 'M', items: [{ id: 'i', label: 'I' }] }).includes('popover="auto"')) throw new Error('CJS menu failed');
+if (!renderToastRegionHtml({}).includes('role="region"')) throw new Error('CJS toast failed');
 `
   );
   run(process.execPath, ['consumer-esm.mjs'], uiDir);

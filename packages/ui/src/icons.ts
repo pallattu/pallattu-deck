@@ -17,6 +17,8 @@ const ICON_PATHS: Record<UiIconName, string> = {
   trendDown: '<path d="m2.5 5 4 4 2.5-2.5 4.5 4.5"/><path d="M10.5 11h3V8"/>',
   trendFlat: '<path d="M2.5 8h11"/><path d="m10.5 5.5 3 2.5-3 2.5"/>',
   chevronDown: '<path d="m4 6 4 4 4-4"/>',
+  close: '<path d="M4 4l8 8M12 4l-8 8"/>',
+  moreHorizontal: '<circle cx="3.5" cy="8" r="1.2" fill="currentColor" stroke="none"/><circle cx="8" cy="8" r="1.2" fill="currentColor" stroke="none"/><circle cx="12.5" cy="8" r="1.2" fill="currentColor" stroke="none"/>',
 };
 
 /**

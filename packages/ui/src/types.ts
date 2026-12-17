@@ -27,7 +27,9 @@ export type UiIconName =
   | 'trendUp'
   | 'trendDown'
   | 'trendFlat'
-  | 'chevronDown';
+  | 'chevronDown'
+  | 'close'
+  | 'moreHorizontal';
 
 export interface UiActionSpec {
   id?: string;
@@ -241,6 +243,75 @@ export interface UiStepperSpec {
   activeId?: string;
   orientation?: 'horizontal' | 'vertical';
   interactive?: boolean;
+  theme?: UiTheme;
+  dir?: UiDirection;
+}
+
+export type UiDialogVariant = 'modal' | 'drawer-end' | 'drawer-start';
+
+export type UiDialogClosedBy = 'any' | 'closerequest' | 'none';
+
+export interface UiDialogSpec {
+  id?: string;
+  title: string;
+  body: string;
+  variant?: UiDialogVariant;
+  closedBy?: UiDialogClosedBy;
+  triggerLabel?: string;
+  triggerVariant?: UiActionSpec['variant'];
+  closeLabel?: string;
+  primaryAction?: UiActionSpec & { returnValue?: string; autofocus?: boolean };
+  secondaryAction?: UiActionSpec & { returnValue?: string; autofocus?: boolean };
+  open?: boolean;
+  theme?: UiTheme;
+  dir?: UiDirection;
+}
+
+export type UiMenuItemKind = 'action' | 'link' | 'checkbox' | 'radio' | 'separator';
+
+export interface UiMenuItemSpec {
+  id: string;
+  kind?: UiMenuItemKind;
+  label?: string;
+  href?: string;
+  formAction?: string;
+  formMethod?: 'get' | 'post';
+  shortcut?: string;
+  checked?: boolean;
+  group?: string;
+  danger?: boolean;
+  disabled?: boolean;
+}
+
+export interface UiMenuSpec {
+  id?: string;
+  triggerLabel: string;
+  triggerVariant?: UiActionSpec['variant'];
+  ariaLabel?: string;
+  items: UiMenuItemSpec[];
+  theme?: UiTheme;
+  dir?: UiDirection;
+}
+
+export type UiToastPosition = 'top-end' | 'bottom-end' | 'bottom-center';
+
+export interface UiToastSpec {
+  id?: string;
+  title?: string;
+  message: string;
+  tone?: UiTone;
+  durationMs?: number;
+  persistent?: boolean;
+  action?: UiActionSpec;
+  closeLabel?: string;
+}
+
+export interface UiToastRegionSpec {
+  id?: string;
+  ariaLabel?: string;
+  position?: UiToastPosition;
+  maxVisible?: number;
+  initialToasts?: UiToastSpec[];
   theme?: UiTheme;
   dir?: UiDirection;
 }
