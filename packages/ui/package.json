@@ -57,6 +57,11 @@
       "types": "./dist/kanban.d.ts",
       "import": "./dist/kanban.es.js",
       "require": "./dist/kanban.cjs"
+    },
+    "./calendar": {
+      "types": "./dist/calendar.d.ts",
+      "import": "./dist/calendar.es.js",
+      "require": "./dist/calendar.cjs"
     }
   },
   "files": [

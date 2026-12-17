@@ -5343,6 +5343,14 @@ if (qsDialog && qsInput && qsList) {
       onSelect: () => activateExamplePage('ui', 'standalone-ui-kanban', 'Kanban Board'),
     },
     {
+      id: 'demo-ui-calendar',
+      title: 'Calendar & Agenda View (@pallattu/ui/calendar)',
+      subtitle: 'UTC-safe Month, Week, Day, and Agenda views with multi-day spans, keyboard cell navigation, and immutable rescheduling',
+      kind: 'Demo',
+      keywords: 'ui calendar month week day agenda schedule PallattuCalendar pallattu-calendar renderCalendarHtml',
+      onSelect: () => activateExamplePage('ui', 'standalone-ui-calendar', 'Calendar & Agenda'),
+    },
+    {
       id: 'demo-export-panel',
       title: 'Accessible Export Panel (@pallattu/export)',
       subtitle: 'Instant .pptx / .pdf downloads, print HTML preview, and cancellable server export jobs',

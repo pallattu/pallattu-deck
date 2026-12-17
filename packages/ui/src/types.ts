@@ -361,3 +361,36 @@ export interface UiKanbanSpec {
   theme?: UiTheme;
   dir?: UiDirection;
 }
+
+export type UiCalendarView = 'month' | 'week' | 'day' | 'agenda';
+
+export interface UiCalendarEventSpec {
+  id: string;
+  title: string;
+  start: string;
+  end?: string;
+  startTime?: string;
+  endTime?: string;
+  allDay?: boolean;
+  tone?: UiTone;
+  location?: string;
+  description?: string;
+  badge?: string;
+  href?: string;
+}
+
+export interface UiCalendarSpec {
+  id?: string;
+  ariaLabel?: string;
+  view?: UiCalendarView;
+  focusDate?: string;
+  selectedDate?: string;
+  today?: string;
+  weekStartsOn?: 0 | 1 | 2 | 3 | 4 | 5 | 6;
+  locale?: string;
+  dir?: UiDirection;
+  theme?: UiTheme;
+  events: UiCalendarEventSpec[];
+  maxEventsPerDay?: number;
+  allowReschedule?: boolean;
+}

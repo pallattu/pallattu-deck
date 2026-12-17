@@ -1,5 +1,6 @@
 import {
   PallattuAccordion,
+  PallattuCalendar,
   PallattuDialog,
   PallattuKanban,
   PallattuMenu,
@@ -10,6 +11,7 @@ import {
   injectUiStyles,
   mapHostPaletteToTokens,
   registerPallattuAccordionElement,
+  registerPallattuCalendarElement,
   registerPallattuDialogElement,
   registerPallattuKanbanElement,
   registerPallattuMenuElement,
@@ -22,6 +24,7 @@ import {
   renderEmptyStateHtml,
   renderStatStripHtml,
   type PallattuAccordionElement,
+  type PallattuCalendarElement,
   type PallattuDialogElement,
   type PallattuKanbanElement,
   type PallattuMenuElement,
@@ -678,6 +681,91 @@ export function initStandaloneUi(): void {
         { id: 'shipped', title: 'Shipped', tone: 'success' },
       ],
       cards: [{ id: 'rel-1', columnId: 'queued', title: 'Publish v1.6 notes', assignee: 'Jacob' }],
+    };
+  }
+
+  // 9. Calendar & Agenda Demo (PallattuCalendar + <pallattu-calendar>)
+  const calHost = document.getElementById('standalone-ui-calendar');
+  if (calHost) {
+    registerPallattuCalendarElement();
+    calHost.innerHTML = `
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px;">
+        <span id="ui-calendar-status" style="font-size:12px;color:var(--text-muted);">Navigate dates with Arrow keys, click an event, or switch to Agenda view to shift dates.</span>
+      </div>
+      <div id="ui-calendar-mount" style="margin-bottom:16px;"></div>
+      <div>
+        <h3 style="margin:0 0 8px;font-size:14px;">&lt;pallattu-calendar&gt; Web Component (Agenda Mode)</h3>
+        <pallattu-calendar id="ui-calendar-wc" view="agenda" focus-date="2026-05-06"></pallattu-calendar>
+      </div>
+    `;
+
+    const calStatusEl = document.getElementById('ui-calendar-status')!;
+    const calEvents = [
+      {
+        id: 'cal-1',
+        title: 'Thermal Camera Rollout',
+        start: '2026-05-05',
+        end: '2026-05-07',
+        allDay: true,
+        tone: 'accent' as const,
+        location: 'North Hub',
+        badge: 'Multi-day',
+      },
+      {
+        id: 'cal-2',
+        title: 'Gateway Calibration Sync',
+        start: '2026-05-06',
+        startTime: '09:30',
+        endTime: '10:30',
+        tone: 'info' as const,
+        location: 'West Lab',
+      },
+      {
+        id: 'cal-3',
+        title: 'WCAG AA Signoff',
+        start: '2026-05-12',
+        startTime: '14:00',
+        tone: 'success' as const,
+        badge: 'Release',
+      },
+      {
+        id: 'cal-4',
+        title: 'Firmware Freeze Window',
+        start: '2026-05-18',
+        allDay: true,
+        tone: 'warning' as const,
+      },
+    ];
+
+    new PallattuCalendar(document.getElementById('ui-calendar-mount')!, {
+      id: 'ui-demo-calendar',
+      view: 'month',
+      focusDate: '2026-05-06',
+      today: '2026-05-06',
+      selectedDate: '2026-05-06',
+      allowReschedule: true,
+      events: calEvents,
+      onDateSelect: (ev) => {
+        calStatusEl.textContent = `Selected ${ev.date} (${ev.events.length} events)`;
+      },
+      onViewChange: (ev) => {
+        calStatusEl.textContent = `View changed to ${ev.view} (${ev.focusDate})`;
+      },
+      onEventClick: (ev) => {
+        calStatusEl.textContent = `Clicked "${ev.event.title}" (${ev.event.start})`;
+      },
+      onEventReschedule: (ev) => {
+        calStatusEl.textContent = `Rescheduled "${ev.event.title}": ${ev.previousStart} -> ${ev.newStart}`;
+      },
+    });
+
+    const calWc = document.getElementById('ui-calendar-wc') as PallattuCalendarElement;
+    calWc.options = {
+      view: 'agenda',
+      focusDate: '2026-05-06',
+      today: '2026-05-06',
+      allowReschedule: true,
+      events: calEvents,
     };
   }
 }

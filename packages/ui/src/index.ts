@@ -11,3 +11,4 @@ export * from './dialog.js';
 export * from './menu.js';
 export * from './toast.js';
 export * from './kanban.js';
+export * from './calendar.js';

@@ -321,4 +321,68 @@ test.describe('@pallattu/ui Primitives, Tabs, Accordion, Stepper & WCAG 2.2 AA',
     expect(consoleErrors).toEqual([]);
     expect(pageErrors).toEqual([]);
   });
+
+  test('UI5 Calendar & Agenda: month/week/day/agenda views, keyboard grid nav, reschedule, and light/dark WCAG 2.2 AA contrast', async ({
+    page,
+  }) => {
+    const consoleErrors: string[] = [];
+    const pageErrors: string[] = [];
+    page.on('console', (msg) => {
+      if (msg.type() === 'error') consoleErrors.push(msg.text());
+    });
+    page.on('pageerror', (err) => pageErrors.push(err.message));
+
+    await page.goto(`${DEV_BASE}/#ui`);
+    const mount = page.locator('#ui-calendar-mount');
+    await mount.scrollIntoViewIfNeeded();
+    await expect(mount.locator('.pui-calendar')).toBeVisible();
+    await expect(mount.locator('[role="gridcell"]')).toHaveCount(42);
+    await expect(page.locator('#ui-calendar-wc .pui-cal-agenda-card')).toHaveCount(6);
+
+    const status = page.locator('#ui-calendar-status');
+
+    // Light theme WCAG 2.2 AA contrast
+    await expectContrastAtLeast(mount.locator('.pui-cal-title'));
+    await expectContrastAtLeast(mount.locator('.pui-cal-weekday').first());
+    await expectContrastAtLeast(mount.locator('.pui-cal-day-btn').first());
+    await expectContrastAtLeast(mount.locator('.pui-cal-event').first());
+
+    // Keyboard navigation in Month grid (2026-05-06 -> ArrowRight -> 2026-05-07 -> ArrowDown -> 2026-05-14 -> Enter)
+    const focusedBtn = mount.locator('[data-pui-cal-date="2026-05-06"]');
+    await focusedBtn.focus();
+    await page.keyboard.press('ArrowRight');
+    await expect(mount.locator('[data-pui-cal-date="2026-05-07"]')).toBeFocused();
+    await page.keyboard.press('ArrowDown');
+    await expect(mount.locator('[data-pui-cal-date="2026-05-14"]')).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(status).toContainText('Selected 2026-05-14');
+
+    // Event click
+    await mount.locator('[data-pui-cal-event="cal-2"]').first().click();
+    await expect(status).toContainText('Clicked "Gateway Calibration Sync"');
+
+    // Switch to Agenda view and reschedule cal-2 (+1d -> 2026-05-07)
+    await mount.locator('[data-pui-cal-view="agenda"]').click();
+    await expect(status).toContainText('View changed to agenda');
+    await mount.locator('[data-pui-cal-event-id="cal-2"][data-pui-cal-shift="1"]').click();
+    await expect(status).toContainText('Rescheduled "Gateway Calibration Sync": 2026-05-06 -> 2026-05-07');
+
+    // Switch through Week -> Day -> Month views
+    await mount.locator('[data-pui-cal-view="week"]').click();
+    await expect(mount.locator('.pui-cal-week-col')).toHaveCount(7);
+    await mount.locator('[data-pui-cal-view="day"]').click();
+    await expect(mount.locator('.pui-cal-day-view')).toBeVisible();
+    await mount.locator('[data-pui-cal-view="month"]').click();
+    await expect(mount.locator('[role="gridcell"]')).toHaveCount(42);
+
+    // Dark theme contrast
+    await page.locator('#btn-toggle-theme').click();
+    await expectContrastAtLeast(mount.locator('.pui-cal-title'));
+    await expectContrastAtLeast(mount.locator('.pui-cal-weekday').first());
+    await expectContrastAtLeast(mount.locator('.pui-cal-day-btn').first());
+    await expectContrastAtLeast(mount.locator('.pui-cal-event').first());
+
+    expect(consoleErrors).toEqual([]);
+    expect(pageErrors).toEqual([]);
+  });
 });

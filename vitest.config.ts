@@ -35,6 +35,7 @@ export default defineConfig({
       '@pallattu/ui/menu': resolve(__dirname, 'packages/ui/src/menu.ts'),
       '@pallattu/ui/toast': resolve(__dirname, 'packages/ui/src/toast.ts'),
       '@pallattu/ui/kanban': resolve(__dirname, 'packages/ui/src/kanban.ts'),
+      '@pallattu/ui/calendar': resolve(__dirname, 'packages/ui/src/calendar.ts'),
       '@pallattu/ui': resolve(__dirname, 'packages/ui/src/index.ts'),
       '@pallattu/charts/core': resolve(__dirname, 'packages/charts/src/entries/core.ts'),
       '@pallattu/charts/pie': resolve(__dirname, 'packages/charts/src/entries/pie.ts'),

@@ -35,6 +35,7 @@ export default defineConfig({
       '@pallattu/ui/menu': resolve(__dirname, 'packages/ui/src/menu.ts'),
       '@pallattu/ui/toast': resolve(__dirname, 'packages/ui/src/toast.ts'),
       '@pallattu/ui/kanban': resolve(__dirname, 'packages/ui/src/kanban.ts'),
+      '@pallattu/ui/calendar': resolve(__dirname, 'packages/ui/src/calendar.ts'),
       '@pallattu/ui': resolve(__dirname, 'packages/ui/src/index.ts'),
       '@pallattu/charts/core': resolve(__dirname, 'packages/charts/src/entries/core.ts'),
       '@pallattu/charts/pie': resolve(__dirname, 'packages/charts/src/entries/pie.ts'),
@@ -124,6 +125,7 @@ export default defineConfig({
           if (id.includes('/packages/query/')) return 'pallattu-query';
           if (id.includes('/packages/diff/')) return 'pallattu-diff';
           if (id.includes('/packages/forms/')) return 'pallattu-forms';
+          if (id.includes('/packages/ui/')) return 'pallattu-ui';
           if (
             id.includes('/packages/data/') ||
             id.includes('/packages/layout/') ||
@@ -131,6 +133,8 @@ export default defineConfig({
           ) {
             return 'pallattu-foundations';
           }
+          if (id.includes('/examples/docs-ui-api')) return 'docs-ui';
+          if (id.includes('/examples/docs-frameworks')) return 'docs-frameworks';
           if (id.includes('/examples/docs-')) return 'docs-content';
           return undefined;
         },

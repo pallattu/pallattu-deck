@@ -3128,6 +3128,7 @@ if (validateFormSync(schema, init).valid) throw new Error('CJS/UMD @pallattu/for
   assert(!tokensBundleText.includes('renderMenuHtml'), '@pallattu/ui/tokens bundle must not include menu renderer');
   assert(!tokensBundleText.includes('renderToastRegionHtml'), '@pallattu/ui/tokens bundle must not include toast renderer');
   assert(!tokensBundleText.includes('renderKanbanHtml'), '@pallattu/ui/tokens bundle must not include kanban renderer');
+  assert(!tokensBundleText.includes('renderCalendarHtml'), '@pallattu/ui/tokens bundle must not include calendar renderer');
   writeConsumerTsConfig(uiDir);
   writeFileSync(
     join(uiDir, 'consumer.ts'),
@@ -3216,6 +3217,16 @@ import {
   validateKanbanSpec,
   type UiKanbanSpec,
 } from '@pallattu/ui/kanban';
+import {
+  PallattuCalendar,
+  PallattuCalendarElement,
+  registerPallattuCalendarElement,
+  buildMonthGrid,
+  renderCalendarHtml,
+  rescheduleCalendarEvent,
+  validateCalendarSpec,
+  type UiCalendarSpec,
+} from '@pallattu/ui/calendar';
 
 const overrides = mapHostPaletteToTokens({ accent: '#5234bc', radius: 12 });
 const css = createThemeCss({ light: overrides, includePrimitivesCss: true });
@@ -3252,6 +3263,11 @@ const kbSpec: UiKanbanSpec = { columns: [{ id: 'todo', title: 'To Do' }, { id: '
 const kbVal = validateKanbanSpec(kbSpec);
 const kbState = moveKanbanCard(createKanbanState(kbSpec), 'k1', 'done');
 const kbHtml = renderKanbanHtml(kbSpec);
+const calSpec: UiCalendarSpec = { focusDate: '2026-05-06', events: [{ id: 'e1', title: 'Audit', start: '2026-05-06' }] };
+const calVal = validateCalendarSpec(calSpec);
+const calGrid = buildMonthGrid('2026-05-06');
+const calMoved = rescheduleCalendarEvent(calSpec.events, 'e1', '2026-05-08');
+const calHtml = renderCalendarHtml(calSpec);
 registerPallattuTabsElement();
 registerPallattuAccordionElement();
 registerPallattuStepperElement();
@@ -3259,6 +3275,7 @@ registerPallattuDialogElement();
 registerPallattuMenuElement();
 registerPallattuToastElement();
 registerPallattuKanbanElement();
+registerPallattuCalendarElement();
 void [
   UI_SCHEMA_VERSION, UI_TOKENS_LIGHT, UI_TOKENS_DARK, css, badge, callout, stats, empty, validation, gridHtml, cardHtml, roundTrip,
   PallattuTabs, PallattuTabsElement, enhanceTabs, tabsHtml, tabsVal,
@@ -3268,6 +3285,7 @@ void [
   PallattuMenu, PallattuMenuElement, enhanceMenu, menuHtml, menuVal,
   PallattuToastRegion, PallattuToastElement, toastRegionHtml, toastVal,
   PallattuKanban, PallattuKanbanElement, kbVal, kbState, kbHtml,
+  PallattuCalendar, PallattuCalendarElement, calVal, calGrid, calMoved, calHtml,
 ];
 `
   );
@@ -3284,6 +3302,7 @@ import { renderDialogHtml, validateDialogSpec, registerPallattuDialogElement } f
 import { renderMenuHtml, validateMenuSpec, registerPallattuMenuElement } from '@pallattu/ui/menu';
 import { renderToastRegionHtml, validateToastSpec, registerPallattuToastElement } from '@pallattu/ui/toast';
 import { renderKanbanHtml, validateKanbanSpec, registerPallattuKanbanElement } from '@pallattu/ui/kanban';
+import { renderCalendarHtml, validateCalendarSpec, registerPallattuCalendarElement } from '@pallattu/ui/calendar';
 if (UI_SCHEMA_VERSION !== 1) throw new Error('ESM UI_SCHEMA_VERSION mismatch');
 if (injectUiStyles() !== null) throw new Error('injectUiStyles should return null in Node SSR');
 registerPallattuTabsElement();
@@ -3293,8 +3312,9 @@ registerPallattuDialogElement();
 registerPallattuMenuElement();
 registerPallattuToastElement();
 registerPallattuKanbanElement();
+registerPallattuCalendarElement();
 const css = createThemeCss({ light: mapHostPaletteToTokens({ accent: '#5234bc' }), includePrimitivesCss: true });
-if (!css.includes('--pd-accent: #5234bc;') || !css.includes('.pui-card-grid') || !css.includes('.pui-tabs') || !css.includes('.pui-dialog') || !css.includes('.pui-kanban')) throw new Error('ESM theme CSS failed');
+if (!css.includes('--pd-accent: #5234bc;') || !css.includes('.pui-card-grid') || !css.includes('.pui-tabs') || !css.includes('.pui-dialog') || !css.includes('.pui-kanban') || !css.includes('.pui-calendar')) throw new Error('ESM theme CSS failed');
 const gridSpec = { cards: [{ title: 'Row 1', href: '/r/1', badge: { label: 'OK', tone: 'success' } }] };
 if (!validateCardGridSpec(gridSpec).valid) throw new Error('ESM validateCardGridSpec failed');
 const html = renderCalloutHtml({ body: 'Ready', tone: 'info' }) + renderStatStripHtml({ items: [{ label: 'Count', value: '5' }] }) + renderBadgeHtml({ label: 'Done' }) + renderCardGridHtml(gridSpec);
@@ -3306,6 +3326,7 @@ const dlgSpec = { title: 'Confirm', body: 'Proceed?' };
 const menuSpec = { triggerLabel: 'Actions', items: [{ id: 'm1', label: 'Run' }] };
 const toastSpec = { message: 'Done', tone: 'success' };
 const kbSpec = { columns: [{ id: 'todo', title: 'To Do' }], cards: [{ id: 'k1', columnId: 'todo', title: 'Task' }] };
+const calSpec = { focusDate: '2026-05-06', events: [{ id: 'e1', title: 'Audit', start: '2026-05-06' }] };
 if (!validateTabsSpec(tabsSpec).valid || !renderTabsHtml(tabsSpec).includes('role="tablist"')) throw new Error('ESM tabs failed');
 if (!validateAccordionSpec(accSpec).valid || !renderAccordionHtml(accSpec).includes('pui-accordion-item')) throw new Error('ESM accordion failed');
 if (!validateStepperSpec(stepSpec).valid || !renderStepperHtml(stepSpec).includes('aria-current="step"')) throw new Error('ESM stepper failed');
@@ -3313,6 +3334,7 @@ if (!validateDialogSpec(dlgSpec).valid || !renderDialogHtml(dlgSpec).includes('<
 if (!validateMenuSpec(menuSpec).valid || !renderMenuHtml(menuSpec).includes('popover="auto"')) throw new Error('ESM menu failed');
 if (!validateToastSpec(toastSpec).valid || !renderToastRegionHtml({ initialToasts: [toastSpec] }).includes('popover="manual"')) throw new Error('ESM toast failed');
 if (!validateKanbanSpec(kbSpec).valid || !renderKanbanHtml(kbSpec).includes('data-pui-kanban')) throw new Error('ESM kanban failed');
+if (!validateCalendarSpec(calSpec).valid || !renderCalendarHtml(calSpec).includes('data-pui-calendar')) throw new Error('ESM calendar failed');
 const restored = parseUiSpec(serializeUiSpec(gridSpec));
 if (restored.cards[0].title !== 'Row 1') throw new Error('ESM parseUiSpec failed');
 `
@@ -3328,6 +3350,7 @@ const { renderDialogHtml } = require('@pallattu/ui/dialog');
 const { renderMenuHtml } = require('@pallattu/ui/menu');
 const { renderToastRegionHtml } = require('@pallattu/ui/toast');
 const { renderKanbanHtml } = require('@pallattu/ui/kanban');
+const { renderCalendarHtml } = require('@pallattu/ui/calendar');
 const css = createThemeCss();
 if (!css.includes('--pd-surface:')) throw new Error('CJS tokens failed');
 if (!validateCardGridSpec({ cards: [{ title: 'A' }] }).valid) throw new Error('CJS validation failed');
@@ -3339,6 +3362,7 @@ if (!renderDialogHtml({ title: 'T', body: 'B' }).includes('<dialog')) throw new 
 if (!renderMenuHtml({ triggerLabel: 'M', items: [{ id: 'i', label: 'I' }] }).includes('popover="auto"')) throw new Error('CJS menu failed');
 if (!renderToastRegionHtml({}).includes('role="region"')) throw new Error('CJS toast failed');
 if (!renderKanbanHtml({ columns: [{ id: 'c', title: 'C' }], cards: [] }).includes('pui-kanban')) throw new Error('CJS kanban failed');
+if (!renderCalendarHtml({ events: [] }).includes('pui-calendar')) throw new Error('CJS calendar failed');
 `
   );
   run(process.execPath, ['consumer-esm.mjs'], uiDir);

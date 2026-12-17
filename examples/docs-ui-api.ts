@@ -474,4 +474,77 @@ const board = new PallattuKanban(document.getElementById('kanban-host')!, {
       },
     ],
   },
+  {
+    id: 'ui-calendar-api',
+    title: 'UI Calendar & Agenda (@pallattu/ui/calendar)',
+    category: 'API Reference',
+    summary:
+      'UTC-safe month, week, day, and agenda views with multi-day event spans, roving keyboard grid navigation, immutable rescheduling, and <pallattu-calendar>.',
+    keywords: [
+      'calendar',
+      'agenda',
+      'schedule',
+      'PallattuCalendar',
+      'pallattu-calendar',
+      'renderCalendarHtml',
+      'renderCalendarAgendaHtml',
+      'buildMonthGrid',
+      'rescheduleCalendarEvent',
+      'validateCalendarSpec',
+    ],
+    sections: [
+      {
+        id: 'ui-calendar-quickstart',
+        heading: 'Month Grid, Week, Day & Agenda Views',
+        paragraphs: [
+          'Import @pallattu/ui/calendar (8.34 kB gzip ESM) standalone with zero runtime dependencies. Plain YYYY-MM-DD date arithmetic runs strictly in UTC so calendar dates never shift across DST transitions or client time zones.',
+        ],
+        code: {
+          label: 'TypeScript',
+          language: 'ts',
+          content: `import { PallattuCalendar, registerPallattuCalendarElement } from '@pallattu/ui/calendar';
+
+registerPallattuCalendarElement();
+
+const cal = new PallattuCalendar(document.getElementById('cal-host')!, {
+  view: 'month',
+  focusDate: '2026-05-06',
+  today: '2026-05-06',
+  allowReschedule: true,
+  events: [
+    { id: 'e1', title: 'Maintenance Window', start: '2026-05-05', end: '2026-05-07', allDay: true, tone: 'accent' },
+    { id: 'e2', title: 'Dispatch Sync', start: '2026-05-06', startTime: '09:30', endTime: '10:30', tone: 'info' },
+  ],
+  onEventReschedule: (ev) => console.log(ev.event.id, ev.previousStart, '->', ev.newStart),
+});`,
+        },
+      },
+      {
+        id: 'ui-calendar-api-table',
+        heading: 'Calendar API & Pure UTC Helpers',
+        apiTable: [
+          {
+            name: 'PallattuCalendar / <pallattu-calendar>',
+            signature: 'new PallattuCalendar(el, options)',
+            description: 'Interactive controller and SSR-safe Custom Element exposing setView(), navigate(), goToToday(), selectDate(), rescheduleEvent(), shiftEvent(), and destroy().',
+          },
+          {
+            name: 'renderCalendarHtml / renderCalendarAgendaHtml',
+            signature: '@pallattu/ui/calendar',
+            description: 'Generates SSR-ready ARIA grid markup for month view and accessible semantic cards for week, day, and agenda views.',
+          },
+          {
+            name: 'addCalendarDays / addCalendarMonths / buildMonthGrid / getEventsForDate',
+            signature: '@pallattu/ui/calendar',
+            description: 'Zero-DOM UTC calendar date math and month/week/agenda layout builders with leap-year month-end clamping.',
+          },
+          {
+            name: 'rescheduleCalendarEvent / validateCalendarSpec',
+            signature: '@pallattu/ui/calendar',
+            description: 'Immutably shifts events while preserving multi-day span durations and validates calendar specs against invalid dates or unsafe links.',
+          },
+        ],
+      },
+    ],
+  },
 ];

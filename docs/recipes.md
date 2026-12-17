@@ -2240,3 +2240,40 @@ const board = new PallattuKanban('#kanban-mount', {
 });
 ```
 
+### 46. SSR-First Calendar & Reschedulable Agenda (`@pallattu/ui/calendar`)
+
+Render a UTC-safe monthly calendar or agenda cleanly on the server without client timezone drift, then hydrate with roving keyboard grid navigation (`Arrow*`, `Home`/`End`, `PageUp`/`PageDown`), view switching (`month`, `week`, `day`, `agenda`), and immutable event rescheduling that preserves multi-day spans:
+
+```ts
+import { getTokensStyleTag } from '@pallattu/ui/tokens';
+import {
+  PallattuCalendar,
+  renderCalendarHtml,
+  type UiCalendarSpec,
+} from '@pallattu/ui/calendar';
+
+const spec: UiCalendarSpec = {
+  id: 'release-cal',
+  view: 'month',
+  focusDate: '2026-05-06',
+  today: '2026-05-06',
+  allowReschedule: true,
+  events: [
+    { id: 'ev-1', title: 'Maintenance Window', start: '2026-05-05', end: '2026-05-07', allDay: true, tone: 'accent' },
+    { id: 'ev-2', title: 'Dispatch Sync', start: '2026-05-06', startTime: '09:30', endTime: '10:30', tone: 'info' },
+  ],
+};
+
+// Server render:
+const html = getTokensStyleTag() + renderCalendarHtml(spec);
+
+// Client hydration:
+const calendar = new PallattuCalendar('#calendar-mount', {
+  ...spec,
+  onEventReschedule: ({ event, previousStart, newStart }) => {
+    console.log(`Moved ${event.title}: ${previousStart} -> ${newStart}`);
+  },
+});
+```
+
+

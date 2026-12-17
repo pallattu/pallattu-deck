@@ -15,6 +15,7 @@ export default defineConfig({
         menu: resolve(__dirname, 'src/menu.ts'),
         toast: resolve(__dirname, 'src/toast.ts'),
         kanban: resolve(__dirname, 'src/kanban.ts'),
+        calendar: resolve(__dirname, 'src/calendar.ts'),
       },
       formats: ['es', 'cjs'],
       fileName: (format, entryName) =>

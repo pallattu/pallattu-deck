@@ -620,6 +620,7 @@
             <button type="button" class="sidebar-item" data-tab-jump="ui" data-scroll-target="standalone-ui-menu">Action Menu</button>
             <button type="button" class="sidebar-item" data-tab-jump="ui" data-scroll-target="standalone-ui-toast">Toast Region</button>
             <button type="button" class="sidebar-item" data-tab-jump="ui" data-scroll-target="standalone-ui-kanban">Kanban Board</button>
+            <button type="button" class="sidebar-item" data-tab-jump="ui" data-scroll-target="standalone-ui-calendar">Calendar &amp; Agenda</button>
 
             <div class="sidebar-heading" style="margin-top:12px;"><span>Documentation</span><code>UI API</code></div>
             <button type="button" class="sidebar-item" data-doc="ui-tokens-api">Tokens &amp; Theme Bridge</button>
@@ -627,6 +628,7 @@
             <button type="button" class="sidebar-item" data-doc="ui-navigation-api">Tabs, Accordion &amp; Stepper</button>
             <button type="button" class="sidebar-item" data-doc="ui-overlays-api">Dialog, Menu &amp; Toast</button>
             <button type="button" class="sidebar-item" data-doc="ui-kanban-api">Kanban Board</button>
+            <button type="button" class="sidebar-item" data-doc="ui-calendar-api">Calendar &amp; Agenda</button>
           </div>
 
           <!-- Export Scoped Sidebar -->
@@ -1602,18 +1604,18 @@
                   Render WCAG 2.2 AA badges, callouts, KPI strips, card grids, tabs, native accordions, steppers, dialogs, menus, and toasts cleanly on the server, then progressively enhance them in any browser or framework.
                 </p>
                 <div class="hero-frameworks">
-                  <span class="hero-fw-badge">@pallattu/ui/tokens (6.9 kB gzip)</span>
+                  <span class="hero-fw-badge">@pallattu/ui/tokens (7.6 kB gzip)</span>
                   <span class="hero-fw-badge">@pallattu/ui/primitives</span>
                   <span class="hero-fw-badge">Tabs · Accordion · Stepper</span>
                   <span class="hero-fw-badge">Dialog · Menu · Toast</span>
-                  <span class="hero-fw-badge">Kanban Board</span>
+                  <span class="hero-fw-badge">Kanban · Calendar</span>
                   <span class="hero-fw-badge">Custom Elements</span>
                 </div>
                 <div class="hero-ctas">
                   <button type="button" class="cta-primary" data-hero-scroll="standalone-ui-primitives">Try UI Kit Demos ↓</button>
                   <button type="button" class="cta-secondary" data-hero-doc="ui-tokens-api">Tokens &amp; Theme Docs</button>
-                  <button type="button" class="cta-secondary" data-hero-doc="ui-overlays-api">Overlays Docs</button>
                   <button type="button" class="cta-secondary" data-hero-doc="ui-kanban-api">Kanban Docs</button>
+                  <button type="button" class="cta-secondary" data-hero-doc="ui-calendar-api">Calendar Docs</button>
                 </div>
               </div>
               <div class="hero-metrics">
@@ -3726,6 +3728,20 @@ const table = new PallattuTable(document.querySelector('#table')!, {
             </div>
           </div>
           <div id="standalone-ui-kanban"></div>
+        </div>
+
+        <div class="demo-card">
+          <div class="demo-card-header">
+            <div>
+              <h2>Calendar &amp; Agenda View (@pallattu/ui/calendar)</h2>
+              <p class="demo-card-subtitle">UTC-safe Month, Week, Day, and Agenda views with multi-day spans, roving keyboard grid navigation, and immutable rescheduling.</p>
+            </div>
+            <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+              <button type="button" class="demo-btn" data-doc="ui-calendar-api">Calendar API →</button>
+              <span class="badge">PallattuCalendar</span>
+            </div>
+          </div>
+          <div id="standalone-ui-calendar"></div>
         </div>
       </section>
 
