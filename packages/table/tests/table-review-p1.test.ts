@@ -13,6 +13,7 @@ import {
   applyLocalRowMutation,
   commitTableBulkRowEditChanges,
   resetTableEditStateForDatasetReplacement,
+  retryLastFailedTableEdit,
 } from '../src/table-editing-coordinator.js';
 import type { TableCoordinatorHooks, TableRuntime } from '../src/table-runtime.js';
 import type { TableColumn, TableDraftCellChange, TableOptions, TableRow } from '../src/types.js';
@@ -527,5 +528,35 @@ describe('@pallattu/table review P1 helpers', () => {
     expect(remainingUndo).toHaveLength(1);
     expect(remainingUndo?.[0]?.rowKey).toBe('R2');
     expect(remainingUndo?.[0]?.nextValue).toBe(20);
+  });
+
+  it('TB09: retryLastFailedTableEdit rejects batches from a prior dataEpoch and clears stale banner state', async () => {
+    let cleared = 0;
+    let committed = 0;
+    const rt = {
+      destroyed: false,
+      dataEpoch: 2,
+      lastFailedBatch: [
+        { rowKey: 'R1', columnKey: 'val', previousValue: 10, nextValue: 15, row: { id: 'R1', val: 10 } },
+      ],
+      lastFailedBatchEpoch: 1,
+      lastEditError: 'Save rejected',
+    } as unknown as TableRuntime;
+    const hooks = {
+      clearEditBanner: () => {
+        cleared += 1;
+      },
+      commitCellChanges: async () => {
+        committed += 1;
+        return true;
+      },
+    } as unknown as TableCoordinatorHooks;
+
+    expect(await retryLastFailedTableEdit(rt, hooks)).toBe(false);
+    expect(committed).toBe(0);
+    expect(cleared).toBe(1);
+    expect(rt.lastFailedBatch).toBeNull();
+    expect(rt.lastFailedBatchEpoch).toBeNull();
+    expect(rt.lastEditError).toBeNull();
   });
 });

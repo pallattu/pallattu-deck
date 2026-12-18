@@ -1198,4 +1198,133 @@ test.describe('Table review P1 regressions', () => {
 
     expect(errors).toEqual([]);
   });
+
+  test('TB09: invalidates stale failed edit retries after setRows() or update() while keeping same-dataset retry functional', async ({
+    page,
+  }) => {
+    const errors: string[] = [];
+    page.on('console', (msg) => {
+      if (msg.type() === 'error') errors.push(msg.text());
+    });
+    page.on('pageerror', (err) => errors.push(err.message));
+
+    await page.goto(DEV_BASE);
+    await page.waitForSelector('.pd-root');
+
+    await page.evaluate(async () => {
+      const { PallattuTable } = await import('/packages/table/src/index.ts');
+      const host = document.createElement('div');
+      host.id = 'tb09-host';
+      host.style.cssText = 'position:fixed;inset:0;height:360px;background:#fff;z-index:10000;';
+      document.body.appendChild(host);
+
+      let rejectSave = true;
+      const baseOpts = {
+        rows: [{ id: 'R1', val: 10 }],
+        rowKey: 'id',
+        editable: true,
+        searchable: false,
+        exportable: false,
+        columns: [
+          { key: 'id', label: 'ID', width: 80, editable: false },
+          { key: 'val', label: 'Val', width: 120, editable: true, editor: 'number' as const },
+        ],
+        onBeforeEditCommit: async () => !rejectSave,
+      };
+      const table = new PallattuTable(host, baseOpts);
+
+      (window as unknown as Record<string, unknown>).__tb09 = {
+        table,
+        baseOpts,
+        setRejectSave: (v: boolean) => {
+          rejectSave = v;
+        },
+      };
+    });
+
+    const host = page.locator('#tb09-host');
+    const banner = host.locator('.pt-table-edit-banner');
+
+    // 1. Reject 10 -> 15, then retry on the SAME dataset -> succeeds
+    await host.locator('[data-pt-row-key="R1"] [data-pt-col-key="val"]').dblclick();
+    let editor = host.locator('[role="grid"] input[type="number"]').first();
+    await editor.fill('15');
+    await editor.press('Enter');
+    await expect(banner).toBeVisible();
+
+    await page.evaluate(() => {
+      (window as unknown as { __tb09: { setRejectSave: (v: boolean) => void } }).__tb09.setRejectSave(false);
+    });
+    const sameDatasetRetry = await page.evaluate(() =>
+      (window as unknown as { __tb09: { table: { retryLastFailedEdit: () => Promise<boolean> } } }).__tb09.table.retryLastFailedEdit()
+    );
+    expect(sameDatasetRetry).toBe(true);
+    await expect(banner).toBeHidden();
+    await expect(host.locator('[data-pt-row-key="R1"] [data-pt-col-key="val"]')).toHaveText('15');
+
+    // 2. Reject 15 -> 25, then replace via setRows([{ id: 'R1', val: 500 }]) -> banner hides, retry returns false, R1 stays 500
+    await page.evaluate(() => {
+      (window as unknown as { __tb09: { setRejectSave: (v: boolean) => void } }).__tb09.setRejectSave(true);
+    });
+    await host.locator('[data-pt-row-key="R1"] [data-pt-col-key="val"]').dblclick();
+    editor = host.locator('[role="grid"] input[type="number"]').first();
+    await editor.fill('25');
+    await editor.press('Enter');
+    await expect(banner).toBeVisible();
+
+    const afterSetRows = await page.evaluate(async () => {
+      const api = (window as unknown as {
+        __tb09: {
+          table: {
+            setRows: (rows: Array<{ id: string; val: number }>) => void;
+            retryLastFailedEdit: () => Promise<boolean>;
+            getRows: () => Array<{ id: string; val: number }>;
+          };
+          setRejectSave: (v: boolean) => void;
+        };
+      }).__tb09;
+      api.table.setRows([{ id: 'R1', val: 500 }]);
+      api.setRejectSave(false);
+      const retryOk = await api.table.retryLastFailedEdit();
+      return { retryOk, rows: api.table.getRows() };
+    });
+    expect(afterSetRows.retryOk).toBe(false);
+    expect(afterSetRows.rows).toEqual([{ id: 'R1', val: 500 }]);
+    await expect(banner).toBeHidden();
+    await expect(host.locator('[data-pt-row-key="R1"] [data-pt-col-key="val"]')).toHaveText('500');
+
+    // 3. Reject 500 -> 525, then replace via update({ rows: [{ id: 'R1', val: 700 }] }) -> banner hides, retry returns false, R1 stays 700
+    await page.evaluate(() => {
+      (window as unknown as { __tb09: { setRejectSave: (v: boolean) => void } }).__tb09.setRejectSave(true);
+    });
+    await host.locator('[data-pt-row-key="R1"] [data-pt-col-key="val"]').dblclick();
+    editor = host.locator('[role="grid"] input[type="number"]').first();
+    await editor.fill('525');
+    await editor.press('Enter');
+    await expect(banner).toBeVisible();
+
+    const afterUpdateReplace = await page.evaluate(async () => {
+      const api = (window as unknown as {
+        __tb09: {
+          table: {
+            update: (opts: Record<string, unknown>) => void;
+            retryLastFailedEdit: () => Promise<boolean>;
+            getRows: () => Array<{ id: string; val: number }>;
+          };
+          baseOpts: Record<string, unknown>;
+          setRejectSave: (v: boolean) => void;
+        };
+      }).__tb09;
+      api.table.update({ ...api.baseOpts, rows: [{ id: 'R1', val: 700 }] });
+      api.setRejectSave(false);
+      const retryOk = await api.table.retryLastFailedEdit();
+      return { retryOk, rows: api.table.getRows() };
+    });
+    expect(afterUpdateReplace.retryOk).toBe(false);
+    expect(afterUpdateReplace.rows).toEqual([{ id: 'R1', val: 700 }]);
+    await expect(banner).toBeHidden();
+    await expect(host.locator('[data-pt-row-key="R1"] [data-pt-col-key="val"]')).toHaveText('700');
+
+    expect(errors).toEqual([]);
+  });
 });

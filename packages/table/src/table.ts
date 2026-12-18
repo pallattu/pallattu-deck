@@ -412,7 +412,7 @@ export class Table {
     this.rt.messages = resolveTableMessages(nextOptions.messages);
     this.rt.dom.scrollerEl.setAttribute('aria-label', this.rt.messages.gridLabel);
     this.rt.dom.pinnedRecordsEl.setAttribute('aria-label', this.rt.messages.pinnedRecords);
-    const hadDrafts = rowsChanged ? resetTableEditStateForDatasetReplacement(this.rt) : false;
+    const hadDrafts = rowsChanged ? resetTableEditStateForDatasetReplacement(this.rt, this.hooks) : false;
     this.hooks.resolveColumns();
     this.hooks.syncColumnOrderWithColumns();
     if (nextOptions.columns && !nextOptions.state?.hiddenColumns) {
@@ -435,7 +435,7 @@ export class Table {
   }
 
   setRows(rows: TableRow[]): void {
-    const hadDrafts = resetTableEditStateForDatasetReplacement(this.rt);
+    const hadDrafts = resetTableEditStateForDatasetReplacement(this.rt, this.hooks);
     this.rt.options = { ...this.rt.options, rows };
     this.hooks.resolveColumns();
     this.hooks.syncColumnOrderWithColumns();
@@ -601,6 +601,9 @@ export class Table {
     this.rt.dataEpoch += 1;
     this.rt.activeDraftSaveId = null;
     this.rt.savingDrafts = false;
+    this.rt.lastFailedBatch = null;
+    this.rt.lastFailedBatchEpoch = null;
+    this.rt.lastEditError = null;
     this.rt.cellCommitTracks.clear();
     this.rt.remoteModel?.destroy();
     this.rt.remoteModel = null;

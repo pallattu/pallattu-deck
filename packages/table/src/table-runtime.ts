@@ -100,6 +100,7 @@ export interface TableRuntime {
   lastDraftStatusText: string | null;
   savingDrafts: boolean;
   lastFailedBatch: TableCellChange[] | null;
+  lastFailedBatchEpoch: number | null;
   lastEditError: string | null;
   activeCellCleanups: Array<() => void>;
   sorts: TableSort[];
@@ -327,6 +328,7 @@ export function createTableRuntimeState(
     lastDraftStatusText: null,
     savingDrafts: false,
     lastFailedBatch: null,
+    lastFailedBatchEpoch: null,
     lastEditError: null,
     activeCellCleanups: [],
     sorts: [],

@@ -49,7 +49,10 @@ function collectRemovedTransactionKeys(
   return removedKeys;
 }
 
-export function resetTableEditStateForDatasetReplacement(rt: TableRuntime): boolean {
+export function resetTableEditStateForDatasetReplacement(
+  rt: TableRuntime,
+  hooks?: Pick<TableCoordinatorHooks, 'clearEditBanner'>
+): boolean {
   rt.fillDragCleanup?.();
   rt.fillDragCleanup = null;
   rt.dataEpoch += 1;
@@ -60,6 +63,10 @@ export function resetTableEditStateForDatasetReplacement(rt: TableRuntime): bool
   rt.activeDraftSaveId = null;
   rt.savingDrafts = false;
   rt.lastDraftStatusText = null;
+  rt.lastFailedBatch = null;
+  rt.lastFailedBatchEpoch = null;
+  rt.lastEditError = null;
+  hooks?.clearEditBanner();
   rt.editHistory.clear();
   destroyActiveCellEditor(rt);
   rt.editingCell = null;
@@ -100,6 +107,19 @@ export function applyLocalRowMutation(
     }
     if (draftsMutated) {
       rt.lastDraftStatusText = null;
+    }
+    if (rt.lastFailedBatch) {
+      const remainingFailed = rt.lastFailedBatch.filter((ch) => !deletedRowKeys.has(ch.rowKey));
+      if (remainingFailed.length !== rt.lastFailedBatch.length) {
+        if (remainingFailed.length === 0) {
+          rt.lastFailedBatch = null;
+          rt.lastFailedBatchEpoch = null;
+          rt.lastEditError = null;
+          hooks.clearEditBanner();
+        } else {
+          rt.lastFailedBatch = remainingFailed;
+        }
+      }
     }
     rt.editHistory.pruneRowKeys(deletedRowKeys);
   }
@@ -560,6 +580,7 @@ export async function commitTableCellChanges(
     clearEditBanner: hooks.clearEditBanner,
     setLastFailedEdit: (batch, errorMsg) => {
       rt.lastFailedBatch = batch;
+      rt.lastFailedBatchEpoch = batch ? rt.dataEpoch : null;
       rt.lastEditError = errorMsg;
     },
     findDataRowByKey: (rk) => findTableDataRowByKey(rt, rk),
@@ -576,9 +597,17 @@ export async function retryLastFailedTableEdit(
   rt: TableRuntime,
   hooks: TableCoordinatorHooks
 ): Promise<boolean> {
-  if (!rt.lastFailedBatch) return false;
+  if (!rt.lastFailedBatch || rt.destroyed) return false;
+  if (rt.lastFailedBatchEpoch !== null && rt.lastFailedBatchEpoch !== rt.dataEpoch) {
+    rt.lastFailedBatch = null;
+    rt.lastFailedBatchEpoch = null;
+    rt.lastEditError = null;
+    hooks.clearEditBanner();
+    return false;
+  }
   const batch = rt.lastFailedBatch;
   rt.lastFailedBatch = null;
+  rt.lastFailedBatchEpoch = null;
   return hooks.commitCellChanges(batch, true);
 }
 
@@ -611,6 +640,7 @@ export function renderTableEditBannerUi(rt: TableRuntime, hooks: TableCoordinato
     },
     onDismiss: () => {
       rt.lastFailedBatch = null;
+      rt.lastFailedBatchEpoch = null;
       rt.lastEditError = null;
       hooks.clearEditBanner();
       rt.dom.scrollerEl.focus();
