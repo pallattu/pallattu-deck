@@ -67,6 +67,12 @@ function parseJsonOptions(raw: string): Partial<TableOptions> {
   return parsed as Partial<TableOptions>;
 }
 
+/**
+ * Custom element wrapper around `Table` (`<pallattu-table>`).
+ * Option precedence (highest to lowest): dedicated JS properties (`rows`, `columns`, `state`),
+ * dedicated HTML attributes, JS `options` property, JSON `options` attribute, declarative
+ * `<script type="application/json">` slot, then built-in defaults.
+ */
 export class TableElement extends BaseElement {
   static observedAttributes = [
     'theme',
@@ -93,7 +99,9 @@ export class TableElement extends BaseElement {
   private _table: Table | null = null;
   private _rows: TableRow[] | undefined;
   private _columns: TableColumn[] | undefined;
-  private _options: Partial<TableOptions> | undefined;
+  private _propOptions: Partial<TableOptions> | undefined;
+  private _attrOptions: Partial<TableOptions> | undefined;
+  private _scriptOptions: Partial<TableOptions> | undefined;
   private _state: Partial<TableState> | undefined;
   private _savedState: TableState | undefined;
   private _savedRows: TableRow[] | undefined;
@@ -105,12 +113,20 @@ export class TableElement extends BaseElement {
     return this._table.getRows();
   }
 
+  private getResolvedBaseOptions(): Partial<TableOptions> {
+    return {
+      ...(this._scriptOptions ?? {}),
+      ...(this._attrOptions ?? {}),
+      ...(this._propOptions ?? {}),
+    };
+  }
+
   get table(): Table | null {
     return this._table;
   }
 
   get rows(): TableRow[] {
-    return this.getLiveTableRows() ?? this._savedRows ?? this._rows ?? this._options?.rows ?? [];
+    return this.getLiveTableRows() ?? this._savedRows ?? this._rows ?? this.getResolvedBaseOptions().rows ?? [];
   }
 
   set rows(value: TableRow[]) {
@@ -122,7 +138,7 @@ export class TableElement extends BaseElement {
   }
 
   get columns(): TableColumn[] | undefined {
-    return this._columns ?? this._options?.columns;
+    return this._columns ?? this.getResolvedBaseOptions().columns;
   }
 
   set columns(value: TableColumn[] | undefined) {
@@ -133,13 +149,13 @@ export class TableElement extends BaseElement {
   }
 
   get options(): Partial<TableOptions> | undefined {
-    return this._options;
+    return this._propOptions ?? this._attrOptions ?? this._scriptOptions;
   }
 
   set options(value: Partial<TableOptions> | string | undefined) {
     const nextOpts = typeof value === 'string' ? parseJsonOptions(value) : value;
     const replacesRows = Boolean(nextOpts && 'rows' in nextOpts && nextOpts.rows !== undefined);
-    this._options = nextOpts;
+    this._propOptions = nextOpts;
     this._hasSnapshot = false;
     if (replacesRows) {
       this._savedRows = undefined;
@@ -168,18 +184,25 @@ export class TableElement extends BaseElement {
       this.style.display = 'block';
     }
 
-    if (!this._options && !this._hasSnapshot) {
-      const optionsAttr =
-        typeof this.getAttribute === 'function' ? this.getAttribute('options')?.trim() : undefined;
-      if (optionsAttr) {
-        this._options = parseJsonOptions(optionsAttr);
-      } else if (typeof this.querySelector === 'function') {
+    const prevAttrHadRows = Boolean(this._attrOptions && 'rows' in this._attrOptions && this._attrOptions.rows !== undefined);
+    const optionsAttr =
+      typeof this.getAttribute === 'function' ? this.getAttribute('options')?.trim() : undefined;
+    let attrRowsClearedOnReconnect = false;
+    if (optionsAttr) {
+      this._attrOptions = parseJsonOptions(optionsAttr);
+    } else {
+      if (prevAttrHadRows && !this._rows && !this._propOptions?.rows) {
+        this._savedRows = undefined;
+        attrRowsClearedOnReconnect = true;
+      }
+      this._attrOptions = undefined;
+      if (!this._propOptions && !this._scriptOptions && !this._hasSnapshot && typeof this.querySelector === 'function') {
         const scriptSlot = this.querySelector<HTMLScriptElement>(
           'script[type="application/json"]'
         );
         const slotJson = scriptSlot?.textContent?.trim();
         if (slotJson) {
-          this._options = parseJsonOptions(slotJson);
+          this._scriptOptions = parseJsonOptions(slotJson);
           scriptSlot?.remove();
         }
       }
@@ -192,7 +215,7 @@ export class TableElement extends BaseElement {
     }
     this.applyThemeAttribute();
 
-    this._table = new Table(this, this.buildResolvedOptions(true));
+    this._table = new Table(this, this.buildResolvedOptions(true, !attrRowsClearedOnReconnect));
   }
 
   disconnectedCallback(): void {
@@ -219,14 +242,22 @@ export class TableElement extends BaseElement {
     }
 
     let replacesRows = false;
-    if (name === 'options' && newValue && newValue.trim()) {
-      const nextOpts = parseJsonOptions(newValue.trim());
-      replacesRows = Boolean('rows' in nextOpts && nextOpts.rows !== undefined);
-      this._options = nextOpts;
-      this._hasSnapshot = false;
-      if (replacesRows) {
-        this._savedRows = undefined;
-        this._rows = undefined;
+    if (name === 'options') {
+      const prevAttrHadRows = Boolean(
+        this._attrOptions && 'rows' in this._attrOptions && this._attrOptions.rows !== undefined
+      );
+      if (newValue && newValue.trim()) {
+        const nextOpts = parseJsonOptions(newValue.trim());
+        const nextAttrHasRows = Boolean('rows' in nextOpts && nextOpts.rows !== undefined);
+        this._attrOptions = nextOpts;
+        replacesRows = prevAttrHadRows || nextAttrHasRows;
+        this._hasSnapshot = false;
+        if (nextAttrHasRows) this._savedRows = undefined;
+      } else {
+        this._attrOptions = undefined;
+        replacesRows = prevAttrHadRows;
+        this._hasSnapshot = false;
+        if (prevAttrHadRows) this._savedRows = undefined;
       }
     }
 
@@ -266,7 +297,7 @@ export class TableElement extends BaseElement {
   }
 
   private buildResolvedOptions(isInitialConnect: boolean, preserveLiveRows = true): TableOptions {
-    const base = this._options ?? {};
+    const base = this.getResolvedBaseOptions();
     const resolvedRows = preserveLiveRows
       ? (this.getLiveTableRows() ?? (this._hasSnapshot ? this._savedRows : undefined) ?? this._rows ?? base.rows ?? [])
       : (this._rows ?? base.rows ?? []);

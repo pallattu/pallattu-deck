@@ -2882,4 +2882,116 @@ test.describe('Table review P2 regressions', () => {
     expect(res.clearedCalcB).toEqual({ calcCount: 0, headers: ['id', 'team', 'amount'] });
     expect(errors).toEqual([]);
   });
+
+  test('TB66: <pallattu-table> resets removed options attribute across removal, replacement, property fallback, and reconnect', async ({ page }) => {
+    const errors: string[] = [];
+    page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
+    page.on('pageerror', (e) => errors.push(e.message));
+
+    await page.goto(DEV_BASE);
+    await page.waitForSelector('.pd-root');
+
+    const res = await page.evaluate(async () => {
+      const { registerTableElement } = await import('/packages/table/src/index.ts');
+      registerTableElement();
+
+      const readKeys = (root: ParentNode) =>
+        Array.from(root.querySelectorAll('[data-pt-row-key]')).map((el) => el.getAttribute('data-pt-row-key'));
+
+      const el = document.createElement('pallattu-table') as HTMLElement & {
+        rows: Array<Record<string, unknown>>;
+        options: Record<string, unknown> | undefined;
+      };
+      el.style.cssText = 'position:fixed;left:0;top:0;width:620px;height:240px;background:#fff;z-index:9999;';
+      el.setAttribute(
+        'options',
+        JSON.stringify({
+          rowKey: 'id',
+          searchable: false,
+          exportable: false,
+          rows: [
+            { id: '1', name: 'Alpha' },
+            { id: '2', name: 'Beta' },
+            { id: '3', name: 'Gamma' },
+          ],
+          columns: [
+            { key: 'id', label: 'ID', width: 90 },
+            { key: 'name', label: 'Name', width: 180 },
+          ],
+        })
+      );
+      document.body.appendChild(el);
+      const initialKeys = readKeys(el);
+
+      // Removing options attribute clears attribute-supplied rows back to default empty rows
+      el.removeAttribute('options');
+      const afterRemoveAttrKeys = readKeys(el);
+
+      // Replacing options attribute applies new attribute rows
+      el.setAttribute(
+        'options',
+        JSON.stringify({
+          rowKey: 'id',
+          searchable: false,
+          exportable: false,
+          rows: [{ id: '4', name: 'Delta' }],
+          columns: [
+            { key: 'id', label: 'ID', width: 90 },
+            { key: 'name', label: 'Name', width: 180 },
+          ],
+        })
+      );
+      const afterReplaceAttrKeys = readKeys(el);
+
+      // Explicit JS rows property wins over attribute and survives attribute removal
+      el.rows = [{ id: 'P1', name: 'PropRow' }];
+      const withPropAndAttr = readKeys(el);
+      el.removeAttribute('options');
+      const afterRemoveWithProp = readKeys(el);
+
+      // Attribute-only element: disconnect, remove attribute, and reconnect -> default empty rows
+      el.remove();
+      const el2 = document.createElement('pallattu-table') as HTMLElement;
+      el2.style.cssText = 'position:fixed;left:0;top:250px;width:620px;height:200px;background:#fff;z-index:9999;';
+      el2.setAttribute(
+        'options',
+        JSON.stringify({
+          rowKey: 'id',
+          searchable: false,
+          exportable: false,
+          rows: [{ id: '5', name: 'Epsilon' }],
+          columns: [
+            { key: 'id', label: 'ID', width: 90 },
+            { key: 'name', label: 'Name', width: 180 },
+          ],
+        })
+      );
+      document.body.appendChild(el2);
+      const beforeDisconnectKeys = readKeys(el2);
+      el2.remove();
+      el2.removeAttribute('options');
+      document.body.appendChild(el2);
+      const afterReconnectKeys = readKeys(el2);
+
+      el2.remove();
+      return {
+        initialKeys,
+        afterRemoveAttrKeys,
+        afterReplaceAttrKeys,
+        withPropAndAttr,
+        afterRemoveWithProp,
+        beforeDisconnectKeys,
+        afterReconnectKeys,
+      };
+    });
+
+    expect(res.initialKeys).toEqual(['1', '2', '3']);
+    expect(res.afterRemoveAttrKeys).toEqual([]);
+    expect(res.afterReplaceAttrKeys).toEqual(['4']);
+    expect(res.withPropAndAttr).toEqual(['P1']);
+    expect(res.afterRemoveWithProp).toEqual(['P1']);
+    expect(res.beforeDisconnectKeys).toEqual(['5']);
+    expect(res.afterReconnectKeys).toEqual([]);
+    expect(errors).toEqual([]);
+  });
 });

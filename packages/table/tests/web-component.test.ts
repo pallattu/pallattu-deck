@@ -205,4 +205,64 @@ describe('PallattuTableElement (<pallattu-table>)', () => {
     expect(second.update).toHaveBeenLastCalledWith(expect.objectContaining({ rows: optReplacementRows }));
     expect(el.rows).toBe(optReplacementRows);
   });
+
+  it('TB66: resets attribute-supplied options on removal and honors property precedence over attributes', () => {
+    const attrMap = new Map<string, string>([
+      ['options', JSON.stringify({ rows: [{ id: '1' }, { id: '2' }, { id: '3' }], searchable: false })],
+    ]);
+    const el = new PallattuTableElement();
+    Object.assign(el, {
+      dataset: {},
+      style: { display: '', setProperty: () => {}, removeProperty: () => {} },
+      getAttribute: (name: string) => attrMap.get(name) ?? null,
+      querySelector: () => null,
+      dispatchEvent: () => true,
+    });
+
+    el.connectedCallback();
+    const inst = tableInstances[0]!;
+    expect(inst.options.rows).toHaveLength(3);
+    expect(inst.options.searchable).toBe(false);
+
+    // Replacing options attribute swaps rows and flags
+    const replacedJson = JSON.stringify({ rows: [{ id: '9' }], searchable: true });
+    attrMap.set('options', replacedJson);
+    el.attributeChangedCallback('options', null, replacedJson);
+    expect(inst.options.rows).toEqual([{ id: '9' }]);
+    expect(inst.options.searchable).toBe(true);
+
+    // Removing options attribute resets rows and options back to defaults
+    attrMap.delete('options');
+    el.attributeChangedCallback('options', replacedJson, null);
+    expect(inst.options.rows).toEqual([]);
+    expect(inst.options.searchable).toBeUndefined();
+
+    // Property values (el.rows) override and survive removal of options attribute
+    el.rows = [{ id: 'P1' }];
+    const withAttr = JSON.stringify({ rows: [{ id: 'A1' }, { id: 'A2' }] });
+    attrMap.set('options', withAttr);
+    el.attributeChangedCallback('options', null, withAttr);
+    expect(inst.options.rows).toEqual([{ id: 'P1' }]);
+    attrMap.delete('options');
+    el.attributeChangedCallback('options', withAttr, null);
+    expect(inst.options.rows).toEqual([{ id: 'P1' }]);
+
+    // Disconnecting, removing attribute, and reconnecting on an attribute-driven element starts empty
+    const attrMap2 = new Map<string, string>([['options', withAttr]]);
+    const el2 = new PallattuTableElement();
+    Object.assign(el2, {
+      dataset: {},
+      style: { display: '', setProperty: () => {}, removeProperty: () => {} },
+      getAttribute: (name: string) => attrMap2.get(name) ?? null,
+      querySelector: () => null,
+      dispatchEvent: () => true,
+    });
+    el2.connectedCallback();
+    expect(tableInstances[1]!.options.rows).toEqual([{ id: 'A1' }, { id: 'A2' }]);
+    el2.disconnectedCallback();
+    attrMap2.delete('options');
+    el2.attributeChangedCallback('options', withAttr, null);
+    el2.connectedCallback();
+    expect(tableInstances[2]!.options.rows).toEqual([]);
+  });
 });
