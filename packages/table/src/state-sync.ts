@@ -258,7 +258,10 @@ export function createTableStateSync(
     if (paused || applyingRemote) return;
     const scoped = extractScopedTableState(table.getState(), scopes);
     const sig = JSON.stringify(scoped);
-    if (sig === lastPublishedSig) return;
+    if (sig === lastPublishedSig) {
+      localDirty = false;
+      return;
+    }
     lastPublishedSig = sig;
     localDirty = false;
     seq += 1;
@@ -276,6 +279,12 @@ export function createTableStateSync(
 
   const schedulePublish = () => {
     if (paused || applyingRemote) return;
+    const sig = JSON.stringify(extractScopedTableState(table.getState(), scopes));
+    if (sig === lastPublishedSig) {
+      localDirty = false;
+      clearTimer();
+      return;
+    }
     localDirty = true;
     if (debounceMs <= 0) {
       publishCurrent();

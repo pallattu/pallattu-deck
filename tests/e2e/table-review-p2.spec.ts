@@ -2670,4 +2670,105 @@ test.describe('Table review P2 regressions', () => {
     expect(res.afterResume).toEqual({ searchQuery: 'alpha', rows: ['1'] });
     expect(errors).toEqual([]);
   });
+
+  test('TB64: out-of-scope local actions do not stall remote updates under ignore-remote-when-dirty while real local edits stay protected', async ({ page }) => {
+    const errors: string[] = [];
+    page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
+    page.on('pageerror', (e) => errors.push(e.message));
+
+    await page.goto(DEV_BASE);
+    await page.waitForSelector('.pd-root');
+
+    const res = await page.evaluate(async () => {
+      const {
+        PallattuTable,
+        createMemoryTableSyncHub,
+        createTableStateSync,
+      } = await import('/packages/table/src/index.ts');
+
+      const host = document.createElement('div');
+      host.id = 'tb64-host';
+      host.style.cssText = 'position:fixed;left:0;top:0;width:620px;height:240px;background:#fff;z-index:9999;';
+      document.body.appendChild(host);
+
+      const table = new PallattuTable(host, {
+        rowKey: 'id',
+        searchable: true,
+        exportable: false,
+        rows: [
+          { id: '1', name: 'Alpha', dept: 'Eng' },
+          { id: '2', name: 'Beta', dept: 'Sales' },
+          { id: '3', name: 'Gamma', dept: 'Ops' },
+        ],
+        columns: [
+          { key: 'id', label: 'ID', width: 90 },
+          { key: 'name', label: 'Name', width: 150 },
+          { key: 'dept', label: 'Dept', width: 150 },
+        ],
+      });
+
+      const hub = createMemoryTableSyncHub();
+      const sync = createTableStateSync(table, {
+        transport: hub,
+        originId: 'viewer',
+        scopes: ['search'],
+        debounceMs: 60,
+        conflictPolicy: 'ignore-remote-when-dirty',
+      });
+
+      // 1. Hide a column (out-of-scope for search-only sync) -> next remote search applies immediately
+      table.setColumnVisibility('dept', false);
+      hub.publish({
+        kind: 'pallattu-table-state',
+        version: 1,
+        originId: 'remote',
+        seq: 1,
+        timestamp: Date.now() + 10,
+        state: { searchQuery: 'beta' },
+      });
+      const afterColumnHideRemoteSearch = {
+        searchQuery: table.getState().searchQuery,
+        rows: Array.from(host.querySelectorAll('[data-pt-row-key]')).map((el) => el.getAttribute('data-pt-row-key')),
+      };
+
+      // 2. Real debounced local search change protects against remote overwrite during debounce
+      table.setSearchQuery('gamma');
+      hub.publish({
+        kind: 'pallattu-table-state',
+        version: 1,
+        originId: 'remote',
+        seq: 2,
+        timestamp: Date.now() + 20,
+        state: { searchQuery: 'alpha' },
+      });
+      const duringLocalDebounce = {
+        searchQuery: table.getState().searchQuery,
+        rows: Array.from(host.querySelectorAll('[data-pt-row-key]')).map((el) => el.getAttribute('data-pt-row-key')),
+      };
+
+      await new Promise((r) => setTimeout(r, 90));
+      hub.publish({
+        kind: 'pallattu-table-state',
+        version: 1,
+        originId: 'remote',
+        seq: 3,
+        timestamp: Date.now() + 30,
+        state: { searchQuery: 'alpha' },
+      });
+      const afterDebounceFlushed = {
+        searchQuery: table.getState().searchQuery,
+        rows: Array.from(host.querySelectorAll('[data-pt-row-key]')).map((el) => el.getAttribute('data-pt-row-key')),
+      };
+
+      sync.destroy();
+      hub.destroy?.();
+      host.remove();
+      return { afterColumnHideRemoteSearch, duringLocalDebounce, afterDebounceFlushed };
+    });
+
+    expect(res.afterColumnHideRemoteSearch).toEqual({ searchQuery: 'beta', rows: ['2'] });
+    expect(res.duringLocalDebounce).toEqual({ searchQuery: 'gamma', rows: ['3'] });
+    expect(res.afterDebounceFlushed).toEqual({ searchQuery: 'alpha', rows: ['1'] });
+    expect(errors).toEqual([]);
+  });
 });

@@ -1944,4 +1944,87 @@ describe('Table review P2 regressions', () => {
     sync.destroy();
     hub.destroy?.();
   });
+
+  it('TB64: releases dirty flag on out-of-scope or no-op changes while keeping real debounced edits protected', async () => {
+    const createMockSyncTarget = (): TableStateSyncTarget => {
+      let state: TableState = {
+        version: 1,
+        sorts: [],
+        searchQuery: '',
+        columnFilters: {},
+        filterExpression: null,
+        columnOrder: ['id', 'name'],
+        columnWidths: {},
+        hiddenColumns: [],
+        pinnedColumns: {},
+        pinnedRowKeys: [],
+        rowOrder: [],
+        selectedRowKeys: [],
+        focusedRowKey: null,
+        collapsedGroups: [],
+      };
+      const listeners = new Set<(s: TableState) => void>();
+      return {
+        getState: () => structuredClone(state),
+        setState: (patch) => {
+          state = { ...state, ...structuredClone(patch) };
+          const snap = structuredClone(state);
+          for (const l of listeners) l(snap);
+        },
+        subscribeState: (l) => {
+          listeners.add(l);
+          return () => listeners.delete(l);
+        },
+      };
+    };
+
+    const hub = createMemoryTableSyncHub();
+    const target = createMockSyncTarget();
+    const sync = createTableStateSync(target, {
+      transport: hub,
+      originId: 'local',
+      scopes: ['search'],
+      debounceMs: 40,
+      conflictPolicy: 'ignore-remote-when-dirty',
+    });
+
+    // Out-of-scope column hide must not block the next remote search
+    target.setState({ hiddenColumns: ['id'] });
+    hub.publish({
+      kind: 'pallattu-table-state',
+      version: 1,
+      originId: 'remote',
+      seq: 1,
+      timestamp: Date.now() + 10,
+      state: { searchQuery: 'remote-after-noop' },
+    });
+    expect(target.getState().searchQuery).toBe('remote-after-noop');
+
+    // Actual local search edit during debounce protects against remote overwrite
+    target.setState({ searchQuery: 'local-edit' });
+    hub.publish({
+      kind: 'pallattu-table-state',
+      version: 1,
+      originId: 'remote',
+      seq: 2,
+      timestamp: Date.now() + 20,
+      state: { searchQuery: 'remote-blocked' },
+    });
+    expect(target.getState().searchQuery).toBe('local-edit');
+
+    // Wait for debounce flush; local edit publishes and remote updates are allowed again
+    await new Promise((r) => setTimeout(r, 70));
+    hub.publish({
+      kind: 'pallattu-table-state',
+      version: 1,
+      originId: 'remote',
+      seq: 3,
+      timestamp: Date.now() + 30,
+      state: { searchQuery: 'remote-after-flush' },
+    });
+    expect(target.getState().searchQuery).toBe('remote-after-flush');
+
+    sync.destroy();
+    hub.destroy?.();
+  });
 });
