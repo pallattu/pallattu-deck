@@ -457,6 +457,18 @@ export function clearTableSelection(rt: TableRuntime, hooks: TableCoordinatorHoo
   hooks.emitStateChange();
 }
 
+function findLocalProcessedRowByKey(rt: TableRuntime, rowKey: string): { row: TableRow; index: number } | null {
+  const sourceMap = buildLocalSourceIndexMap(rt);
+  for (let idx = 0; idx < rt.processedRows.length; idx++) {
+    const candidate = rt.processedRows[idx]!;
+    const dataIndex = resolveMatchingRowIndex(candidate, idx, sourceMap);
+    if (getTableRowKey(rt.options, candidate, dataIndex) === rowKey) {
+      return { row: candidate, index: dataIndex };
+    }
+  }
+  return null;
+}
+
 export function isTableRowSelected(
   rt: TableRuntime,
   rowKey: string,
@@ -475,7 +487,15 @@ export function isTableRowSelected(
   if (getTableRowSelectionMode(rt.options) === 'single') {
     return rt.selectedRowKeys.has(rowKey);
   }
-  return rt.selectionMode === 'allMatching' ? !rt.excludedRowKeys.has(rowKey) : rt.selectedRowKeys.has(rowKey);
+  if (rt.selectionMode === 'allMatching') {
+    if (!rt.remoteModel) {
+      const match = findLocalProcessedRowByKey(rt, rowKey);
+      if (!match) return false;
+      if (!isTableRowSelectable(rt, match.row, match.index)) return false;
+    }
+    return !rt.excludedRowKeys.has(rowKey);
+  }
+  return rt.selectedRowKeys.has(rowKey);
 }
 
 export function getTableSelectedRowKeys(rt: TableRuntime): string[] {

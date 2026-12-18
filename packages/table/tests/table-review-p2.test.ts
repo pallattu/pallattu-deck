@@ -9,6 +9,7 @@ import { commitDraftChanges, stageDraftCellChange } from '../src/table-drafts.js
 import { applyTableTransaction, startTableCellEdit, startTableRowEdit } from '../src/table-editing-coordinator.js';
 import { computePaginatedTableFindMatches, formatTableFindAnnouncement } from '../src/table-find.js';
 import { handleTableKeyDown, handleTablePaste, type TableKeyboardContext } from '../src/table-keyboard.js';
+import type { TableRow } from '../src/types.js';
 import type { TableCoordinatorHooks, TableRuntime } from '../src/table-runtime.js';
 import { getTableTotalWidth } from '../src/table-runtime.js';
 import {
@@ -23,6 +24,7 @@ import {
   getTableSelectedRows,
   getTableSelectionSummary,
   goToTableFindMatch,
+  isTableRowSelected,
   pasteTableTsv,
   reconcileTableCellSelection,
   recomputeTableFindMatches,
@@ -1054,5 +1056,52 @@ describe('Table review P2 regressions', () => {
     syncTableFocusedIndexFromKey(rt);
     expect(rt.selectedRowKeys.has('REMOTE-UNLOADED')).toBe(true);
     expect(rt.focusedRowKey).toBe('REMOTE-UNLOADED');
+  });
+
+  it('TB52: checks local query membership, exclusions, and eligibility in isTableRowSelected during allMatching', () => {
+    const rt = {
+      options: {
+        rowKey: 'id',
+        selectable: true,
+        isRowSelectable: (row: TableRow) => !row.locked,
+        rows: [
+          { id: 'A1', team: 'Alpha', locked: false },
+          { id: 'A2', team: 'Alpha', locked: false },
+          { id: 'A3', team: 'Alpha', locked: true },
+          { id: 'B1', team: 'Beta', locked: false },
+        ],
+        columns: [],
+      },
+      processedRows: [
+        { id: 'A1', team: 'Alpha', locked: false },
+        { id: 'A2', team: 'Alpha', locked: false },
+        { id: 'A3', team: 'Alpha', locked: true },
+      ],
+      remoteModel: null,
+      selectionMode: 'allMatching' as const,
+      selectedRowKeys: new Set<string>(),
+      excludedRowKeys: new Set<string>(['A2']),
+      lastSelectedRowKey: null,
+    } as unknown as TableRuntime;
+
+    expect(isTableRowSelected(rt, 'A1')).toBe(true);
+    expect(isTableRowSelected(rt, 'A2')).toBe(false); // excluded
+    expect(isTableRowSelected(rt, 'A3')).toBe(false); // ineligible
+    expect(isTableRowSelected(rt, 'B1')).toBe(false); // nonmatching filtered-out row
+    expect(isTableRowSelected(rt, 'MISSING')).toBe(false); // missing row key
+
+    const selected = getTableSelectedRows(rt, false).map((r) => String(r.id));
+    expect(selected).toEqual(['A1']);
+
+    // Remote allMatching still reports unloaded keys selected unless excluded
+    const remoteRt = {
+      ...rt,
+      remoteModel: {
+        isGrouped: () => false,
+        getLoadedRowEntries: () => [{ row: { id: 'R1', team: 'Alpha', locked: false }, index: 0 }],
+      },
+    } as unknown as TableRuntime;
+    expect(isTableRowSelected(remoteRt, 'UNLOADED-99')).toBe(true);
+    expect(isTableRowSelected(remoteRt, 'A2')).toBe(false);
   });
 });

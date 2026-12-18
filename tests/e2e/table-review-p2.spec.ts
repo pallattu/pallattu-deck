@@ -1383,4 +1383,67 @@ test.describe('Table review P2 regressions', () => {
     expect(res.remoteKeys).toEqual(['R-18']);
     expect(errors).toEqual([]);
   });
+
+  test('TB52: isRowSelected checks local query membership, exclusions, and eligibility under selectAllMatching', async ({ page }) => {
+    const errors: string[] = [];
+    page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
+    page.on('pageerror', (e) => errors.push(e.message));
+    await page.goto(DEV_BASE);
+    await page.waitForSelector('.pd-root');
+
+    const res = await page.evaluate(async () => {
+      const { PallattuTable } = await import('/packages/table/src/index.ts');
+      const host = document.createElement('div');
+      host.id = 'tb52-host';
+      host.style.cssText = 'position:fixed;left:0;top:0;width:620px;height:260px;background:#fff;z-index:9999;';
+      document.body.appendChild(host);
+
+      const table = new PallattuTable(host, {
+        rowKey: 'id',
+        selectable: true,
+        searchable: false,
+        exportable: false,
+        isRowSelectable: (row) => !row.locked,
+        rows: [
+          { id: 'A1', team: 'Alpha', locked: false },
+          { id: 'A2', team: 'Alpha', locked: false },
+          { id: 'A3', team: 'Alpha', locked: true },
+          { id: 'B1', team: 'Beta', locked: false },
+        ],
+        columns: [{ key: 'team', label: 'Team', width: 200 }],
+      });
+
+      table.setColumnFilter('team', 'Alpha');
+      table.selectAllMatching();
+
+      // Exclude A2 interactively via its checkbox
+      const a2Checkbox = host.querySelector<HTMLInputElement>('[data-pt-row-key="A2"] input[type="checkbox"]');
+      if (!a2Checkbox) throw new Error('missing A2 checkbox');
+      a2Checkbox.click();
+
+      const descriptor = table.getSelectionDescriptor();
+      const selectedIds = table.getSelectedRows().map((r) => r.id);
+      const checks = {
+        A1: table.isRowSelected('A1'),
+        A2: table.isRowSelected('A2'),
+        A3: table.isRowSelected('A3'),
+        B1: table.isRowSelected('B1'),
+        missing: table.isRowSelected('MISSING'),
+      };
+
+      host.remove();
+      return { descriptorCount: descriptor.selectedCount, selectedIds, checks };
+    });
+
+    expect(res.descriptorCount).toBe(1);
+    expect(res.selectedIds).toEqual(['A1']);
+    expect(res.checks).toEqual({
+      A1: true,
+      A2: false,
+      A3: false,
+      B1: false,
+      missing: false,
+    });
+    expect(errors).toEqual([]);
+  });
 });
