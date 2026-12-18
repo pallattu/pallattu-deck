@@ -16,7 +16,10 @@ import {
   type TableCoordinatorHooks,
   type TableRuntime,
 } from './table-runtime.js';
-import { enforceTableSelectionRules } from './table-selection-find-coordinator.js';
+import {
+  enforceTableSelectionRules,
+  getTableEffectiveSelectedRowKeys,
+} from './table-selection-find-coordinator.js';
 import { findAdjacentEditableTableCell } from './table-viewport-wiring.js';
 import type {
   TableAsyncTransactionResult,
@@ -732,11 +735,18 @@ function getRowMutationDeps(rt: TableRuntime, hooks: TableCoordinatorHooks) {
       hooks.renderEditBanner();
     },
     startRowEdit: hooks.startRowEdit,
-    getSelectedRowKeys: hooks.getSelectedRowKeys,
-    deleteRowSelectionsAndPins: (keys: string[]) => {
+    getSelectedRowKeys: () => getTableEffectiveSelectedRowKeys(rt),
+    deleteRowSelectionsAndPins: (keys: string[], clearAllMatching = false) => {
       for (const rk of keys) {
         rt.selectedRowKeys.delete(rk);
+        rt.excludedRowKeys.delete(rk);
         rt.pinnedRowKeys.delete(rk);
+      }
+      if (clearAllMatching && !rt.remoteModel && rt.selectionMode === 'allMatching') {
+        rt.selectionMode = 'explicit';
+        rt.selectedRowKeys.clear();
+        rt.excludedRowKeys.clear();
+        rt.lastSelectedRowKey = null;
       }
     },
     clearFocusedIfInSet: (keySet: Set<string>) => {

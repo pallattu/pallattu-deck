@@ -1446,4 +1446,95 @@ test.describe('Table review P2 regressions', () => {
     });
     expect(errors).toEqual([]);
   });
+
+  test('TB53: deleteRows resolves local allMatching selection with filter, exclusions, eligibility, and cancellation', async ({ page }) => {
+    const errors: string[] = [];
+    page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
+    page.on('pageerror', (e) => errors.push(e.message));
+
+    await page.goto(DEV_BASE);
+    await page.waitForSelector('.pd-root');
+
+    const res = await page.evaluate(async () => {
+      const { PallattuTable } = await import('/packages/table/src/index.ts');
+      const host = document.createElement('div');
+      host.id = 'tb53-host';
+      host.style.cssText = 'position:fixed;left:0;top:0;width:620px;height:280px;background:#fff;z-index:9999;';
+      document.body.appendChild(host);
+
+      let allow = false;
+      const calls: Array<{ ids: string[]; keys: string[] }> = [];
+      const table = new PallattuTable(host, {
+        rowKey: 'id',
+        selectable: true,
+        searchable: false,
+        exportable: false,
+        isRowSelectable: (row) => !row.locked,
+        rows: [
+          { id: 'A1', team: 'Alpha', locked: false },
+          { id: 'A2', team: 'Alpha', locked: false },
+          { id: 'A3', team: 'Alpha', locked: true },
+          { id: 'A4', team: 'Alpha', locked: false },
+          { id: 'B1', team: 'Beta', locked: false },
+        ],
+        columns: [
+          { key: 'id', label: 'ID', width: 90 },
+          { key: 'team', label: 'Team', width: 180 },
+        ],
+        onRowDelete: async (rows, keys) => {
+          calls.push({ ids: rows.map((r) => String(r.id)), keys: [...keys] });
+          return allow;
+        },
+      });
+
+      table.setColumnFilter('team', 'Alpha');
+      table.selectAllMatching();
+      const a2Checkbox = host.querySelector<HTMLInputElement>('[data-pt-row-key="A2"] input[type="checkbox"]');
+      if (!a2Checkbox) throw new Error('missing A2 checkbox');
+      a2Checkbox.click();
+
+      const cancelledCount = await table.deleteRows();
+      const afterCancelSelected = table.getSelectedCount();
+      const afterCancelDomIds = Array.from(host.querySelectorAll('[data-pt-row-key]'))
+        .map((el) => el.getAttribute('data-pt-row-key'));
+
+      allow = true;
+      const deletedCount = await table.deleteRows();
+      const afterDeleteSelected = table.getSelectedCount();
+      const afterDeleteDescriptor = table.getSelectionDescriptor();
+      const afterDeleteDomIds = Array.from(host.querySelectorAll('[data-pt-row-key]'))
+        .map((el) => el.getAttribute('data-pt-row-key'));
+
+      table.clearAllFilters();
+      const allIds = Array.from(host.querySelectorAll('[data-pt-row-key]'))
+        .map((el) => el.getAttribute('data-pt-row-key'));
+
+      host.remove();
+      return {
+        calls,
+        cancelledCount,
+        afterCancelSelected,
+        afterCancelDomIds,
+        deletedCount,
+        afterDeleteSelected,
+        afterDeleteDescriptorMode: afterDeleteDescriptor.mode,
+        afterDeleteDomIds,
+        allIds,
+      };
+    });
+
+    expect(res.calls).toEqual([
+      { ids: ['A1', 'A4'], keys: ['A1', 'A4'] },
+      { ids: ['A1', 'A4'], keys: ['A1', 'A4'] },
+    ]);
+    expect(res.cancelledCount).toBe(0);
+    expect(res.afterCancelSelected).toBe(2);
+    expect(res.afterCancelDomIds).toEqual(['A1', 'A2', 'A3', 'A4']);
+    expect(res.deletedCount).toBe(2);
+    expect(res.afterDeleteSelected).toBe(0);
+    expect(res.afterDeleteDescriptorMode).toBe('explicit');
+    expect(res.afterDeleteDomIds).toEqual(['A2', 'A3']);
+    expect(res.allIds).toEqual(['A2', 'A3', 'B1']);
+    expect(errors).toEqual([]);
+  });
 });

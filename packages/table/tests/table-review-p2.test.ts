@@ -6,7 +6,7 @@ import { resolveTableMessages } from '../src/messages.js';
 import { computeTablePivot, PIVOT_KEY_FIELD } from '../src/pivot-engine.js';
 import { makeTableCellKey } from '../src/row-model.js';
 import { commitDraftChanges, stageDraftCellChange } from '../src/table-drafts.js';
-import { applyTableTransaction, startTableCellEdit, startTableRowEdit } from '../src/table-editing-coordinator.js';
+import { applyTableTransaction, deleteTableRows, startTableCellEdit, startTableRowEdit } from '../src/table-editing-coordinator.js';
 import { computePaginatedTableFindMatches, formatTableFindAnnouncement } from '../src/table-find.js';
 import { handleTableKeyDown, handleTablePaste, type TableKeyboardContext } from '../src/table-keyboard.js';
 import type { TableRow } from '../src/types.js';
@@ -18,6 +18,7 @@ import {
   enforceTableSelectionRules,
   fillTableDown,
   fillTableRight,
+  getTableEffectiveSelectedRowKeys,
   getTableSelectedCellRange,
   getTableSelectedCount,
   getTableSelectedRangeData,
@@ -1103,5 +1104,122 @@ describe('Table review P2 regressions', () => {
     } as unknown as TableRuntime;
     expect(isTableRowSelected(remoteRt, 'UNLOADED-99')).toBe(true);
     expect(isTableRowSelected(remoteRt, 'A2')).toBe(false);
+  });
+
+  it('TB53: resolves local allMatching selection, exclusions, eligibility, and cancellation in deleteTableRows', async () => {
+    const baseRows: TableRow[] = [
+      { id: 'A1', team: 'Alpha', locked: false },
+      { id: 'A2', team: 'Alpha', locked: false },
+      { id: 'A3', team: 'Alpha', locked: true },
+      { id: 'B1', team: 'Beta', locked: false },
+    ];
+    let allowDelete = false;
+    const requestedDeletes: Array<{ ids: string[]; keys: string[] }> = [];
+    let selectionChanges = 0;
+
+    const rt = {
+      destroyed: false,
+      dataEpoch: 0,
+      messages: resolveTableMessages(),
+      options: {
+        rowKey: 'id',
+        selectable: true,
+        isRowSelectable: (row: TableRow) => !row.locked,
+        rows: [...baseRows],
+        columns: [{ key: 'team', label: 'Team' }],
+        onRowDelete: async (rows: TableRow[], keys: string[]) => {
+          requestedDeletes.push({ ids: rows.map((r) => String(r.id)), keys: [...keys] });
+          return allowDelete;
+        },
+      },
+      columns: [{ key: 'team', label: 'Team' }],
+      processedRows: baseRows.filter((r) => r.team === 'Alpha'),
+      remoteModel: null,
+      pivotConfig: null,
+      pivotResult: null,
+      selectionMode: 'allMatching' as const,
+      selectedRowKeys: new Set<string>(),
+      excludedRowKeys: new Set<string>(['A2']),
+      lastSelectedRowKey: null,
+      pinnedRowKeys: new Set<string>(['A1', 'B1']),
+      focusedRowKey: 'A1' as string | null,
+      focusedDisplayIndex: 0,
+      editingCell: null,
+      rowEditSession: null,
+      draftChanges: new Map(),
+      draftRevisions: new Map(),
+      cellCommitTracks: new Map(),
+      editHistory: new EditHistoryStack(),
+      lastDraftStatusText: null,
+      lastFailedBatch: null,
+      lastFailedBatchEpoch: null,
+      lastEditError: null,
+      dom: {
+        rowActionStatus: { textContent: '' },
+      },
+    } as unknown as TableRuntime;
+
+    const hooks = {
+      getVisibleColumns: () => rt.columns,
+      resolveColumns: () => {},
+      syncColumnOrderWithColumns: () => {},
+      recomputeRows: () => {
+        rt.processedRows = rt.options.rows.filter((r) => r.team === 'Alpha');
+      },
+      renderHeader: () => {},
+      renderVisibleRows: () => {},
+      renderTotalsRow: () => {},
+      renderDraftBar: () => {},
+      renderEditBanner: () => {},
+      updateCountText: () => {},
+      syncPanels: () => {},
+      emitSelectionChange: () => { selectionChanges += 1; },
+      emitStateChange: () => {},
+      getSelectedRowKeys: () => [...rt.selectedRowKeys],
+      setRows: (next: TableRow[]) => { rt.options.rows = next; },
+      setFocusedRowKey: () => {},
+      setCellRange: () => {},
+      startRowEdit: () => false,
+    } as unknown as TableCoordinatorHooks;
+
+    expect(getTableEffectiveSelectedRowKeys(rt)).toEqual(['A1']);
+
+    // Cancelled delete keeps allMatching selection intact
+    expect(await deleteTableRows(rt, hooks)).toBe(0);
+    expect(requestedDeletes).toEqual([{ ids: ['A1'], keys: ['A1'] }]);
+    expect(rt.options.rows.map((r) => r.id)).toEqual(['A1', 'A2', 'A3', 'B1']);
+    expect(rt.selectionMode).toBe('allMatching');
+    expect(rt.excludedRowKeys.has('A2')).toBe(true);
+
+    // Approved delete removes only matched eligible non-excluded A1 and resets selection
+    allowDelete = true;
+    expect(await deleteTableRows(rt, hooks)).toBe(1);
+    expect(rt.options.rows.map((r) => r.id)).toEqual(['A2', 'A3', 'B1']);
+    expect(rt.selectionMode).toBe('explicit');
+    expect(rt.selectedRowKeys.size).toBe(0);
+    expect(rt.excludedRowKeys.size).toBe(0);
+    expect(rt.pinnedRowKeys.has('A1')).toBe(false);
+    expect(rt.pinnedRowKeys.has('B1')).toBe(true);
+    expect(selectionChanges).toBe(1);
+
+    // Unfiltered selectAllMatching deletes all eligible remaining rows
+    rt.processedRows = rt.options.rows;
+    rt.selectionMode = 'allMatching';
+    expect(await deleteTableRows(rt, hooks)).toBe(2);
+    expect(rt.options.rows.map((r) => r.id)).toEqual(['A3']);
+    expect(rt.selectionMode).toBe('explicit');
+
+    // Remote allMatching delete remains host-owned (returns 0 without deleting or prompting)
+    const beforeRemoteRequests = requestedDeletes.length;
+    rt.options.isRowSelectable = undefined;
+    rt.selectionMode = 'allMatching';
+    rt.remoteModel = {
+      isGrouped: () => false,
+      getLoadedRowEntries: () => [],
+    } as unknown as TableRuntime['remoteModel'];
+    expect(getTableEffectiveSelectedRowKeys(rt)).toEqual([]);
+    expect(await deleteTableRows(rt, hooks)).toBe(0);
+    expect(requestedDeletes.length).toBe(beforeRemoteRequests);
+    expect(rt.selectionMode).toBe('allMatching');
   });
 });

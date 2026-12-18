@@ -503,6 +503,39 @@ export function getTableSelectedRowKeys(rt: TableRuntime): string[] {
   return [...rt.selectedRowKeys];
 }
 
+export function getTableEffectiveSelectedRowKeys(rt: TableRuntime): string[] {
+  enforceTableSelectionRules(rt);
+  if (!rt.options.selectable) return [];
+  if (rt.selectionMode === 'allMatching') {
+    if (rt.remoteModel) return [];
+    const keys: string[] = [];
+    const seen = new Set<string>();
+    const sourceMap = buildLocalSourceIndexMap(rt);
+    for (let i = 0; i < rt.processedRows.length; i++) {
+      const row = rt.processedRows[i]!;
+      const dataIndex = resolveMatchingRowIndex(row, i, sourceMap);
+      if (!isTableRowSelectable(rt, row, dataIndex)) continue;
+      const rk = getTableRowKey(rt.options, row, dataIndex);
+      if (seen.has(rk) || rt.excludedRowKeys.has(rk)) continue;
+      seen.add(rk);
+      keys.push(rk);
+    }
+    return keys;
+  }
+  if (rt.remoteModel) return [...rt.selectedRowKeys];
+  const keys: string[] = [];
+  const seen = new Set<string>();
+  for (let i = 0; i < rt.options.rows.length; i++) {
+    const row = rt.options.rows[i]!;
+    if (!isTableRowSelectable(rt, row, i)) continue;
+    const rk = getTableRowKey(rt.options, row, i);
+    if (!rt.selectedRowKeys.has(rk) || seen.has(rk)) continue;
+    seen.add(rk);
+    keys.push(rk);
+  }
+  return keys;
+}
+
 export function getTableSelectedCount(rt: TableRuntime, enforce = true): number {
   if (enforce) enforceTableSelectionRules(rt);
   if (!rt.options.selectable) return 0;

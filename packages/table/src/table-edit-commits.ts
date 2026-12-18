@@ -32,7 +32,7 @@ export interface TableRowMutationDeps {
   reportRowMutationError?: (message: string) => void;
   startRowEdit: (rowKey: string) => boolean;
   getSelectedRowKeys: () => string[];
-  deleteRowSelectionsAndPins: (keys: string[]) => void;
+  deleteRowSelectionsAndPins: (keys: string[], clearAllMatching?: boolean) => void;
   clearFocusedIfInSet: (keySet: Set<string>) => void;
   formatCount: (count: number) => string;
   emitSelectionChange: () => void;
@@ -164,7 +164,7 @@ export async function executeTableRowDelete(
   });
   if (removedKeys.length === 0) return 0;
   const removedKeySet = new Set(removedKeys);
-  deps.deleteRowSelectionsAndPins(removedKeys);
+  deps.deleteRowSelectionsAndPins(removedKeys, rowKeys === undefined);
   deps.clearFocusedIfInSet(removedKeySet);
   if (deps.applyLocalRows) deps.applyLocalRows(remaining, removedKeySet);
   else deps.setRows(remaining);
