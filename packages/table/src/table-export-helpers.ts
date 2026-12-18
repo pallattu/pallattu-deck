@@ -1,12 +1,17 @@
 import { buildTablePrintHtml as buildRawPrintHtml, toCsv } from './csv.js';
 import type { ResolvedTableMessages } from './messages.js';
-import { PIVOT_SUBTOTAL_FIELD } from './pivot-engine.js';
+import {
+  PIVOT_SUBTOTAL_FIELD,
+  computePivotSelectedGrandTotals,
+  type TablePivotResult,
+} from './pivot-engine.js';
 import type {
   TableColumn,
   TableConditionalFormatRule,
   TableCsvExportOptions,
   TableOptions,
   TablePartialRemoteExportInfo,
+  TablePivotConfig,
   TablePrintExportOptions,
   TableRow,
   TableXlsxExportOptions,
@@ -33,6 +38,10 @@ export interface TableExportContext {
   getSelectedRows: () => TableRow[];
   getProcessedRows: () => TableRow[];
   isPivotActive: () => boolean;
+  getPivotResult?: () => TablePivotResult | null;
+  getPivotConfig?: () => TablePivotConfig | null;
+  getFilteredSourceRows?: () => TableRow[];
+  getSourceColumns?: () => TableColumn[];
   getConditionalFormats?: () => TableConditionalFormatRule[];
   getRemoteExportState?: () => TableRemoteExportState | null;
   reportExportWarning?: (message: string) => void;
@@ -187,17 +196,51 @@ export function exportTableXlsx(
   ctx: TableExportContext,
   options?: TableXlsxExportOptions
 ): Uint8Array {
+  const scope = options?.scope ?? 'filtered';
   const { rows: baseRows } = resolveScopedRowsWithRemoteCheck(
     ctx,
-    options?.scope ?? 'filtered',
+    scope,
     options
   );
-  const rows = ctx.isPivotActive()
+  const columns = ctx.getVisibleColumns();
+  const pivotActive = ctx.isPivotActive();
+  const rows = pivotActive
     ? baseRows.filter((row) => !row[PIVOT_SUBTOTAL_FIELD])
     : baseRows;
-  return toXlsx(rows, ctx.getVisibleColumns(), {
+
+  let totalsOverride = options?.totalsOverride;
+  let totalRowCount = options?.totalRowCount;
+  if (pivotActive && !totalsOverride) {
+    const pivotResult = ctx.getPivotResult?.() ?? null;
+    const pivotConfig = ctx.getPivotConfig?.() ?? null;
+    if (scope === 'selected' && pivotConfig) {
+      const sourceRows = ctx.getFilteredSourceRows?.() ?? ctx.getOptions().rows;
+      const sourceCols = ctx.getSourceColumns?.() ?? ctx.getOptions().columns ?? columns;
+      const selectedTotals = computePivotSelectedGrandTotals(
+        sourceRows,
+        sourceCols,
+        pivotConfig,
+        columns,
+        rows,
+        ctx.getMessages()
+      );
+      totalsOverride = selectedTotals.grandTotals;
+      totalRowCount = selectedTotals.dataRowCount;
+    } else if (pivotResult) {
+      totalsOverride = pivotResult.grandTotals;
+      totalRowCount = pivotResult.dataRowCount;
+    }
+  }
+
+  const defaultIncludeTotals = pivotActive
+    ? ctx.getPivotConfig?.()?.showGrandTotals !== false
+    : Boolean(ctx.getOptions().pinnedTotals);
+
+  return toXlsx(rows, columns, {
     sheetName: options?.sheetName ?? ctx.getMessages().exportTitle,
-    includeTotals: options?.includeTotals ?? Boolean(ctx.getOptions().pinnedTotals),
+    includeTotals: options?.includeTotals ?? defaultIncludeTotals,
+    totalsOverride,
+    totalRowCount,
     escapeFormulas: options?.escapeFormulas ?? true,
     freezeHeader: options?.freezeHeader,
     autoFilter: options?.autoFilter,

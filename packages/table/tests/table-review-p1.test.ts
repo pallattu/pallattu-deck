@@ -47,6 +47,7 @@ import {
   pasteTableTsv,
 } from '../src/table-selection-find-coordinator.js';
 import { applyTableStatePatch } from '../src/table-state-columns-coordinator.js';
+import { computeTablePivot } from '../src/pivot-engine.js';
 import {
   buildTablePrintHtmlForScope,
   exportTableCsv,
@@ -2258,5 +2259,102 @@ describe('@pallattu/table review P1 helpers', () => {
     expect(() => exportTableCsv(ctx, { scope: 'filtered' })).not.toThrow();
     expect(() => exportTableCsv(ctx, { scope: 'selected' })).not.toThrow();
     expect(() => exportTableCsv(ctx, { scope: 'all' })).toThrow(/unfiltered server rows/i);
+  });
+
+  it('TB34: exports exact source-level pivot grand totals in XLSX across avg, count, countDistinct, filters, and subtotals', () => {
+    const messages = resolveTableMessages();
+    const readSheet1Xml = (bytes: Uint8Array): string => {
+      const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+      const decoder = new TextDecoder();
+      let pos = 0;
+      while (pos + 30 <= bytes.length) {
+        if (view.getUint32(pos, true) !== 0x04034b50) break;
+        const size = view.getUint32(pos + 22, true);
+        const nameLen = view.getUint16(pos + 26, true);
+        const extraLen = view.getUint16(pos + 28, true);
+        const name = decoder.decode(bytes.subarray(pos + 30, pos + 30 + nameLen));
+        const start = pos + 30 + nameLen + extraLen;
+        if (name === 'xl/worksheets/sheet1.xml') {
+          return decoder.decode(bytes.subarray(start, start + size));
+        }
+        pos = start + size;
+      }
+      throw new Error('sheet1.xml missing');
+    };
+
+    const sourceCols: TableColumn[] = [
+      { key: 'grp', label: 'Group' },
+      { key: 'sub', label: 'Sub' },
+      { key: 'val', label: 'Value' },
+      { key: 'tag', label: 'Tag' },
+    ];
+    const sourceRows: TableRow[] = [
+      { grp: 'X', sub: 'S1', val: 10, tag: 'A' },
+      { grp: 'X', sub: 'S2', val: 20, tag: 'B' },
+      { grp: 'Y', sub: 'S1', val: 90, tag: 'A' },
+    ];
+
+    const pivotConfig = {
+      enabled: true,
+      rowFields: ['grp', 'sub'],
+      columnFields: [],
+      values: [
+        { field: 'val', aggFunc: 'avg' as const },
+        { field: 'tag', aggFunc: 'count' as const },
+        { field: 'tag', aggFunc: 'countDistinct' as const },
+      ],
+      showGrandTotals: true,
+    };
+    const pivotResult = computeTablePivot(sourceRows, sourceCols, pivotConfig, [], messages);
+
+    const ctx: TableExportContext = {
+      getOptions: () => ({ rows: sourceRows, columns: sourceCols }),
+      getMessages: () => messages,
+      getVisibleColumns: () => pivotResult.columns,
+      getSelectedRows: () => [pivotResult.rows.find((r) => r.grp === 'X' && r.sub === 'S1')!],
+      getProcessedRows: () => pivotResult.rows,
+      isPivotActive: () => true,
+      getPivotResult: () => pivotResult,
+      getPivotConfig: () => pivotConfig,
+      getFilteredSourceRows: () => sourceRows,
+      getSourceColumns: () => sourceCols,
+    };
+
+    // Sheet row layout: header (row 1), 3 leaf rows (rows 2..4; 2 subtotal rows stripped), grand total (row 5)
+    const sheetXml = readSheet1Xml(exportTableXlsx(ctx));
+    // Column C = val (avg) -> (10+20+90)/3 = 40 (NOT 52.5); Column D = count (3); Column E = countDistinct (2)
+    expect(sheetXml).toMatch(/<c r="C5" t="n" s="\d+"><v>40<\/v><\/c>/);
+    expect(sheetXml).toMatch(/<c r="D5" t="n" s="\d+"><v>3<\/v><\/c>/);
+    expect(sheetXml).toMatch(/<c r="E5" t="n" s="\d+"><v>2<\/v><\/c>/);
+    expect(sheetXml).toContain('<is><t>Total (3)</t></is>');
+
+    // Filtered subset: only S1 rows (10 and 90 -> avg 50, count 2, countDistinct 1)
+    const filteredSource = sourceRows.filter((r) => r.sub === 'S1');
+    const filteredPivot = computeTablePivot(filteredSource, sourceCols, pivotConfig, [], messages);
+    const filteredCtx: TableExportContext = {
+      ...ctx,
+      getVisibleColumns: () => filteredPivot.columns,
+      getProcessedRows: () => filteredPivot.rows,
+      getPivotResult: () => filteredPivot,
+      getFilteredSourceRows: () => filteredSource,
+    };
+    const filteredSheet = readSheet1Xml(exportTableXlsx(filteredCtx));
+    // 2 leaf rows (rows 2..3), grand total on row 4
+    expect(filteredSheet).toMatch(/<c r="C4" t="n" s="\d+"><v>50<\/v><\/c>/);
+    expect(filteredSheet).toMatch(/<c r="D4" t="n" s="\d+"><v>2<\/v><\/c>/);
+    expect(filteredSheet).toMatch(/<c r="E4" t="n" s="\d+"><v>1<\/v><\/c>/);
+    expect(filteredSheet).toContain('<is><t>Total (2)</t></is>');
+
+    // Selected scope over unequal group sizes with countDistinct
+    const selectedCtx: TableExportContext = {
+      ...ctx,
+      getSelectedRows: () =>
+        pivotResult.rows.filter((r) => r.grp === 'X' && (r.sub === 'S1' || r.sub === 'S2')),
+    };
+    const selectedSheet = readSheet1Xml(exportTableXlsx(selectedCtx, { scope: 'selected' }));
+    expect(selectedSheet).toMatch(/<c r="C4" t="n" s="\d+"><v>15<\/v><\/c>/);
+    expect(selectedSheet).toMatch(/<c r="D4" t="n" s="\d+"><v>2<\/v><\/c>/);
+    expect(selectedSheet).toMatch(/<c r="E4" t="n" s="\d+"><v>2<\/v><\/c>/);
+    expect(selectedSheet).toContain('<is><t>Total (2)</t></is>');
   });
 });

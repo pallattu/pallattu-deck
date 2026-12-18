@@ -450,3 +450,89 @@ export function computeTablePivot(
     dataRowCount,
   };
 }
+
+/**
+ * Computes source-level grand totals for an explicitly selected subset of pivot rows
+ * without re-averaging or miscounting across subgroup buckets.
+ */
+export function computePivotSelectedGrandTotals(
+  filteredSourceRows: TableRow[],
+  sourceColumns: TableColumn[],
+  pivot: TablePivotConfig,
+  pivotColumns: TableColumn[],
+  selectedPivotRows: TableRow[],
+  messages: ResolvedTableMessages
+): { grandTotals: Record<string, number>; dataRowCount: number } {
+  const nonSubtotalSelected = selectedPivotRows.filter((r) => !r[PIVOT_SUBTOTAL_FIELD]);
+  if (nonSubtotalSelected.length === 0) {
+    return { grandTotals: {}, dataRowCount: 0 };
+  }
+  const colByKey = new Map(sourceColumns.map((col) => [col.key, col]));
+  const rowFields: string[] = [];
+  for (const key of pivot.rowFields) {
+    if (!rowFields.includes(key)) rowFields.push(key);
+  }
+  const colFields: string[] = [];
+  for (const key of pivot.columnFields) {
+    if (!rowFields.includes(key) && !colFields.includes(key)) {
+      colFields.push(key);
+    }
+  }
+
+  let matchedSourceRows: TableRow[];
+  if (rowFields.length === 0) {
+    matchedSourceRows = filteredSourceRows;
+  } else {
+    const selectedKeys = new Set<string>();
+    for (const pRow of nonSubtotalSelected) {
+      if (typeof pRow[PIVOT_KEY_FIELD] === 'string') {
+        selectedKeys.add(pRow[PIVOT_KEY_FIELD]);
+      }
+    }
+    matchedSourceRows = filteredSourceRows.filter((r) => {
+      const tokens = rowFields.map((field) => {
+        const col = colByKey.get(field);
+        const raw = col ? getTableCellValue(r, col) : r[field];
+        return toDimensionTokenAndLabel(raw, col, messages.emptyGroup).token;
+      });
+      return selectedKeys.has(`pivot:${tokens.join('|')}`);
+    });
+  }
+
+  const getSliceLabel = (row: TableRow): string =>
+    colFields
+      .map((field) => {
+        const col = colByKey.get(field);
+        const raw = col ? getTableCellValue(row, col) : row[field];
+        return toDimensionTokenAndLabel(raw, col, messages.emptyGroup).label;
+      })
+      .join(' / ');
+
+  const grandTotals: Record<string, number> = {};
+  const values: TablePivotValueConfig[] =
+    pivot.values.length > 0
+      ? pivot.values
+      : [{ field: sourceColumns[0]?.key ?? 'id', aggFunc: 'count' }];
+
+  for (const col of pivotColumns) {
+    if (col.key.startsWith('__ptPivotVal:') || col.key.startsWith('__ptPivotRowTotal:')) {
+      const parts = col.key.split(':');
+      const valIdx = Number(parts[1]);
+      const valSpec = values[valIdx];
+      if (!valSpec) continue;
+      const val = computeMeasureCell(matchedSourceRows, valSpec, colByKey.get(valSpec.field));
+      if (val !== null) grandTotals[col.key] = val;
+    } else if (col.key.startsWith('__ptPivotSlice:')) {
+      const parts = col.key.split(':');
+      const valIdx = Number(parts[2]);
+      const valSpec = values[valIdx];
+      if (!valSpec) continue;
+      const sliceGroup = col.group ?? '';
+      const subset = matchedSourceRows.filter((r) => getSliceLabel(r) === sliceGroup);
+      const val = computeMeasureCell(subset, valSpec, colByKey.get(valSpec.field));
+      if (val !== null) grandTotals[col.key] = val;
+    }
+  }
+
+  return { grandTotals, dataRowCount: nonSubtotalSelected.length };
+}

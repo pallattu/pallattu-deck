@@ -91,6 +91,10 @@ export interface TableXlsxExportOptions {
   scope?: 'filtered' | 'selected' | 'all';
   sheetName?: string;
   includeTotals?: boolean;
+  /** Pre-computed totals map keyed by column key (used to preserve source-level pivot grand totals). */
+  totalsOverride?: Record<string, number>;
+  /** Row count shown in the totals label when totalsOverride is provided. */
+  totalRowCount?: number;
   escapeFormulas?: boolean;
   freezeHeader?: boolean;
   autoFilter?: boolean;

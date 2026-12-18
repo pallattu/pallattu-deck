@@ -634,6 +634,10 @@ export function getTableExportContext(
     getSelectedRows: hooks.getSelectedRows,
     getProcessedRows: () => rt.processedRows,
     isPivotActive: () => isTablePivotActive(rt),
+    getPivotResult: () => rt.pivotResult,
+    getPivotConfig: () => rt.pivotConfig,
+    getFilteredSourceRows: () => rt.filteredSourceRows,
+    getSourceColumns: () => rt.columns,
     getConditionalFormats,
     getRemoteExportState: () => {
       if (!rt.remoteModel) return null;

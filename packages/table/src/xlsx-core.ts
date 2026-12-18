@@ -379,14 +379,15 @@ export function buildWorksheetData(
   const lastDataRowNum = Math.max(headerRowNum, rowNum - 1);
 
   if (includeTotals && columns.length > 0) {
-    const totals = computeColumnTotals(rows, columns);
+    const totals = options.totalsOverride ?? computeColumnTotals(rows, columns);
+    const totalCount = options.totalRowCount ?? rows.length;
     const cells: string[] = [];
     for (let idx = 0; idx < columns.length; idx++) {
       const col = columns[idx]!;
       const ref = `${columnIndexToLetter(idx)}${rowNum}`;
       if (idx === 0 && !(col.key in totals)) {
         cells.push(
-          `<c r="${ref}" t="inlineStr" s="${styles.boldTextStyleId}"><is><t>${escapeXml(`Total (${rows.length})`)}</t></is></c>`
+          `<c r="${ref}" t="inlineStr" s="${styles.boldTextStyleId}"><is><t>${escapeXml(`Total (${totalCount})`)}</t></is></c>`
         );
       } else if (col.key in totals) {
         const cellXml = buildCellXml(ref, totals[col.key], col, styles, escapeFormulas, true);

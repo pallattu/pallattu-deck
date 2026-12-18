@@ -3890,4 +3890,101 @@ test.describe('Table review P1 regressions', () => {
     expect(result.csvEvictedLines).toBe(2);
     expect(errors).toEqual([]);
   });
+
+  test('TB34: exports exact source-level pivot grand totals in XLSX matching grid footer across unequal groups, count, countDistinct, filters, and subtotals', async ({
+    page,
+  }) => {
+    const errors: string[] = [];
+    page.on('pageerror', (e) => errors.push(e.message));
+    page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
+
+    await page.goto(DEV_BASE);
+    await page.waitForSelector('.pd-root');
+
+    const result = await page.evaluate(async () => {
+      const { PallattuTable } = await import('/packages/table/src/index.ts');
+      const host = document.createElement('div');
+      host.style.cssText = 'position:fixed;inset:0;height:380px;background:#fff;z-index:10000;';
+      document.body.appendChild(host);
+
+      const readSheet1Xml = (bytes: Uint8Array): string => {
+        const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+        const decoder = new TextDecoder();
+        let pos = 0;
+        while (pos + 30 <= bytes.length) {
+          if (view.getUint32(pos, true) !== 0x04034b50) break;
+          const size = view.getUint32(pos + 22, true);
+          const nameLen = view.getUint16(pos + 26, true);
+          const extraLen = view.getUint16(pos + 28, true);
+          const name = decoder.decode(bytes.subarray(pos + 30, pos + 30 + nameLen));
+          const start = pos + 30 + nameLen + extraLen;
+          if (name === 'xl/worksheets/sheet1.xml') {
+            return decoder.decode(bytes.subarray(start, start + size));
+          }
+          pos = start + size;
+        }
+        return '';
+      };
+
+      const rows = [
+        { id: '1', grp: 'X', sub: 'One', val: 10, tag: 'A' },
+        { id: '2', grp: 'X', sub: 'Two', val: 20, tag: 'B' },
+        { id: '3', grp: 'Y', sub: 'One', val: 90, tag: 'A' },
+      ];
+
+      const table = new PallattuTable(host, {
+        rows,
+        rowKey: 'id',
+        searchable: true,
+        columns: [
+          { key: 'grp', label: 'Group', width: 100 },
+          { key: 'sub', label: 'Sub', width: 100 },
+          { key: 'val', label: 'Val', width: 100, align: 'right' },
+          { key: 'tag', label: 'Tag', width: 90 },
+        ],
+        pivot: {
+          enabled: true,
+          rowFields: ['grp', 'sub'],
+          columnFields: [],
+          values: [
+            { field: 'val', aggFunc: 'avg' },
+            { field: 'tag', aggFunc: 'count' },
+            { field: 'tag', aggFunc: 'countDistinct' },
+          ],
+          showGrandTotals: true,
+        },
+      });
+
+      const totalsFooterFull = host.querySelector('[data-pt-totals-row="true"]')?.textContent ?? '';
+      const sheetFull = readSheet1Xml(table.exportXlsx());
+      const lastRowMatchFull = sheetFull.match(/<row r="5">[\s\S]*?<\/row>/)?.[0] ?? '';
+
+      // Filter to sub=One -> X/One (10, tag A) and Y/One (90, tag A): avg=50, count=2, distinct=1
+      table.setColumnFilter('sub', 'One');
+      const totalsFooterFiltered = host.querySelector('[data-pt-totals-row="true"]')?.textContent ?? '';
+      const sheetFiltered = readSheet1Xml(table.exportXlsx());
+      const lastRowMatchFiltered = sheetFiltered.match(/<row r="4">[\s\S]*?<\/row>/)?.[0] ?? '';
+
+      table.destroy();
+      host.remove();
+      return {
+        totalsFooterFull,
+        lastRowMatchFull,
+        totalsFooterFiltered,
+        lastRowMatchFiltered,
+      };
+    });
+
+    expect(result.totalsFooterFull).toContain('40');
+    expect(result.lastRowMatchFull).toContain('<v>40</v>');
+    expect(result.lastRowMatchFull).not.toContain('52.5');
+    expect(result.lastRowMatchFull).toContain('<v>3</v>');
+    expect(result.lastRowMatchFull).toContain('<v>2</v>');
+
+    expect(result.totalsFooterFiltered).toContain('50');
+    expect(result.lastRowMatchFiltered).toContain('<v>50</v>');
+    expect(result.lastRowMatchFiltered).toContain('<v>2</v>');
+    expect(result.lastRowMatchFiltered).toContain('<v>1</v>');
+    expect(errors).toEqual([]);
+  });
 });
