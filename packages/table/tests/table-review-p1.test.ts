@@ -9,6 +9,7 @@ import { EditHistoryStack } from '../src/edit-engine.js';
 import { resolveTableMessages } from '../src/messages.js';
 import type { DisplayRow } from '../src/row-model.js';
 import { commitDraftChanges, stageDraftCellChange } from '../src/table-drafts.js';
+import { executeTableRowDelete, type TableRowMutationDeps } from '../src/table-edit-commits.js';
 import {
   applyLocalRowMutation,
   commitTableBulkRowEditChanges,
@@ -558,5 +559,83 @@ describe('@pallattu/table review P1 helpers', () => {
     expect(rt.lastFailedBatch).toBeNull();
     expect(rt.lastFailedBatchEpoch).toBeNull();
     expect(rt.lastEditError).toBeNull();
+  });
+
+  it('TB10: executeTableRowDelete applies confirmed deletions against current rows and ignores stale completions', async () => {
+    let resolveDelete!: (ok: boolean) => void;
+    let opts: TableOptions = {
+      rows: [
+        { id: 'A', val: 1 },
+        { id: 'B', val: 2 },
+      ],
+      rowKey: 'id',
+      onRowDelete: () =>
+        new Promise<boolean>((res) => {
+          resolveDelete = res;
+        }),
+    };
+    let destroyed = false;
+    let epoch = 1;
+    let selectionEmits = 0;
+
+    const deps: TableRowMutationDeps = {
+      getOptions: () => opts,
+      getColumns: () => [{ key: 'id', label: 'ID' }, { key: 'val', label: 'Val' }],
+      getMessages: () => resolveTableMessages(),
+      hasRemoteModel: () => false,
+      isPivotActive: () => false,
+      isDestroyed: () => destroyed,
+      getDataEpoch: () => epoch,
+      setRows: (next) => {
+        opts = { ...opts, rows: next };
+      },
+      applyLocalRows: (next) => {
+        opts = { ...opts, rows: next };
+      },
+      getVisibleColumns: () => [],
+      setFocusedRowKey: () => {},
+      setCellRange: () => {},
+      setRowActionStatus: () => {},
+      startRowEdit: () => false,
+      getSelectedRowKeys: () => [],
+      deleteRowSelectionsAndPins: () => {},
+      clearFocusedIfInSet: () => {},
+      formatCount: (n) => String(n),
+      emitSelectionChange: () => {
+        selectionEmits += 1;
+      },
+    };
+
+    const p1 = executeTableRowDelete(['A'], deps);
+    // Concurrently update B and insert D before approval resolves
+    opts = {
+      ...opts,
+      rows: [
+        { id: 'A', val: 1 },
+        { id: 'B', val: 200 },
+        { id: 'D', val: 4 },
+      ],
+    };
+    resolveDelete(true);
+    expect(await p1).toBe(1);
+    expect(opts.rows).toEqual([
+      { id: 'B', val: 200 },
+      { id: 'D', val: 4 },
+    ]);
+    expect(selectionEmits).toBe(1);
+
+    // Dataset replacement while awaiting deletion must cancel deletion
+    const p2 = executeTableRowDelete(['B'], deps);
+    epoch = 2;
+    opts = { ...opts, rows: [{ id: 'B', val: 999 }] };
+    resolveDelete(true);
+    expect(await p2).toBe(0);
+    expect(opts.rows).toEqual([{ id: 'B', val: 999 }]);
+
+    // Destruction while awaiting deletion must cancel deletion
+    const p3 = executeTableRowDelete(['B'], deps);
+    destroyed = true;
+    resolveDelete(true);
+    expect(await p3).toBe(0);
   });
 });

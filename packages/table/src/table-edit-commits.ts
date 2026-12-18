@@ -21,6 +21,8 @@ export interface TableRowMutationDeps {
   getMessages: () => ResolvedTableMessages;
   hasRemoteModel: () => boolean;
   isPivotActive: () => boolean;
+  isDestroyed?: () => boolean;
+  getDataEpoch?: () => number;
   setRows: (rows: TableRow[]) => void;
   applyLocalRows?: (rows: TableRow[], deletedRowKeys?: ReadonlySet<string>) => void;
   getVisibleColumns: () => TableColumn[];
@@ -92,36 +94,61 @@ export async function executeTableRowDelete(
   rowKeys: string[] | undefined,
   deps: TableRowMutationDeps
 ): Promise<number> {
-  if (deps.hasRemoteModel() || deps.isPivotActive()) return 0;
+  if (deps.isDestroyed?.() || deps.hasRemoteModel() || deps.isPivotActive()) return 0;
   const keys = rowKeys ?? deps.getSelectedRowKeys();
   if (keys.length === 0) return 0;
   const keySet = new Set(keys);
   const targetRows: TableRow[] = [];
-  const remaining: TableRow[] = [];
+  const confirmedKeys: string[] = [];
   const opts = deps.getOptions();
+  const epoch = deps.getDataEpoch?.() ?? 0;
   opts.rows.forEach((row, idx) => {
     const rk = getTableRowKey(opts, row, idx);
-    if (keySet.has(rk)) targetRows.push(row);
-    else remaining.push(row);
+    if (keySet.has(rk)) {
+      targetRows.push(row);
+      confirmedKeys.push(rk);
+    }
   });
   if (targetRows.length === 0) return 0;
   if (opts.onRowDelete) {
     try {
-      const allowed = await opts.onRowDelete(targetRows, keys);
+      const allowed = await opts.onRowDelete(targetRows, confirmedKeys);
       if (allowed === false) return 0;
     } catch {
       return 0;
     }
   }
-  deps.deleteRowSelectionsAndPins(keys);
-  deps.clearFocusedIfInSet(keySet);
-  if (deps.applyLocalRows) deps.applyLocalRows(remaining, keySet);
+  if (
+    deps.isDestroyed?.() ||
+    (deps.getDataEpoch && deps.getDataEpoch() !== epoch) ||
+    deps.hasRemoteModel() ||
+    deps.isPivotActive()
+  ) {
+    return 0;
+  }
+  const confirmedKeySet = new Set(confirmedKeys);
+  const latestOpts = deps.getOptions();
+  const remaining: TableRow[] = [];
+  const removedKeys: string[] = [];
+  latestOpts.rows.forEach((row, idx) => {
+    const rk = getTableRowKey(latestOpts, row, idx);
+    if (confirmedKeySet.has(rk)) {
+      removedKeys.push(rk);
+    } else {
+      remaining.push(row);
+    }
+  });
+  if (removedKeys.length === 0) return 0;
+  const removedKeySet = new Set(removedKeys);
+  deps.deleteRowSelectionsAndPins(removedKeys);
+  deps.clearFocusedIfInSet(removedKeySet);
+  if (deps.applyLocalRows) deps.applyLocalRows(remaining, removedKeySet);
   else deps.setRows(remaining);
   deps.setRowActionStatus(
-    deps.getMessages().rowsDeleted(deps.formatCount(targetRows.length))
+    deps.getMessages().rowsDeleted(deps.formatCount(removedKeys.length))
   );
   deps.emitSelectionChange();
-  return targetRows.length;
+  return removedKeys.length;
 }
 
 /** Applies a batch of cell edits optimistically with async host validation and rollback recovery. */

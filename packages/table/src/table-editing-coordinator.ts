@@ -146,7 +146,6 @@ export function applyTableTransaction(
   const removedKeys = collectRemovedTransactionKeys(rt.options.rows, rt.options, tx.remove);
   const result = applyRowTransaction(rt.options.rows, rt.options, tx);
   if (removedKeys.size > 0) rt.editHistory.pruneRowKeys(removedKeys);
-  rt.dataEpoch += 1;
   rt.cellCommitTracks.clear();
   destroyActiveCellEditor(rt);
   rt.editingCell = null;
@@ -178,7 +177,6 @@ export function commitTableAsyncTransactionBatch(
     rt.columns,
     rt.options
   );
-  rt.dataEpoch += 1;
   rt.cellCommitTracks.clear();
   destroyActiveCellEditor(rt);
   rt.editingCell = null;
@@ -514,6 +512,8 @@ function getRowMutationDeps(rt: TableRuntime, hooks: TableCoordinatorHooks) {
     getMessages: () => rt.messages,
     hasRemoteModel: () => Boolean(rt.remoteModel),
     isPivotActive: () => isTablePivotActive(rt),
+    isDestroyed: () => rt.destroyed,
+    getDataEpoch: () => rt.dataEpoch,
     setRows: hooks.setRows,
     applyLocalRows: (rows: TableRow[], deletedRowKeys?: ReadonlySet<string>) =>
       applyLocalRowMutation(rt, hooks, rows, deletedRowKeys),

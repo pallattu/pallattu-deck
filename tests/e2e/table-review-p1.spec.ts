@@ -1327,4 +1327,103 @@ test.describe('Table review P1 regressions', () => {
 
     expect(errors).toEqual([]);
   });
+
+  test('TB10: applies confirmed deletion to current rows preserving concurrent updates/inserts and cancels on replacement or destroy', async ({
+    page,
+  }) => {
+    const errors: string[] = [];
+    page.on('console', (msg) => {
+      if (msg.type() === 'error') errors.push(msg.text());
+    });
+    page.on('pageerror', (err) => errors.push(err.message));
+
+    await page.goto(DEV_BASE);
+    await page.waitForSelector('.pd-root');
+
+    const result = await page.evaluate(async () => {
+      const { PallattuTable } = await import('/packages/table/src/index.ts');
+      const host = document.createElement('div');
+      host.id = 'tb10-host';
+      host.style.cssText = 'position:fixed;inset:0;height:360px;background:#fff;z-index:10000;';
+      document.body.appendChild(host);
+
+      const resolvers: Array<(ok: boolean) => void> = [];
+      let selectionCalls = 0;
+
+      const table = new PallattuTable(host, {
+        rows: [
+          { id: 'A', val: 1 },
+          { id: 'B', val: 2 },
+        ],
+        rowKey: 'id',
+        editable: true,
+        selectable: true,
+        allowRowAdd: true,
+        allowRowDelete: true,
+        searchable: false,
+        exportable: false,
+        columns: [
+          { key: 'id', label: 'ID', width: 80, editable: false },
+          { key: 'val', label: 'Val', width: 120, editable: true, editor: 'number' },
+        ],
+        onSelectionChange: () => {
+          selectionCalls += 1;
+        },
+        onRowDelete: () =>
+          new Promise<boolean>((res) => {
+            resolvers.push(res);
+          }),
+      });
+
+      // 1. Request deletion of A, then concurrently update B -> 22 and insert D while awaiting approval
+      const delA = table.deleteRows(['A']);
+      table.applyTransaction({
+        update: [{ id: 'B', val: 22 }],
+        add: [{ id: 'D', val: 4 }],
+      });
+      resolvers[0]!(true);
+      const deletedCount1 = await delA;
+      const rowsAfter1 = table.getRows().map((r) => ({ id: r.id, val: r.val }));
+
+      // 2. Request deletion of B, replace dataset via setRows([{ id: 'B', val: 500 }]), then approve old deletion
+      const delB = table.deleteRows(['B']);
+      table.setRows([{ id: 'B', val: 500 }]);
+      const callsBeforeStale = selectionCalls;
+      resolvers[1]!(true);
+      const deletedCount2 = await delB;
+      const rowsAfter2 = table.getRows().map((r) => ({ id: r.id, val: r.val }));
+      const callsAfterStale = selectionCalls;
+
+      // 3. Request deletion of B, destroy table, then approve
+      const delB2 = table.deleteRows(['B']);
+      table.destroy();
+      resolvers[2]!(true);
+      const deletedCount3 = await delB2;
+      const callsAfterDestroy = selectionCalls;
+
+      return {
+        deletedCount1,
+        rowsAfter1,
+        deletedCount2,
+        rowsAfter2,
+        callsBeforeStale,
+        callsAfterStale,
+        deletedCount3,
+        callsAfterDestroy,
+      };
+    });
+
+    expect(result.deletedCount1).toBe(1);
+    expect(result.rowsAfter1).toEqual([
+      { id: 'B', val: 22 },
+      { id: 'D', val: 4 },
+    ]);
+    expect(result.deletedCount2).toBe(0);
+    expect(result.rowsAfter2).toEqual([{ id: 'B', val: 500 }]);
+    expect(result.callsAfterStale).toBe(result.callsBeforeStale);
+    expect(result.deletedCount3).toBe(0);
+    expect(result.callsAfterDestroy).toBe(result.callsBeforeStale);
+
+    expect(errors).toEqual([]);
+  });
 });
