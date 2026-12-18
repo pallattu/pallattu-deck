@@ -95,24 +95,25 @@ export function attachCanvasPlotInteractions(opts: CanvasPlotInteractionOptions)
   const allowLasso =
     pointSelection.enabled && (pointSelection.mode === 'lasso' || pointSelection.mode === 'both');
 
-  const externalRangeRect = ctx.registerRangeHandle
-    ? createSvgEl('rect', {
-        x: 0,
-        y: 0,
-        width: 0,
-        height: plotH,
-        fill: 'rgba(37, 99, 235, 0.16)',
-        stroke: 'var(--pd-accent, #2563eb)',
-        'stroke-width': 1,
-        'stroke-dasharray': '3 2',
-        'pointer-events': 'none',
-        'data-pc-external-range': 'true',
-        style: 'display:none;',
-      })
-    : null;
-  if (externalRangeRect) g.insertBefore(externalRangeRect, hitbox);
+  const crosshairLine =
+    enableCrosshair || Boolean(ctx.registerCrosshairHandle)
+      ? createSvgEl('line', {
+          x1: 0,
+          x2: 0,
+          y1: 0,
+          y2: plotH,
+          stroke: 'var(--pd-accent, #2563eb)',
+          'stroke-width': 1,
+          'stroke-dasharray': '3 3',
+          'pointer-events': 'none',
+          'data-pc-crosshair': 'true',
+          style: 'display:none;',
+        })
+      : null;
+  if (crosshairLine) g.insertBefore(crosshairLine, hitbox);
 
-  if (externalRangeRect && ctx.registerRangeHandle) {
+  if (ctx.registerRangeHandle) {
+    let externalRangeRect: SVGRectElement | null = null;
     ctx.registerRangeHandle({
       setRange(selection) {
         const band = resolveRangeBandBounds(selection, {
@@ -132,10 +133,31 @@ export function attachCanvasPlotInteractions(opts: CanvasPlotInteractionOptions)
           },
         });
         if (!band) {
-          externalRangeRect.style.display = 'none';
-          externalRangeRect.removeAttribute('data-pc-range-start');
-          externalRangeRect.removeAttribute('data-pc-range-end');
+          if (externalRangeRect) {
+            externalRangeRect.style.display = 'none';
+            externalRangeRect.removeAttribute('data-pc-range-start');
+            externalRangeRect.removeAttribute('data-pc-range-end');
+          }
           return;
+        }
+        if (!externalRangeRect) {
+          externalRangeRect = createSvgEl('rect', {
+            x: 0,
+            y: 0,
+            width: 0,
+            height: plotH,
+            fill: 'rgba(37, 99, 235, 0.16)',
+            stroke: 'var(--pd-accent, #2563eb)',
+            'stroke-width': 1,
+            'stroke-dasharray': '3 2',
+            'pointer-events': 'none',
+            'data-pc-external-range': 'true',
+          });
+          if (crosshairLine && crosshairLine.parentNode === g) {
+            g.insertBefore(externalRangeRect, crosshairLine);
+          } else {
+            g.insertBefore(externalRangeRect, hitbox);
+          }
         }
         externalRangeRect.setAttribute('x', String(band.x));
         externalRangeRect.setAttribute('width', String(band.width));
@@ -149,23 +171,6 @@ export function attachCanvasPlotInteractions(opts: CanvasPlotInteractionOptions)
       },
     });
   }
-
-  const crosshairLine =
-    enableCrosshair || Boolean(ctx.registerCrosshairHandle)
-      ? createSvgEl('line', {
-          x1: 0,
-          x2: 0,
-          y1: 0,
-          y2: plotH,
-          stroke: 'var(--pd-accent, #2563eb)',
-          'stroke-width': 1,
-          'stroke-dasharray': '3 3',
-          'pointer-events': 'none',
-          'data-pc-crosshair': 'true',
-          style: 'display:none;',
-        })
-      : null;
-  if (crosshairLine) g.insertBefore(crosshairLine, hitbox);
 
   if (crosshairLine && ctx.registerCrosshairHandle) {
     ctx.registerCrosshairHandle({
