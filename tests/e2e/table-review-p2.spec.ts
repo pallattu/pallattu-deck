@@ -2123,4 +2123,113 @@ test.describe('Table review P2 regressions', () => {
     expect(res.stateAfterControlled).toEqual({ id: 'left' });
     expect(errors).toEqual([]);
   });
+
+  test('TB59: update applies pagination option changes and clamps currentPage when filtered results shrink', async ({ page }) => {
+    const errors: string[] = [];
+    page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
+    page.on('pageerror', (e) => errors.push(e.message));
+
+    await page.goto(DEV_BASE);
+    await page.waitForSelector('.pd-root');
+
+    const res = await page.evaluate(async () => {
+      const { PallattuTable } = await import('/packages/table/src/index.ts');
+      const host = document.createElement('div');
+      host.id = 'tb59-host';
+      host.style.cssText = 'position:fixed;left:0;top:0;width:620px;height:280px;background:#fff;z-index:9999;';
+      document.body.appendChild(host);
+
+      const rows = [
+        { id: '1', team: 'Alpha' },
+        { id: '2', team: 'Alpha' },
+        { id: '3', team: 'Alpha' },
+        { id: '4', team: 'Beta' },
+      ];
+      const columns = [
+        { key: 'id', label: 'ID', width: 90 },
+        { key: 'team', label: 'Team', width: 180 },
+      ];
+      const table = new PallattuTable(host, {
+        rowKey: 'id',
+        searchable: false,
+        exportable: false,
+        rows,
+        columns,
+        pagination: { pageSize: 1, currentPage: 0 },
+      });
+
+      // 1. Move to page 2 at size 1, then update({ pagination: { pageSize: 2, currentPage: 0 } })
+      table.setPage(2);
+      const beforeUpdate = {
+        info: table.getPaginationInfo(),
+        keys: Array.from(host.querySelectorAll('[data-pt-row-key]')).map((el) => el.getAttribute('data-pt-row-key')),
+      };
+
+      table.update({
+        rowKey: 'id',
+        searchable: false,
+        exportable: false,
+        rows,
+        columns,
+        pagination: { pageSize: 2, currentPage: 0 },
+      });
+      const afterUpdate = {
+        info: table.getPaginationInfo(),
+        keys: Array.from(host.querySelectorAll('[data-pt-row-key]')).map((el) => el.getAttribute('data-pt-row-key')),
+      };
+
+      // 2. Navigate to page 1, filter to 1 row (Beta), then clear filter -> stays clamped at page 0
+      table.setPage(1);
+      table.setColumnFilter('team', 'Beta');
+      const whileFiltered = table.getPaginationInfo();
+      table.setColumnFilter('team', null);
+      const afterClearFilter = {
+        info: table.getPaginationInfo(),
+        keys: Array.from(host.querySelectorAll('[data-pt-row-key]')).map((el) => el.getAttribute('data-pt-row-key')),
+      };
+
+      // 3. Toggle pagination off -> all 4 rows; toggle back on -> page 0 with new pageSize
+      table.update({
+        rowKey: 'id',
+        searchable: false,
+        exportable: false,
+        rows,
+        columns,
+        pagination: false,
+      });
+      const whileDisabled = {
+        info: table.getPaginationInfo(),
+        keys: Array.from(host.querySelectorAll('[data-pt-row-key]')).map((el) => el.getAttribute('data-pt-row-key')),
+      };
+
+      table.update({
+        rowKey: 'id',
+        searchable: false,
+        exportable: false,
+        rows,
+        columns,
+        pagination: { pageSize: 2 },
+      });
+      const afterReEnable = {
+        info: table.getPaginationInfo(),
+        keys: Array.from(host.querySelectorAll('[data-pt-row-key]')).map((el) => el.getAttribute('data-pt-row-key')),
+      };
+
+      host.remove();
+      return { beforeUpdate, afterUpdate, whileFiltered, afterClearFilter, whileDisabled, afterReEnable };
+    });
+
+    expect(res.beforeUpdate.info).toEqual({ enabled: true, page: 2, pageSize: 1, totalRows: 4, totalPages: 4 });
+    expect(res.beforeUpdate.keys).toEqual(['3']);
+    expect(res.afterUpdate.info).toEqual({ enabled: true, page: 0, pageSize: 2, totalRows: 4, totalPages: 2 });
+    expect(res.afterUpdate.keys).toEqual(['1', '2']);
+    expect(res.whileFiltered).toEqual({ enabled: true, page: 0, pageSize: 2, totalRows: 1, totalPages: 1 });
+    expect(res.afterClearFilter.info).toEqual({ enabled: true, page: 0, pageSize: 2, totalRows: 4, totalPages: 2 });
+    expect(res.afterClearFilter.keys).toEqual(['1', '2']);
+    expect(res.whileDisabled.info.enabled).toBe(false);
+    expect(res.whileDisabled.keys).toEqual(['1', '2', '3', '4']);
+    expect(res.afterReEnable.info).toEqual({ enabled: true, page: 0, pageSize: 2, totalRows: 4, totalPages: 2 });
+    expect(res.afterReEnable.keys).toEqual(['1', '2']);
+    expect(errors).toEqual([]);
+  });
 });

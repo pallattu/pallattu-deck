@@ -38,6 +38,7 @@ import type {
   TableColumnFilter,
   TableConditionalFormatRule,
   TableFilterExpression,
+  TableOptions,
   TablePaginationInfo,
   TablePinPosition,
   TablePivotConfig,
@@ -65,6 +66,39 @@ export function setTablePageSize(rt: TableRuntime, hooks: TableCoordinatorHooks,
   hooks.rebuildDisplayRows();
   hooks.renderPagination();
   hooks.renderVisibleRows();
+}
+
+export function reconcileTablePaginationOptions(
+  rt: TableRuntime,
+  prevPagination: TableOptions['pagination'],
+  nextPagination: TableOptions['pagination']
+): void {
+  if (!nextPagination) {
+    rt.currentPage = 0;
+    return;
+  }
+  if (nextPagination === true) {
+    if (!prevPagination) rt.currentPage = 0;
+    return;
+  }
+  const prevObj = typeof prevPagination === 'object' && prevPagination !== null ? prevPagination : null;
+  const pageSizeChanged =
+    typeof nextPagination.pageSize === 'number' &&
+    nextPagination.pageSize > 0 &&
+    (!prevPagination || nextPagination.pageSize !== prevObj?.pageSize);
+  if (pageSizeChanged) {
+    rt.pageSize = Math.floor(nextPagination.pageSize!);
+    if (nextPagination.currentPage === undefined) rt.currentPage = 0;
+  }
+  if (
+    typeof nextPagination.currentPage === 'number' &&
+    nextPagination.currentPage >= 0 &&
+    (nextPagination !== prevPagination || !prevPagination)
+  ) {
+    rt.currentPage = Math.floor(nextPagination.currentPage);
+  } else if (!prevPagination) {
+    rt.currentPage = 0;
+  }
 }
 
 export function getTablePaginationInfo(rt: TableRuntime): TablePaginationInfo {

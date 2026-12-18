@@ -35,6 +35,7 @@ import {
 import {
   applyTableStatePatch,
   fitTableColumnsToViewport,
+  reconcileTablePaginationOptions,
   resolveTableColumnsState,
   setTableColumnFilter,
   setTableGroupBy,
@@ -49,6 +50,7 @@ import {
   buildTableDisplayRowsForPage,
   ensureTableColumnVisible,
   focusTableDisplayIndex,
+  recomputeTableRows,
   syncTableFocusedIndexFromKey,
   syncTableGridDimensions,
 } from '../src/table-view-coordinator.js';
@@ -1556,5 +1558,88 @@ describe('Table review P2 regressions', () => {
     expect(Object.fromEntries(pinnedColumns)).toEqual({
       name: 'left',
     });
+  });
+
+  it('TB59: reconciles pagination options on update and clamps stored currentPage when results shrink', () => {
+    const rt = {
+      options: {
+        rowKey: 'id',
+        pagination: { pageSize: 1, currentPage: 0 },
+        rows: [
+          { id: '1', team: 'Alpha' },
+          { id: '2', team: 'Alpha' },
+          { id: '3', team: 'Beta' },
+        ],
+        columns: [
+          { key: 'id', label: 'ID' },
+          { key: 'team', label: 'Team' },
+        ],
+      },
+      columns: [
+        { key: 'id', label: 'ID' },
+        { key: 'team', label: 'Team' },
+      ],
+      columnOrder: ['id', 'team'],
+      hiddenColumns: new Set<string>(),
+      collapsedColumnGroups: new Set<string>(),
+      pinnedColumns: new Map(),
+      columnWidths: new Map(),
+      computedFlexWidths: new Map(),
+      pageSize: 1,
+      currentPage: 2,
+      rowOrder: [],
+      sorts: [],
+      searchQuery: '',
+      columnFilterValues: new Map(),
+      filterExpression: null,
+      conditionalFormats: [],
+      pivotConfig: null,
+      pivotResult: null,
+      remoteModel: null,
+      processedRows: [],
+      displayRows: [],
+      filteredSourceRows: [],
+      dom: {
+        rootEl: { dir: 'ltr' },
+        headerWrapEl: { style: {} },
+        groupHeaderEl: { style: {} },
+        headerEl: { style: {} },
+        filterRowEl: { style: {} },
+        spacerEl: { style: {} },
+        scrollerEl: { setAttribute: () => {}, clientWidth: 600, scrollLeft: 0 },
+      },
+    } as unknown as TableRuntime;
+
+    reconcileTablePaginationOptions(rt, rt.options.pagination, { pageSize: 2, currentPage: 0 });
+    expect(rt.pageSize).toBe(2);
+    expect(rt.currentPage).toBe(0);
+
+    // Move to page 1 (second page of 2-per-page), filter to 1 Beta row -> clamps currentPage to 0
+    rt.currentPage = 1;
+    rt.columnFilterValues.set('team', 'Beta');
+    const hooks = {
+      rebuildDisplayRows: () => {},
+      syncFocusedIndexFromKey: () => {},
+      updateCountText: () => {},
+      renderPagination: () => {},
+      rebuildRowLayout: () => {},
+    } as unknown as TableCoordinatorHooks;
+    recomputeTableRows(rt, hooks);
+    expect(rt.processedRows.length).toBe(1);
+    expect(rt.currentPage).toBe(0);
+
+    // Clearing the filter keeps stored currentPage at 0 instead of jumping back to stale page 1
+    rt.columnFilterValues.clear();
+    recomputeTableRows(rt, hooks);
+    expect(rt.processedRows.length).toBe(3);
+    expect(rt.currentPage).toBe(0);
+
+    // Toggling pagination off resets stored currentPage to 0; toggling back on applies new size
+    rt.currentPage = 1;
+    reconcileTablePaginationOptions(rt, { pageSize: 2 }, false);
+    expect(rt.currentPage).toBe(0);
+    reconcileTablePaginationOptions(rt, false, { pageSize: 3 });
+    expect(rt.pageSize).toBe(3);
+    expect(rt.currentPage).toBe(0);
   });
 });

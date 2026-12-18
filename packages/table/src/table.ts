@@ -96,6 +96,7 @@ import {
   moveTableFocusedRow,
   moveTableRow,
   moveTableRowTo,
+  reconcileTablePaginationOptions,
   renderTablePinnedRecordsUi,
   resolveTableColumnsState,
   setTableCalculatedColumns,
@@ -429,6 +430,7 @@ export class Table {
     const rowsChanged = nextOptions.rows !== this.rt.options.rows;
     const remoteSourceChanged = nextOptions.remoteRowSource !== this.rt.options.remoteRowSource;
     const datasetChanged = rowsChanged || remoteSourceChanged;
+    const prevPagination = this.rt.options.pagination;
     if (nextOptions.groupBy !== this.rt.options.groupBy) {
       this.rt.groupBy = Array.isArray(nextOptions.groupBy) ? [...nextOptions.groupBy] : nextOptions.groupBy;
     }
@@ -464,6 +466,7 @@ export class Table {
       syncColumnPinDefinitions(this.rt.columns, this.rt.pinnedColumns);
     }
     if (nextOptions.state) applyTableStatePatch(this.rt, this.hooks, nextOptions.state, false);
+    reconcileTablePaginationOptions(this.rt, prevPagination, nextOptions.pagination);
     const selectionChanged = enforceTableSelectionRules(this.rt);
     applyTableThemeAndDensity(this.rt);
     this.hooks.buildControls();

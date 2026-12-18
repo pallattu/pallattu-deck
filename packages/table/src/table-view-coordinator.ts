@@ -233,6 +233,13 @@ export function recomputeTableRows(rt: TableRuntime, hooks: TableCoordinatorHook
     rt.columnMaxValues = columnMaxValues;
   }
   enforceTableSelectionRules(rt);
+  if (rt.options.pagination && !rt.remoteModel) {
+    const maxPage = Math.max(0, Math.ceil(rt.processedRows.length / rt.pageSize) - 1);
+    if (rt.currentPage > maxPage) rt.currentPage = maxPage;
+    if (rt.currentPage < 0) rt.currentPage = 0;
+  } else if (!rt.options.pagination) {
+    rt.currentPage = 0;
+  }
   rt.conditionalFormatCtx = rt.conditionalFormats.length
     ? prepareConditionalFormatContext(rt.processedRows, rt.columns, rt.conditionalFormats)
     : null;
