@@ -844,4 +844,90 @@ test.describe('Table review P2 regressions', () => {
     expect(exports.printHtml).not.toContain('ID-7:ID-7');
     expect(errors).toEqual([]);
   });
+
+  test('TB46: setColumns refreshes aria-colcount, header/spacer widths, and autoRowHeight layout when adding or removing wrapped columns', async ({
+    page,
+  }) => {
+    const errors: string[] = [];
+    page.on('console', (msg) => {
+      if (msg.type() === 'error') errors.push(msg.text());
+    });
+    page.on('pageerror', (err) => errors.push(err.message));
+
+    await page.goto(DEV_BASE);
+    await page.waitForSelector('.pd-root');
+
+    await page.evaluate(async () => {
+      const { PallattuTable } = await import('/packages/table/src/index.ts');
+      const host = document.createElement('div');
+      host.id = 'tb46-host';
+      host.style.cssText = 'position:fixed;inset:0;width:520px;height:300px;background:#fff;z-index:10000;';
+      document.body.appendChild(host);
+
+      const table = new PallattuTable(host, {
+        rows: [
+          {
+            id: '1',
+            name: 'Short',
+            status: 'Active',
+            notes: 'This is a long wrapped note intended to expand row height when wrapped column is shown in autoRowHeight mode.',
+          },
+        ],
+        rowKey: 'id',
+        selectable: true,
+        autoRowHeight: true,
+        searchable: false,
+        exportable: false,
+        columns: [
+          { key: 'id', label: 'ID', width: 90 },
+          { key: 'name', label: 'Name', width: 150 },
+          { key: 'status', label: 'Status', width: 140 },
+        ],
+      });
+      (window as unknown as { __tb46?: unknown }).__tb46 = table;
+    });
+
+    const host = page.locator('#tb46-host');
+    const grid = host.locator('.pt-table-scroller[role="grid"]');
+    await expect(grid).toHaveAttribute('aria-colcount', '4');
+    await expect(host.locator('.pt-table-header [role="columnheader"]')).toHaveCount(4);
+
+    // Reduce 3 columns to 1 -> 2 headers (select + 1 col) and aria-colcount = 2
+    await page.evaluate(() => {
+      (window as unknown as { __tb46: { setColumns: (cols: unknown[]) => void } }).__tb46.setColumns([
+        { key: 'id', label: 'ID', width: 120 },
+      ]);
+    });
+    await expect(host.locator('.pt-table-header [role="columnheader"]')).toHaveCount(2);
+    await expect(grid).toHaveAttribute('aria-colcount', '2');
+    const singleHeight = await host.locator('[data-pt-row-key="1"]').evaluate((el) => el.getBoundingClientRect().height);
+
+    // Add a wrapped column -> aria-colcount becomes 3 and autoRowHeight expands row height
+    await page.evaluate(() => {
+      (window as unknown as { __tb46: { setColumns: (cols: unknown[]) => void } }).__tb46.setColumns([
+        { key: 'id', label: 'ID', width: 120 },
+        { key: 'notes', label: 'Notes', width: 140, wrapText: true },
+      ]);
+    });
+    await expect(host.locator('.pt-table-header [role="columnheader"]')).toHaveCount(3);
+    await expect(grid).toHaveAttribute('aria-colcount', '3');
+    const wrappedHeight = await host.locator('[data-pt-row-key="1"]').evaluate((el) => el.getBoundingClientRect().height);
+    expect(wrappedHeight).toBeGreaterThan(singleHeight);
+
+    // Remove wrapped column -> row height shrinks back and aria-colcount returns to 2
+    await page.evaluate(() => {
+      (window as unknown as { __tb46: { setColumns: (cols: unknown[]) => void } }).__tb46.setColumns([
+        { key: 'id', label: 'ID', width: 120 },
+      ]);
+    });
+    await expect(grid).toHaveAttribute('aria-colcount', '2');
+    const restoredHeight = await host.locator('[data-pt-row-key="1"]').evaluate((el) => el.getBoundingClientRect().height);
+    expect(restoredHeight).toBe(singleHeight);
+
+    await page.evaluate(() => {
+      document.getElementById('tb46-host')?.remove();
+      delete (window as unknown as { __tb46?: unknown }).__tb46;
+    });
+    expect(errors).toEqual([]);
+  });
 });

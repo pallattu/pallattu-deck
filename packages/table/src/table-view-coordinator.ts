@@ -97,6 +97,22 @@ function applyMinWidths(rt: TableRuntime): void {
   rt.dom.spacerEl.style.minWidth = w;
 }
 
+export function syncTableGridDimensions(rt: TableRuntime): void {
+  const colCount =
+    getTableVisibleColumns(rt).length + (rt.options.selectable ? 1 : 0) + (getTableShowRowDragHandle(rt) ? 1 : 0);
+  rt.dom.scrollerEl.setAttribute('aria-rowcount', String(rt.displayRows.length + 1));
+  rt.dom.scrollerEl.setAttribute('aria-colcount', String(colCount));
+  applyMinWidths(rt);
+  if (rt.dom.scrollerEl.clientWidth > 0) {
+    const maxScrollLeft = Math.max(0, getTableTotalWidth(rt) - rt.dom.scrollerEl.clientWidth);
+    if (rt.options.dir === 'rtl') {
+      if (rt.dom.scrollerEl.scrollLeft < -maxScrollLeft) rt.dom.scrollerEl.scrollLeft = -maxScrollLeft;
+    } else if (rt.dom.scrollerEl.scrollLeft > maxScrollLeft) {
+      rt.dom.scrollerEl.scrollLeft = maxScrollLeft;
+    }
+  }
+}
+
 export function syncTableRemoteView(rt: TableRuntime, hooks: TableCoordinatorHooks): void {
   rt.findDirty = true;
   if (!rt.remoteModel) return;
@@ -138,10 +154,7 @@ export function syncTableRemoteView(rt: TableRuntime, hooks: TableCoordinatorHoo
     : null;
   recomputeTableFlexWidths(rt);
   hooks.rebuildRowLayout();
-  applyMinWidths(rt);
-  const colCount = getTableVisibleColumns(rt).length + (rt.options.selectable ? 1 : 0);
-  rt.dom.scrollerEl.setAttribute('aria-rowcount', String(rt.displayRows.length + 1));
-  rt.dom.scrollerEl.setAttribute('aria-colcount', String(colCount));
+  syncTableGridDimensions(rt);
   renderRemoteErrorBanner(rt.dom.remoteBannerEl, rt.remoteModel.getLastError(), rt.messages, () => {
     hooks.retryRemote();
     rt.dom.scrollerEl.focus();
@@ -333,10 +346,7 @@ export function rebuildTableDisplayRows(rt: TableRuntime, hooks: TableCoordinato
       );
   hooks.rebuildRowLayout();
   reconcileTableCellSelection(rt, hooks);
-  const colCount =
-    getTableVisibleColumns(rt).length + (rt.options.selectable ? 1 : 0) + (getTableShowRowDragHandle(rt) ? 1 : 0);
-  rt.dom.scrollerEl.setAttribute('aria-rowcount', String(rt.displayRows.length + 1));
-  rt.dom.scrollerEl.setAttribute('aria-colcount', String(colCount));
+  syncTableGridDimensions(rt);
   hooks.renderTotalsRow();
 }
 

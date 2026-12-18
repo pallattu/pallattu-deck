@@ -19,10 +19,12 @@ import {
   reconcileTableCellSelection,
   recomputeTableFindMatches,
 } from '../src/table-selection-find-coordinator.js';
+import { resolveTableColumnsState } from '../src/table-state-columns-coordinator.js';
 import {
   buildTableDisplayRowsForPage,
   ensureTableColumnVisible,
   focusTableDisplayIndex,
+  syncTableGridDimensions,
 } from '../src/table-view-coordinator.js';
 
 describe('Table review P2 regressions', () => {
@@ -651,5 +653,68 @@ describe('Table review P2 regressions', () => {
     expect(printHtml).toContain('PRE-EMEA');
     expect(printHtml).not.toContain('PRE-PRE-EMEA');
     expect(printHtml).not.toContain('MISSING');
+  });
+
+  it('TB46: resolveTableColumnsState(rt, true) prunes removed base columns and syncTableGridDimensions refreshes counts and widths', () => {
+    const attrs = new Map<string, string>();
+    const scrollerEl = {
+      clientWidth: 300,
+      scrollLeft: 420,
+      setAttribute: (k: string, v: string) => attrs.set(k, v),
+    } as unknown as HTMLElement;
+    const makeStyleEl = () => ({ style: { minWidth: '' } }) as unknown as HTMLElement;
+
+    const initialCols = [
+      { key: 'a', label: 'A', width: 120 },
+      { key: 'b', label: 'B', width: 120 },
+      { key: 'c', label: 'C', width: 120 },
+    ];
+    const rt = {
+      options: { rows: [{ id: '1', a: 1, b: 2, c: 3 }], columns: [{ key: 'a', label: 'A', width: 120 }], selectable: true },
+      baseColumns: initialCols,
+      columns: initialCols,
+      calculatedColumns: [],
+      calculatedColumnErrors: new Map<string, string>(),
+      columnOrder: ['a', 'b', 'c'],
+      hiddenColumns: new Set(['c']),
+      collapsedColumnGroups: new Set<string>(),
+      pinnedColumns: new Map([['b', 'left' as const]]),
+      columnWidths: new Map([['b', 200]]),
+      computedFlexWidths: new Map<string, number>(),
+      sorts: [{ key: 'b', direction: 'asc' as const }],
+      columnFilterValues: new Map([['b', '2']]),
+      filterExpression: null,
+      activeCell: { rowKey: '1', columnKey: 'b' },
+      rangeAnchor: { rowKey: '1', columnKey: 'b' },
+      cellRanges: [{ start: { rowKey: '1', columnKey: 'b' }, end: { rowKey: '1', columnKey: 'b' } }],
+      displayRows: [{ kind: 'data', row: { id: '1', a: 1 }, dataIndex: 0 }],
+      pivotConfig: null,
+      pivotResult: null,
+      remoteModel: null,
+      dom: {
+        scrollerEl,
+        headerWrapEl: makeStyleEl(),
+        groupHeaderEl: makeStyleEl(),
+        headerEl: makeStyleEl(),
+        filterRowEl: makeStyleEl(),
+        spacerEl: makeStyleEl(),
+      },
+    } as unknown as TableRuntime;
+
+    resolveTableColumnsState(rt, true);
+    expect(rt.columns.map((c) => c.key)).toEqual(['a']);
+    expect(rt.sorts).toEqual([]);
+    expect(rt.columnFilterValues.has('b')).toBe(false);
+    expect(rt.columnWidths.has('b')).toBe(false);
+    expect(rt.hiddenColumns.has('c')).toBe(false);
+    expect(rt.pinnedColumns.has('b')).toBe(false);
+    expect(rt.activeCell).toBeNull();
+
+    syncTableGridDimensions(rt);
+    // 1 visible data column + 1 selection checkbox column = 2
+    expect(attrs.get('aria-colcount')).toBe('2');
+    expect(attrs.get('aria-rowcount')).toBe('2');
+    expect(rt.dom.spacerEl.style.minWidth).toBe('300px');
+    expect(scrollerEl.scrollLeft).toBe(0);
   });
 });

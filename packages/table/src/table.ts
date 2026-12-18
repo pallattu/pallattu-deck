@@ -69,6 +69,7 @@ import {
   getTableSelectionSummary,
   isTableRowSelected,
   pasteTableTsv,
+  reconcileTableCellSelection,
   recomputeTableFindMatches,
   resetTableAllMatchingOnFilter,
   selectAllTableMatching,
@@ -150,6 +151,7 @@ import {
   scrollTableToRow,
   setTableGroupExpanded,
   syncTableFocusedIndexFromKey,
+  syncTableGridDimensions,
   syncTableRemoteView,
   toggleTableGroup,
   toggleTableRowDetail,
@@ -488,13 +490,22 @@ export class Table {
   /** Replaces active column definitions in place without resetting loaded or remote row state. */
   setColumns(columns: TableColumn[]): void {
     this.rt.options = { ...this.rt.options, columns };
-    this.hooks.resolveColumns();
+    resolveTableColumnsState(this.rt, true);
     this.hooks.syncColumnOrderWithColumns();
     for (const col of this.rt.columns) {
       if (col.hidden === true) this.rt.hiddenColumns.add(col.key);
       else if (col.hidden === false) this.rt.hiddenColumns.delete(col.key);
     }
-    recomputeTableFlexWidths(this.rt);
+    this.rt.findDirty = true;
+    this.hooks.buildControls();
+    if (isTablePivotActive(this.rt) && !this.rt.remoteModel) {
+      this.hooks.recomputeRows();
+    } else {
+      reconcileTableCellSelection(this.rt, this.hooks);
+      recomputeTableFlexWidths(this.rt);
+      this.hooks.rebuildRowLayout();
+      syncTableGridDimensions(this.rt);
+    }
     this.hooks.renderHeader();
     this.hooks.renderVisibleRows();
     this.hooks.renderTotalsRow();

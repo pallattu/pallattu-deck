@@ -31,6 +31,7 @@ import {
   mergeColumnOrderKeys,
   pruneRemovedColumnsFromState,
 } from './table-state-helpers.js';
+import { syncTableGridDimensions } from './table-view-coordinator.js';
 import type {
   TableCalculatedColumn,
   TableColumnFilter,
@@ -446,9 +447,9 @@ export function setTableColumnGroupCollapsed(
   recomputeTableFlexWidths(rt);
   reconcileTableCellSelection(rt, hooks);
   rt.findDirty = true;
-  rt.dom.spacerEl.style.minWidth = Math.max(getTableTotalWidth(rt), rt.dom.scrollerEl.clientWidth) + 'px';
   hooks.buildControls();
   hooks.rebuildRowLayout();
+  syncTableGridDimensions(rt);
   hooks.renderHeader();
   hooks.renderVisibleRows();
   hooks.renderTotalsRow();
@@ -524,7 +525,7 @@ export function applyTableStatePatch(
   return resetAllMatching;
 }
 
-export function resolveTableColumnsState(rt: TableRuntime): void {
+export function resolveTableColumnsState(rt: TableRuntime, pruneBaseColumns = false): void {
   const previousKeys = rt.columns.map((column) => column.key);
   const previousBaseKeys = new Set(rt.baseColumns.map((column) => column.key));
   rt.baseColumns = resolveTableColumns(rt.options);
@@ -539,7 +540,9 @@ export function resolveTableColumnsState(rt: TableRuntime): void {
     rt.calculatedColumnErrors.set('', rt.messages.calculationsRequireLocalRows);
   }
   const keys = new Set(rt.columns.map((column) => column.key));
-  const removed = new Set(previousKeys.filter((key) => !keys.has(key) && !previousBaseKeys.has(key)));
+  const removed = new Set(
+    previousKeys.filter((key) => !keys.has(key) && (pruneBaseColumns || !previousBaseKeys.has(key)))
+  );
   if (!removed.size) return;
   const nextState = pruneRemovedColumnsFromState(removed, {
     sorts: rt.sorts,
