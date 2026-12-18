@@ -560,4 +560,124 @@ test.describe('Table review P2 regressions', () => {
     });
     expect(errors).toEqual([]);
   });
+
+  test('TB43: local Find searches across paginated result pages and navigates pages while remote Find stays loaded-only', async ({
+    page,
+  }) => {
+    const errors: string[] = [];
+    page.on('console', (msg) => {
+      if (msg.type() === 'error') errors.push(msg.text());
+    });
+    page.on('pageerror', (err) => errors.push(err.message));
+
+    await page.goto(DEV_BASE);
+    await page.waitForSelector('.pd-root');
+
+    await page.evaluate(async () => {
+      const { PallattuTable } = await import('/packages/table/src/index.ts');
+
+      const localHost = document.createElement('div');
+      localHost.id = 'tb43-local';
+      localHost.style.cssText = 'position:fixed;left:0;top:0;width:640px;height:250px;background:#fff;z-index:10000;';
+      document.body.appendChild(localHost);
+
+      const localTable = new PallattuTable(localHost, {
+        rows: [
+          { id: '1', name: 'Alpha item' },
+          { id: '2', name: 'Beta item' },
+          { id: '3', name: 'Gamma item' },
+        ],
+        rowKey: 'id',
+        pagination: { pageSize: 1 },
+        findable: true,
+        searchable: false,
+        exportable: false,
+        columns: [{ key: 'name', label: 'Name', width: 240 }],
+      });
+
+      const remoteHost = document.createElement('div');
+      remoteHost.id = 'tb43-remote';
+      remoteHost.style.cssText = 'position:fixed;left:0;top:260px;width:640px;height:250px;background:#fff;z-index:10000;';
+      document.body.appendChild(remoteHost);
+
+      const allRemoteRows = Array.from({ length: 60 }, (_, idx) => ({
+        id: `R-${idx + 1}`,
+        name: idx === 55 ? 'Remote Unloaded Needle' : `Remote ${idx + 1}`,
+      }));
+
+      let remoteCalls = 0;
+      new PallattuTable(remoteHost, {
+        rowKey: 'id',
+        findable: true,
+        searchable: false,
+        exportable: false,
+        columns: [{ key: 'name', label: 'Name', width: 240 }],
+        remoteRowSource: {
+          blockSize: 10,
+          getRows: async ({ startRow, endRow }) => {
+            remoteCalls += 1;
+            return {
+              rows: allRemoteRows.slice(startRow, Math.min(endRow, allRemoteRows.length)),
+              totalRows: allRemoteRows.length,
+            };
+          },
+        },
+      });
+      (window as unknown as { __tb43Local?: unknown; __tb43RemoteCalls?: () => number }).__tb43Local = localTable;
+      (window as unknown as { __tb43RemoteCalls?: () => number }).__tb43RemoteCalls = () => remoteCalls;
+    });
+
+    const localHost = page.locator('#tb43-local');
+    const localInput = localHost.locator('[data-pt-find-input="true"]');
+    const localStatus = localHost.locator('[data-pt-find-status="true"]');
+
+    // From page 1, finding Gamma jumps straight to page 3 and keeps Find input focused
+    await localInput.focus();
+    await localInput.fill('Gamma');
+    await expect(localStatus).toHaveText('1 of 1');
+    await expect(localHost.locator('[data-pt-find-active="true"]')).toHaveText('Gamma item');
+    await expect(localInput).toBeFocused();
+    const pageOnGamma = await page.evaluate(() =>
+      (window as unknown as { __tb43Local: { getPaginationInfo: () => { page: number } } }).__tb43Local.getPaginationInfo()
+    );
+    expect(pageOnGamma.page).toBe(2);
+
+    // Stepping multi-page matches ('item') traverses pages 1 -> 2 -> 3
+    await page.evaluate(() => {
+      (window as unknown as { __tb43Local: { setPage: (p: number) => void } }).__tb43Local.setPage(0);
+    });
+    await localInput.fill('item');
+    await expect(localStatus).toHaveText('1 of 3');
+    await expect(localHost.locator('[data-pt-find-active="true"]')).toHaveText('Alpha item');
+
+    await localInput.press('Enter');
+    await expect(localStatus).toHaveText('2 of 3');
+    await expect(localHost.locator('[data-pt-find-active="true"]')).toHaveText('Beta item');
+
+    await localInput.press('Enter');
+    await expect(localStatus).toHaveText('3 of 3');
+    await expect(localHost.locator('[data-pt-find-active="true"]')).toHaveText('Gamma item');
+
+    // Remote loaded-only boundary: unloaded row 56 is not matched without loading block
+    const remoteHost = page.locator('#tb43-remote');
+    await expect(remoteHost.locator('[data-pt-row-key="R-1"]')).toBeVisible();
+    const remoteCallsBefore = await page.evaluate(() =>
+      (window as unknown as { __tb43RemoteCalls: () => number }).__tb43RemoteCalls()
+    );
+    const remoteInput = remoteHost.locator('[data-pt-find-input="true"]');
+    await remoteInput.fill('Remote Unloaded Needle');
+    await expect(remoteHost.locator('[data-pt-find-status="true"]')).toHaveText('No matches');
+    const remoteCallsAfter = await page.evaluate(() =>
+      (window as unknown as { __tb43RemoteCalls: () => number }).__tb43RemoteCalls()
+    );
+    expect(remoteCallsAfter).toBe(remoteCallsBefore);
+
+    await page.evaluate(() => {
+      document.getElementById('tb43-local')?.remove();
+      document.getElementById('tb43-remote')?.remove();
+      delete (window as unknown as { __tb43Local?: unknown; __tb43RemoteCalls?: unknown }).__tb43Local;
+      delete (window as unknown as { __tb43RemoteCalls?: unknown }).__tb43RemoteCalls;
+    });
+    expect(errors).toEqual([]);
+  });
 });

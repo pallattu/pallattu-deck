@@ -131,6 +131,7 @@ import {
   syncTablePivotPanel,
 } from './table-ui-wiring-coordinator.js';
 import {
+  buildTableDisplayRowsForPage,
   collapseAllTableGroups,
   ensureTableColumnVisible,
   ensureTableRowVisible,
@@ -286,6 +287,8 @@ export class Table {
       },
       recomputeRows: () => recomputeTableRows(this.rt, this.hooks),
       rebuildDisplayRows: () => rebuildTableDisplayRows(this.rt, this.hooks),
+      getDisplayRowsForPage: (pageIndex, pageSize, sourceIndexMap) =>
+        buildTableDisplayRowsForPage(this.rt, pageIndex, pageSize, sourceIndexMap),
       rebuildRowLayout: () => rebuildTableRowLayout(this.rt),
       renderHeader: () => renderTableHeaderUi(this.rt, this.hooks),
       renderVisibleRows: (updatePins = true) => renderTableVisibleRowsUi(this.rt, this.hooks, updatePins),

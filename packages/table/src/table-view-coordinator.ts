@@ -8,6 +8,7 @@ import {
   collectAllLocalGroupKeys,
   collectTreeParentKeys,
   processTableRows,
+  type DisplayRow,
 } from './row-model.js';
 import { renderTablePagination } from './table-controls.js';
 import type { TableExportContext } from './table-export-helpers.js';
@@ -277,20 +278,24 @@ export function updateTableCountText(rt: TableRuntime, _hooks: TableCoordinatorH
   }
 }
 
-export function rebuildTableDisplayRows(rt: TableRuntime, hooks: TableCoordinatorHooks): void {
-  rt.findDirty = true;
-  const sourceIndexMap = new Map<TableRow, number>();
-  for (let i = 0; i < rt.options.rows.length; i++) sourceIndexMap.set(rt.options.rows[i]!, i);
-  const pageInfo = hooks.getPaginationInfo();
-  const rowsForDisplay = pageInfo.enabled
-    ? rt.processedRows.slice(pageInfo.page * pageInfo.pageSize, (pageInfo.page + 1) * pageInfo.pageSize)
-    : rt.processedRows;
-  rt.displayRows = buildDisplayRows(
+export function buildTableDisplayRowsForPage(
+  rt: TableRuntime,
+  pageIndex: number,
+  pageSize: number,
+  sourceIndexMap?: Map<TableRow, number>
+): DisplayRow[] {
+  let map = sourceIndexMap;
+  if (!map) {
+    map = new Map<TableRow, number>();
+    for (let i = 0; i < rt.options.rows.length; i++) map.set(rt.options.rows[i]!, i);
+  }
+  const rowsForDisplay = rt.processedRows.slice(pageIndex * pageSize, (pageIndex + 1) * pageSize);
+  return buildDisplayRows(
     rowsForDisplay,
     getTableVisibleColumns(rt),
     isTablePivotActive(rt) ? undefined : rt.groupBy,
     rt.collapsedGroups,
-    sourceIndexMap,
+    map,
     {
       treeData: isTablePivotActive(rt) ? undefined : rt.options.treeData,
       expandedDetailKeys: rt.expandedDetailKeys,
@@ -301,6 +306,31 @@ export function rebuildTableDisplayRows(rt: TableRuntime, hooks: TableCoordinato
       expandedGroups: rt.expandedGroups,
     }
   );
+}
+
+export function rebuildTableDisplayRows(rt: TableRuntime, hooks: TableCoordinatorHooks): void {
+  rt.findDirty = true;
+  const sourceIndexMap = new Map<TableRow, number>();
+  for (let i = 0; i < rt.options.rows.length; i++) sourceIndexMap.set(rt.options.rows[i]!, i);
+  const pageInfo = hooks.getPaginationInfo();
+  rt.displayRows = pageInfo.enabled
+    ? buildTableDisplayRowsForPage(rt, pageInfo.page, pageInfo.pageSize, sourceIndexMap)
+    : buildDisplayRows(
+        rt.processedRows,
+        getTableVisibleColumns(rt),
+        isTablePivotActive(rt) ? undefined : rt.groupBy,
+        rt.collapsedGroups,
+        sourceIndexMap,
+        {
+          treeData: isTablePivotActive(rt) ? undefined : rt.options.treeData,
+          expandedDetailKeys: rt.expandedDetailKeys,
+          getRowKey: (row, idx) => getTableDisplayRowKey(rt, row, idx),
+          emptyGroupLabel: rt.messages.emptyGroup,
+          groupIncludeFooter: rt.options.groupIncludeFooter,
+          groupDefaultExpanded: rt.options.groupDefaultExpanded,
+          expandedGroups: rt.expandedGroups,
+        }
+      );
   hooks.rebuildRowLayout();
   reconcileTableCellSelection(rt, hooks);
   const colCount =

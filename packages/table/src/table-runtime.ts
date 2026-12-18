@@ -160,6 +160,7 @@ export interface TableCoordinatorHooks {
   syncColumnOrderWithColumns: () => void;
   recomputeRows: () => void;
   rebuildDisplayRows: () => void;
+  getDisplayRowsForPage?: (pageIndex: number, pageSize: number, sourceIndexMap?: Map<TableRow, number>) => DisplayRow[];
   rebuildRowLayout: () => void;
   renderHeader: () => void;
   renderVisibleRows: (updatePins?: boolean) => void;

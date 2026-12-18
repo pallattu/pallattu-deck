@@ -10,7 +10,7 @@ import { buildSmartFillChanges } from './fill-series.js';
 import { collectTreeDescendantRowKeys, getTableRowKey } from './row-model.js';
 import { updateTableSelectionSummaryUi } from './table-controls-bar.js';
 import { collectClearedCellChanges } from './table-editing-helpers.js';
-import { computeTableFindMatches, syncTableFindStatusText } from './table-find.js';
+import { computePaginatedTableFindMatches, computeTableFindMatches, syncTableFindStatusText } from './table-find.js';
 import {
   findTableDataRowByKey,
   formatTableCount,
@@ -1022,7 +1022,23 @@ export function recomputeTableFindMatches(rt: TableRuntime, hooks: TableCoordina
   rt.findDirty = false;
   const prevIndex = rt.findIndex;
   const prev = prevIndex >= 0 ? rt.findMatches[prevIndex] : undefined;
-  rt.findMatches = computeTableFindMatches(rt.findQuery, rt.displayRows, getTableVisibleColumns(rt), rt.options);
+  const visibleCols = getTableVisibleColumns(rt);
+  const resolveKey = (row: TableRow, idx: number) => getTableDisplayRowKey(rt, row, idx);
+  const pageInfo = hooks.getPaginationInfo?.();
+  if (!rt.remoteModel && pageInfo?.enabled && pageInfo.totalPages > 1 && hooks.getDisplayRowsForPage) {
+    const sourceIndexMap = new Map<TableRow, number>();
+    for (let i = 0; i < rt.options.rows.length; i++) sourceIndexMap.set(rt.options.rows[i]!, i);
+    rt.findMatches = computePaginatedTableFindMatches(
+      rt.findQuery,
+      pageInfo.totalPages,
+      (p) => (p === pageInfo.page ? rt.displayRows : hooks.getDisplayRowsForPage!(p, pageInfo.pageSize, sourceIndexMap)),
+      visibleCols,
+      rt.options,
+      resolveKey
+    );
+  } else {
+    rt.findMatches = computeTableFindMatches(rt.findQuery, rt.displayRows, visibleCols, rt.options, resolveKey);
+  }
   if (rt.findMatches.length === 0) {
     rt.findIndex = -1;
   } else if (prev) {
@@ -1038,14 +1054,26 @@ export function goToTableFindMatch(rt: TableRuntime, hooks: TableCoordinatorHook
   const m = rt.findMatches[index];
   if (!m) return;
   rt.findIndex = index;
-  rt.focusedDisplayIndex = m.displayIndex;
+  let targetDisplayIndex = m.displayIndex;
+  if (typeof m.page === 'number' && m.page !== rt.currentPage) {
+    rt.currentPage = m.page;
+    hooks.rebuildDisplayRows();
+    rt.findDirty = false;
+    const resolved = rt.displayRows.findIndex(
+      (entry) => entry.kind === 'data' && getTableDisplayRowKey(rt, entry.row, entry.dataIndex) === m.rowKey
+    );
+    if (resolved >= 0) targetDisplayIndex = resolved;
+    hooks.renderPagination?.();
+    hooks.updateCountText?.();
+  }
+  rt.focusedDisplayIndex = targetDisplayIndex;
   rt.focusedRowKey = m.rowKey;
   const cell = { rowKey: m.rowKey, columnKey: m.columnKey };
   rt.rangeAnchor = cell;
   rt.activeCell = cell;
   rt.cellRanges = [{ start: cell, end: cell }];
   const prevScrollLeft = rt.dom?.scrollerEl?.scrollLeft ?? 0;
-  hooks.ensureRowVisible(m.displayIndex);
+  hooks.ensureRowVisible(targetDisplayIndex);
   hooks.ensureColumnVisible(m.columnKey, getTableVisibleColumns(rt));
   if (rt.dom?.scrollerEl && rt.dom.scrollerEl.scrollLeft !== prevScrollLeft) {
     hooks.renderHeader();

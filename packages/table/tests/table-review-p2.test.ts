@@ -2,11 +2,15 @@ import { describe, expect, it } from 'vitest';
 import { resolveTableMessages } from '../src/messages.js';
 import { PIVOT_KEY_FIELD } from '../src/pivot-engine.js';
 import { startTableCellEdit, startTableRowEdit } from '../src/table-editing-coordinator.js';
-import { formatTableFindAnnouncement } from '../src/table-find.js';
+import { computePaginatedTableFindMatches, formatTableFindAnnouncement } from '../src/table-find.js';
 import { handleTableKeyDown, handleTablePaste, type TableKeyboardContext } from '../src/table-keyboard.js';
 import type { TableCoordinatorHooks, TableRuntime } from '../src/table-runtime.js';
 import { goToTableFindMatch, recomputeTableFindMatches } from '../src/table-selection-find-coordinator.js';
-import { ensureTableColumnVisible, focusTableDisplayIndex } from '../src/table-view-coordinator.js';
+import {
+  buildTableDisplayRowsForPage,
+  ensureTableColumnVisible,
+  focusTableDisplayIndex,
+} from '../src/table-view-coordinator.js';
 
 describe('Table review P2 regressions', () => {
   it('TB38: focusTableDisplayIndex resolves display row keys for pivot/data rows and valid visible columns', () => {
@@ -406,5 +410,100 @@ describe('Table review P2 regressions', () => {
     recomputeTableFindMatches(rt, hooks, true);
     expect(rt.findIndex).toBe(0);
     expect(findStatusEl.textContent).toBe('1 of 1');
+  });
+
+  it('TB43: paginated local Find scans all filtered pages and jumps pages, while remote sources stay loaded-only', () => {
+    const columns = [{ key: 'name', label: 'Name' }];
+    const rows = [
+      { id: '1', name: 'Alpha item' },
+      { id: '2', name: 'Beta item' },
+      { id: '3', name: 'Gamma item' },
+    ];
+
+    const directMatches = computePaginatedTableFindMatches(
+      'gamma',
+      3,
+      (p) => [{ kind: 'data', row: rows[p]!, dataIndex: p }],
+      columns,
+      { rows, rowKey: 'id', columns }
+    );
+    expect(directMatches).toEqual([{ rowKey: '3', columnKey: 'name', displayIndex: 0, page: 2 }]);
+
+    const scrollerEl = { scrollLeft: 0, clientWidth: 400 } as unknown as HTMLElement;
+    const rt = {
+      options: { rows, rowKey: 'id', columns, pagination: { pageSize: 1 } },
+      columns,
+      columnOrder: ['name'],
+      hiddenColumns: new Set<string>(),
+      collapsedColumnGroups: new Set<string>(),
+      pinnedColumns: new Map(),
+      processedRows: rows,
+      displayRows: [{ kind: 'data', row: rows[0]!, dataIndex: 0 }],
+      currentPage: 0,
+      pageSize: 1,
+      groupBy: undefined,
+      collapsedGroups: new Set<string>(),
+      expandedGroups: new Set<string>(),
+      expandedDetailKeys: new Set<string>(),
+      messages: resolveTableMessages('en-US'),
+      findQuery: 'gamma',
+      findMatches: [],
+      findIndex: -1,
+      findDirty: true,
+      pivotConfig: null,
+      pivotResult: null,
+      remoteModel: null,
+      dom: { scrollerEl },
+    } as unknown as TableRuntime;
+
+    let paginationRenders = 0;
+    let countUpdates = 0;
+    let statusUpdates = 0;
+    let bodyRenders = 0;
+    const hooks = {
+      getPaginationInfo: () => ({ enabled: true, page: rt.currentPage, pageSize: 1, totalRows: 3, totalPages: 3 }),
+      getDisplayRowsForPage: (p: number, size: number, map?: Map<Record<string, unknown>, number>) =>
+        buildTableDisplayRowsForPage(rt, p, size, map),
+      rebuildDisplayRows: () => {
+        rt.displayRows = buildTableDisplayRowsForPage(rt, rt.currentPage, 1);
+        rt.findDirty = true;
+      },
+      renderPagination: () => {
+        paginationRenders += 1;
+      },
+      updateCountText: () => {
+        countUpdates += 1;
+      },
+      ensureRowVisible: () => {},
+      ensureColumnVisible: () => {},
+      renderHeader: () => {},
+      updateFindStatus: () => {
+        statusUpdates += 1;
+      },
+      renderVisibleRows: () => {
+        bodyRenders += 1;
+      },
+    } as unknown as TableCoordinatorHooks;
+
+    recomputeTableFindMatches(rt, hooks, true);
+    expect(rt.findMatches).toEqual([{ rowKey: '3', columnKey: 'name', displayIndex: 0, page: 2 }]);
+    expect(rt.findIndex).toBe(0);
+
+    goToTableFindMatch(rt, hooks, 0);
+    expect(rt.currentPage).toBe(2);
+    expect(rt.focusedRowKey).toBe('3');
+    expect(rt.activeCell).toEqual({ rowKey: '3', columnKey: 'name' });
+    expect(paginationRenders).toBe(1);
+    expect(countUpdates).toBe(1);
+    expect(statusUpdates).toBe(2);
+    expect(bodyRenders).toBe(1);
+
+    // Remote boundary: when remoteModel is active, Find only scans current loaded displayRows
+    rt.remoteModel = {} as TableRuntime['remoteModel'];
+    rt.currentPage = 0;
+    rt.displayRows = [{ kind: 'data', row: rows[0]!, dataIndex: 0 }];
+    rt.findQuery = 'gamma';
+    recomputeTableFindMatches(rt, hooks, false);
+    expect(rt.findMatches).toEqual([]);
   });
 });

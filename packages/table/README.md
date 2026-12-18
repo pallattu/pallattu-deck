@@ -20,7 +20,7 @@ Render `OrdersGrid` in your app. This grid has a fixed height and uses order IDs
 
 ```tsx
 import { useState } from 'react';
-import { PallattuTableView } from '@pallattu/react/table';
+import { Table } from '@pallattu/react/table';
 import type { TableCellChange, TableColumn, TableRow } from '@pallattu/table';
 
 const initialRows: TableRow[] = [
@@ -47,7 +47,7 @@ export function OrdersGrid() {
   }
 
   return (
-    <PallattuTableView
+    <Table
       rows={rows}
       columns={columns}
       rowKey="id"
@@ -70,14 +70,14 @@ Add a table container with a height so the grid can calculate its visible rows.
 ```
 
 ```ts
-import { PallattuTable } from '@pallattu/table';
+import { Table } from '@pallattu/table';
 
 const rows = [
   { id: 'O-1', region: 'North', revenue: 120 },
   { id: 'O-2', region: 'South', revenue: 90 },
 ];
 
-const table = new PallattuTable(document.querySelector('#table')!, {
+const table = new Table(document.querySelector('#table')!, {
   rows,
   searchable: true,
   columnFilters: true,
@@ -169,7 +169,7 @@ For business ordering, set `comparator(left, right, leftRow, rightRow)` on a col
 Pass `messages` to override built-in labels, announcements, and errors, including those in the formula editor and optional analysis controls. Each omitted entry uses the corresponding English message. Import `defaultTableMessages` for the full list. Messages that include changing values are functions so the translation can place those values in the right order.
 
 ```ts
-const table = new PallattuTable(host, {
+const table = new Table(host, {
   rows,
   dir: 'rtl',
   locale: 'ar-EG',
@@ -206,9 +206,9 @@ With the grid focused, use the arrow keys to reach a group and Enter or Space to
 Enable interactive Set Filter popovers (with value search and multi-select checkboxes), active filter chips, per-column header menus (Sort, Pin, Auto-fit, Hide), and drag-and-drop column reordering without custom markup:
 
 ```ts
-import { PallattuTable } from '@pallattu/table';
+import { Table } from '@pallattu/table';
 
-const table = new PallattuTable(document.getElementById('filters-table')!, {
+const table = new Table(document.getElementById('filters-table')!, {
   rows,
   rowKey: 'id',
   columnFilters: true,
@@ -232,9 +232,9 @@ table.downloadXlsx('accounts.xlsx', { scope: 'filtered', freezeHeader: true, aut
 Combine single-click/type-to-edit ergonomics, `autocomplete`/`multiselect`/`textarea` editors, `valueParser`/`valueSetter`, full-row edit mode (`editMode: 'row'`), and built-in Add Row / Delete Selected actions:
 
 ```ts
-import { PallattuTable } from '@pallattu/table';
+import { Table } from '@pallattu/table';
 
-const table = new PallattuTable(document.getElementById('crud-table')!, {
+const table = new Table(document.getElementById('crud-table')!, {
   rows,
   rowKey: 'id',
   selectable: true,
@@ -260,9 +260,9 @@ const table = new PallattuTable(document.getElementById('crud-table')!, {
 Compose the drag-to-group bar (`groupPanel`, `groupDisplayType`, `groupIncludeFooter`), dockable `sideBar` (Columns, Filters, Pivot), `statusBar`, inline SVG `sparkline` columns, and frame-coalesced `applyTransactionAsync` updates with directional cell flash:
 
 ```ts
-import { PallattuTable } from '@pallattu/table';
+import { Table } from '@pallattu/table';
 
-const table = new PallattuTable(document.getElementById('workspace-table')!, {
+const table = new Table(document.getElementById('workspace-table')!, {
   rows,
   rowKey: 'id',
   selectable: true,
@@ -293,9 +293,9 @@ void table.applyTransactionAsync({ update: [{ id: 'W-101', mrr: 15250 }] });
 Configure single or conditional/cascading row selection (`selectable: 'single'`, `isRowSelectable`, `groupSelectsChildren`, `Shift+Click` checkbox ranges), proportional `flex` columns with position/pin/visibility locks, multi-tier collapsible column header groups (`columnGroups`, `columnGroupShow`), imperative navigation (`scrollToRow`, `scrollToColumn`, `expandAllGroups`, `collapseAllGroups`, `setGroupExpanded`, `toggleColumnGroup`), and async `remoteRowSource.getDistinctValues` Set Filter loading:
 
 ```ts
-import { PallattuTable } from '@pallattu/table';
+import { Table } from '@pallattu/table';
 
-const table = new PallattuTable(document.getElementById('ergonomics-table')!, {
+const table = new Table(document.getElementById('ergonomics-table')!, {
   rows,
   rowKey: 'id',
   selectable: 'multiple',
@@ -326,7 +326,7 @@ table.scrollToRow('A-42', 'center');
 
 - Fixed-height row virtualization (`rowHeight`), variable-height virtualization (`autoRowHeight`, `getRowHeight`, `detailRowHeight`), and horizontal column virtualization (`virtualizeColumns`, `columnOverscan`)
 - Incremental transactions (`applyTransaction`) and frame-coalesced streaming updates (`applyTransactionAsync`, `flushAsyncTransactions`) with directional cell flash (`enableCellChangeFlash`, `flashCells`)
-- Client-side pagination (`pagination`, `setPage`, `setPageSize`, `getPaginationInfo`)
+- Client-side pagination (`pagination`, `setPage`, `setPageSize`, `getPaginationInfo`) and Find (`findable`, `setFindQuery`, `findNext`, `findPrevious`, `getFindState`): local Find searches across all filtered result pages and navigates to the matched page, while remote row sources search currently loaded rows only.
 - Independent remote row-source contract (`remoteRowSource`, `RemoteRowModel`, `refreshRemote`, `retryRemote`, `getRemoteStats`) with block caching, LRU eviction, `AbortController` cancellation, retry banners, and selection across unloaded rows
 - Single and multi-column sorting (`Shift+click` or `Shift+Enter` on focused headers)
 - Pointer and menu-driven column resizing (`fitColumnToContent`, proportional `flex` weights), left/right column pinning, column locks (`lockPosition`, `lockPinned`, `lockVisible`), header menus (`headerMenus`), drag-and-drop column reordering (`columnDragReorder`), multi-tier collapsible grouped header bands (`group: string | string[]`, `columnGroups`, `columnGroupShow`), and `wrapHeaderText` / `headerTooltip`
@@ -363,23 +363,23 @@ Register the zero-dependency Custom Element for declarative HTML, server-rendere
   </script>
 </pallattu-table>
 <script type="module">
-  import { registerPallattuTableElement } from '@pallattu/table';
-  registerPallattuTableElement();
+  import { registerTableElement } from '@pallattu/table';
+  registerTableElement();
 </script>
 ```
 
 - **Attributes:** `theme`, `density`, `dir`, `searchable`, `selectable` (`true`, `false`, `single`, `multiple`), `editable`, `exportable`, `column-filters`, `pinned-totals`, `findable`, `group-by`, `group-panel`, `status-bar`, `header-menus`, `row-drag-reorder`, `allow-row-add`, `allow-row-delete`, `row-height`, `options`
-- **Properties:** `table` (live `PallattuTable` instance), `rows`, `columns`, `options`, `state`
+- **Properties:** `table` (live `Table` instance), `rows`, `columns`, `options`, `state`
 - **Events:** `pt-state-change`, `pt-sort-change`, `pt-selection-change`, `pt-selection-descriptor-change`, `pt-cell-edit`, `pt-drafts-change`, `pt-row-click`
 - **Reconnect state preservation:** Detaching and reattaching `<pallattu-table>` snapshots `table.getState()` and restores search, sorts, filters, and selection on reconnect.
 
 ## Remote Pivot and Nested Grouping Helpers
 
-Connect `@pallattu/transport` (`createHttpRemotePivotSource`) or any custom host fetcher to `PallattuTable` without cross-package runtime imports using the zero-dependency helpers in `@pallattu/table`:
+Connect `@pallattu/transport` (`createHttpRemotePivotSource`) or any custom host fetcher to `Table` without cross-package runtime imports using the zero-dependency helpers in `@pallattu/table`:
 
 ```ts
 import {
-  PallattuTable,
+  Table,
   createRemotePivotColumnDefs,
   createRemotePivotRowSource,
 } from '@pallattu/table';
@@ -391,7 +391,7 @@ const transport = createHttpRemotePivotSource({
 });
 
 const baseColumns = [{ key: 'account', label: 'Account', width: 200 }];
-let table: PallattuTable;
+let table: Table;
 
 const remoteRowSource = createRemotePivotRowSource({
   transport,
@@ -405,7 +405,7 @@ const remoteRowSource = createRemotePivotRowSource({
   },
 });
 
-table = new PallattuTable(document.getElementById('remote-pivot')!, {
+table = new Table(document.getElementById('remote-pivot')!, {
   rows: [],
   rowKey: 'id',
   groupBy: ['region', 'country'],

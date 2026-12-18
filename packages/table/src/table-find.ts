@@ -1,12 +1,13 @@
 import { formatTableCellValue } from './format.js';
 import type { ResolvedTableMessages } from './messages.js';
 import { getTableCellValue, getTableRowKey, type DisplayRow } from './row-model.js';
-import type { TableColumn, TableOptions } from './types.js';
+import type { TableColumn, TableOptions, TableRow } from './types.js';
 
 export interface TableFindMatch {
   rowKey: string;
   columnKey: string;
   displayIndex: number;
+  page?: number;
 }
 
 /** Pure zero-DOM matcher scanning formatted visible cells across display rows. */
@@ -14,13 +15,16 @@ export function computeTableFindMatches(
   query: string,
   displayRows: DisplayRow[],
   visibleCols: TableColumn[],
-  options: TableOptions
+  options: TableOptions,
+  resolveRowKey?: (row: TableRow, fallbackIndex: number) => string,
+  page?: number
 ): TableFindMatch[] {
   if (!query) return [];
   const matches: TableFindMatch[] = [];
+  const getKey = resolveRowKey ?? ((row: TableRow, idx: number) => getTableRowKey(options, row, idx));
   displayRows.forEach((entry, displayIndex) => {
     if (entry.kind !== 'data') return;
-    const rowKey = getTableRowKey(options, entry.row, entry.dataIndex);
+    const rowKey = getKey(entry.row, entry.dataIndex);
     for (const col of visibleCols) {
       const raw = getTableCellValue(entry.row, col);
       const text = col.format
@@ -31,10 +35,28 @@ export function computeTableFindMatches(
             ? ''
             : String(raw);
       if (text.toLowerCase().includes(query)) {
-        matches.push({ rowKey, columnKey: col.key, displayIndex });
+        matches.push(page !== undefined ? { rowKey, columnKey: col.key, displayIndex, page } : { rowKey, columnKey: col.key, displayIndex });
       }
     }
   });
+  return matches;
+}
+
+/** Scans all local paginated result pages and annotates matches with their 0-based page index. */
+export function computePaginatedTableFindMatches(
+  query: string,
+  pageCount: number,
+  getPageDisplayRows: (pageIndex: number) => DisplayRow[],
+  visibleCols: TableColumn[],
+  options: TableOptions,
+  resolveRowKey?: (row: TableRow, fallbackIndex: number) => string
+): TableFindMatch[] {
+  if (!query || pageCount <= 0) return [];
+  const matches: TableFindMatch[] = [];
+  for (let p = 0; p < pageCount; p++) {
+    const pageMatches = computeTableFindMatches(query, getPageDisplayRows(p), visibleCols, options, resolveRowKey, p);
+    for (const m of pageMatches) matches.push(m);
+  }
   return matches;
 }
 
