@@ -1,6 +1,6 @@
 import './styles/pallattu-deck.css';
 
-export { PallattuDeck } from './core/deck.js';
+export { Deck, PallattuDeck } from './core/deck.js';
 export {
   applyBackResetBehavior,
   buildActionFilters,
@@ -140,6 +140,9 @@ export {
   type ResolvedThemeAppearance,
 } from './core/themes.js';
 export {
+  DeckElement,
+  registerDeckElement,
+  type DeckElementAttributes,
   PallattuDeckElement,
   registerPallattuDeckElement,
   type PallattuDeckElementAttributes,

@@ -1,4 +1,4 @@
-import { createChart, PallattuChartCore } from '../chart-core.js';
+import { ChartCore, createChart } from '../chart-core.js';
 import type { ChartRendererEntry } from '../chart-registry.js';
 import { renderHorizontalBarChart } from '../render-horizontal-bar.js';
 import type { ChartOptions } from '../types.js';
@@ -24,7 +24,7 @@ export const horizontalBarChartRenderers: readonly ChartRendererEntry[] = (
 export function createHorizontalBarChart(
   container: HTMLElement,
   options: Omit<ChartOptions, 'type'> & { type?: HorizontalBarType }
-): PallattuChartCore {
+): ChartCore {
   return createChart(
     container,
     { ...options, type: options.type ?? 'horizontalBar' },
@@ -35,7 +35,7 @@ export function createHorizontalBarChart(
 export function createDivergingBarChart(
   container: HTMLElement,
   options: Omit<ChartOptions, 'type'>
-): PallattuChartCore {
+): ChartCore {
   return createChart(
     container,
     { ...options, type: 'divergingBar' },
@@ -50,5 +50,5 @@ export {
   type HorizontalBarMode,
   type HorizontalBarSegment,
 } from '../horizontal-bar.js';
-export { PallattuChartCore, createChart } from '../chart-core.js';
+export { ChartCore, PallattuChartCore, createChart } from '../chart-core.js';
 export type { ChartDivergingBarOptions, ChartOptions, ChartState } from '../types.js';

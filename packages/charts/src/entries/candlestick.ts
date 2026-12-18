@@ -1,4 +1,4 @@
-import { createChart, PallattuChartCore } from '../chart-core.js';
+import { ChartCore, createChart } from '../chart-core.js';
 import type { ChartRendererEntry } from '../chart-registry.js';
 import { renderCandlestickChart } from '../render-candlestick.js';
 import type { ChartOptions } from '../types.js';
@@ -13,7 +13,7 @@ export const candlestickChartRenderers: readonly ChartRendererEntry[] = [
 export function createCandlestickChart(
   container: HTMLElement,
   options: Omit<ChartOptions, 'type'>
-): PallattuChartCore {
+): ChartCore {
   return createChart(
     container,
     { ...options, type: 'candlestick' },
@@ -26,5 +26,5 @@ export {
   type CandlestickItem,
   type CandlestickLayoutResult,
 } from '../candlestick.js';
-export { PallattuChartCore, createChart } from '../chart-core.js';
+export { ChartCore, PallattuChartCore, createChart } from '../chart-core.js';
 export type { ChartCandlestickOptions, ChartOptions, ChartState } from '../types.js';

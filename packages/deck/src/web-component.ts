@@ -1,4 +1,4 @@
-import { PallattuDeck } from './core/deck.js';
+import { Deck } from './core/deck.js';
 import type {
   DatasetDefinition,
   DeckConfig,
@@ -8,7 +8,7 @@ import type {
   DeckTheme,
 } from './core/types.js';
 
-export interface PallattuDeckElementAttributes {
+export interface DeckElementAttributes {
   mode?: DeckMode;
   theme?: DeckTheme;
   density?: DeckDensity;
@@ -20,16 +20,16 @@ export interface PallattuDeckElementAttributes {
 const BaseElement: typeof HTMLElement =
   typeof HTMLElement !== 'undefined' ? HTMLElement : (class {} as typeof HTMLElement);
 
-export class PallattuDeckElement extends BaseElement {
+export class DeckElement extends BaseElement {
   static observedAttributes = ['mode', 'theme', 'show-toolbar', 'config', 'density', 'dir'];
 
-  private _deck: PallattuDeck | null = null;
+  private _deck: Deck | null = null;
   private _config: DeckConfig | string | undefined;
   private _datasets: DatasetDefinition[] = [];
   private _lastMode: DeckMode | null = null;
   private _hasSnapshot = false;
 
-  get deck(): PallattuDeck | null {
+  get deck(): Deck | null {
     return this._deck;
   }
 
@@ -85,7 +85,7 @@ export class PallattuDeckElement extends BaseElement {
       }
     }
 
-    this._deck = new PallattuDeck({
+    this._deck = new Deck({
       config: this._config,
       datasets: this._datasets,
       mode,
@@ -164,15 +164,22 @@ export class PallattuDeckElement extends BaseElement {
   }
 }
 
-export function registerPallattuDeckElement(tagName = 'pallattu-deck'): void {
+export function registerDeckElement(tagName = 'pallattu-deck'): void {
   if (typeof customElements === 'undefined') return;
   if (!customElements.get(tagName)) {
-    customElements.define(tagName, PallattuDeckElement);
+    customElements.define(tagName, DeckElement);
   }
 }
 
+/** @deprecated Use `DeckElement` instead. */
+export { DeckElement as PallattuDeckElement };
+/** @deprecated Use `registerDeckElement` instead. */
+export { registerDeckElement as registerPallattuDeckElement };
+/** @deprecated Use `DeckElementAttributes` instead. */
+export type PallattuDeckElementAttributes = DeckElementAttributes;
+
 declare global {
   interface HTMLElementTagNameMap {
-    'pallattu-deck': PallattuDeckElement;
+    'pallattu-deck': DeckElement;
   }
 }

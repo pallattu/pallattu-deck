@@ -1,6 +1,7 @@
 export {
   CHART_PALETTES,
   DEFAULT_CHART_PALETTE,
+  ChartCore,
   PallattuChartCore,
   createChart,
 } from '../chart-core.js';

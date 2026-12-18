@@ -109,7 +109,7 @@ import type {
 import { saveStatusText } from '../ui/deck-chrome.js';
 import { WidgetRegistry } from '../widgets/registry.js';
 
-export class PallattuDeck {
+export class Deck {
   private store: DeckStore;
   private events = new EventEmitter<DeckEventMap>();
   private registry = new WidgetRegistry();
@@ -718,3 +718,6 @@ export class PallattuDeck {
     };
   }
 }
+
+/** @deprecated Use `Deck` instead. */
+export { Deck as PallattuDeck };

@@ -1,4 +1,4 @@
-import { createChart, PallattuChartCore } from '../chart-core.js';
+import { ChartCore, createChart } from '../chart-core.js';
 import type { ChartRendererEntry } from '../chart-registry.js';
 import { renderFunnelChart } from '../render-funnel.js';
 import type { ChartOptions } from '../types.js';
@@ -13,7 +13,7 @@ export const funnelChartRenderers: readonly ChartRendererEntry[] = [
 export function createFunnelChart(
   container: HTMLElement,
   options: Omit<ChartOptions, 'type'>
-): PallattuChartCore {
+): ChartCore {
   return createChart(
     container,
     { ...options, type: 'funnel' },
@@ -26,5 +26,5 @@ export {
   formatFunnelPercent,
   type FunnelStage,
 } from '../funnel.js';
-export { PallattuChartCore, createChart } from '../chart-core.js';
+export { ChartCore, PallattuChartCore, createChart } from '../chart-core.js';
 export type { ChartFunnelOptions, ChartOptions, ChartState } from '../types.js';

@@ -1,4 +1,4 @@
-import { PallattuTable } from './table.js';
+import { Table } from './table.js';
 import type {
   TableCellChange,
   TableColumn,
@@ -12,7 +12,7 @@ import type {
   TableState,
 } from './types.js';
 
-export interface PallattuTableElementAttributes {
+export interface TableElementAttributes {
   theme?: 'light' | 'dark' | (string & {});
   density?: TableDensity;
   dir?: TableDirection;
@@ -67,7 +67,7 @@ function parseJsonOptions(raw: string): Partial<TableOptions> {
   return parsed as Partial<TableOptions>;
 }
 
-export class PallattuTableElement extends BaseElement {
+export class TableElement extends BaseElement {
   static observedAttributes = [
     'theme',
     'density',
@@ -90,7 +90,7 @@ export class PallattuTableElement extends BaseElement {
     'options',
   ];
 
-  private _table: PallattuTable | null = null;
+  private _table: Table | null = null;
   private _rows: TableRow[] | undefined;
   private _columns: TableColumn[] | undefined;
   private _options: Partial<TableOptions> | undefined;
@@ -99,7 +99,7 @@ export class PallattuTableElement extends BaseElement {
   private _hasSnapshot = false;
   private _themeName: string | undefined;
 
-  get table(): PallattuTable | null {
+  get table(): Table | null {
     return this._table;
   }
 
@@ -179,7 +179,7 @@ export class PallattuTableElement extends BaseElement {
     }
     this.applyThemeAttribute();
 
-    this._table = new PallattuTable(this, this.buildResolvedOptions(true));
+    this._table = new Table(this, this.buildResolvedOptions(true));
   }
 
   disconnectedCallback(): void {
@@ -349,15 +349,22 @@ export class PallattuTableElement extends BaseElement {
   }
 }
 
-export function registerPallattuTableElement(tagName = 'pallattu-table'): void {
+export function registerTableElement(tagName = 'pallattu-table'): void {
   if (typeof customElements === 'undefined') return;
   if (!customElements.get(tagName)) {
-    customElements.define(tagName, PallattuTableElement);
+    customElements.define(tagName, TableElement);
   }
 }
 
+/** @deprecated Use `TableElement` instead. */
+export { TableElement as PallattuTableElement };
+/** @deprecated Use `registerTableElement` instead. */
+export { registerTableElement as registerPallattuTableElement };
+/** @deprecated Use `TableElementAttributes` instead. */
+export type PallattuTableElementAttributes = TableElementAttributes;
+
 declare global {
   interface HTMLElementTagNameMap {
-    'pallattu-table': PallattuTableElement;
+    'pallattu-table': TableElement;
   }
 }

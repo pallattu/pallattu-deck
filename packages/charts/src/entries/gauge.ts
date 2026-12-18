@@ -1,4 +1,4 @@
-import { createChart, PallattuChartCore } from '../chart-core.js';
+import { ChartCore, createChart } from '../chart-core.js';
 import type { ChartRendererEntry } from '../chart-registry.js';
 import { renderGaugeChart } from '../render-gauge.js';
 import type { ChartOptions } from '../types.js';
@@ -15,7 +15,7 @@ export const gaugeChartRenderers: readonly ChartRendererEntry[] = [
 export function createGaugeChart(
   container: HTMLElement,
   options: Omit<ChartOptions, 'type'>
-): PallattuChartCore {
+): ChartCore {
   return createChart(
     container,
     { ...options, type: 'gauge' },
@@ -32,5 +32,5 @@ export {
   type GaugePoint,
   type ResolvedGaugeBand,
 } from '../gauge.js';
-export { PallattuChartCore, createChart } from '../chart-core.js';
+export { ChartCore, PallattuChartCore, createChart } from '../chart-core.js';
 export type { ChartGaugeOptions, ChartOptions, ChartState, GaugeBandSpec } from '../types.js';

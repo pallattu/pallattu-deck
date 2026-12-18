@@ -81,8 +81,11 @@ export {
   type TableStateSyncTransport,
   type TableSyncConflictPolicy,
 } from './state-sync.js';
-export { PallattuTable } from './table.js';
+export { Table, PallattuTable } from './table.js';
 export {
+  TableElement,
+  registerTableElement,
+  type TableElementAttributes,
   PallattuTableElement,
   registerPallattuTableElement,
   type PallattuTableElementAttributes,

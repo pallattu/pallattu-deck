@@ -7,6 +7,7 @@ import { commitDraftChanges, stageDraftCellChange } from './table-drafts.js';
 import { executeTableCellCommitBatch, executeTableRowAdd, executeTableRowDelete } from './table-edit-commits.js';
 import { renderTableDraftBar, renderTableEditBanner } from './table-overlays.js';
 import {
+  destroyActiveCellEditor,
   findTableDataRowByKey,
   formatTableCount,
   getTableDisplayRowKey,
@@ -32,7 +33,9 @@ export function applyTableTransaction(
   const result = applyRowTransaction(rt.options.rows, rt.options, tx);
   rt.dataEpoch += 1;
   rt.cellCommitTracks.clear();
+  destroyActiveCellEditor(rt);
   rt.editingCell = null;
+  rt.editingInitialChar = undefined;
   rt.rowEditSession = null;
   rt.options = { ...rt.options, rows: result.rows };
   hooks.resolveColumns();
@@ -60,7 +63,9 @@ export function commitTableAsyncTransactionBatch(
   );
   rt.dataEpoch += 1;
   rt.cellCommitTracks.clear();
+  destroyActiveCellEditor(rt);
   rt.editingCell = null;
+  rt.editingInitialChar = undefined;
   rt.rowEditSession = null;
   rt.options = { ...rt.options, rows: result.rows };
   hooks.resolveColumns();
@@ -108,7 +113,9 @@ export function getTableDraftChanges(rt: TableRuntime) {
 export function discardTableDrafts(rt: TableRuntime, hooks: TableCoordinatorHooks): void {
   rt.draftChanges.clear();
   rt.lastDraftStatusText = null;
+  destroyActiveCellEditor(rt);
   rt.editingCell = null;
+  rt.editingInitialChar = undefined;
   hooks.renderDraftBar();
   hooks.renderVisibleRows();
   rt.options.onDraftsChange?.([]);
@@ -125,7 +132,9 @@ export function stageTableDraftChange(
   const col = rt.columns.find((c) => c.key === columnKey);
   if (!stageDraftCellChange(rt.draftChanges, entry, col, rowKey, nextValue)) return;
   rt.lastDraftStatusText = null;
+  destroyActiveCellEditor(rt);
   rt.editingCell = null;
+  rt.editingInitialChar = undefined;
   hooks.renderDraftBar();
   hooks.renderVisibleRows();
   rt.options.onDraftsChange?.(getTableDraftChanges(rt));
@@ -180,6 +189,7 @@ export function startTableCellEdit(
   const col = rt.columns.find((c) => c.key === columnKey);
   const rowEntry = findTableDataRowByKey(rt, rowKey);
   if (!col || !rowEntry || !isColumnEditable(rt.options, col, rowEntry.row)) return false;
+  destroyActiveCellEditor(rt);
   rt.activeCell = { rowKey, columnKey };
   rt.rangeAnchor = { rowKey, columnKey };
   rt.editingCell = { rowKey, columnKey };
@@ -190,6 +200,7 @@ export function startTableCellEdit(
 
 export function cancelTableCellEdit(rt: TableRuntime, hooks: TableCoordinatorHooks): void {
   if (!rt.editingCell) return;
+  destroyActiveCellEditor(rt);
   rt.editingCell = null;
   rt.editingInitialChar = undefined;
   hooks.renderVisibleRows();
@@ -206,7 +217,9 @@ export function startTableRowEdit(
   const entry = findTableDataRowByKey(rt, rowKey);
   if (!entry) return false;
   if (!rt.columns.some((col) => isColumnEditable(rt.options, col, entry.row))) return false;
+  destroyActiveCellEditor(rt);
   rt.editingCell = null;
+  rt.editingInitialChar = undefined;
   rt.rowEditSession = createRowEditSession(rowKey, entry.row, entry.index, rt.columns, rt.options);
   const focusCol = columnKey ?? getTableVisibleColumns(rt).find((col) => isColumnEditable(rt.options, col, entry.row))?.key;
   if (focusCol) {
@@ -324,6 +337,7 @@ export async function commitTableCellChanges(
     getCellCommitTracks: () => rt.cellCommitTracks,
     getEditHistory: () => rt.editHistory,
     clearEditingCell: () => {
+      destroyActiveCellEditor(rt);
       rt.editingCell = null;
       rt.editingInitialChar = undefined;
     },

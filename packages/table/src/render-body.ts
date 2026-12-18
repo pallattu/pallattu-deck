@@ -17,6 +17,7 @@ import { renderRowEditInput, type RowEditSession } from './row-editing.js';
 import type { RowHeightLayout } from './row-heights.js';
 import { getTableCellValue, type DisplayRow } from './row-model.js';
 import { renderCellSparkline } from './sparkline.js';
+import type { ActiveCellEditorSession } from './table-runtime.js';
 import type {
   TableCellCoords,
   TableCellRange,
@@ -51,6 +52,10 @@ export interface TableViewportContext {
   cellRanges?: TableCellRange[];
   editingCell: TableCellCoords | null;
   editingInitialChar?: string;
+  activeEditorSession?: ActiveCellEditorSession | null;
+  setActiveEditorSession?: (session: ActiveCellEditorSession | null) => void;
+  isRerenderingViewport?: () => boolean;
+  setRerenderingViewport?: (rerendering: boolean) => void;
   rowEditSession?: RowEditSession | null;
   selectedCellKeys: Set<string>;
   fillPreviewCellKeys?: Set<string>;
@@ -112,11 +117,71 @@ export interface TableViewportContext {
 }
 
 export function renderTableViewport(ctx: TableViewportContext): void {
+  ctx.setRerenderingViewport?.(true);
+  try {
+    renderTableViewportInner(ctx);
+  } finally {
+    ctx.setRerenderingViewport?.(false);
+  }
+}
+
+function renderTableViewportInner(ctx: TableViewportContext): void {
   const trailingFlex = trailingColumnFlex(ctx);
   const total = ctx.displayRows.length;
   const rowH = ctx.rowHeight;
   const scrollTop = ctx.scrollerEl.scrollTop;
   const viewHeight = ctx.scrollerEl.clientHeight || 240;
+
+  let existingSession = ctx.activeEditorSession ?? null;
+  if (
+    existingSession &&
+    (!ctx.editingCell ||
+      existingSession.rowKey !== ctx.editingCell.rowKey ||
+      existingSession.columnKey !== ctx.editingCell.columnKey)
+  ) {
+    try {
+      existingSession.instance.element.remove();
+    } catch {
+      /* ignore detach error */
+    }
+    try {
+      existingSession.instance.destroy?.();
+    } catch {
+      /* ignore destroy error */
+    }
+    existingSession = null;
+    ctx.setActiveEditorSession?.(null);
+  }
+  if (existingSession && existingSession.instance.element.isConnected) {
+    const rootNode = ctx.viewportEl.getRootNode() as Document | ShadowRoot;
+    const activeEl =
+      rootNode && 'activeElement' in rootNode
+        ? rootNode.activeElement
+        : typeof document !== 'undefined'
+          ? document.activeElement
+          : null;
+    const isPopupFocused =
+      activeEl instanceof HTMLElement && activeEl.closest('[data-pt-editor-popup]') !== null;
+    const isInlineFocused =
+      activeEl instanceof HTMLElement && existingSession.instance.element.contains(activeEl);
+    existingSession.hadFocus = isInlineFocused || isPopupFocused;
+    if (
+      existingSession.hadFocus &&
+      (activeEl instanceof HTMLInputElement || activeEl instanceof HTMLTextAreaElement)
+    ) {
+      try {
+        existingSession.selectionStart = activeEl.selectionStart;
+        existingSession.selectionEnd = activeEl.selectionEnd;
+      } catch {
+        existingSession.selectionStart = null;
+        existingSession.selectionEnd = null;
+      }
+    } else if (!existingSession.hadFocus) {
+      existingSession.selectionStart = null;
+      existingSession.selectionEnd = null;
+    }
+    existingSession.instance.element.remove();
+  }
 
   const { startIdx: startIndex, endIdx: endIndex } = ctx.rowLayout
     ? ctx.rowLayout.findRange(scrollTop, viewHeight, ctx.overscan)
@@ -144,6 +209,7 @@ export function renderTableViewport(ctx: TableViewportContext): void {
   }
 
   if (total === 0) {
+    existingSession?.instance.setPopupVisible?.(false);
     if (ctx.loadFailed) return;
     renderEmptyOrLoadingOverlay(ctx.viewportEl, {
       loading: ctx.loading,
@@ -203,6 +269,7 @@ export function renderTableViewport(ctx: TableViewportContext): void {
   }
 
   let focusEditorFn: (() => void) | null = null;
+  let reusedEditorSession: ActiveCellEditorSession | null = null;
   const fillHandleTarget = resolveFillHandleCorner(
     ctx.cellRanges ?? [],
     ctx.activeCell,
@@ -669,25 +736,46 @@ export function renderTableViewport(ctx: TableViewportContext): void {
           focusEditorFn = () => rowInput.focus();
         }
       } else if (isEditing && canEdit) {
-        const editorInstance = createBuiltinCellEditor(
-          {
-            ...renderCtx,
-            initialChar: ctx.editingInitialChar,
-            commit: (nextValue) => ctx.onEditorCommit(actionRowKey, col.key, nextValue),
-            commitAndMove: (nextValue, move) =>
-              ctx.onEditorCommit(actionRowKey, col.key, nextValue, move),
-            cancel: () => ctx.onEditorCancel(),
-            allowInvalidCommit: ctx.options.editMode === 'batch',
-          },
-          ctx.messages,
-          { enterNavigatesVertically: ctx.options.enterNavigatesVertically }
-        );
-        cell.appendChild(editorInstance.element);
-        if (editorInstance.destroy) {
-          ctx.registerCleanup(editorInstance.destroy);
-        }
-        if (editorInstance.focus) {
-          focusEditorFn = editorInstance.focus;
+        if (
+          existingSession &&
+          existingSession.rowKey === actionRowKey &&
+          existingSession.columnKey === col.key
+        ) {
+          cell.appendChild(existingSession.instance.element);
+          reusedEditorSession = existingSession;
+        } else {
+          const editorInstance = createBuiltinCellEditor(
+            {
+              ...renderCtx,
+              initialChar: ctx.editingInitialChar,
+              commit: (nextValue) => ctx.onEditorCommit(actionRowKey, col.key, nextValue),
+              commitAndMove: (nextValue, move) =>
+                ctx.onEditorCommit(actionRowKey, col.key, nextValue, move),
+              cancel: () => ctx.onEditorCancel(),
+              allowInvalidCommit: ctx.options.editMode === 'batch',
+            },
+            ctx.messages,
+            {
+              enterNavigatesVertically: ctx.options.enterNavigatesVertically,
+              isRerendering: ctx.isRerenderingViewport,
+            }
+          );
+          if (ctx.setActiveEditorSession) {
+            ctx.setActiveEditorSession({
+              rowKey: actionRowKey,
+              columnKey: col.key,
+              instance: editorInstance,
+              hadFocus: true,
+              selectionStart: null,
+              selectionEnd: null,
+            });
+          } else if (editorInstance.destroy) {
+            ctx.registerCleanup(editorInstance.destroy);
+          }
+          cell.appendChild(editorInstance.element);
+          if (editorInstance.focus) {
+            focusEditorFn = editorInstance.focus;
+          }
         }
       } else {
         if (col.cellClass) {
@@ -921,5 +1009,52 @@ export function renderTableViewport(ctx: TableViewportContext): void {
   ctx.viewportEl.appendChild(fragment);
   if (focusEditorFn) {
     focusEditorFn();
+  } else if (reusedEditorSession) {
+    reusedEditorSession.instance.setPopupVisible?.(true);
+    reusedEditorSession.instance.reposition?.();
+    if (reusedEditorSession.hadFocus) {
+      const rootNode = ctx.viewportEl.getRootNode() as Document | ShadowRoot;
+      const curActive =
+        rootNode && 'activeElement' in rootNode
+          ? rootNode.activeElement
+          : typeof document !== 'undefined'
+            ? document.activeElement
+            : null;
+      const insideEditorOrScroller =
+        curActive === null ||
+        curActive === document.body ||
+        curActive === ctx.scrollerEl ||
+        reusedEditorSession.instance.element.contains(curActive) ||
+        (curActive instanceof HTMLElement && curActive.closest('[data-pt-editor-popup]') !== null);
+      if (insideEditorOrScroller) {
+        const el = reusedEditorSession.instance.element;
+        const focusTarget =
+          (el.matches('input, textarea, select, [tabindex]')
+            ? el
+            : el.querySelector<HTMLElement>('input, textarea, select, [tabindex]')) ??
+          (typeof document !== 'undefined'
+            ? document.querySelector<HTMLElement>('[data-pt-editor-popup] textarea, [data-pt-editor-popup] input')
+            : null);
+        if (focusTarget) {
+          focusTarget.focus({ preventScroll: true });
+          if (
+            reusedEditorSession.selectionStart !== null &&
+            reusedEditorSession.selectionEnd !== null &&
+            (focusTarget instanceof HTMLInputElement || focusTarget instanceof HTMLTextAreaElement)
+          ) {
+            try {
+              focusTarget.setSelectionRange(
+                reusedEditorSession.selectionStart,
+                reusedEditorSession.selectionEnd
+              );
+            } catch {
+              /* ignore selection restore on input types without selection range */
+            }
+          }
+        }
+      }
+    }
+  } else if (existingSession) {
+    existingSession.instance.setPopupVisible?.(false);
   }
 }

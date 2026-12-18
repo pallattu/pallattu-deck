@@ -1,4 +1,4 @@
-import { createChart, PallattuChartCore } from '../chart-core.js';
+import { ChartCore, createChart } from '../chart-core.js';
 import type { ChartRendererEntry } from '../chart-registry.js';
 import { renderGanttChart } from '../render-gantt.js';
 import type { ChartOptions } from '../types.js';
@@ -13,7 +13,7 @@ export const ganttChartRenderers: readonly ChartRendererEntry[] = [
 export function createGanttChart(
   container: HTMLElement,
   options: Omit<ChartOptions, 'type'>
-): PallattuChartCore {
+): ChartCore {
   return createChart(
     container,
     { ...options, type: 'gantt' },
@@ -29,5 +29,5 @@ export {
   type GanttBarItem,
   type GanttLayoutSummary,
 } from '../gantt.js';
-export { PallattuChartCore, createChart } from '../chart-core.js';
+export { ChartCore, PallattuChartCore, createChart } from '../chart-core.js';
 export type { ChartGanttOptions, ChartOptions, ChartState } from '../types.js';

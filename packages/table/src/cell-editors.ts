@@ -2,11 +2,16 @@ import { parseValueForColumn, resolveEditorType } from './edit-engine.js';
 import type { ResolvedTableMessages } from './messages.js';
 import type { TableCellEditorContext, TableCellEditorInstance } from './types.js';
 
+export interface BuiltinCellEditorInstance extends TableCellEditorInstance {
+  reposition?: () => void;
+  setPopupVisible?: (visible: boolean) => void;
+}
+
 export function createBuiltinCellEditor(
   ctx: TableCellEditorContext,
   messages: ResolvedTableMessages,
-  extra?: { enterNavigatesVertically?: boolean }
-): TableCellEditorInstance {
+  extra?: { enterNavigatesVertically?: boolean; isRerendering?: () => boolean }
+): BuiltinCellEditorInstance {
   if (typeof ctx.column.editor === 'function') {
     return ctx.column.editor(ctx);
   }
@@ -138,11 +143,17 @@ export function createBuiltinCellEditor(
       if (err && !ctx.allowInvalidCommit) {
         textarea.style.borderColor = '#dc2626';
         textarea.title = err;
+        textarea.setAttribute('aria-invalid', 'true');
         return;
       }
       safeCommit(parsed.value, move);
     };
 
+    textarea.addEventListener('input', () => {
+      textarea.style.borderColor = 'var(--pd-border, #cbd5e1)';
+      textarea.removeAttribute('title');
+      textarea.removeAttribute('aria-invalid');
+    });
     textarea.addEventListener('keydown', (ev) => {
       ev.stopPropagation();
       if (ev.key === 'Escape') {
@@ -156,17 +167,28 @@ export function createBuiltinCellEditor(
         tryCommit(ev.shiftKey ? 'prevCol' : 'nextCol');
       }
     });
-    textarea.addEventListener('blur', () => tryCommit());
+    textarea.addEventListener('blur', () => {
+      if (extra?.isRerendering?.()) return;
+      tryCommit();
+    });
+
+    const reposition = () => {
+      const rect = anchor.getBoundingClientRect();
+      popup.style.left = `${Math.max(8, rect.left)}px`;
+      popup.style.top = `${Math.max(8, rect.top)}px`;
+    };
 
     return {
       element: anchor,
       focus: () => {
-        const rect = anchor.getBoundingClientRect();
-        popup.style.left = `${Math.max(8, rect.left)}px`;
-        popup.style.top = `${Math.max(8, rect.top)}px`;
+        reposition();
         document.body.appendChild(popup);
         textarea.focus();
         textarea.setSelectionRange(textarea.value.length, textarea.value.length);
+      },
+      reposition,
+      setPopupVisible: (visible: boolean) => {
+        popup.style.display = visible ? 'flex' : 'none';
       },
       getValue: () => {
         const parsed = parseRaw(textarea.value);
@@ -233,18 +255,23 @@ export function createBuiltinCellEditor(
       if (!parsed.ok) {
         input.style.borderColor = '#dc2626';
         input.title = parsed.error;
+        input.setAttribute('aria-invalid', 'true');
         return;
       }
       const err = ctx.column.validate?.(parsed.value, ctx);
       if (err && !ctx.allowInvalidCommit) {
         input.style.borderColor = '#dc2626';
         input.title = err;
+        input.setAttribute('aria-invalid', 'true');
         return;
       }
       safeCommit(parsed.value, move);
     };
 
     input.addEventListener('input', () => {
+      input.style.borderColor = 'var(--pd-accent, #2563eb)';
+      input.removeAttribute('title');
+      input.removeAttribute('aria-invalid');
       hasTyped = true;
       activeIdx = 0;
       renderList();
@@ -276,15 +303,22 @@ export function createBuiltinCellEditor(
         safeCancel();
       }
     });
-    input.addEventListener('blur', () => tryCommit());
+    input.addEventListener('blur', () => {
+      if (extra?.isRerendering?.()) return;
+      tryCommit();
+    });
+
+    const reposition = () => {
+      const rect = input.getBoundingClientRect();
+      listbox.style.left = `${Math.max(8, rect.left)}px`;
+      listbox.style.top = `${rect.bottom + 2}px`;
+      listbox.style.width = `${Math.max(160, rect.width)}px`;
+    };
 
     return {
       element: input,
       focus: () => {
-        const rect = input.getBoundingClientRect();
-        listbox.style.left = `${Math.max(8, rect.left)}px`;
-        listbox.style.top = `${rect.bottom + 2}px`;
-        listbox.style.width = `${Math.max(160, rect.width)}px`;
+        reposition();
         renderList();
         document.body.appendChild(listbox);
         input.focus();
@@ -293,6 +327,10 @@ export function createBuiltinCellEditor(
         } else {
           input.select();
         }
+      },
+      reposition,
+      setPopupVisible: (visible: boolean) => {
+        listbox.style.display = visible ? 'flex' : 'none';
       },
       getValue: () => {
         const parsed = parseRaw(input.value);
@@ -363,14 +401,22 @@ export function createBuiltinCellEditor(
     };
     popup.addEventListener('keydown', onKeyDown);
 
+    const reposition = () => {
+      const rect = anchor.getBoundingClientRect();
+      popup.style.left = `${Math.max(8, rect.left)}px`;
+      popup.style.top = `${rect.bottom + 2}px`;
+    };
+
     return {
       element: anchor,
       focus: () => {
-        const rect = anchor.getBoundingClientRect();
-        popup.style.left = `${Math.max(8, rect.left)}px`;
-        popup.style.top = `${rect.bottom + 2}px`;
+        reposition();
         document.body.appendChild(popup);
         (popup.querySelector('input[type="checkbox"]') as HTMLElement | null)?.focus();
+      },
+      reposition,
+      setPopupVisible: (visible: boolean) => {
+        popup.style.display = visible ? 'flex' : 'none';
       },
       getValue: () => Array.from(currentSet),
       destroy: () => {
@@ -440,6 +486,7 @@ export function createBuiltinCellEditor(
     }
   });
   input.addEventListener('blur', () => {
+    if (extra?.isRerendering?.()) return;
     tryCommit();
   });
 

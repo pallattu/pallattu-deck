@@ -27,6 +27,8 @@ export {
 export {
   CHART_PALETTES,
   DEFAULT_CHART_PALETTE,
+  Chart,
+  ChartCore,
   PallattuChart,
   PallattuChartCore,
   createChart,
@@ -46,6 +48,9 @@ export {
   type ChartRendererEntry,
 } from './chart-registry.js';
 export {
+  ChartElement,
+  registerChartElement,
+  type ChartElementAttributes,
   PallattuChartElement,
   registerPallattuChartElement,
   type PallattuChartElementAttributes,

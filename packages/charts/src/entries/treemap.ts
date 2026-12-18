@@ -1,4 +1,4 @@
-import { createChart, PallattuChartCore } from '../chart-core.js';
+import { ChartCore, createChart } from '../chart-core.js';
 import type { ChartRendererEntry } from '../chart-registry.js';
 import { renderTreemapChart } from '../render-treemap.js';
 import type { ChartOptions } from '../types.js';
@@ -13,7 +13,7 @@ export const treemapChartRenderers: readonly ChartRendererEntry[] = [
 export function createTreemapChart(
   container: HTMLElement,
   options: Omit<ChartOptions, 'type'>
-): PallattuChartCore {
+): ChartCore {
   return createChart(
     container,
     { ...options, type: 'treemap' },
@@ -35,5 +35,5 @@ export {
   type TreemapPlacedLeaf,
   type TreemapRect,
 } from '../treemap.js';
-export { PallattuChartCore, createChart } from '../chart-core.js';
+export { ChartCore, PallattuChartCore, createChart } from '../chart-core.js';
 export type { ChartOptions, ChartState, ChartTreemapOptions, TreemapColorScale } from '../types.js';

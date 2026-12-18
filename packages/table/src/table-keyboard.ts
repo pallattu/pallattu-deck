@@ -22,6 +22,7 @@ export interface TableKeyboardContext {
   smartFillDown?: () => Promise<boolean>;
   smartFillRight?: () => Promise<boolean>;
   startCellEdit: (rowKey: string, columnKey: string, initialChar?: string) => boolean;
+  cancelCellEdit?: () => void;
   ensureColumnVisible: (key: string, columns: TableColumn[]) => void;
   setCellRange: (anchor: TableCellCoords, focus: TableCellCoords) => void;
   focusDisplayIndex: (index: number, extendRange?: boolean) => void;
@@ -46,7 +47,14 @@ export function handleTablePaste(event: ClipboardEvent, ctx: TableKeyboardContex
 
 export function handleTableKeyDown(event: KeyboardEvent, ctx: TableKeyboardContext): void {
   if (ctx.displayRows.length === 0) return;
-  if (ctx.editingCell || ctx.editingRowKey) return;
+  if (ctx.editingCell) {
+    if (event.key === 'Escape' && !isEditorTarget(event.target)) {
+      event.preventDefault();
+      ctx.cancelCellEdit?.();
+    }
+    return;
+  }
+  if (ctx.editingRowKey) return;
   if (isEditorTarget(event.target)) return;
 
   const mod = event.ctrlKey || event.metaKey;

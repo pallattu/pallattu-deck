@@ -1,4 +1,4 @@
-import { createChart, PallattuChartCore } from '../chart-core.js';
+import { ChartCore, createChart } from '../chart-core.js';
 import type { ChartRendererEntry } from '../chart-registry.js';
 import { renderDumbbellChart } from '../render-dumbbell.js';
 import type { ChartOptions } from '../types.js';
@@ -13,7 +13,7 @@ export const dumbbellChartRenderers: readonly ChartRendererEntry[] = [
 export function createDumbbellChart(
   container: HTMLElement,
   options: Omit<ChartOptions, 'type'>
-): PallattuChartCore {
+): ChartCore {
   return createChart(
     container,
     { ...options, type: 'dumbbell' },
@@ -26,5 +26,5 @@ export {
   type DumbbellLayoutResult,
   type DumbbellRowItem,
 } from '../dumbbell.js';
-export { PallattuChartCore, createChart } from '../chart-core.js';
+export { ChartCore, PallattuChartCore, createChart } from '../chart-core.js';
 export type { ChartDumbbellOptions, ChartOptions, ChartState } from '../types.js';

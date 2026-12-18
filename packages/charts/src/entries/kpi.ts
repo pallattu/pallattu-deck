@@ -1,4 +1,4 @@
-import { createChart, PallattuChartCore } from '../chart-core.js';
+import { ChartCore, createChart } from '../chart-core.js';
 import type { ChartRendererEntry } from '../chart-registry.js';
 import { renderKpiCard } from '../render-kpi.js';
 import type { ChartOptions } from '../types.js';
@@ -17,9 +17,9 @@ export const kpiChartRenderers: readonly ChartRendererEntry[] = [
 export function createKpiCard(
   container: HTMLElement,
   options: KpiCardOptions
-): PallattuChartCore {
+): ChartCore {
   return createChart(container, { ...options, type: 'kpi' }, { renderers: kpiChartRenderers });
 }
 
 export type { ChartOptions, ChartState } from '../types.js';
-export { PallattuChartCore, createChart } from '../chart-core.js';
+export { ChartCore, PallattuChartCore, createChart } from '../chart-core.js';

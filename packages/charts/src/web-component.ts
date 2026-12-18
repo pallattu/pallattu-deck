@@ -1,4 +1,4 @@
-import { PallattuChart } from './chart.js';
+import { Chart } from './chart.js';
 import type {
   ChartDatum,
   ChartDirection,
@@ -12,7 +12,7 @@ import type {
   ValueFormatName,
 } from './types.js';
 
-export interface PallattuChartElementAttributes {
+export interface ChartElementAttributes {
   type?: ChartType;
   'x-field'?: string;
   'y-field'?: string;
@@ -59,7 +59,7 @@ function parseJsonOptions(raw: string): Partial<ChartOptions> {
   return parsed as Partial<ChartOptions>;
 }
 
-export class PallattuChartElement extends BaseElement {
+export class ChartElement extends BaseElement {
   static observedAttributes = [
     'type',
     'x-field',
@@ -81,7 +81,7 @@ export class PallattuChartElement extends BaseElement {
     'options',
   ];
 
-  private _chart: PallattuChart | null = null;
+  private _chart: Chart | null = null;
   private _data: ChartDatum[] | undefined;
   private _chartType: ChartType | undefined;
   private _options: Partial<ChartOptions> | undefined;
@@ -90,7 +90,7 @@ export class PallattuChartElement extends BaseElement {
   private _hasSnapshot = false;
   private _themeName: string | undefined;
 
-  get chart(): PallattuChart | null {
+  get chart(): Chart | null {
     return this._chart;
   }
 
@@ -176,7 +176,7 @@ export class PallattuChartElement extends BaseElement {
     }
     this.applyThemeAttribute();
 
-    this._chart = new PallattuChart(this, this.buildResolvedOptions(true));
+    this._chart = new Chart(this, this.buildResolvedOptions(true));
   }
 
   disconnectedCallback(): void {
@@ -312,15 +312,22 @@ export class PallattuChartElement extends BaseElement {
   }
 }
 
-export function registerPallattuChartElement(tagName = 'pallattu-chart'): void {
+export function registerChartElement(tagName = 'pallattu-chart'): void {
   if (typeof customElements === 'undefined') return;
   if (!customElements.get(tagName)) {
-    customElements.define(tagName, PallattuChartElement);
+    customElements.define(tagName, ChartElement);
   }
 }
 
+/** @deprecated Use `ChartElement` instead. */
+export { ChartElement as PallattuChartElement };
+/** @deprecated Use `registerChartElement` instead. */
+export { registerChartElement as registerPallattuChartElement };
+/** @deprecated Use `ChartElementAttributes` instead. */
+export type PallattuChartElementAttributes = ChartElementAttributes;
+
 declare global {
   interface HTMLElementTagNameMap {
-    'pallattu-chart': PallattuChartElement;
+    'pallattu-chart': ChartElement;
   }
 }

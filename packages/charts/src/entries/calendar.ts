@@ -1,4 +1,4 @@
-import { createChart, PallattuChartCore } from '../chart-core.js';
+import { ChartCore, createChart } from '../chart-core.js';
 import type { ChartRendererEntry } from '../chart-registry.js';
 import { renderCalendarHeatmapChart } from '../render-calendar-heatmap.js';
 import type { ChartOptions } from '../types.js';
@@ -13,7 +13,7 @@ export const calendarChartRenderers: readonly ChartRendererEntry[] = [
 export function createCalendarHeatmapChart(
   container: HTMLElement,
   options: Omit<ChartOptions, 'type'>
-): PallattuChartCore {
+): ChartCore {
   return createChart(
     container,
     { ...options, type: 'calendarHeatmap' },
@@ -28,5 +28,5 @@ export {
   type CalendarHeatmapLayoutResult,
   type CalendarMonthLabel,
 } from '../calendar-heatmap.js';
-export { PallattuChartCore, createChart } from '../chart-core.js';
+export { ChartCore, PallattuChartCore, createChart } from '../chart-core.js';
 export type { ChartCalendarHeatmapOptions, ChartOptions, ChartState } from '../types.js';

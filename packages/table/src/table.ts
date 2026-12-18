@@ -39,6 +39,7 @@ import { handleTableKeyDown, handleTablePaste } from './table-keyboard.js';
 import {
   applyTableThemeAndDensity,
   createTableRuntimeState,
+  destroyActiveCellEditor,
   isTablePivotActive,
   recomputeTableFlexWidths,
   runTableCellCleanups,
@@ -176,7 +177,7 @@ import type {
   TableXlsxExportOptions,
 } from './types.js';
 
-export class PallattuTable {
+export class Table {
   private rt: TableRuntime;
   private resizeObserver: ResizeObserver | null = null;
   private hooks: TableCoordinatorHooks;
@@ -383,7 +384,7 @@ export class PallattuTable {
       openContextMenu: (ev, row, rk, col) => openTableContextMenu(this.rt, this.hooks, ev, row, rk, col),
       downloadCsv: () => downloadTableCsv(this.getExportContext()),
       getCalcColumnsHost: () => this,
-      createChildTable: (childContainer, opts) => new PallattuTable(childContainer, opts),
+      createChildTable: (childContainer, opts) => new Table(childContainer, opts),
     };
   }
 
@@ -408,10 +409,12 @@ export class PallattuTable {
     this.rt.dom.pinnedRecordsEl.setAttribute('aria-label', this.rt.messages.pinnedRecords);
     if (rowsChanged) {
       this.rt.fillDragCleanup?.();
-    this.rt.fillDragCleanup = null;
-    this.rt.dataEpoch += 1;
+      this.rt.fillDragCleanup = null;
+      this.rt.dataEpoch += 1;
       this.rt.cellCommitTracks.clear();
+      destroyActiveCellEditor(this.rt);
       this.rt.editingCell = null;
+      this.rt.editingInitialChar = undefined;
       this.rt.rowEditSession = null;
     }
     this.hooks.resolveColumns();
@@ -440,7 +443,9 @@ export class PallattuTable {
     this.rt.cellCommitTracks.clear();
     this.rt.draftChanges.clear();
     this.rt.lastDraftStatusText = null;
+    destroyActiveCellEditor(this.rt);
     this.rt.editingCell = null;
+    this.rt.editingInitialChar = undefined;
     this.rt.rowEditSession = null;
     this.rt.options = { ...this.rt.options, rows };
     this.hooks.resolveColumns();
@@ -609,6 +614,7 @@ export class PallattuTable {
     this.rt.remoteModel = null;
     this.rt.fillDragCleanup?.();
     this.rt.fillDragCleanup = null;
+    destroyActiveCellEditor(this.rt);
     runTableCellCleanups(this.rt);
     this.resizeObserver?.disconnect();
     this.resizeObserver = null;
@@ -681,3 +687,6 @@ export class PallattuTable {
   private handlePaste = (event: ClipboardEvent): void => { handleTablePaste(event, getTableKeyboardContext(this.rt, this.hooks)); };
   private handleKeyDown = (event: KeyboardEvent): void => { handleTableKeyDown(event, getTableKeyboardContext(this.rt, this.hooks)); };
 }
+
+/** @deprecated Use `Table` instead. */
+export { Table as PallattuTable };

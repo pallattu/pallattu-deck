@@ -1,4 +1,4 @@
-import { createChart, PallattuChartCore } from '../chart-core.js';
+import { ChartCore, createChart } from '../chart-core.js';
 import { cartesianChartRenderers } from '../render-cartesian-entry.js';
 import type { ChartOptions } from '../types.js';
 
@@ -21,7 +21,7 @@ export function createBarChart(
   options: Omit<ChartOptions, 'type'> & {
     type?: 'bar' | 'stackedBar' | 'normalizedStackedBar';
   }
-): PallattuChartCore {
+): ChartCore {
   return createChart(
     container,
     { ...options, type: options.type ?? 'bar' },
@@ -32,7 +32,7 @@ export function createBarChart(
 export function createLineChart(
   container: HTMLElement,
   options: Omit<ChartOptions, 'type'>
-): PallattuChartCore {
+): ChartCore {
   return createChart(
     container,
     { ...options, type: 'line' },
@@ -45,7 +45,7 @@ export function createAreaChart(
   options: Omit<ChartOptions, 'type'> & {
     type?: 'area' | 'stackedArea' | 'normalizedStackedArea';
   }
-): PallattuChartCore {
+): ChartCore {
   return createChart(
     container,
     { ...options, type: options.type ?? 'area' },
@@ -56,7 +56,7 @@ export function createAreaChart(
 export function createComboChart(
   container: HTMLElement,
   options: Omit<ChartOptions, 'type'>
-): PallattuChartCore {
+): ChartCore {
   return createChart(
     container,
     { ...options, type: 'combo' },
@@ -84,5 +84,5 @@ export {
   downsampleMinMax,
   type DownsampleResult,
 } from '../downsample.js';
-export { PallattuChartCore, createChart } from '../chart-core.js';
+export { ChartCore, PallattuChartCore, createChart } from '../chart-core.js';
 export type { ChartOptions, ChartState, SeriesCurveType } from '../types.js';

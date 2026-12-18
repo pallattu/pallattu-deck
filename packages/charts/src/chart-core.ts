@@ -93,7 +93,7 @@ export const CHART_PALETTES: Record<string, string[]> = {
 };
 
 /** Modular chart core controller decoupled from individual chart-family renderers. */
-export class PallattuChartCore {
+export class ChartCore {
   private container: HTMLElement;
   private options: ChartOptions;
   private localRenderers = new Map<ChartType, ChartRendererEntry>();
@@ -855,11 +855,14 @@ export class PallattuChartCore {
   }
 }
 
-/** Creates a modular PallattuChartCore instance with explicit local or global renderers. */
+/** Creates a modular ChartCore instance with explicit local or global renderers. */
 export function createChart(
   container: HTMLElement,
   options: ChartOptions,
   config?: ChartCoreConfig
-): PallattuChartCore {
-  return new PallattuChartCore(container, options, config);
+): ChartCore {
+  return new ChartCore(container, options, config);
 }
+
+/** @deprecated Use `ChartCore` instead. */
+export { ChartCore as PallattuChartCore };

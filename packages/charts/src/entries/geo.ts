@@ -1,4 +1,4 @@
-import { createChart, PallattuChartCore } from '../chart-core.js';
+import { ChartCore, createChart } from '../chart-core.js';
 import type { ChartRendererEntry } from '../chart-registry.js';
 import { renderGeoMapChart } from '../render-geo-map.js';
 import type { ChartOptions } from '../types.js';
@@ -13,7 +13,7 @@ export const geoChartRenderers: readonly ChartRendererEntry[] = [
 export function createGeoMapChart(
   container: HTMLElement,
   options: Omit<ChartOptions, 'type'>
-): PallattuChartCore {
+): ChartCore {
   return createChart(
     container,
     { ...options, type: 'geoMap' },
@@ -38,7 +38,7 @@ export {
   zoomGeoAroundPoint,
   type GeoMapZoomState,
 } from '../geo-zoom.js';
-export { PallattuChartCore, createChart } from '../chart-core.js';
+export { ChartCore, PallattuChartCore, createChart } from '../chart-core.js';
 export type {
   ChartGeoMapOptions,
   ChartOptions,

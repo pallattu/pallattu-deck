@@ -1,4 +1,4 @@
-import { createChart, PallattuChartCore } from '../chart-core.js';
+import { ChartCore, createChart } from '../chart-core.js';
 import type { ChartRendererEntry } from '../chart-registry.js';
 import { renderSunburstChart } from '../render-sunburst.js';
 import type { ChartOptions } from '../types.js';
@@ -13,7 +13,7 @@ export const sunburstChartRenderers: readonly ChartRendererEntry[] = [
 export function createSunburstChart(
   container: HTMLElement,
   options: Omit<ChartOptions, 'type'>
-): PallattuChartCore {
+): ChartCore {
   return createChart(
     container,
     { ...options, type: 'sunburst' },
@@ -27,5 +27,5 @@ export {
   type SunburstLayoutResult,
   type SunburstRootLegendItem,
 } from '../sunburst.js';
-export { PallattuChartCore, createChart } from '../chart-core.js';
+export { ChartCore, PallattuChartCore, createChart } from '../chart-core.js';
 export type { ChartOptions, ChartState, ChartSunburstOptions } from '../types.js';

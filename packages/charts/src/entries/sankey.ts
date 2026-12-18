@@ -1,4 +1,4 @@
-import { createChart, PallattuChartCore } from '../chart-core.js';
+import { ChartCore, createChart } from '../chart-core.js';
 import type { ChartRendererEntry } from '../chart-registry.js';
 import { renderSankeyChart } from '../render-sankey.js';
 import type { ChartOptions } from '../types.js';
@@ -13,7 +13,7 @@ export const sankeyChartRenderers: readonly ChartRendererEntry[] = [
 export function createSankeyChart(
   container: HTMLElement,
   options: Omit<ChartOptions, 'type'>
-): PallattuChartCore {
+): ChartCore {
   return createChart(
     container,
     { ...options, type: 'sankey' },
@@ -27,5 +27,5 @@ export {
   type SankeyLinkLayout,
   type SankeyNodeLayout,
 } from '../sankey.js';
-export { PallattuChartCore, createChart } from '../chart-core.js';
+export { ChartCore, PallattuChartCore, createChart } from '../chart-core.js';
 export type { ChartOptions, ChartSankeyOptions, ChartState } from '../types.js';

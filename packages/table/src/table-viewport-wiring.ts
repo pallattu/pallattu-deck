@@ -8,6 +8,7 @@ import { renderRowEditBar, updateRowEditField, type RowEditSession } from './row
 import type { RowHeightLayout } from './row-heights.js';
 import { computePinnedOffsets, getTableCellValue, type DisplayRow } from './row-model.js';
 import type { TableFindMatch } from './table-find.js';
+import type { ActiveCellEditorSession } from './table-runtime.js';
 import type {
   TableCellChange,
   TableCellCoords,
@@ -97,6 +98,10 @@ export interface TableBodyRenderDeps {
   cellRanges: TableCellRange[];
   editingCell: TableCellCoords | null;
   editingInitialChar: string | undefined;
+  activeEditorSession?: ActiveCellEditorSession | null;
+  setActiveEditorSession?: (session: ActiveCellEditorSession | null) => void;
+  isRerenderingViewport?: () => boolean;
+  setRerenderingViewport?: (rerendering: boolean) => void;
   rowEditSession: RowEditSession | null;
   selectedCellKeys: Set<string>;
   fillPreviewCellKeys: Set<string>;
@@ -385,6 +390,10 @@ export function renderTableBodySection(deps: TableBodyRenderDeps): void {
     cellRanges: deps.cellRanges,
     editingCell: deps.editingCell,
     editingInitialChar: deps.editingInitialChar,
+    activeEditorSession: deps.activeEditorSession,
+    setActiveEditorSession: deps.setActiveEditorSession,
+    isRerenderingViewport: deps.isRerenderingViewport,
+    setRerenderingViewport: deps.setRerenderingViewport,
     rowEditSession: deps.rowEditSession,
     selectedCellKeys: deps.selectedCellKeys,
     fillPreviewCellKeys: deps.fillPreviewCellKeys,

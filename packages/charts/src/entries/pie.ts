@@ -1,4 +1,4 @@
-import { createChart, PallattuChartCore } from '../chart-core.js';
+import { ChartCore, createChart } from '../chart-core.js';
 import type { ChartRendererEntry } from '../chart-registry.js';
 import { renderPieOrDonutChart } from '../render-pie.js';
 import type { ChartOptions } from '../types.js';
@@ -22,7 +22,7 @@ export const pieChartRenderers: readonly ChartRendererEntry[] = [
 export function createPieChart(
   container: HTMLElement,
   options: PieChartOptions
-): PallattuChartCore {
+): ChartCore {
   return createChart(container, { ...options, type: 'pie' }, { renderers: pieChartRenderers });
 }
 
@@ -30,9 +30,9 @@ export function createPieChart(
 export function createDonutChart(
   container: HTMLElement,
   options: PieChartOptions
-): PallattuChartCore {
+): ChartCore {
   return createChart(container, { ...options, type: 'donut' }, { renderers: pieChartRenderers });
 }
 
 export type { ChartOptions, ChartSelectEvent, ChartState } from '../types.js';
-export { PallattuChartCore, createChart } from '../chart-core.js';
+export { ChartCore, PallattuChartCore, createChart } from '../chart-core.js';

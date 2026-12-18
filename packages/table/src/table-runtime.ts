@@ -19,6 +19,7 @@ import type {
   TableCalculatedColumn,
   TableCellChange,
   TableCellCoords,
+  TableCellEditorInstance,
   TableCellRange,
   TableColumn,
   TableColumnFilter,
@@ -36,6 +37,18 @@ import type {
   TableSort,
   TableState,
 } from './types.js';
+
+export interface ActiveCellEditorSession {
+  rowKey: string;
+  columnKey: string;
+  instance: TableCellEditorInstance & {
+    reposition?: () => void;
+    setPopupVisible?: (visible: boolean) => void;
+  };
+  hadFocus: boolean;
+  selectionStart: number | null;
+  selectionEnd: number | null;
+}
 
 export interface TableRuntime {
   container: HTMLElement;
@@ -75,6 +88,8 @@ export interface TableRuntime {
   shouldSuppressCellClick: () => boolean;
   editingCell: TableCellCoords | null;
   editingInitialChar: string | undefined;
+  activeEditorSession: ActiveCellEditorSession | null;
+  isRerenderingViewport: boolean;
   rowEditSession: RowEditSession | null;
   editHistory: EditHistoryStack;
   draftChanges: Map<string, TableDraftCellChange>;
@@ -294,6 +309,8 @@ export function createTableRuntimeState(
     shouldSuppressCellClick: () => false,
     editingCell: null,
     editingInitialChar: undefined,
+    activeEditorSession: null,
+    isRerenderingViewport: false,
     rowEditSession: null,
     editHistory,
     draftChanges: new Map(),
@@ -513,6 +530,24 @@ export function findTableDataRowByKey(rt: TableRuntime, rowKey: string): { row: 
     if (getTableRowKey(rt.options, entry.row, entry.index) === rowKey) return entry;
   }
   return null;
+}
+
+export function destroyActiveCellEditor(rt: TableRuntime): void {
+  const session = rt.activeEditorSession;
+  if (!session) return;
+  rt.activeEditorSession = null;
+  try {
+    session.instance.element.remove();
+  } catch {
+    /* ignore detach errors */
+  }
+  if (session.instance.destroy) {
+    try {
+      session.instance.destroy();
+    } catch {
+      /* ignore cleanup errors during teardown */
+    }
+  }
 }
 
 export function runTableCellCleanups(rt: TableRuntime): void {

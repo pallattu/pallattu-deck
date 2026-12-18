@@ -1,4 +1,4 @@
-import { createChart, PallattuChartCore } from '../chart-core.js';
+import { ChartCore, createChart } from '../chart-core.js';
 import type { ChartRendererEntry } from '../chart-registry.js';
 import { renderRadarChart } from '../render-radar.js';
 import type { ChartOptions } from '../types.js';
@@ -13,7 +13,7 @@ export const radarChartRenderers: readonly ChartRendererEntry[] = [
 export function createRadarChart(
   container: HTMLElement,
   options: Omit<ChartOptions, 'type'>
-): PallattuChartCore {
+): ChartCore {
   return createChart(
     container,
     { ...options, type: 'radar' },
@@ -29,5 +29,5 @@ export {
   type RadarSeriesPolygon,
   type RadarSeriesVertex,
 } from '../radar.js';
-export { PallattuChartCore, createChart } from '../chart-core.js';
+export { ChartCore, PallattuChartCore, createChart } from '../chart-core.js';
 export type { ChartOptions, ChartRadarOptions, ChartState } from '../types.js';

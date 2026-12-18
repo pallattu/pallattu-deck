@@ -1,4 +1,4 @@
-import { createChart, PallattuChartCore } from '../chart-core.js';
+import { ChartCore, createChart } from '../chart-core.js';
 import type { ChartRendererEntry } from '../chart-registry.js';
 import {
   renderBoxPlotChart,
@@ -35,7 +35,7 @@ export const analyticalChartRenderers: readonly ChartRendererEntry[] = [
 export function createHistogramChart(
   container: HTMLElement,
   options: Omit<ChartOptions, 'type'>
-): PallattuChartCore {
+): ChartCore {
   return createChart(
     container,
     { ...options, type: 'histogram' },
@@ -46,7 +46,7 @@ export function createHistogramChart(
 export function createBubbleChart(
   container: HTMLElement,
   options: Omit<ChartOptions, 'type'>
-): PallattuChartCore {
+): ChartCore {
   return createChart(
     container,
     { ...options, type: 'bubble' },
@@ -57,7 +57,7 @@ export function createBubbleChart(
 export function createHeatmapChart(
   container: HTMLElement,
   options: Omit<ChartOptions, 'type'>
-): PallattuChartCore {
+): ChartCore {
   return createChart(
     container,
     { ...options, type: 'heatmap' },
@@ -68,7 +68,7 @@ export function createHeatmapChart(
 export function createWaterfallChart(
   container: HTMLElement,
   options: Omit<ChartOptions, 'type'>
-): PallattuChartCore {
+): ChartCore {
   return createChart(
     container,
     { ...options, type: 'waterfall' },
@@ -79,7 +79,7 @@ export function createWaterfallChart(
 export function createBoxPlotChart(
   container: HTMLElement,
   options: Omit<ChartOptions, 'type'>
-): PallattuChartCore {
+): ChartCore {
   return createChart(
     container,
     { ...options, type: 'boxPlot' },
@@ -95,5 +95,5 @@ export {
   type HistogramBin,
   type WaterfallStep,
 } from '../stats.js';
-export { PallattuChartCore, createChart } from '../chart-core.js';
+export { ChartCore, PallattuChartCore, createChart } from '../chart-core.js';
 export type { ChartOptions, ChartState } from '../types.js';
