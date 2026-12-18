@@ -950,4 +950,141 @@ test.describe('Table review P1 regressions', () => {
 
     expect(errors).toEqual([]);
   });
+
+  test('TB07: preserves unrelated drafts and validation errors during addRow and deleteRows', async ({
+    page,
+  }) => {
+    const errors: string[] = [];
+    page.on('console', (msg) => {
+      if (msg.type() === 'error') errors.push(msg.text());
+    });
+    page.on('pageerror', (err) => errors.push(err.message));
+
+    await page.goto(DEV_BASE);
+    await page.waitForSelector('.pd-root');
+
+    await page.evaluate(async () => {
+      const { PallattuTable } = await import('/packages/table/src/index.ts');
+      const host = document.createElement('div');
+      host.id = 'tb07-host';
+      host.style.cssText = 'position:fixed;inset:0;height:360px;background:#fff;z-index:10000;';
+      document.body.appendChild(host);
+
+      const draftsEvents: number[] = [];
+
+      const table = new PallattuTable(host, {
+        rows: [
+          { id: 'R1', val: 10 },
+          { id: 'R2', val: 20 },
+          { id: 'R3', val: 30 },
+        ],
+        rowKey: 'id',
+        editable: true,
+        editMode: 'batch',
+        allowRowAdd: true,
+        allowRowDelete: true,
+        selectable: true,
+        searchable: false,
+        exportable: false,
+        columns: [
+          { key: 'id', label: 'ID', width: 80, editable: false },
+          {
+            key: 'val',
+            label: 'Val',
+            width: 120,
+            editable: true,
+            editor: 'number',
+            validate: (v) => (typeof v === 'number' && v >= 0 ? null : 'Val must be >= 0'),
+          },
+        ],
+        onDraftsChange: (drafts) => {
+          draftsEvents.push(drafts.length);
+        },
+        onSaveDrafts: (drafts) => ({
+          acceptedRowKeys: drafts.map((d) => d.rowKey),
+        }),
+      });
+
+      (window as unknown as Record<string, unknown>).__tb07 = {
+        table,
+        getDraftsEvents: () => draftsEvents,
+      };
+    });
+
+    const host = page.locator('#tb07-host');
+    const draftBar = host.locator('[data-pt-draft-bar="true"]');
+    const saveBtn = host.locator('[data-pt-draft-save="true"]');
+
+    // 1. Stage valid draft on R1 (15) and invalid draft on R2 (-5)
+    await host.locator('[data-pt-row-key="R1"] [data-pt-col-key="val"]').dblclick();
+    let editor = host.locator('[role="grid"] input[type="number"]').first();
+    await editor.fill('15');
+    await editor.press('Enter');
+
+    await host.locator('[data-pt-row-key="R2"] [data-pt-col-key="val"]').dblclick();
+    editor = host.locator('[role="grid"] input[type="number"]').first();
+    await editor.fill('-5');
+    await editor.press('Enter');
+
+    await expect(saveBtn).toBeDisabled();
+    await expect(draftBar).toContainText('2 unsaved changes across 2 rows · 1 validation error');
+
+    // 2. addRow({ id: 'R4', val: 40 }) must preserve both drafts and the validation error
+    const afterAdd = await page.evaluate(async () => {
+      const api = (window as unknown as {
+        __tb07: {
+          table: {
+            addRow: (row?: Record<string, unknown>) => Promise<unknown>;
+            getDraftChanges: () => Array<{ rowKey: string; draftValue: unknown; validationError: string | null }>;
+          };
+        };
+      }).__tb07;
+      await api.table.addRow({ id: 'R4', val: 40 });
+      return api.table.getDraftChanges();
+    });
+    expect(afterAdd).toHaveLength(2);
+    expect(afterAdd.find((d) => d.rowKey === 'R2')?.validationError).toBe('Val must be >= 0');
+    await expect(saveBtn).toBeDisabled();
+    await expect(host.locator('[data-pt-row-key="R1"] [data-pt-col-key="val"]')).toHaveText('15');
+
+    // 3. Delete unrelated R3 -> both drafts survive
+    const afterDeleteR3 = await page.evaluate(async () => {
+      const api = (window as unknown as {
+        __tb07: {
+          table: {
+            deleteRows: (keys?: string[]) => Promise<number>;
+            getDraftChanges: () => Array<{ rowKey: string }>;
+          };
+        };
+      }).__tb07;
+      const count = await api.table.deleteRows(['R3']);
+      return { count, drafts: api.table.getDraftChanges() };
+    });
+    expect(afterDeleteR3.count).toBe(1);
+    expect(afterDeleteR3.drafts).toHaveLength(2);
+    await expect(saveBtn).toBeDisabled();
+
+    // 4. Delete R2 -> removes only R2's invalid draft, keeps R1's draft, re-enables Save, and saves R1
+    const afterDeleteR2 = await page.evaluate(async () => {
+      const api = (window as unknown as {
+        __tb07: {
+          table: {
+            deleteRows: (keys?: string[]) => Promise<number>;
+            getDraftChanges: () => Array<{ rowKey: string; draftValue: unknown }>;
+          };
+        };
+      }).__tb07;
+      const count = await api.table.deleteRows(['R2']);
+      return { count, drafts: api.table.getDraftChanges() };
+    });
+    expect(afterDeleteR2.count).toBe(1);
+    expect(afterDeleteR2.drafts).toEqual([
+      { rowKey: 'R1', columnKey: 'val', originalValue: 10, draftValue: 15, validationError: null, saveError: null },
+    ]);
+    await expect(saveBtn).toBeEnabled();
+    await saveBtn.click();
+    await expect(draftBar).toContainText('Saved 1 row');
+
+    expect(errors).toEqual([]);
+  });
 });

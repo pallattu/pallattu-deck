@@ -22,6 +22,7 @@ export interface TableRowMutationDeps {
   hasRemoteModel: () => boolean;
   isPivotActive: () => boolean;
   setRows: (rows: TableRow[]) => void;
+  applyLocalRows?: (rows: TableRow[], deletedRowKeys?: ReadonlySet<string>) => void;
   getVisibleColumns: () => TableColumn[];
   setFocusedRowKey: (key: string | null) => void;
   setCellRange: (anchor: TableCellCoords, focus: TableCellCoords) => void;
@@ -72,7 +73,8 @@ export async function executeTableRowAdd(
   const latestOpts = deps.getOptions();
   const nextRows = [...latestOpts.rows, nextRow];
   const rowKey = getTableRowKey(latestOpts, nextRow, nextRows.length - 1);
-  deps.setRows(nextRows);
+  if (deps.applyLocalRows) deps.applyLocalRows(nextRows);
+  else deps.setRows(nextRows);
   deps.setFocusedRowKey(rowKey);
   const firstVisible = deps.getVisibleColumns()[0]?.key;
   if (firstVisible) {
@@ -113,7 +115,8 @@ export async function executeTableRowDelete(
   }
   deps.deleteRowSelectionsAndPins(keys);
   deps.clearFocusedIfInSet(keySet);
-  deps.setRows(remaining);
+  if (deps.applyLocalRows) deps.applyLocalRows(remaining, keySet);
+  else deps.setRows(remaining);
   deps.setRowActionStatus(
     deps.getMessages().rowsDeleted(deps.formatCount(targetRows.length))
   );

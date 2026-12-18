@@ -10,6 +10,7 @@ import { resolveTableMessages } from '../src/messages.js';
 import type { DisplayRow } from '../src/row-model.js';
 import { commitDraftChanges, stageDraftCellChange } from '../src/table-drafts.js';
 import {
+  applyLocalRowMutation,
   commitTableBulkRowEditChanges,
   resetTableEditStateForDatasetReplacement,
 } from '../src/table-editing-coordinator.js';
@@ -427,5 +428,79 @@ describe('@pallattu/table review P1 helpers', () => {
     expect(rt.lastDraftStatusText).toBeNull();
     expect(rt.editingCell).toBeNull();
     expect(resetTableEditStateForDatasetReplacement(rt)).toBe(false);
+  });
+
+  it('TB07: applyLocalRowMutation preserves surviving drafts and validation errors while pruning deleted keys', () => {
+    const draftsChangesEvents: number[] = [];
+    const rt = {
+      options: {
+        rows: [
+          { id: 'R1', val: 10 },
+          { id: 'R2', val: 20 },
+          { id: 'R3', val: 30 },
+        ],
+        selectable: false,
+        onDraftsChange: (drafts: TableDraftCellChange[]) => draftsChangesEvents.push(drafts.length),
+      },
+      fillDragCleanup: null,
+      activeEditorSession: null,
+      editingCell: null,
+      editingInitialChar: undefined,
+      rowEditSession: null,
+      draftChanges: new Map<string, TableDraftCellChange>([
+        [
+          'R1::val',
+          { rowKey: 'R1', columnKey: 'val', originalValue: 10, draftValue: 15, validationError: null, saveError: null },
+        ],
+        [
+          'R2::val',
+          {
+            rowKey: 'R2',
+            columnKey: 'val',
+            originalValue: 20,
+            draftValue: -5,
+            validationError: 'Must be >= 0',
+            saveError: null,
+          },
+        ],
+      ]),
+      draftRevisions: new Map([
+        ['R1::val', 1],
+        ['R2::val', 2],
+      ]),
+      cellCommitTracks: new Map(),
+      selectedRowKeys: new Set(),
+      excludedRowKeys: new Set(),
+      lastSelectedRowKey: null,
+      lastDraftStatusText: '1 validation error',
+    } as unknown as TableRuntime;
+
+    const hooks = {
+      resolveColumns: () => {},
+      syncColumnOrderWithColumns: () => {},
+      recomputeRows: () => {},
+      renderDraftBar: () => {},
+      renderHeader: () => {},
+      renderVisibleRows: () => {},
+      renderTotalsRow: () => {},
+      syncPanels: () => {},
+    } as unknown as TableCoordinatorHooks;
+
+    // Add R4 -> preserves both R1 and R2 drafts without emitting onDraftsChange
+    applyLocalRowMutation(rt, hooks, [...rt.options.rows, { id: 'R4', val: 40 }]);
+    expect(rt.draftChanges.size).toBe(2);
+    expect(draftsChangesEvents).toEqual([]);
+
+    // Delete R2 -> removes R2 draft, keeps R1 draft, emits onDraftsChange([R1])
+    applyLocalRowMutation(
+      rt,
+      hooks,
+      rt.options.rows.filter((r) => r.id !== 'R2'),
+      new Set(['R2'])
+    );
+    expect(rt.draftChanges.size).toBe(1);
+    expect(rt.draftChanges.has('R1::val')).toBe(true);
+    expect(rt.draftChanges.has('R2::val')).toBe(false);
+    expect(draftsChangesEvents).toEqual([1]);
   });
 });

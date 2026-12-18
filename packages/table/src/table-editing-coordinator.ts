@@ -16,6 +16,7 @@ import {
   type TableCoordinatorHooks,
   type TableRuntime,
 } from './table-runtime.js';
+import { enforceTableSelectionRules } from './table-selection-find-coordinator.js';
 import { findAdjacentEditableTableCell } from './table-viewport-wiring.js';
 import type {
   TableAsyncTransactionResult,
@@ -41,6 +42,55 @@ export function resetTableEditStateForDatasetReplacement(rt: TableRuntime): bool
   rt.editingInitialChar = undefined;
   rt.rowEditSession = null;
   return hadDrafts;
+}
+
+export function applyLocalRowMutation(
+  rt: TableRuntime,
+  hooks: TableCoordinatorHooks,
+  nextRows: TableRow[],
+  deletedRowKeys?: ReadonlySet<string>
+): void {
+  rt.fillDragCleanup?.();
+  rt.fillDragCleanup = null;
+  destroyActiveCellEditor(rt);
+  rt.editingCell = null;
+  rt.editingInitialChar = undefined;
+  rt.rowEditSession = null;
+  rt.options = { ...rt.options, rows: nextRows };
+
+  let draftsMutated = false;
+  if (deletedRowKeys && deletedRowKeys.size > 0) {
+    for (const [cellKey, draft] of Array.from(rt.draftChanges.entries())) {
+      if (deletedRowKeys.has(draft.rowKey)) {
+        rt.draftChanges.delete(cellKey);
+        rt.draftRevisions.delete(cellKey);
+        draftsMutated = true;
+      }
+    }
+    for (const trackKey of Array.from(rt.cellCommitTracks.keys())) {
+      const sep = trackKey.indexOf('\0');
+      const rk = sep >= 0 ? trackKey.slice(0, sep) : trackKey;
+      if (deletedRowKeys.has(rk)) {
+        rt.cellCommitTracks.delete(trackKey);
+      }
+    }
+    if (draftsMutated) {
+      rt.lastDraftStatusText = null;
+    }
+  }
+
+  hooks.resolveColumns();
+  hooks.syncColumnOrderWithColumns();
+  enforceTableSelectionRules(rt);
+  hooks.recomputeRows();
+  hooks.renderDraftBar();
+  hooks.renderHeader();
+  hooks.renderVisibleRows();
+  hooks.renderTotalsRow();
+  hooks.syncPanels();
+  if (draftsMutated) {
+    rt.options.onDraftsChange?.(getTableDraftChanges(rt));
+  }
 }
 
 export function applyTableTransaction(
@@ -416,6 +466,8 @@ function getRowMutationDeps(rt: TableRuntime, hooks: TableCoordinatorHooks) {
     hasRemoteModel: () => Boolean(rt.remoteModel),
     isPivotActive: () => isTablePivotActive(rt),
     setRows: hooks.setRows,
+    applyLocalRows: (rows: TableRow[], deletedRowKeys?: ReadonlySet<string>) =>
+      applyLocalRowMutation(rt, hooks, rows, deletedRowKeys),
     getVisibleColumns: () => getTableVisibleColumns(rt),
     setFocusedRowKey: hooks.setFocusedRowKey,
     setCellRange: hooks.setCellRange,
