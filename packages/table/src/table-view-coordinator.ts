@@ -20,6 +20,7 @@ import {
   reconcileTableCellSelection,
 } from './table-selection-find-coordinator.js';
 import {
+  findTableDisplayDataRowByKey,
   formatTableCount,
   getOrderedTableLocalRows,
   getTableColumnWidth,
@@ -252,6 +253,9 @@ export function syncTableFocusedIndexFromKey(rt: TableRuntime): void {
   rt.focusedDisplayIndex = rt.displayRows.findIndex(
     (entry) => entry.kind === 'data' && getTableDisplayRowKey(rt, entry.row, entry.dataIndex) === rt.focusedRowKey
   );
+  if (!rt.remoteModel && rt.focusedDisplayIndex === -1 && !findTableDisplayDataRowByKey(rt, rt.focusedRowKey)) {
+    rt.focusedRowKey = null;
+  }
 }
 
 export function updateTableCountText(rt: TableRuntime, _hooks: TableCoordinatorHooks, enforce = false): void {

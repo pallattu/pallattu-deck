@@ -6,7 +6,7 @@ import { resolveTableMessages } from '../src/messages.js';
 import { computeTablePivot, PIVOT_KEY_FIELD } from '../src/pivot-engine.js';
 import { makeTableCellKey } from '../src/row-model.js';
 import { commitDraftChanges, stageDraftCellChange } from '../src/table-drafts.js';
-import { startTableCellEdit, startTableRowEdit } from '../src/table-editing-coordinator.js';
+import { applyTableTransaction, startTableCellEdit, startTableRowEdit } from '../src/table-editing-coordinator.js';
 import { computePaginatedTableFindMatches, formatTableFindAnnouncement } from '../src/table-find.js';
 import { handleTableKeyDown, handleTablePaste, type TableKeyboardContext } from '../src/table-keyboard.js';
 import type { TableCoordinatorHooks, TableRuntime } from '../src/table-runtime.js';
@@ -14,10 +14,13 @@ import { getTableTotalWidth } from '../src/table-runtime.js';
 import {
   clearTableSelectedCells,
   copyTableSelectionToTsv,
+  enforceTableSelectionRules,
   fillTableDown,
   fillTableRight,
   getTableSelectedCellRange,
+  getTableSelectedCount,
   getTableSelectedRangeData,
+  getTableSelectedRows,
   getTableSelectionSummary,
   goToTableFindMatch,
   pasteTableTsv,
@@ -30,6 +33,7 @@ import {
   buildTableDisplayRowsForPage,
   ensureTableColumnVisible,
   focusTableDisplayIndex,
+  syncTableFocusedIndexFromKey,
   syncTableGridDimensions,
 } from '../src/table-view-coordinator.js';
 
@@ -972,5 +976,83 @@ describe('Table review P2 regressions', () => {
     expect(res2.rejectedRows).toEqual({});
     expect(draftChanges.size).toBe(0);
     expect(opts.rows.find((r) => r.id === 'constructor')?.val).toBe(10);
+  });
+
+  it('TB51: local transactions and row replacements prune stale selection and focus while preserving remote keys', () => {
+    const columns = [{ key: 'id', label: 'ID' }, { key: 'name', label: 'Name' }];
+    const rowA = { id: 'A', name: 'Alpha' };
+    const rowB = { id: 'B', name: 'Beta' };
+    let selectionEmitCount = 0;
+
+    const rt = {
+      options: { rows: [rowA, rowB], rowKey: 'id', columns, selectable: true },
+      columns,
+      columnOrder: ['id', 'name'],
+      hiddenColumns: new Set<string>(),
+      collapsedColumnGroups: new Set<string>(),
+      pinnedColumns: new Map(),
+      processedRows: [rowA, rowB],
+      displayRows: [
+        { kind: 'data', row: rowA, dataIndex: 0 },
+        { kind: 'data', row: rowB, dataIndex: 1 },
+      ],
+      selectionMode: 'explicit',
+      selectedRowKeys: new Set(['B']),
+      excludedRowKeys: new Set<string>(),
+      lastSelectedRowKey: 'B',
+      focusedRowKey: 'B',
+      focusedDisplayIndex: 1,
+      draftChanges: new Map(),
+      draftRevisions: new Map(),
+      cellCommitTracks: new Map(),
+      editHistory: new EditHistoryStack(),
+      fillDragCleanup: null,
+      activeEditorSession: null,
+      editingCell: null,
+      rowEditSession: null,
+      pivotConfig: null,
+      pivotResult: null,
+      remoteModel: null,
+    } as unknown as TableRuntime;
+
+    const hooks = {
+      resolveColumns: () => {},
+      syncColumnOrderWithColumns: () => {},
+      recomputeRows: () => {
+        rt.processedRows = [...rt.options.rows];
+        rt.displayRows = rt.processedRows.map((row, dataIndex) => ({ kind: 'data' as const, row, dataIndex }));
+        syncTableFocusedIndexFromKey(rt);
+      },
+      renderDraftBar: () => {},
+      renderHeader: () => {},
+      renderVisibleRows: () => {},
+      syncPanels: () => {},
+      emitSelectionChange: () => {
+        selectionEmitCount += 1;
+      },
+    } as unknown as TableCoordinatorHooks;
+
+    applyTableTransaction(rt, hooks, { remove: ['B'] });
+    expect(getTableSelectedCount(rt)).toBe(0);
+    expect(getTableSelectedRows(rt)).toEqual([]);
+    expect(rt.lastSelectedRowKey).toBeNull();
+    expect(rt.focusedRowKey).toBeNull();
+    expect(selectionEmitCount).toBe(1);
+
+    // Filtered-out local row retains focus key because it still exists in options.rows
+    rt.focusedRowKey = 'A';
+    rt.displayRows = [];
+    syncTableFocusedIndexFromKey(rt);
+    expect(rt.focusedRowKey).toBe('A');
+
+    // Remote model preserves legitimate unloaded selections & focus keys
+    rt.remoteModel = {} as TableRuntime['remoteModel'];
+    rt.selectedRowKeys = new Set(['REMOTE-UNLOADED']);
+    rt.focusedRowKey = 'REMOTE-UNLOADED';
+    rt.focusedDisplayIndex = -1;
+    expect(enforceTableSelectionRules(rt)).toBe(false);
+    syncTableFocusedIndexFromKey(rt);
+    expect(rt.selectedRowKeys.has('REMOTE-UNLOADED')).toBe(true);
+    expect(rt.focusedRowKey).toBe('REMOTE-UNLOADED');
   });
 });

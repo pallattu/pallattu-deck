@@ -118,13 +118,48 @@ function countLoadedSelectableNonExcluded(rt: TableRuntime): number {
   return collectRemoteAllMatchingSelectedRows(rt).length;
 }
 
-export function enforceTableSelectionRules(rt: TableRuntime): void {
+export function enforceTableSelectionRules(rt: TableRuntime): boolean {
+  let changed = false;
   if (!rt.options.selectable) {
+    if (
+      rt.selectionMode === 'allMatching' ||
+      (rt.selectedRowKeys?.size ?? 0) > 0 ||
+      (rt.excludedRowKeys?.size ?? 0) > 0 ||
+      Boolean(rt.lastSelectedRowKey)
+    ) {
+      changed = true;
+    }
     rt.selectionMode = 'explicit';
-    rt.selectedRowKeys.clear();
-    rt.excludedRowKeys.clear();
+    rt.selectedRowKeys?.clear();
+    rt.excludedRowKeys?.clear();
     rt.lastSelectedRowKey = null;
-    return;
+    return changed;
+  }
+
+  if (
+    !rt.remoteModel &&
+    (rt.selectedRowKeys.size > 0 || rt.excludedRowKeys.size > 0 || rt.lastSelectedRowKey !== null)
+  ) {
+    const validLocalKeys = new Set<string>();
+    for (let i = 0; i < rt.options.rows.length; i++) {
+      validLocalKeys.add(getTableRowKey(rt.options, rt.options.rows[i]!, i));
+    }
+    for (const rk of [...rt.selectedRowKeys]) {
+      if (!validLocalKeys.has(rk)) {
+        rt.selectedRowKeys.delete(rk);
+        changed = true;
+      }
+    }
+    for (const rk of [...rt.excludedRowKeys]) {
+      if (!validLocalKeys.has(rk)) {
+        rt.excludedRowKeys.delete(rk);
+        changed = true;
+      }
+    }
+    if (rt.lastSelectedRowKey && !validLocalKeys.has(rt.lastSelectedRowKey)) {
+      rt.lastSelectedRowKey = null;
+      changed = true;
+    }
   }
 
   const mode = getTableRowSelectionMode(rt.options);
@@ -141,24 +176,37 @@ export function enforceTableSelectionRules(rt: TableRuntime): void {
   };
 
   if (mode === 'single') {
-    rt.selectionMode = 'explicit';
-    rt.excludedRowKeys.clear();
     let kept: string | null = null;
     for (const rk of rt.selectedRowKeys) {
       if (isKeySelectable(rk)) kept = rk;
     }
+    if (
+      rt.selectionMode !== 'explicit' ||
+      rt.excludedRowKeys.size > 0 ||
+      rt.selectedRowKeys.size !== (kept === null ? 0 : 1) ||
+      (kept !== null && !rt.selectedRowKeys.has(kept)) ||
+      rt.lastSelectedRowKey !== kept
+    ) {
+      changed = true;
+    }
+    rt.selectionMode = 'explicit';
+    rt.excludedRowKeys.clear();
     rt.selectedRowKeys.clear();
     if (kept !== null) rt.selectedRowKeys.add(kept);
     rt.lastSelectedRowKey = kept;
-    return;
+    return changed;
   }
 
   if (rt.options.isRowSelectable) {
     for (const rk of [...rt.selectedRowKeys]) {
-      if (!isKeySelectable(rk)) rt.selectedRowKeys.delete(rk);
+      if (!isKeySelectable(rk)) {
+        rt.selectedRowKeys.delete(rk);
+        changed = true;
+      }
     }
     if (rt.lastSelectedRowKey && !isKeySelectable(rt.lastSelectedRowKey)) {
       rt.lastSelectedRowKey = null;
+      changed = true;
     }
   }
 
@@ -170,11 +218,15 @@ export function enforceTableSelectionRules(rt: TableRuntime): void {
           const row = rt.processedRows[i]!;
           const dataIndex = resolveMatchingRowIndex(row, i, sourceMap);
           if (!isTableRowSelectable(rt, row, dataIndex)) {
-            rt.excludedRowKeys.add(getTableRowKey(rt.options, row, dataIndex));
+            const rk = getTableRowKey(rt.options, row, dataIndex);
+            if (!rt.excludedRowKeys.has(rk)) {
+              rt.excludedRowKeys.add(rk);
+              changed = true;
+            }
           }
         }
       }
-      return;
+      return changed;
     }
 
     if (hasUnsafeRemoteEligibility(rt)) {
@@ -189,15 +241,19 @@ export function enforceTableSelectionRules(rt: TableRuntime): void {
           rt.selectedRowKeys.add(rk);
         }
       }
-      return;
+      return true;
     }
 
     if (rt.options.isRowSelectable && rt.excludedRowKeys.size > 0) {
       for (const rk of [...rt.excludedRowKeys]) {
-        if (!isKeySelectable(rk)) rt.excludedRowKeys.delete(rk);
+        if (!isKeySelectable(rk)) {
+          rt.excludedRowKeys.delete(rk);
+          changed = true;
+        }
       }
     }
   }
+  return changed;
 }
 
 export function clearTableAllMatchingSelectionState(rt: TableRuntime): boolean {

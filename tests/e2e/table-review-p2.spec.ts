@@ -1292,4 +1292,95 @@ test.describe('Table review P2 regressions', () => {
     });
     expect(errors).toEqual([]);
   });
+
+  test('TB51: local transactions and setRows prune stale selection and focus once while preserving unloaded remote selections', async ({
+    page,
+  }) => {
+    const errors: string[] = [];
+    page.on('console', (msg) => {
+      if (msg.type() === 'error') errors.push(msg.text());
+    });
+    page.on('pageerror', (err) => errors.push(err.message));
+
+    await page.goto(DEV_BASE);
+    await page.waitForSelector('.pd-root');
+
+    const res = await page.evaluate(async () => {
+      const { PallattuTable } = await import('/packages/table/src/index.ts');
+
+      const localHost = document.createElement('div');
+      localHost.id = 'tb51-local';
+      localHost.style.cssText = 'position:fixed;inset:0;width:620px;height:260px;background:#fff;z-index:10000;';
+      document.body.appendChild(localHost);
+
+      let selectionEvents = 0;
+      const localTable = new PallattuTable(localHost, {
+        rows: [
+          { id: 'A', name: 'Alpha' },
+          { id: 'B', name: 'Beta' },
+        ],
+        rowKey: 'id',
+        selectable: true,
+        searchable: false,
+        exportable: false,
+        columns: [
+          { key: 'id', label: 'ID', width: 90 },
+          { key: 'name', label: 'Name', width: 180 },
+        ],
+        onSelectionChange: () => {
+          selectionEvents += 1;
+        },
+      });
+
+      localTable.setSelectedRowKeys(['B']);
+      selectionEvents = 0;
+      localTable.applyTransaction({ remove: ['B'] });
+
+      const afterTx = {
+        selectedKeys: localTable.getSelectedRowKeys(),
+        selectedRows: localTable.getSelectedRows(),
+        events: selectionEvents,
+      };
+
+      localTable.scrollToRow('A');
+      localTable.setState({ focusedRowKey: 'A' });
+      localTable.setRows([{ id: 'C', name: 'Gamma' }]);
+      const afterReplaceFocus = localTable.getState().focusedRowKey;
+
+      // Remote selection retains unloaded key across refresh
+      const remoteHost = document.createElement('div');
+      remoteHost.id = 'tb51-remote';
+      remoteHost.style.cssText = 'position:fixed;left:0;top:270px;width:620px;height:220px;background:#fff;z-index:10000;';
+      document.body.appendChild(remoteHost);
+      const remoteTable = new PallattuTable(remoteHost, {
+        rowKey: 'id',
+        selectable: true,
+        searchable: false,
+        exportable: false,
+        columns: [{ key: 'name', label: 'Name', width: 200 }],
+        remoteRowSource: {
+          blockSize: 5,
+          getRows: async ({ startRow, endRow }) => ({
+            rows: Array.from({ length: Math.max(0, Math.min(20, endRow) - startRow) }, (_, i) => ({
+              id: `R-${startRow + i}`,
+              name: `Row ${startRow + i}`,
+            })),
+            totalRows: 20,
+          }),
+        },
+      });
+      await new Promise((r) => setTimeout(r, 40));
+      remoteTable.setSelectedRowKeys(['R-18']);
+      const remoteKeys = remoteTable.getSelectedRowKeys();
+
+      localHost.remove();
+      remoteHost.remove();
+      return { afterTx, afterReplaceFocus, remoteKeys };
+    });
+
+    expect(res.afterTx).toEqual({ selectedKeys: [], selectedRows: [], events: 1 });
+    expect(res.afterReplaceFocus).toBeNull();
+    expect(res.remoteKeys).toEqual(['R-18']);
+    expect(errors).toEqual([]);
+  });
 });

@@ -460,7 +460,7 @@ export class Table {
       }
     }
     if (nextOptions.state) applyTableStatePatch(this.rt, this.hooks, nextOptions.state, false);
-    enforceTableSelectionRules(this.rt);
+    const selectionChanged = enforceTableSelectionRules(this.rt);
     applyTableThemeAndDensity(this.rt);
     this.hooks.buildControls();
     this.hooks.recomputeRows();
@@ -469,6 +469,7 @@ export class Table {
     this.hooks.renderVisibleRows();
     this.hooks.renderTotalsRow();
     this.hooks.syncPanels();
+    if (selectionChanged) this.hooks.emitSelectionChange();
     if (hadDrafts) this.rt.options.onDraftsChange?.([]);
   }
 
@@ -477,13 +478,14 @@ export class Table {
     this.rt.options = { ...this.rt.options, rows };
     this.hooks.resolveColumns();
     this.hooks.syncColumnOrderWithColumns();
-    enforceTableSelectionRules(this.rt);
+    const selectionChanged = enforceTableSelectionRules(this.rt);
     this.hooks.recomputeRows();
     this.hooks.renderDraftBar();
     this.hooks.renderHeader();
     this.hooks.renderVisibleRows();
     this.hooks.renderTotalsRow();
     this.hooks.syncPanels();
+    if (selectionChanged) this.hooks.emitSelectionChange();
     if (hadDrafts) this.rt.options.onDraftsChange?.([]);
   }
 

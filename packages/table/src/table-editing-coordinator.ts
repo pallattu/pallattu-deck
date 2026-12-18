@@ -228,13 +228,14 @@ export function applyLocalRowMutation(
 
   hooks.resolveColumns();
   hooks.syncColumnOrderWithColumns();
-  enforceTableSelectionRules(rt);
+  const selectionChanged = enforceTableSelectionRules(rt);
   hooks.recomputeRows();
   hooks.renderDraftBar();
   hooks.renderHeader();
   hooks.renderVisibleRows();
   hooks.renderTotalsRow();
   hooks.syncPanels();
+  if (selectionChanged) hooks.emitSelectionChange?.();
   if (draftsMutated) {
     rt.options.onDraftsChange?.(getTableDraftChanges(rt));
   }
@@ -264,11 +265,13 @@ export function applyTableTransaction(
   rt.options = { ...rt.options, rows: result.rows };
   hooks.resolveColumns();
   hooks.syncColumnOrderWithColumns();
+  const selectionChanged = enforceTableSelectionRules(rt);
   hooks.recomputeRows();
   if (draftsMutated) hooks.renderDraftBar();
   hooks.renderHeader();
   hooks.renderVisibleRows();
   hooks.syncPanels();
+  if (selectionChanged) hooks.emitSelectionChange?.();
   if (draftsMutated) {
     rt.options.onDraftsChange?.(getTableDraftChanges(rt));
   }
@@ -305,11 +308,13 @@ export function commitTableAsyncTransactionBatch(
   rt.options = { ...rt.options, rows: seq.rows };
   hooks.resolveColumns();
   hooks.syncColumnOrderWithColumns();
+  const selectionChanged = enforceTableSelectionRules(rt);
   hooks.recomputeRows();
   if (draftsMutated) hooks.renderDraftBar();
   hooks.renderHeader();
   hooks.renderVisibleRows();
   hooks.syncPanels();
+  if (selectionChanged) hooks.emitSelectionChange?.();
   if (draftsMutated) {
     rt.options.onDraftsChange?.(getTableDraftChanges(rt));
   }
