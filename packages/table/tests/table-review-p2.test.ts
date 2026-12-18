@@ -1351,4 +1351,81 @@ describe('Table review P2 regressions', () => {
     const csv = toCsv([{ id: '1', name: 'Alpha', v: 42, extra: 'ok' }], orderedCols);
     expect(csv.split(/\r?\n/)[0]).toBe('Value,Name,ID,Extra');
   });
+
+  it('TB56: enforces lockVisible, lockPinned, lockPosition, and at least one visible column on state restore', () => {
+    const columns = [
+      { key: 'id', label: 'ID', lockVisible: true, lockPinned: true, lockPosition: 'left' as const, pinned: 'left' as const },
+      { key: 'name', label: 'Name' },
+      { key: 'role', label: 'Role', lockPosition: true },
+      { key: 'status', label: 'Status', lockPinned: true, lockPosition: 'right' as const },
+    ];
+    const rt = {
+      options: { rowKey: 'id', selectable: false, rows: [], columns },
+      columns,
+      columnFilterValues: new Map(),
+      calculatedColumns: [],
+      conditionalFormats: [],
+      columnOrder: ['id', 'name', 'role', 'status'],
+      columnWidths: new Map(),
+      hiddenColumns: new Set<string>(),
+      pinnedColumns: new Map<string, 'left' | 'right'>([['id', 'left']]),
+      pinnedRowKeys: new Set<string>(),
+      rowOrder: [],
+      selectedRowKeys: new Set<string>(),
+      selectionMode: 'explicit' as const,
+      excludedRowKeys: new Set<string>(),
+      focusedRowKey: null,
+      collapsedGroups: new Set<string>(),
+      expandedGroups: new Set<string>(),
+      collapsedColumnGroups: new Set<string>(),
+      sorts: [],
+      searchQuery: '',
+      filterExpression: null,
+      groupBy: undefined,
+      pivotConfig: null,
+      pivotResult: null,
+      processedRows: [],
+      remoteModel: null,
+    } as unknown as TableRuntime;
+
+    const hooks = {
+      resolveColumns: () => {},
+      syncColumnOrderWithColumns: () => {},
+      emitSelectionChange: () => {},
+      emitStateChange: () => {},
+    } as unknown as TableCoordinatorHooks;
+
+    applyTableStatePatch(
+      rt,
+      hooks,
+      {
+        hiddenColumns: ['id', 'name', 'role', 'status'],
+        pinnedColumns: { id: 'right', name: 'right', status: 'left' },
+        columnOrder: ['status', 'role', 'name', 'id'],
+      },
+      false
+    );
+
+    // lockVisible keeps id visible; name/role/status can hide (id remains visible)
+    expect(rt.hiddenColumns.has('id')).toBe(false);
+    expect([...rt.hiddenColumns].sort()).toEqual(['name', 'role', 'status']);
+    // lockPinned preserves id='left' and keeps unpinned status unpinned while allowing unlocked name='right'
+    expect(rt.pinnedColumns.get('id')).toBe('left');
+    expect(rt.pinnedColumns.has('status')).toBe(false);
+    expect(rt.pinnedColumns.get('name')).toBe('right');
+    // lockPosition preserves id first, role fixed at index 2, status last
+    expect(rt.columnOrder).toEqual(['id', 'name', 'role', 'status']);
+
+    // Even when no columns have lockVisible, hiding all columns keeps one column visible
+    columns[0]!.lockVisible = false;
+    rt.hiddenColumns = new Set(['role', 'status']);
+    applyTableStatePatch(
+      rt,
+      hooks,
+      { hiddenColumns: ['id', 'name', 'role', 'status'] },
+      false
+    );
+    expect(rt.hiddenColumns.size).toBe(3);
+    expect(rt.hiddenColumns.has('id')).toBe(false);
+  });
 });

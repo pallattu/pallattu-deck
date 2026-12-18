@@ -1731,4 +1731,146 @@ test.describe('Table review P2 regressions', () => {
     expect(res.csvHeaderAfterApi).toBe('Name,Value,ID');
     expect(errors).toEqual([]);
   });
+
+  test('TB56: setState, named views, and state sync honor column locks and keep at least one column visible', async ({ page }) => {
+    const errors: string[] = [];
+    page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
+    page.on('pageerror', (e) => errors.push(e.message));
+
+    await page.goto(DEV_BASE);
+    await page.waitForSelector('.pd-root');
+
+    const res = await page.evaluate(async () => {
+      const {
+        PallattuTable,
+        createMemoryTableSyncHub,
+        createTableStateSync,
+        mountTableAnalysisControls,
+      } = await import('/packages/table/src/index.ts');
+
+      const host = document.createElement('div');
+      host.id = 'tb56-host';
+      host.style.cssText = 'position:fixed;left:0;top:0;width:640px;height:240px;background:#fff;z-index:9999;';
+      const syncHost = document.createElement('div');
+      syncHost.id = 'tb56-sync-host';
+      syncHost.style.cssText = 'position:fixed;left:0;top:250px;width:640px;height:200px;background:#fff;z-index:9999;';
+      const controlsHost = document.createElement('div');
+      document.body.append(controlsHost, host, syncHost);
+
+      const lockedColumns = [
+        { key: 'id', label: 'ID', width: 80, pinned: 'left' as const, lockVisible: true, lockPinned: true, lockPosition: 'left' as const },
+        { key: 'name', label: 'Name', width: 160 },
+        { key: 'score', label: 'Score', width: 120, lockPosition: 'right' as const },
+      ];
+      const rows = [
+        { id: '1', name: 'Alpha', score: 10 },
+        { id: '2', name: 'Beta', score: 20 },
+      ];
+
+      const lockedTable = new PallattuTable(host, {
+        rowKey: 'id',
+        searchable: false,
+        exportable: false,
+        rows,
+        columns: lockedColumns,
+      });
+
+      // Direct setState attempting to violate all locks
+      lockedTable.setState({
+        hiddenColumns: ['id', 'name', 'score'],
+        pinnedColumns: { id: 'right', name: 'left' },
+        columnOrder: ['score', 'name', 'id'],
+      });
+      const afterSetState = lockedTable.getState();
+      const headersAfterSetState = Array.from(
+        host.querySelectorAll('[role="columnheader"][data-pt-header-col-key]')
+      ).map((el) => el.getAttribute('data-pt-header-col-key'));
+      const idHeader = host.querySelector<HTMLElement>('[role="columnheader"][data-pt-header-col-key="id"]');
+      const idPinnedLeftStyle = Boolean(idHeader?.style.insetInlineStart);
+
+      // Reset to visible and restore a hostile named view
+      lockedTable.setState({ hiddenColumns: [] });
+      let views = [
+        {
+          name: 'HostileView',
+          state: {
+            ...lockedTable.getState(),
+            hiddenColumns: ['id', 'score'],
+            pinnedColumns: { id: 'right' as const },
+            columnOrder: ['score', 'id', 'name'],
+          },
+        },
+      ];
+      const cleanupControls = mountTableAnalysisControls(controlsHost, lockedTable, {
+        load: () => views,
+        save: (v) => { views = v; },
+      });
+      const select = controlsHost.querySelector('select');
+      const openBtn = Array.from(controlsHost.querySelectorAll('button')).find((b) => /open/i.test(b.textContent ?? ''));
+      if (select && openBtn) {
+        select.value = 'HostileView';
+        openBtn.click();
+      }
+      const afterViewRestore = lockedTable.getState();
+
+      // Synchronized patch from an unlocked peer table respects locks on lockedTable
+      const unlockedPeer = new PallattuTable(syncHost, {
+        rowKey: 'id',
+        searchable: false,
+        exportable: false,
+        rows,
+        columns: [
+          { key: 'id', label: 'ID', width: 80 },
+          { key: 'name', label: 'Name', width: 160 },
+          { key: 'score', label: 'Score', width: 120 },
+        ],
+      });
+      const hub = createMemoryTableSyncHub();
+      const syncLocked = createTableStateSync(lockedTable, { transport: hub, scopes: ['columns'] });
+      const syncPeer = createTableStateSync(unlockedPeer, { transport: hub, scopes: ['columns'] });
+
+      unlockedPeer.setState({
+        hiddenColumns: ['id', 'name'],
+        pinnedColumns: { id: 'right' },
+        columnOrder: ['score', 'name', 'id'],
+      });
+      const afterSyncLocked = lockedTable.getState();
+      const headersAfterSync = Array.from(
+        host.querySelectorAll('[role="columnheader"][data-pt-header-col-key]')
+      ).map((el) => el.getAttribute('data-pt-header-col-key'));
+
+      syncLocked.destroy();
+      syncPeer.destroy();
+      hub.destroy?.();
+      cleanupControls();
+      controlsHost.remove();
+      host.remove();
+      syncHost.remove();
+
+      return {
+        afterSetState,
+        headersAfterSetState,
+        idPinnedLeftStyle,
+        afterViewRestore,
+        afterSyncLocked,
+        headersAfterSync,
+      };
+    });
+
+    expect(res.afterSetState.hiddenColumns.sort()).toEqual(['name', 'score']);
+    expect(res.afterSetState.pinnedColumns).toEqual({ id: 'left', name: 'left' });
+    expect(res.afterSetState.columnOrder).toEqual(['id', 'name', 'score']);
+    expect(res.headersAfterSetState).toEqual(['id']);
+    expect(res.idPinnedLeftStyle).toBe(true);
+
+    expect(res.afterViewRestore.hiddenColumns).toEqual(['score']);
+    expect(res.afterViewRestore.pinnedColumns).toEqual({ id: 'left' });
+    expect(res.afterViewRestore.columnOrder).toEqual(['id', 'name', 'score']);
+
+    expect(res.afterSyncLocked.hiddenColumns).toEqual(['name']);
+    expect(res.afterSyncLocked.pinnedColumns).toEqual({ id: 'left' });
+    expect(res.afterSyncLocked.columnOrder).toEqual(['id', 'name', 'score']);
+    expect(res.headersAfterSync).toEqual(['id', 'score']);
+    expect(errors).toEqual([]);
+  });
 });

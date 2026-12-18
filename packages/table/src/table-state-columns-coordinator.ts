@@ -487,13 +487,41 @@ export function applyTableStatePatch(
       Object.entries(patch.columnFilters).map(([k, v]) => [k, structuredClone(v)])
     );
   }
+  const colsByKey = new Map(rt.columns.map((c) => [c.key, c]));
   if (patch.columnOrder) {
-    rt.columnOrder = [...patch.columnOrder];
-    hooks.syncColumnOrderWithColumns();
+    const prevOrder = [...rt.columnOrder];
+    const merged = mergeColumnOrderKeys(rt.columns, patch.columnOrder);
+    rt.columnOrder = enforceColumnLocksOnOrder(rt.columns, merged, prevOrder);
   }
   if (patch.columnWidths) rt.columnWidths = new Map(Object.entries(patch.columnWidths));
-  if (patch.hiddenColumns) rt.hiddenColumns = new Set(patch.hiddenColumns);
-  if (patch.pinnedColumns) rt.pinnedColumns = new Map(Object.entries(patch.pinnedColumns));
+  if (patch.hiddenColumns) {
+    const nextHidden = new Set<string>();
+    for (const key of patch.hiddenColumns) {
+      const col = colsByKey.get(key);
+      if (col && !col.lockVisible) nextHidden.add(key);
+    }
+    if (rt.columns.length > 0 && rt.columns.every((col) => nextHidden.has(col.key))) {
+      const keepKey =
+        rt.columnOrder.find((key) => colsByKey.has(key) && !rt.hiddenColumns.has(key)) ??
+        rt.columns[0]?.key;
+      if (keepKey) nextHidden.delete(keepKey);
+    }
+    rt.hiddenColumns = nextHidden;
+  }
+  if (patch.pinnedColumns) {
+    const nextPinned = new Map<string, 'left' | 'right'>();
+    for (const [key, pin] of Object.entries(patch.pinnedColumns)) {
+      const col = colsByKey.get(key);
+      if (!col || col.lockPinned) continue;
+      if (pin === 'left' || pin === 'right') nextPinned.set(key, pin);
+    }
+    for (const col of rt.columns) {
+      if (!col.lockPinned) continue;
+      const lockedPin = rt.pinnedColumns.get(col.key);
+      if (lockedPin) nextPinned.set(col.key, lockedPin);
+    }
+    rt.pinnedColumns = nextPinned;
+  }
 
   const queryChanged =
     rt.searchQuery !== prevSearch ||
