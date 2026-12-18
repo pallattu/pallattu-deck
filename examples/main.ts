@@ -4983,6 +4983,14 @@ if (qsDialog && qsInput && qsList) {
       onSelect: () => activateExamplePage('flow', 'standalone-flow-canvas', 'Visual Pipeline Canvas'),
     },
     {
+      id: 'demo-flow-editor',
+      title: 'Visual Flow Editor (@pallattu/flow/editor)',
+      subtitle: 'Standalone shape/icon palette, live property inspector, bidirectional DSL sync, undo/redo & SVG export without Deck CSS',
+      kind: 'Demo',
+      keywords: 'flow editor PallattuFlowEditor pallattu-flow-editor palette inspector cardinality dsl bidirectional',
+      onSelect: () => activateExamplePage('flow', 'standalone-flow-editor', 'Visual Flow Editor'),
+    },
+    {
       id: 'demo-flow-shapes',
       title: 'Diagram Shapes & Edge Markers (@pallattu/flow)',
       subtitle: '8 node shapes, ER entity cards, edge line/marker styles, and group-aware auto-layout',

@@ -2075,4 +2075,96 @@ void buildFlowSvgMarkup({ nodes: coreFlow.getState().nodes, edges: coreFlow.getS
       },
     ],
   },
+  {
+    id: 'flow-editor-api',
+    title: 'Visual Flow Editor (@pallattu/flow/editor)',
+    category: 'API Reference',
+    summary:
+      'Standalone visual diagram editor with an optional drag/click/keyboard shape & icon palette, live node & relationship inspector, bidirectional text DSL sync with parse error recovery, undo/redo, and SVG export.',
+    highlights: ['Zero Deck / Studio CSS', 'Shape & Icon Palette', 'Live Property Inspector', 'Bidirectional DSL Sync'],
+    keywords: [
+      'editor',
+      'PallattuFlowEditor',
+      'createFlowEditor',
+      'pallattu-flow-editor',
+      'palette',
+      'inspector',
+      'cardinality',
+      'stereotype',
+      'dsl',
+      'bidirectional',
+    ],
+    sections: [
+      {
+        id: 'flow-editor-quickstart',
+        heading: 'Embed the Standalone Visual Editor',
+        paragraphs: [
+          'Import PallattuFlowEditor or <pallattu-flow-editor> from @pallattu/flow/editor. All .pfe-* layout and light/dark theme styles are injected automatically with --pd-* fallback tokens and require zero Deck or Studio CSS.',
+          'Palette items support click insertion, pointer drag-and-drop onto the canvas, and Enter/Space keyboard insertion (moving DOM focus directly to the newly inserted node).',
+        ],
+        code: {
+          label: 'TypeScript',
+          language: 'ts',
+          content: `import {
+  PallattuFlowEditor,
+  DEFAULT_FLOW_PALETTE_ITEMS,
+  FLOW_CARDINALITY_PRESETS,
+} from '@pallattu/flow/editor';
+
+const editor = new PallattuFlowEditor(document.getElementById('editor-host')!, {
+  theme: 'light',
+  direction: 'LR',
+  initialDsl: \`flow LR
+api(API Gateway)::gateway --> db[(Orders DB)]::db\`,
+  showPalette: true,
+  showInspector: true,
+  showDsl: true,
+  onDslError: (err) => {
+    if (err) console.warn(\`DSL Line \${err.line}:\${err.column}: \${err.message}\`);
+  },
+});
+
+// Programmatic undo / redo / SVG export:
+editor.undo();
+editor.redo();
+const svgMarkup = editor.exportSvg();`,
+        },
+      },
+      {
+        id: 'flow-editor-sync-contract',
+        heading: 'Bidirectional DSL Synchronization & Supported Edits',
+        paragraphs: [
+          'Canvas edits (adding/moving/deleting nodes, connecting ports, updating labels, shapes, stereotypes, or ER/UML relationship cardinality) serialize immediately to the DSL pane. Text DSL edits debounce (default 160 ms, or immediate on Apply / Ctrl+Enter), parse via parseFlowDsl(), and apply onto the canvas while keeping a single undoable history entry.',
+          'Supported round-tripped DSL edits: node IDs, labels, subtitles, core shapes, entity fields, class members/stereotypes, groups/lanes, and edge operators/labels/cardinality. Visual-only fields omitted by text syntax (manual x/y coordinates, accent colors, icons, ports, and edge routing) are preserved automatically across valid text edits via mergeParsedDslWithVisualState(). When invalid DSL syntax is entered, a role="alert" error banner reports the line and column while the canvas retains the last valid diagram.',
+        ],
+        apiRows: [
+          {
+            name: 'PallattuFlowEditor / createFlowEditor',
+            signature: 'new PallattuFlowEditor(container, options?, config?)',
+            description: 'Mounts the complete standalone visual editor with toolbar, palette, canvas, inspector, and bidirectional DSL pane.',
+          },
+          {
+            name: '<pallattu-flow-editor> / registerPallattuFlowEditorElement',
+            signature: '@pallattu/flow/editor',
+            description: 'SSR-safe Custom Element supporting theme, dir, direction, editable, show-palette, show-inspector, and show-dsl attributes plus reconnection state preservation.',
+          },
+          {
+            name: 'insertPaletteItem / addNode / updateNode / updateEdge / deleteSelection',
+            signature: 'PallattuFlowEditor methods',
+            description: 'Programmatic graph mutation APIs recorded on the editor undo/redo stack.',
+          },
+          {
+            name: 'applyDslText / resetDslToLastValid / getDslState',
+            signature: 'PallattuFlowEditor methods',
+            description: 'Applies DSL text to the canvas with parse error reporting, restores the last valid diagram text, or inspects current sync/error state.',
+          },
+          {
+            name: 'undo / redo / exportSvg / downloadSvg / exportPngDataUrl',
+            signature: 'PallattuFlowEditor methods',
+            description: 'Connects the underlying FlowHistoryStack and SVG/PNG exporters directly to the editor toolbar and keyboard shortcuts.',
+          },
+        ],
+      },
+    ],
+  },
 ];

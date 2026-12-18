@@ -10,6 +10,7 @@ import {
   createAnnotationFromPlotClick,
   resolveInteractiveAnnotationConfig,
 } from './chart-annotations-interactive.js';
+import { resolveRangeBandBounds } from './chart-sync.js';
 import { clampViewport, isFullViewport } from './exploration.js';
 import {
   simplifyLassoPath,
@@ -93,6 +94,61 @@ export function attachCanvasPlotInteractions(opts: CanvasPlotInteractionOptions)
   );
   const allowLasso =
     pointSelection.enabled && (pointSelection.mode === 'lasso' || pointSelection.mode === 'both');
+
+  const externalRangeRect = ctx.registerRangeHandle
+    ? createSvgEl('rect', {
+        x: 0,
+        y: 0,
+        width: 0,
+        height: plotH,
+        fill: 'rgba(37, 99, 235, 0.16)',
+        stroke: 'var(--pd-accent, #2563eb)',
+        'stroke-width': 1,
+        'stroke-dasharray': '3 2',
+        'pointer-events': 'none',
+        'data-pc-external-range': 'true',
+        style: 'display:none;',
+      })
+    : null;
+  if (externalRangeRect) g.insertBefore(externalRangeRect, hitbox);
+
+  if (externalRangeRect && ctx.registerRangeHandle) {
+    ctx.registerRangeHandle({
+      setRange(selection) {
+        const band = resolveRangeBandBounds(selection, {
+          plotW,
+          datumCount: rows.length,
+          fullSliceStartIndex: startIndex,
+          findXByValue: (value) => {
+            const match = hitPoints.find((pt) => String(pt.xValue) === String(value));
+            return match ? match.px : null;
+          },
+          getXBySliceIndex: (sliceIdx) => {
+            const targetGlobalIdx = startIndex + sliceIdx;
+            const match = hitPoints.find((pt) => pt.index === targetGlobalIdx);
+            if (match) return match.px;
+            if (rows.length <= 1) return plotW / 2;
+            return (sliceIdx / Math.max(1, rows.length - 1)) * plotW;
+          },
+        });
+        if (!band) {
+          externalRangeRect.style.display = 'none';
+          externalRangeRect.removeAttribute('data-pc-range-start');
+          externalRangeRect.removeAttribute('data-pc-range-end');
+          return;
+        }
+        externalRangeRect.setAttribute('x', String(band.x));
+        externalRangeRect.setAttribute('width', String(band.width));
+        if (selection?.start !== undefined) {
+          externalRangeRect.setAttribute('data-pc-range-start', String(selection.start));
+        }
+        if (selection?.end !== undefined) {
+          externalRangeRect.setAttribute('data-pc-range-end', String(selection.end));
+        }
+        externalRangeRect.style.display = '';
+      },
+    });
+  }
 
   const crosshairLine =
     enableCrosshair || Boolean(ctx.registerCrosshairHandle)

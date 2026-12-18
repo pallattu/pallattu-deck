@@ -20,9 +20,11 @@ export {
 } from '../chart-registry.js';
 export {
   createChartSync,
+  resolveRangeBandBounds,
   type ChartSyncController,
   type ChartSyncOptions,
   type ChartSyncTarget,
+  type ResolvedRangeBand,
 } from '../chart-sync.js';
 export {
   DEFAULT_VIEWPORT,

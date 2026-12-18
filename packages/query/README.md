@@ -10,6 +10,8 @@ npm install @pallattu/query
 
 Runs cleanly in browsers, Node, Bun, and edge runtimes with `"dependencies": {}` and zero sibling `@pallattu/*` imports.
 
+[Try the standalone `@pallattu/query` starter in StackBlitz](https://stackblitz.com/github/pallattu/pallattu-deck/tree/main/starters/query).
+
 ## Interactive Builder Quick Start (`PallattuQuery`)
 
 ```ts

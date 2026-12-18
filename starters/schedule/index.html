@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Pallattu Schedule: Gantt & Resource Timeline Starter</title>
+    <style>
+      body {
+        margin: 0;
+        font-family: system-ui, -apple-system, sans-serif;
+        background: #f8fafc;
+        color: #0f172a;
+      }
+      html[data-theme='dark'] body {
+        background: #020617;
+        color: #f8fafc;
+      }
+      main {
+        max-width: 1120px;
+        margin: 0 auto;
+        padding: 20px;
+      }
+      .header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        flex-wrap: wrap;
+        margin-bottom: 14px;
+      }
+      .header h1 {
+        margin: 0;
+        font-size: 20px;
+      }
+      .actions {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+      }
+      .btn {
+        border: 1px solid #cbd5e1;
+        background: #ffffff;
+        color: #0f172a;
+        border-radius: 6px;
+        padding: 6px 12px;
+        font-size: 13px;
+        cursor: pointer;
+      }
+      html[data-theme='dark'] .btn {
+        border-color: #334155;
+        background: #0f172a;
+        color: #f8fafc;
+      }
+      #schedule-status {
+        display: block;
+        font-size: 13px;
+        opacity: 0.8;
+        margin-top: 4px;
+      }
+      #schedule-mount {
+        height: 360px;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <div class="header">
+        <div>
+          <h1>@pallattu/schedule Timeline</h1>
+          <span id="schedule-status">Drag task bars or resize handles, or use Alt+Arrow keys.</span>
+        </div>
+        <div class="actions">
+          <button type="button" id="btn-critical" class="btn">Toggle Critical Path</button>
+          <button type="button" id="btn-undo" class="btn">Undo</button>
+          <button type="button" id="btn-redo" class="btn">Redo</button>
+          <button type="button" id="toggle-theme" class="btn">Toggle Dark Mode</button>
+        </div>
+      </div>
+      <div id="schedule-mount"></div>
+    </main>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

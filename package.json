@@ -19,6 +19,7 @@
     "test:e2e": "playwright test",
     "verify:packages": "node scripts/verify-packed-consumer.mjs",
     "verify:starters": "node scripts/verify-starters.mjs",
+    "verify:extensions": "node scripts/package-extensions.mjs --dry-run",
     "verify:bench": "node scripts/verify-bench.mjs"
   },
   "devDependencies": {

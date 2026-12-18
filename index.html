@@ -476,6 +476,7 @@
 
             <div class="sidebar-heading" style="margin-top:10px;"><span>Interactive Examples</span><code>Zero Deps</code></div>
             <button type="button" class="sidebar-item" data-tab-jump="flow" data-scroll-target="standalone-flow-canvas">Visual Pipeline Canvas</button>
+            <button type="button" class="sidebar-item" data-tab-jump="flow" data-scroll-target="standalone-flow-editor">Visual Flow Editor</button>
             <button type="button" class="sidebar-item" data-tab-jump="flow" data-scroll-target="standalone-flow-shapes">Diagram Shapes &amp; Edge Markers</button>
             <button type="button" class="sidebar-item" data-tab-jump="flow" data-scroll-target="standalone-flow-dsl-flowchart">Flowchart Diagram</button>
             <button type="button" class="sidebar-item" data-tab-jump="flow" data-scroll-target="standalone-flow-dsl-state">State Machine Diagram</button>
@@ -510,6 +511,7 @@
 
             <div class="sidebar-heading" style="margin-top:12px;"><span>Documentation</span><code>Flow API</code></div>
             <button type="button" class="sidebar-item" data-doc="flow-api">Flow API Overview</button>
+            <button type="button" class="sidebar-item" data-doc="flow-editor-api">Visual Editor (@pallattu/flow/editor)</button>
             <button type="button" class="sidebar-item" data-doc="flow-modular-api">Modular Imports &amp; Subpaths</button>
             <button type="button" class="sidebar-item" data-doc="flow-shapes-edges-api">Diagram Shapes &amp; Edge Markers</button>
             <button type="button" class="sidebar-item" data-doc="flow-layout-routing-api">Auto-Layout &amp; Routing</button>
@@ -1438,6 +1440,7 @@
                   <button type="button" class="cta-secondary" data-hero-doc="schedule-api">Schedule API Docs</button>
                   <button type="button" class="cta-secondary" data-hero-doc="schedule-dependencies-api">CPM &amp; Cascading Docs</button>
                   <button type="button" class="cta-secondary" data-hero-doc="schedule-ui-wc-api">UI &amp; Web Component Docs</button>
+                  <a class="cta-secondary" href="https://stackblitz.com/github/pallattu/pallattu-deck/tree/main/starters/schedule" target="_blank" rel="noopener">Open in StackBlitz ↗</a>
                 </div>
               </div>
               <div class="hero-metrics">
@@ -1475,9 +1478,11 @@
                 </div>
                 <div class="hero-ctas">
                   <button type="button" class="cta-primary" data-hero-scroll="standalone-flow-canvas">Try Live Canvas ↓</button>
+                  <button type="button" class="cta-secondary" data-hero-scroll="standalone-flow-editor">Try Visual Editor ↓</button>
                   <button type="button" class="cta-secondary" data-hero-scroll="standalone-flow-dsl-flowchart">Try Flow DSL ↓</button>
                   <button type="button" class="cta-secondary" data-hero-doc="flow-api">Flow API Docs</button>
-                  <button type="button" class="cta-secondary" data-hero-doc="flow-dsl-api">Flow DSL Docs</button>
+                  <button type="button" class="cta-secondary" data-hero-doc="flow-editor-api">Editor Docs</button>
+                  <a class="cta-secondary" href="https://stackblitz.com/github/pallattu/pallattu-deck/tree/main/starters/flow" target="_blank" rel="noopener">Open in StackBlitz ↗</a>
                 </div>
               </div>
               <div class="hero-metrics">
@@ -1516,6 +1521,7 @@
                   <button type="button" class="cta-primary" data-hero-scroll="standalone-query-builder">Try Rule Builder ↓</button>
                   <button type="button" class="cta-secondary" data-hero-doc="query-api">Query API Docs</button>
                   <button type="button" class="cta-secondary" data-hero-doc="query-compilers-adapters-api">Compilers &amp; Adapters</button>
+                  <a class="cta-secondary" href="https://stackblitz.com/github/pallattu/pallattu-deck/tree/main/starters/query" target="_blank" rel="noopener">Open in StackBlitz ↗</a>
                 </div>
               </div>
               <div class="hero-metrics">
@@ -1553,6 +1559,7 @@
                 <div class="hero-ctas">
                   <button type="button" class="cta-primary" data-hero-scroll="standalone-diff-viewer">Try Diff Viewer ↓</button>
                   <button type="button" class="cta-secondary" data-hero-doc="diff-api">Diff API Docs</button>
+                  <a class="cta-secondary" href="https://stackblitz.com/github/pallattu/pallattu-deck/tree/main/starters/diff" target="_blank" rel="noopener">Open in StackBlitz ↗</a>
                 </div>
               </div>
               <div class="hero-metrics">
@@ -1590,6 +1597,7 @@
                 <div class="hero-ctas">
                   <button type="button" class="cta-primary" data-hero-scroll="standalone-forms-wizard">Try Wizard Demo ↓</button>
                   <button type="button" class="cta-secondary" data-hero-doc="forms-api">Forms API Docs</button>
+                  <a class="cta-secondary" href="https://stackblitz.com/github/pallattu/pallattu-deck/tree/main/starters/forms" target="_blank" rel="noopener">Open in StackBlitz ↗</a>
                 </div>
               </div>
               <div class="hero-metrics">
@@ -1633,6 +1641,7 @@
                   <button type="button" class="cta-secondary" data-hero-doc="ui-tokens-api">Tokens &amp; Theme Docs</button>
                   <button type="button" class="cta-secondary" data-hero-doc="ui-workbench-api">Workbench Docs</button>
                   <button type="button" class="cta-secondary" data-hero-doc="ui-inputs-api">Rich Inputs Docs</button>
+                  <a class="cta-secondary" href="https://stackblitz.com/github/pallattu/pallattu-deck/tree/main/starters/ui" target="_blank" rel="noopener">Open in StackBlitz ↗</a>
                 </div>
               </div>
               <div class="hero-metrics">
@@ -3131,6 +3140,20 @@ const table = new PallattuTable(document.querySelector('#table')!, {
             </div>
           </div>
           <div id="standalone-flow-canvas"></div>
+        </div>
+
+        <div class="demo-card" style="margin-bottom:16px;">
+          <div class="demo-card-header">
+            <div>
+              <h2>Visual Flow Editor Studio (@pallattu/flow/editor)</h2>
+              <p class="demo-card-subtitle">Embeddable zero-dependency visual editor with draggable &amp; keyboard-accessible shape/icon palette, live property inspector (labels, shapes, icons, colors, stereotypes, cardinality), bidirectional DSL sync with parse error recovery, undo/redo, and SVG export.</p>
+            </div>
+            <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+              <button type="button" class="demo-btn" data-doc="flow-editor-api">Editor API →</button>
+              <span class="badge">@pallattu/flow/editor</span>
+            </div>
+          </div>
+          <div id="standalone-flow-editor"></div>
         </div>
 
         <div class="demo-card" style="margin-bottom:16px;">

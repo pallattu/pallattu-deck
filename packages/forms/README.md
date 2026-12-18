@@ -10,6 +10,8 @@ npm install @pallattu/forms
 
 Runs cleanly in modern browsers, Node, Bun, and edge runtimes with `"dependencies": {}` and zero sibling `@pallattu/*` imports.
 
+[Try the standalone `@pallattu/forms` starter in StackBlitz](https://stackblitz.com/github/pallattu/pallattu-deck/tree/main/starters/forms).
+
 ## Quick Start (Headless Engine)
 
 ```ts

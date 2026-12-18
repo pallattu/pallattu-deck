@@ -15,8 +15,8 @@ The standalone Table includes pinned records, manual row ordering, column fittin
 ## Why Pallattu?
 
 - **Adopt one piece or the full studio:** Install `@pallattu/table`, `@pallattu/charts`, or `@pallattu/deck` independently. Foundation packages keep `"dependencies": {}` and never force a framework or studio bundle.
-- **Measured bundle sizes (ESM gzip, [release evidence](docs/release-evidence.md)):** `@pallattu/data` `11.90 kB`, `@pallattu/layout` `2.85 kB`, `@pallattu/transport` `9.53 kB`, `@pallattu/ingest` `21.76 kB`, `@pallattu/export` `7.67 kB` root (`pdf` `20.39 kB`, `pptx` `25.21 kB`, shared `zip` `11.68 kB`), `@pallattu/schedule` `17.82 kB`, `@pallattu/flow` `42.95 kB` core closure / `71.28 kB` full ESM closure (`dsl` `2.38 kB` + `30.65 kB` shared parser, `markdown` `40.47 kB` + `30.65 kB` shared parser), `@pallattu/query` `17.38 kB`, `@pallattu/diff` `12.28 kB`, `@pallattu/forms` `12.12 kB`, `@pallattu/ui` (`@pallattu/ui/tokens` `9.12 kB`, `@pallattu/ui/primitives` `3.50 kB`, `/tabs` `3.56 kB`, `/accordion` `3.47 kB`, `/stepper` `3.37 kB`, `/dialog` `3.59 kB`, `/menu` `4.29 kB`, `/toast` `3.95 kB`, `/kanban` `7.81 kB`, `/calendar` `6.25 kB`, `/timeline` `3.66 kB`, `/command` `5.31 kB`, `/split-pane` `3.95 kB`, `/date-picker` `5.10 kB`, `/combobox` `5.35 kB`, `/tree` `4.79 kB` ESM), `@pallattu/table` `103.88 kB` (`@pallattu/table/xlsx` `6.19 kB`), `@pallattu/charts` `140.44 kB` full 33-chart bundle with shared chunks (or `24.09 kB` for single-family `@pallattu/charts/pie` + chunks), `@pallattu/deck` `89.22 kB` (+ `4.58 kB` CSS), and thin React/Vue/Angular/Svelte entry points under `0.28 kB`.
-- **Measured browser performance (`npm run verify:bench`):** 100K-point canvas scatter renders in `66.5 ms` median (`33.4 ms` pointer hover, `33.4 ms` zoom), 100K-row x 8-col Table mounts in `33.2 ms` median (bounded to `29` DOM rows, `33.3 ms` across 10 scroll jumps, `66.7 ms` numeric sort, `32.9 ms` search filter), 120-column x 2K-row grid mounts in `33.4 ms` (`16` rendered headers), and 6-widget Studio decks propagate cross-filters in `33.2 ms` with `0` leaked roots across remounts. See [docs/release-evidence.md](docs/release-evidence.md).
+- **Measured bundle sizes (ESM gzip, [release evidence](docs/release-evidence.md)):** `@pallattu/data` `11.90 kB`, `@pallattu/layout` `2.85 kB`, `@pallattu/transport` `9.53 kB`, `@pallattu/ingest` `21.76 kB`, `@pallattu/export` `7.67 kB` root (`pdf` `20.39 kB`, `pptx` `25.21 kB`, shared `zip` `11.68 kB`), `@pallattu/schedule` `17.82 kB`, `@pallattu/flow` `41.94 kB` core closure / `69.60 kB` full ESM closure (`dsl` `53.68 kB` closure, `markdown` `107.73 kB` closure), `@pallattu/query` `17.36 kB`, `@pallattu/diff` `12.28 kB`, `@pallattu/forms` `12.12 kB`, `@pallattu/ui` (`@pallattu/ui/tokens` `8.91 kB`, `/primitives` `5.59 kB` closure, `/tabs` `13.59 kB`, `/accordion` `14.48 kB`, `/stepper` `14.37 kB`, `/dialog` `14.59 kB`, `/menu` `14.31 kB`, `/toast` `15.14 kB`, `/kanban` `18.71 kB`, `/calendar` `19.85 kB`, `/timeline` `14.66 kB`, `/command` `16.27 kB`, `/split-pane` `14.94 kB`, `/date-picker` `18.72 kB`, `/combobox` `15.34 kB`, `/tree` `15.76 kB` ESM closures, or `82.64 kB` full), `@pallattu/table` `103.87 kB` (`@pallattu/table/xlsx` `6.19 kB`), `@pallattu/charts` `142.82 kB` full 33-chart bundle with shared chunks (or `25.31 kB` for single-family `@pallattu/charts/pie` + chunks), `@pallattu/deck` `89.22 kB` (+ `4.58 kB` CSS), and thin React/Vue/Angular/Svelte entry points under `0.46 kB`.
+- **Measured browser performance (`npm run verify:bench`):** 100K-point canvas scatter renders in `66.7 ms` median (`33.3 ms` pointer hover, `33.3 ms` zoom), 100K-row x 8-col Table mounts in `33.2 ms` median (bounded to `29` DOM rows, `33.3 ms` across 10 scroll jumps, `66.8 ms` numeric sort, `33.2 ms` search filter), 120-column x 2K-row grid mounts in `33.1 ms` (`16` rendered headers), 6-widget Studio decks propagate cross-filters in `33.3 ms` with `0` leaked roots across remounts, and 250-node / 400-edge Flow pan/zoom updates in `0.1 ms` median with `0` DOM rebuilds. See [docs/release-evidence.md](docs/release-evidence.md).
 - **Host-owned data and strict CSP safety:** Runs 100% client-side with zero telemetry or `eval`/`new Function()`. JSON config serialization validates schema and separates layout from tenant data and credentials.
 - **Keyboard and accessibility baseline:** Verified ARIA grid semantics, keyboard focus restoration, accessible SVG summaries, and light/dark theme contrast across Chromium, Firefox, and WebKit.
 
@@ -55,6 +55,12 @@ Open a runnable starter directly in the browser without cloning the repo:
 - [Vue 3 Table + Charts + Ingest + Export (`@pallattu/vue`)](https://stackblitz.com/github/pallattu/pallattu-deck/tree/main/starters/vue)
 - [Angular Standalone Table + Charts + Ingest + Export (`@pallattu/angular`)](https://stackblitz.com/github/pallattu/pallattu-deck/tree/main/starters/angular)
 - [Svelte 5 Table + Charts + Ingest + Export (`@pallattu/svelte`)](https://stackblitz.com/github/pallattu/pallattu-deck/tree/main/starters/svelte)
+- [Standalone Flow Visual Editor (`@pallattu/flow/editor`)](https://stackblitz.com/github/pallattu/pallattu-deck/tree/main/starters/flow)
+- [Standalone Gantt & Resource Timeline (`@pallattu/schedule`)](https://stackblitz.com/github/pallattu/pallattu-deck/tree/main/starters/schedule)
+- [Standalone Schema Wizard & Drafts (`@pallattu/forms`)](https://stackblitz.com/github/pallattu/pallattu-deck/tree/main/starters/forms)
+- [Standalone Visual Query & SQL Builder (`@pallattu/query`)](https://stackblitz.com/github/pallattu/pallattu-deck/tree/main/starters/query)
+- [Standalone Structured Diff & Approvals (`@pallattu/diff`)](https://stackblitz.com/github/pallattu/pallattu-deck/tree/main/starters/diff)
+- [Standalone SSR-First App UI Kit (`@pallattu/ui`)](https://stackblitz.com/github/pallattu/pallattu-deck/tree/main/starters/ui)
 
 ## Common Recipes
 
@@ -87,6 +93,13 @@ Copy-pasteable examples verified against `v1.6.0` TypeScript APIs in [docs/recip
 - [Activity Timeline, Command Palette & Resizable Split-Pane Workbench (`@pallattu/ui`)](docs/recipes.md#47-activity-timeline-command-palette--resizable-split-pane-workbench-pallattuui)
 - [Date Range Picker, Virtualized Async Combobox & Accessible Tree Explorer (`@pallattu/ui`)](docs/recipes.md#48-date-range-picker-virtualized-async-combobox--accessible-tree-explorer-pallattuui)
 - [Using `@pallattu/ui` in React, Vue, Angular, and Svelte](docs/recipes.md#49-using-pallattuui-in-react-vue-angular-and-svelte)
+- [Standalone Visual Flow Editor with Palette, Inspector & Bidirectional DSL (`@pallattu/flow/editor`)](docs/recipes.md#50-standalone-visual-flow-editor-with-palette-inspector--bidirectional-dsl-pallattufloweditor)
+- [Next.js App Router SSR, Client Hydration & Navigation Cleanup](docs/recipes.md#51-nextjs-app-router-ssr-client-hydration--navigation-cleanup)
+- [Nuxt 3 SSR, Client Mounting & Route Teardown](docs/recipes.md#52-nuxt-3-ssr-client-mounting--route-teardown)
+- [Astro SSR Islands & View Transitions Lifecycle](docs/recipes.md#53-astro-ssr-islands--view-transitions-lifecycle)
+- [Remote Pivot & Nested Grouping (`@pallattu/table` + `@pallattu/transport`)](docs/recipes.md#54-remote-pivot--nested-grouping-pallattutable--pallattutransport)
+- [Synchronized Full Brush Range Highlighting Across Linked Charts (`@pallattu/charts`)](docs/recipes.md#55-synchronized-full-brush-range-highlighting-across-linked-charts-pallattucharts)
+- [Optional Studio Dashboard Revision Comparison (`@pallattu/deck` + `@pallattu/diff`)](docs/recipes.md#56-optional-studio-dashboard-revision-comparison-pallattudeck--pallattudiff)
 
 ## React Quick Start
 
@@ -97,9 +110,16 @@ In an existing React 18 or newer app, install `@pallattu/react` and the product 
 | Table | `npm install @pallattu/table @pallattu/react` | `PallattuTableView` from `@pallattu/react/table` | [Editable orders table](packages/table/README.md#react-quick-start) |
 | Charts | `npm install @pallattu/charts @pallattu/react` | `BarChartView` from `@pallattu/react/charts/cartesian` (or `PallattuChartView` from `@pallattu/react/charts`) | [Revenue chart with SVG export](packages/charts/README.md#react-quick-start) |
 | Ingest | `npm install @pallattu/ingest @pallattu/react` | `PallattuIngestView` from `@pallattu/react/ingest` | [Import wizard (`PallattuIngestView`)](packages/react/README.md#ingest-only-react-app) |
+| UI Kit | `npm install @pallattu/ui @pallattu/react` | `PallattuTabsView`, `PallattuCalendarView` from `@pallattu/react/ui` | [Status tabs and calendar](packages/react/README.md#ui-kit-only-react-app-pallattureactui) |
 | Studio | `npm install @pallattu/deck @pallattu/react` | `PallattuDeckView` from `@pallattu/react/deck` | [Dashboard with save and reopen](packages/deck/README.md#react-quick-start) |
 
-Render the wrapper as JSX. Give Table and Charts a container height, and import `@pallattu/deck/style.css` once when using Studio. The wrappers create and clean up the product instances. See the [React adapter guide](packages/react/README.md) for props, refs, and server rendering.
+Render the wrapper as JSX. Give Table and Charts a container height, and import `@pallattu/deck/style.css` once when using Studio. The wrappers create and clean up the product instances. See the [React adapter guide](packages/react/README.md) for props, refs, and server rendering, or install [Vue 3](packages/vue/README.md), [Angular](packages/angular/README.md), or [Svelte](packages/svelte/README.md) adapters with the same subpath structure (including `/schedule`, `/flow`, `/query`, `/diff`, `/forms`, and `/ui`).
+
+## Upgrading to v1.6
+
+- **Aligned workspace versions:** Keep all `@pallattu/*` packages on matching `1.6.x` versions when upgrading (`@pallattu/react`, `@pallattu/vue`, `@pallattu/angular`, `@pallattu/svelte`, `@pallattu/deck`, and any standalone foundations you install).
+- **New `@pallattu/ui` kit and `/ui` adapters:** Install `@pallattu/ui` standalone or with `@pallattu/react/ui`, `@pallattu/vue/ui`, `@pallattu/angular/ui`, or `@pallattu/svelte/ui`. Use `createThemeCss()` from `@pallattu/ui/tokens` for SSR theme styles, and use `.options` on `<pallattu-*>` Custom Elements (or JSON `<script type="application/json">` slots).
+- **Additive modular `@pallattu/flow` subpaths:** Root `@pallattu/flow` remains unchanged and preloads all specialized diagram renderers. To shrink bundle size on standard node-and-edge diagrams, switch imports to `@pallattu/flow/core` (`createFlow`, `PallattuFlowCore`) or pair it with a single specialized subpath such as `@pallattu/flow/sequence`.
 
 ## Quick Start: Studio (`@pallattu/deck`)
 

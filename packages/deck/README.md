@@ -191,3 +191,26 @@ The same instance can be mounted again after `destroy()`. Its configuration, rev
 
 Pass `enableExplain: true` on `DeckOptions` (or `options.explainable: true` per widget) to expose `?` Explain triggers on KPI, chart, and table widgets as well as subtotal actions via `TableOptions.onExplainSubtotal`. Optionally configure `onExplainDetail(context, signal)` for async host-supplied detail records (handling loading, error + retry, empty, and unavailable states while keeping aggregate numbers interactive) and `onOpenAnalysis` to open a carried-over `Table`, `Chart`, or `Studio` view. Persist questions via `saveMetricQuestion()` or share row-free hashes with `encodeQuestionToHash()` / `openSavedQuestion()`.
 
+## Optional Dashboard Revision Comparison (`@pallattu/diff`)
+
+Compare two host-stored serialized revisions without adding a required runtime dependency between `@pallattu/deck` and `@pallattu/diff`:
+
+```ts
+import { compareDeckRevisions, formatDeckRevisionSummary } from '@pallattu/deck';
+import { diffJson, PallattuDiff } from '@pallattu/diff';
+
+const comparison = compareDeckRevisions(previousJson, currentJson, {
+  diffJson,
+  ignoreKeys: ['revision'],
+});
+
+console.log(comparison.summary); // { widgets, layout, filters, metadataChanged, totalChanges }
+console.log(formatDeckRevisionSummary(comparison));
+
+// Optionally render the interactive diff viewer with the canonical result:
+new PallattuDiff(document.getElementById('diff-host')!, { diff: comparison.jsonDiff });
+```
+
+- `compareDeckRevisions(before, after, { diffJson, ignoreKeys? })`: Validates both inputs via `parseDeckConfig` / `serializeDeckConfig`, separates widget definition edits from widget layout/grid moves and filter/parameter updates, and returns grouped `widgets`, `layout`, `filters`, and `metadata` arrays alongside `jsonDiff`.
+- **Persistence and host boundary:** Inputs follow the supported serialized `DeckConfig` contract (functions omitted, `Date` serialized to ISO strings). Revision storage, access checks, and persistence remain the responsibility of the host application.
+

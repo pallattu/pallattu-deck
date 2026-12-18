@@ -114,6 +114,7 @@ export class PallattuChartCore {
   private viewport: ChartViewport = { ...DEFAULT_VIEWPORT };
   private selectedCategory: unknown = undefined;
   private selectedRange: { start: unknown; end: unknown } | null = null;
+  private externalRange: ChartRangeSelection | null = null;
   private selectedPointKeys = new Set<string>();
   private pendingFocusPointKey: string | null = null;
   private renderMeta: ChartRenderMeta = {
@@ -127,6 +128,7 @@ export class PallattuChartCore {
   private appliedThemeProps: string[] = [];
   private incrementalHandle: CartesianIncrementalHandle | null = null;
   private crosshairHandle: { setPosition: (event: ChartHoverEvent | null) => void } | null = null;
+  private rangeHandle: { setRange: (selection: ChartRangeSelection | null) => void } | null = null;
   private hoverListeners = new Set<(event: ChartHoverEvent | null) => void>();
   private viewportListeners = new Set<(viewport: ChartViewport) => void>();
   private rangeListeners = new Set<(selection: ChartRangeSelection | null) => void>();
@@ -274,6 +276,11 @@ export class PallattuChartCore {
 
   setExternalCrosshair(event: ChartHoverEvent | null): void {
     this.crosshairHandle?.setPosition(event);
+  }
+
+  setExternalRange(selection: ChartRangeSelection | null): void {
+    this.externalRange = selection ? { ...selection } : null;
+    this.rangeHandle?.setRange(this.externalRange);
   }
 
   subscribeHover(listener: (event: ChartHoverEvent | null) => void): () => void {
@@ -461,6 +468,8 @@ export class PallattuChartCore {
     const hadPointSel = this.selectedPointKeys.size > 0;
     this.selectedCategory = undefined;
     this.selectedRange = null;
+    this.externalRange = null;
+    this.rangeHandle?.setRange(null);
     this.selectedPointKeys = new Set();
     this.options.onRangeSelect?.(null);
     for (const listener of this.rangeListeners) {
@@ -663,6 +672,7 @@ export class PallattuChartCore {
         this.options.onDrillThrough?.(ev);
       },
       emitRangeSelect: (selection: ChartRangeSelection | null) => {
+        this.externalRange = null;
         this.selectedRange = selection
           ? { start: selection.start, end: selection.end }
           : null;
@@ -680,6 +690,12 @@ export class PallattuChartCore {
       },
       registerCrosshairHandle: (handle) => {
         this.crosshairHandle = handle;
+      },
+      registerRangeHandle: (handle) => {
+        this.rangeHandle = handle;
+        if (handle && this.externalRange) {
+          handle.setRange(this.externalRange);
+        }
       },
       emitAnnotationsChange: (next) => {
         this.options = {
@@ -712,6 +728,10 @@ export class PallattuChartCore {
     if (psCfg.enabled && this.selectedPointKeys.size > 0) {
       const baseLabel = this.options.messages?.clearSelection ?? 'Clear selection';
       this.clearSelectionBtn.textContent = `${baseLabel} (${this.selectedPointKeys.size})`;
+      this.clearSelectionBtn.style.right = isZoomed ? '96px' : '8px';
+      this.clearSelectionBtn.style.display = 'inline-block';
+    } else if (this.options.brushSelection && this.selectedRange !== null) {
+      this.clearSelectionBtn.textContent = this.options.messages?.clearSelection ?? 'Clear selection';
       this.clearSelectionBtn.style.right = isZoomed ? '96px' : '8px';
       this.clearSelectionBtn.style.display = 'inline-block';
     } else {
@@ -752,6 +772,7 @@ export class PallattuChartCore {
     this.lastCanvasHeight = this.canvasEl.clientHeight;
     this.incrementalHandle = null;
     this.crosshairHandle = null;
+    this.rangeHandle = null;
     this.canvasEl.innerHTML = '';
     this.canvasEl.style.overflow = '';
     this.legendEl.innerHTML = '';

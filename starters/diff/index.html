@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Pallattu Diff: Structured Approval Viewer Starter</title>
+    <style>
+      body {
+        margin: 0;
+        font-family: system-ui, -apple-system, sans-serif;
+        background: #f8fafc;
+        color: #0f172a;
+      }
+      html[data-theme='dark'] body {
+        background: #020617;
+        color: #f8fafc;
+      }
+      main {
+        max-width: 1080px;
+        margin: 0 auto;
+        padding: 20px;
+      }
+      .header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        flex-wrap: wrap;
+        margin-bottom: 14px;
+      }
+      .header h1 {
+        margin: 0;
+        font-size: 20px;
+      }
+      .actions {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+      }
+      .btn {
+        border: 1px solid #cbd5e1;
+        background: #ffffff;
+        color: #0f172a;
+        border-radius: 6px;
+        padding: 6px 12px;
+        font-size: 13px;
+        cursor: pointer;
+      }
+      html[data-theme='dark'] .btn {
+        border-color: #334155;
+        background: #0f172a;
+        color: #f8fafc;
+      }
+      #diff-status {
+        display: block;
+        font-size: 13px;
+        opacity: 0.8;
+        margin-top: 4px;
+      }
+      pre {
+        margin-top: 14px;
+        padding: 12px;
+        border-radius: 8px;
+        border: 1px solid #cbd5e1;
+        background: #ffffff;
+        font-size: 12px;
+        overflow-x: auto;
+      }
+      html[data-theme='dark'] pre {
+        border-color: #334155;
+        background: #0f172a;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <div class="header">
+        <div>
+          <h1>@pallattu/diff Approval Viewer</h1>
+          <span id="diff-status">Accept or reject individual row, JSON, or text hunks (or press n / p / a / r).</span>
+        </div>
+        <div class="actions">
+          <button type="button" id="btn-mode-table" class="btn">Table Diff</button>
+          <button type="button" id="btn-mode-json" class="btn">JSON Diff</button>
+          <button type="button" id="btn-mode-text" class="btn">Text Diff</button>
+          <button type="button" id="toggle-theme" class="btn">Toggle Dark Mode</button>
+        </div>
+      </div>
+      <div id="diff-mount"></div>
+      <pre id="diff-preview"></pre>
+    </main>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

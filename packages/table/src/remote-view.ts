@@ -1,10 +1,12 @@
 import type { ResolvedTableMessages } from './messages.js';
+import { resolvePivotQueryFields } from './remote-pivot-helpers.js';
 import type { RemoteQueryParams, RemoteRowModel } from './remote-row-model.js';
 import type { DisplayRow } from './row-model.js';
 import type {
   TableColumn,
   TableColumnFilter,
   TableFilterExpression,
+  TablePivotConfig,
   TableRemoteGroupRow,
   TableRow,
   TableSelectionEligibility,
@@ -25,6 +27,7 @@ export function buildRemoteQueryParams(state: {
   sorts: TableSort[];
   searchQuery: string;
   filterExpression: TableFilterExpression | null;
+  pivotConfig?: TablePivotConfig | null;
   selectionEligibility?: TableSelectionEligibility;
 }): RemoteQueryParams {
   const columnFilters: Record<string, TableColumnFilter> = {};
@@ -42,13 +45,17 @@ export function buildRemoteQueryParams(state: {
         typeof c.aggFunc === 'string'
     )
     .map((c) => ({ field: c.key, aggFunc: c.aggFunc }));
+  const pivotFields = resolvePivotQueryFields(
+    state.pivotConfig,
+    groupKeys && groupKeys.length > 0 ? groupKeys : undefined,
+    measures.length > 0 ? measures : undefined
+  );
   return {
     sorts: state.sorts.map((s) => ({ ...s })),
     searchQuery: state.searchQuery,
     columnFilters,
     filterExpression: structuredClone(state.filterExpression),
-    groupKeys: groupKeys && groupKeys.length > 0 ? groupKeys : undefined,
-    measures: measures.length > 0 ? measures : undefined,
+    ...pivotFields,
     ...(state.selectionEligibility ? { selectionEligibility: structuredClone(state.selectionEligibility) } : {}),
   };
 }

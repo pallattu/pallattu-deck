@@ -25,6 +25,10 @@ Copy these three files into `<your-vault>/.obsidian/plugins/pallattu-flow/`:
 
 Then enable **Pallattu Flow** in Obsidian under **Settings -> Community plugins**.
 
+## Automated Release Artifacts
+
+Running `npm run verify:extensions` from the monorepo root validates `manifest.json`, `versions.json`, `styles.css`, and the bundled `dist/main.js`, and stages `main.js`, `manifest.json`, and `styles.css` under `dist-extensions/obsidian-flow/`. On `v*` release tags, [.github/workflows/release.yml](../../.github/workflows/release.yml) attaches these three Obsidian release files directly to the GitHub Release alongside `release-manifest.json`.
+
 ## Offline & Security Boundary
 
 Runs 100% locally inside Obsidian with zero network requests, zero telemetry, and zero external runtime dependencies.

@@ -42,6 +42,10 @@ Launch an Extension Development Host in VS Code (`code --extensionDevelopmentPat
 
 To upload manually to the VS Code Marketplace (`https://marketplace.visualstudio.com/manage`), make sure `"publisher"` in `extensions/vscode-flow/package.json` matches your Marketplace Publisher ID, then run `npm --prefix extensions/vscode-flow run package` to generate the `.vsix` file.
 
+## Automated Release Publishing
+
+From the repository root, `npm run verify:extensions` runs a full dry-run packaging and VSIX integrity check into `dist-extensions/vscode-flow/`. On `v*` release tags (and non-dry-run manual dispatches), [.github/workflows/release.yml](../../.github/workflows/release.yml) publishes the verified `.vsix` to VS Code Marketplace (requires `VSCE_PAT`) and Open VSX (requires `OVSX_PAT`), and attaches the `.vsix` to the GitHub Release.
+
 ## Offline & Security Boundary
 
 Runs 100% locally inside VS Code's Markdown extension host with zero network requests, zero webview `<script>` tags, and zero external runtime dependencies.

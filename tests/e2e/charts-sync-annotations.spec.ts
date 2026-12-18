@@ -193,4 +193,126 @@ test.describe('Synchronized Chart Crosshairs & Interactive Annotations', () => {
 
     expect(errors).toEqual([]);
   });
+
+  test('highlights full brushed range across linked SVG and canvas charts, keeps hover working, clears cleanly, and avoids echo loops', async ({
+    page,
+  }) => {
+    const errors: string[] = [];
+    page.on('pageerror', (err) => errors.push(err.message));
+    page.on('console', (msg) => {
+      if (msg.type() === 'error') errors.push(msg.text());
+    });
+
+    await page.goto(`${PACKED_BASE}/charts-only.html`);
+
+    await page.evaluate(async () => {
+      const { PallattuChart, createChartSync } = await import('@pallattu/charts');
+      const wrap = document.createElement('div');
+      wrap.style.cssText = 'display:grid;grid-template-columns:1fr 1fr;gap:16px;width:960px;';
+      document.body.appendChild(wrap);
+
+      const host1 = document.createElement('div');
+      host1.id = 'range-sync-svg-host';
+      host1.style.cssText = 'width:460px;height:260px;';
+      const host2 = document.createElement('div');
+      host2.id = 'range-sync-canvas-host';
+      host2.style.cssText = 'width:460px;height:260px;';
+      wrap.append(host1, host2);
+
+      const rows = [
+        { month: 'Jan', revenue: 42000, margin: 0.31 },
+        { month: 'Feb', revenue: 51000, margin: 0.34 },
+        { month: 'Mar', revenue: 48500, margin: 0.29 },
+        { month: 'Apr', revenue: 62000, margin: 0.37 },
+        { month: 'May', revenue: 59000, margin: 0.35 },
+        { month: 'Jun', revenue: 66000, margin: 0.39 },
+      ];
+
+      const chart1 = new PallattuChart(host1, {
+        type: 'line',
+        xField: 'month',
+        series: [{ key: 'revenue', label: 'Revenue' }],
+        crosshair: true,
+        brushSelection: true,
+        data: rows,
+      });
+
+      const chart2 = new PallattuChart(host2, {
+        type: 'line',
+        renderer: 'canvas',
+        xField: 'month',
+        series: [{ key: 'margin', label: 'Margin' }],
+        crosshair: true,
+        data: rows,
+      });
+
+      let range1Count = 0;
+      let range2Count = 0;
+      chart1.subscribeRange(() => {
+        range1Count += 1;
+      });
+      chart2.subscribeRange(() => {
+        range2Count += 1;
+      });
+
+      const sync = createChartSync({ syncHover: true, syncBrush: true });
+      sync.attach(chart1, 'range-svg');
+      sync.attach(chart2, 'range-canvas');
+
+      (
+        window as unknown as {
+          __rangeSyncState: {
+            clear: () => void;
+            counts: () => { r1: number; r2: number };
+          };
+        }
+      ).__rangeSyncState = {
+        clear: () => chart1.clearSelection(),
+        counts: () => ({ r1: range1Count, r2: range2Count }),
+      };
+    });
+
+    const svg1 = page.locator('#range-sync-svg-host svg').first();
+    const box = await svg1.boundingBox();
+    expect(box).not.toBeNull();
+
+    // Drag-brush across multiple months on Chart 1
+    const startX = box!.x + box!.width * 0.25;
+    const endX = box!.x + box!.width * 0.72;
+    const midY = box!.y + box!.height * 0.5;
+    await page.mouse.move(startX, midY);
+    await page.mouse.down();
+    await page.mouse.move(endX, midY, { steps: 6 });
+    await page.mouse.up();
+
+    // Linked Chart 2 highlights the full brushed range (width > 20px), not just a 0-width crosshair
+    const rangeBand = page.locator('#range-sync-canvas-host [data-pc-external-range="true"]');
+    await expect(rangeBand).not.toHaveCSS('display', 'none');
+    const bandWidth = Number(await rangeBand.getAttribute('width'));
+    expect(bandWidth).toBeGreaterThan(20);
+
+    // Hovering Chart 1 still syncs Chart 2's crosshair while preserving the range band
+    await page.mouse.move(box!.x + box!.width * 0.55, midY);
+    await expect(page.locator('#range-sync-canvas-host [data-pc-crosshair="true"]')).not.toHaveCSS('display', 'none');
+    await expect(rangeBand).not.toHaveCSS('display', 'none');
+
+    // No echo loops
+    const countsAfterBrush = await page.evaluate(() =>
+      (window as unknown as { __rangeSyncState: { counts: () => { r1: number; r2: number } } }).__rangeSyncState.counts()
+    );
+    expect(countsAfterBrush).toEqual({ r1: 1, r2: 0 });
+
+    // Clearing selection clears the range highlight on linked charts without echoing
+    await page.evaluate(() =>
+      (window as unknown as { __rangeSyncState: { clear: () => void } }).__rangeSyncState.clear()
+    );
+    await expect(rangeBand).toHaveCSS('display', 'none');
+
+    const countsAfterClear = await page.evaluate(() =>
+      (window as unknown as { __rangeSyncState: { counts: () => { r1: number; r2: number } } }).__rangeSyncState.counts()
+    );
+    expect(countsAfterClear).toEqual({ r1: 2, r2: 0 });
+
+    expect(errors).toEqual([]);
+  });
 });

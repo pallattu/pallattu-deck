@@ -27,6 +27,12 @@ const STARTERS = [
   { name: 'vue', files: ['src/App.vue'], jsx: false, experimentalDecorators: false },
   { name: 'angular', files: ['src/app/app.component.ts'], jsx: false, experimentalDecorators: true },
   { name: 'svelte', files: ['src/App.svelte'], jsx: false, experimentalDecorators: false },
+  { name: 'flow', files: ['src/main.ts'], jsx: false, experimentalDecorators: false },
+  { name: 'schedule', files: ['src/main.ts'], jsx: false, experimentalDecorators: false },
+  { name: 'forms', files: ['src/main.ts'], jsx: false, experimentalDecorators: false },
+  { name: 'query', files: ['src/main.ts'], jsx: false, experimentalDecorators: false },
+  { name: 'diff', files: ['src/main.ts'], jsx: false, experimentalDecorators: false },
+  { name: 'ui', files: ['src/main.ts'], jsx: false, experimentalDecorators: false },
 ];
 
 function assert(condition, message) {
@@ -73,6 +79,12 @@ function buildPathsMap() {
     'transport',
     'ingest',
     'export',
+    'schedule',
+    'flow',
+    'query',
+    'diff',
+    'forms',
+    'ui',
     'charts',
     'table',
     'deck',
@@ -90,7 +102,10 @@ function buildPathsMap() {
     const dtsEntry = join(ROOT, `packages/${dir}/dist/index.d.ts`);
     assert(existsSync(dtsEntry), `Missing built declarations ${dtsEntry} (run npm run build first)`);
     paths[pkgName] = [dtsEntry];
-    paths[`${pkgName}/*`] = [join(ROOT, `packages/${dir}/dist/*.d.ts`)];
+    paths[`${pkgName}/*`] =
+      dir === 'flow' || dir === 'charts'
+        ? [join(ROOT, `packages/${dir}/dist/*.d.ts`), join(ROOT, `packages/${dir}/dist/entries/*.d.ts`)]
+        : [join(ROOT, `packages/${dir}/dist/*.d.ts`)];
   }
   return paths;
 }

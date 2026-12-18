@@ -33,7 +33,10 @@ export type FlowChangeAction =
   | 'keyboard'
   | 'undo'
   | 'redo'
-  | 'api';
+  | 'api'
+  | 'add'
+  | 'edit'
+  | 'dsl';
 
 export interface FlowChangeEvent {
   nodes: FlowNode[];
@@ -90,6 +93,9 @@ export interface FlowMessages {
   zoomChanged: string;
   selectedCount: string;
   exportedSvg: string;
+  addedNode: string;
+  updatedNode: string;
+  updatedEdge: string;
   nodeAriaRoleDescription: string;
   portLabel: string;
 }
@@ -124,6 +130,9 @@ export const defaultFlowMessages: FlowMessages = {
   zoomChanged: 'Zoom {percent}%',
   selectedCount: 'Selected {nodes} nodes and {edges} edges',
   exportedSvg: 'Exported SVG markup',
+  addedNode: 'Added {label}',
+  updatedNode: 'Updated {label}',
+  updatedEdge: 'Updated connection {label}',
   nodeAriaRoleDescription: 'Flow node',
   portLabel: '{direction} port {label}',
 };

@@ -55,6 +55,9 @@ export interface ChartRenderContext {
   registerCrosshairHandle?: (
     handle: { setPosition: (event: ChartHoverEvent | null) => void } | null
   ) => void;
+  registerRangeHandle?: (
+    handle: { setRange: (selection: ChartRangeSelection | null) => void } | null
+  ) => void;
   emitAnnotationsChange?: (next: ChartAnnotation[]) => void;
   setIncrementalHandle?: (handle: CartesianIncrementalHandle | null) => void;
   rerender: () => void;

@@ -155,6 +155,7 @@ import type {
   TableCellChange,
   TableCellCoords,
   TableCellRange,
+  TableColumn,
   TableColumnFilter,
   TableConditionalFormatRule,
   TableCsvExportOptions,
@@ -451,6 +452,23 @@ export class PallattuTable {
     this.hooks.renderVisibleRows();
     this.hooks.renderTotalsRow();
     this.hooks.syncPanels();
+  }
+
+  /** Replaces active column definitions in place without resetting loaded or remote row state. */
+  setColumns(columns: TableColumn[]): void {
+    this.rt.options = { ...this.rt.options, columns };
+    this.hooks.resolveColumns();
+    this.hooks.syncColumnOrderWithColumns();
+    for (const col of this.rt.columns) {
+      if (col.hidden === true) this.rt.hiddenColumns.add(col.key);
+      else if (col.hidden === false) this.rt.hiddenColumns.delete(col.key);
+    }
+    recomputeTableFlexWidths(this.rt);
+    this.hooks.renderHeader();
+    this.hooks.renderVisibleRows();
+    this.hooks.renderTotalsRow();
+    this.hooks.syncPanels();
+    this.hooks.emitStateChange();
   }
 
   applyTransaction(tx: TableRowTransaction): { added: number; updated: number; removed: number } {

@@ -490,6 +490,8 @@ const result = deck.query({
           { name: 'DECK_PATCH_JSON_SCHEMA / QUERY_SPEC_JSON_SCHEMA', type: 'JSON Schema', description: 'Zero-dependency JSON Schema Draft 2020-12 definitions describing safe dashboard patches and data query specs.' },
           { name: 'validateDeckPatch(patch) / previewDeckPatch(config, patch, opts?) / applyDeckPatch(target, patch, opts?)', type: 'patch protocol', description: 'Rejects prototype-pollution keys, executes dry-run config validation + schema/query checks, returns a diff summary, and applies changes atomically with undo support (also deck.previewPatch() / deck.applyPatch()).' },
           { name: 'summarizeConfigDiff(before, after)', type: 'string[]', description: 'Produces human-readable summaries of widget and layout changes before applying a proposal.' },
+          { name: 'compareDeckRevisions(before, after, { diffJson, ignoreKeys? })', type: 'DeckRevisionDiffResult', description: 'Optional revision comparison using @pallattu/diff on supported serialized DeckConfigs (widgets, layout, filters, metadata), returning grouped deltas and jsonDiff for PallattuDiff while keeping storage host-owned.' },
+          { name: 'normalizeDeckRevisionSnapshot(input) / formatDeckRevisionSummary(result)', type: 'DeckConfig / string[]', description: 'Normalizes a revision JSON string or DeckConfig through serializeDeckConfig/parseDeckConfig and formats concise summary lines.' },
         ],
       },
     ],

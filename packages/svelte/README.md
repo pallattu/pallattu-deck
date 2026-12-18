@@ -1,6 +1,6 @@
 # @pallattu/svelte
 
-Optional zero-dependency Svelte action adapters (`use:action`) for standalone `@pallattu/table`, `@pallattu/charts`, `@pallattu/ingest`, `@pallattu/export`, and `@pallattu/deck` Studio.
+Optional zero-dependency Svelte action adapters (`use:action`) for standalone `@pallattu/table`, `@pallattu/charts`, `@pallattu/ingest`, `@pallattu/export`, `@pallattu/schedule`, `@pallattu/flow`, `@pallattu/query`, `@pallattu/diff`, `@pallattu/forms`, `@pallattu/ui`, and `@pallattu/deck` Studio.
 
 Each subpath imports only the sibling `@pallattu/*` package you use, works identically in Svelte 4 and Svelte 5, and guards SSR execution when `document` is undefined.
 
@@ -31,7 +31,7 @@ npm install @pallattu/deck @pallattu/svelte
 - `@pallattu/svelte/charts`: `pallattuChart` action (`PallattuChartActionParams`)
 - `@pallattu/svelte/ingest`: `pallattuIngest` action (`PallattuIngestActionParams`)
 - `@pallattu/svelte/export`: `pallattuExport` action (`PallattuExportActionParams`)
-- `@pallattu/svelte/ui`: `pallattuTabs`, `pallattuCalendar`, `pallattuKanban`, `pallattuTree`, etc. (`Pallattu*ActionParams`)
+- `@pallattu/svelte/ui`: `pallattuTabs`, `pallattuAccordion`, `pallattuStepper`, `pallattuDialog`, `pallattuMenu`, `pallattuToast`, `pallattuKanban`, `pallattuCalendar`, `pallattuTimeline`, `pallattuCommand`, `pallattuSplitPane`, `pallattuDatePicker`, `pallattuCombobox`, `pallattuTree` (`Pallattu*ActionParams`)
 - `@pallattu/svelte/deck`: `pallattuDeck` action (`PallattuDeckActionParams`)
 - `@pallattu/svelte`: barrel re-exporting all actions and types
 
@@ -90,6 +90,17 @@ Give Table and Chart containers an explicit height so SVG viewports and virtuali
     },
   }}
 ></div>
+```
+
+## UI Kit (`@pallattu/svelte/ui`)
+
+```svelte
+<script lang="ts">
+  import { pallattuTabs, pallattuCalendar } from '@pallattu/svelte/ui';
+</script>
+
+<div use:pallattuTabs={{ items: [{ id: 'a', label: 'Overview', content: 'Ready' }] }}></div>
+<div use:pallattuCalendar={{ view: 'month', focusDate: '2026-05-06', events: [] }}></div>
 ```
 
 ## Studio (`@pallattu/svelte/deck`)

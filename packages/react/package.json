@@ -1,7 +1,7 @@
 {
   "name": "@pallattu/react",
   "version": "1.6.0",
-  "description": "Optional thin React wrappers for @pallattu/table, @pallattu/charts, @pallattu/ingest, and @pallattu/deck with independent subpath entry points",
+  "description": "Optional thin React wrappers for @pallattu/table, @pallattu/charts (including per-family subpaths), @pallattu/ingest, @pallattu/schedule, @pallattu/flow, @pallattu/query, @pallattu/diff, @pallattu/forms, @pallattu/ui, and @pallattu/deck with independent subpath entry points",
   "author": "Jacob George",
   "license": "MIT",
   "type": "module",

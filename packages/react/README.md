@@ -1,10 +1,10 @@
 # `@pallattu/react`
 
-Optional wrappers for `@pallattu/table`, `@pallattu/charts`, `@pallattu/ingest`, and `@pallattu/deck` in React 18 and newer.
+Optional wrappers for `@pallattu/table`, `@pallattu/charts`, `@pallattu/ingest`, `@pallattu/schedule`, `@pallattu/flow`, `@pallattu/query`, `@pallattu/diff`, `@pallattu/forms`, `@pallattu/ui`, and `@pallattu/deck` in React 18 and newer.
 
 The examples use TSX. In a JavaScript React app, use the same JSX and omit TypeScript annotations, type imports, and ref type parameters.
 
-All four product packages are **optional peer dependencies**, so a Table-only, Charts-only, or Ingest-only React app installs only the package it uses with zero studio CSS or unused visualization code. Existing root imports from `@pallattu/react` remain supported when all packages are installed.
+All ten product packages are **optional peer dependencies**, so a Table-only, Charts-only, Ingest-only, Flow-only, or UI-only React app installs only the package it uses with zero studio CSS or unused visualization code. Existing root imports from `@pallattu/react` remain supported when all packages are installed.
 
 ## Independent Installation
 
@@ -155,9 +155,25 @@ npm install @pallattu/react @pallattu/ui react react-dom
 import { PallattuTabsView, PallattuCalendarView } from '@pallattu/react/ui';
 
 export function StatusTabs() {
-  return <PallattuTabsView items={[{ id: 'a', label: 'Overview', content: 'Ready' }]} />;
+  return (
+    <div style={{ display: 'grid', gap: 16 }}>
+      <PallattuTabsView items={[{ id: 'a', label: 'Overview', content: 'Ready' }]} />
+      <PallattuCalendarView view="month" focusDate="2026-05-06" events={[]} />
+    </div>
+  );
 }
 ```
+
+### Additional Subpath Entry Points
+
+| Subpath | Exported Components |
+| --- | --- |
+| `@pallattu/react/schedule` | `PallattuScheduleView` |
+| `@pallattu/react/flow` | `PallattuFlowView` |
+| `@pallattu/react/query` | `PallattuQueryView` |
+| `@pallattu/react/diff` | `PallattuDiffView` |
+| `@pallattu/react/forms` | `PallattuFormView` |
+| `@pallattu/react/ui` | `PallattuTabsView`, `PallattuAccordionView`, `PallattuStepperView`, `PallattuDialogView`, `PallattuMenuView`, `PallattuToastView`, `PallattuKanbanView`, `PallattuCalendarView`, `PallattuTimelineView`, `PallattuCommandView`, `PallattuSplitPaneView`, `PallattuDatePickerView`, `PallattuComboboxView`, `PallattuTreeView` |
 
 ## Props and lifecycle
 

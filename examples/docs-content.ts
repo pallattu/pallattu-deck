@@ -76,8 +76,11 @@ npm install @pallattu/export
 # Full Embeddable Dashboard Studio (includes table, charts, data, layout)
 npm install @pallattu/deck
 
-# Optional thin React wrappers (use @pallattu/react/table, /charts, or /deck)
-npm install @pallattu/react`,
+# Optional thin framework adapters (use /table, /charts, /ingest, /schedule, /flow, /query, /diff, /forms, /ui, or /deck)
+npm install @pallattu/react
+npm install @pallattu/vue
+npm install @pallattu/angular
+npm install @pallattu/svelte`,
         },
       },
       {
@@ -258,22 +261,25 @@ const chart = new PallattuChart(document.getElementById('chart')!, {
         table: {
           headers: ['Package', 'Runtime Deps', 'ESM (gzip)', 'UMD (gzip)', 'CSS (gzip)'],
           rows: [
-            ['@pallattu/data', '0', '6.8 kB', '6.1 kB', 'none'],
-            ['@pallattu/layout', '0', '2.9 kB', '2.7 kB', 'none'],
-            ['@pallattu/transport', '0', '9.1 kB', '8.0 kB', 'none'],
-            ['@pallattu/ingest', '0', '22.3 kB', '20.3 kB', 'none'],
-            ['@pallattu/schedule', '0', '16.3 kB', '14.9 kB', 'none'],
-            ['@pallattu/flow', '0', '19.2 kB', '17.4 kB', 'none'],
-            ['@pallattu/query', '0', '15.8 kB', '14.5 kB', 'none'],
-            ['@pallattu/diff', '0', '10.1 kB', '9.4 kB', 'none'],
-            ['@pallattu/forms', '0', '10.2 kB', '9.5 kB', 'none'],
-            ['@pallattu/ui', '0', '9.1 kB (/tokens) / 3.4-7.8 kB (/primitives, /tabs, /accordion, /stepper, /dialog, /menu, /toast, /kanban, /calendar, /timeline, /command, /split-pane, /date-picker, /combobox, /tree)', '52.5 kB', 'none'],
-            ['@pallattu/export/pdf', '0', '11.1 kB (+5.9 kB shared)', '10.1 kB CJS', 'none'],
-            ['@pallattu/export/pptx', '0', '10.5 kB (+5.9 kB shared)', '9.5 kB CJS', 'none'],
-            ['@pallattu/charts', '0', '111.4 kB (full) / 24.0 kB (/pie subpath)', '95.1 kB', 'none'],
-            ['@pallattu/table', '0', '23.7 kB', '21.4 kB', 'none'],
-            ['@pallattu/deck', '4 internal @pallattu/*', '33.0 kB', '29.5 kB', '2.6 kB'],
-            ['@pallattu/react', '0 (optional peers)', '0.42-0.70 kB / subpath', '0.42-0.65 kB / subpath', 'none'],
+            ['@pallattu/data', '0', '11.90 kB', '10.69 kB', 'none'],
+            ['@pallattu/layout', '0', '2.85 kB', '2.70 kB', 'none'],
+            ['@pallattu/transport', '0', '9.53 kB', '8.35 kB', 'none'],
+            ['@pallattu/ingest', '0', '21.76 kB', '19.86 kB', 'none'],
+            ['@pallattu/schedule', '0', '17.82 kB', '16.25 kB', 'none'],
+            ['@pallattu/flow', '0', '41.94 kB (/core closure) / 69.60 kB (full)', '52.99 kB', 'none'],
+            ['@pallattu/query', '0', '17.36 kB', '15.92 kB', 'none'],
+            ['@pallattu/diff', '0', '12.28 kB', '11.37 kB', 'none'],
+            ['@pallattu/forms', '0', '12.12 kB', '11.25 kB', 'none'],
+            ['@pallattu/ui', '0', '8.91 kB (/tokens) / 5.59-19.85 kB (subpath closures) / 82.64 kB (full)', '51.40 kB', 'none'],
+            ['@pallattu/export/pdf', '0', '20.39 kB', '18.85 kB CJS', 'none'],
+            ['@pallattu/export/pptx', '0', '25.21 kB (+11.68 kB shared zip)', '22.89 kB CJS', 'none'],
+            ['@pallattu/charts', '0', '142.82 kB (full) / 25.31 kB (/pie subpath)', '98.13 kB', 'none'],
+            ['@pallattu/table', '0', '103.87 kB (6.19 kB /xlsx)', '92.86 kB', 'none'],
+            ['@pallattu/deck', '4 internal @pallattu/*', '89.22 kB', '80.14 kB', '4.58 kB'],
+            ['@pallattu/react', '0 (optional peers)', '0.46 kB (root) / per-subpath', '0.42 kB CJS', 'none'],
+            ['@pallattu/vue', '0 (optional peers)', '0.46 kB (root) / per-subpath', '0.42 kB CJS', 'none'],
+            ['@pallattu/angular', '0 (optional peers)', '0.19 kB (root) / Ivy ESM', 'none (ESM)', 'none'],
+            ['@pallattu/svelte', '0 (optional peers)', '0.46 kB (root) / per-subpath', '0.42 kB CJS', 'none'],
           ],
         },
       },
@@ -307,7 +313,7 @@ const chart = new PallattuChart(document.getElementById('chart')!, {
             ['Composable HTTP transport, caching, SSE/NDJSON streaming, server pivot & aggregation adapters', '@pallattu/transport: TTL/SWR LRU cache, middleware pipeline, fetchJson, POST SSE & NDJSON streams', 'createHttpRemoteRowSource, createHttpRemotePivotSource, createHttpAsyncQueryAdapter, createHttpAggregationAdapter & connectStreamToSink', '[Transport API](#docs/transport-api) / [Caching & SWR](#docs/transport-cache-api) / [Streaming](#docs/transport-streaming-api) / [Adapters](#docs/transport-adapters-api)'],
             ['Client-side CSV/TSV/XLSX import, mapping, validation & chunked upload', '@pallattu/ingest: streaming delimited & XLSX parser, fuzzy column mapper, validation, PallattuIngest & <pallattu-ingest>', 'Zero cross-package dependencies; pair onCommit with @pallattu/transport or load validated rows into Table/Deck', '[Ingest API](#docs/ingest-api) / [Parsing](#docs/ingest-parsing-api) / [Mapping & Validation](#docs/ingest-mapping-validation-api) / [Commit & UI](#docs/ingest-commit-ui-api)'],
             ['Gantt chart, resource timeline, CPM critical path & dependency cascading', '@pallattu/schedule: UTC scales, lane packing, conflicts, CPM, PallattuSchedule & <pallattu-schedule>', 'Zero dependencies and zero cross-package imports; virtualized rows, pointer drag/resize, keyboard editing & undo/redo', '[Schedule API](#docs/schedule-api) / [Scales & Layout](#docs/schedule-scale-layout-api) / [CPM & Dependencies](#docs/schedule-dependencies-api) / [UI & Web Component](#docs/schedule-ui-wc-api)'],
-            ['Visual node & flow graph canvas, diagram shapes, auto-layout & declarative DSL', '@pallattu/flow: 15 node shapes (including interactionFrame, package, object, sendSignal, acceptEvent, syncBar), 27 SVG icon badges (FlowNodeIcon including component), UML class, object, package & ER entity cards, stereotypes & subtitles, 14 edge markers (including filledTriangle, lollipop & socket), sequence lifelines/frames, timing waveform charts, nested package & composite classifier groups, swimlanes, git branch commit graphs, timeline roadmaps, user journey maps, C4 boundaries & elements, Cloud/K8s topologies, packet bit-field headers, BPMN 2.0 event rings & gateways, requirement traceability, 2x2 quadrant matrices, all 14 official UML 2.5 diagram types (including composite structure and profile metamodel extensions), fullscreen & minimap controls, orthogonal/Bezier routing, PallattuFlow & <pallattu-flow> (plus optional @pallattu/flow/dsl and @pallattu/flow/markdown)', 'Zero dependencies and zero cross-package imports; two-way text & JSON editing plus fenced Markdown embedding across 28 diagram syntaxes including flowcharts, states, ER schemas, class diagrams, architectures, mindmaps, sequence diagrams, swimlanes, org charts, git branch graphs, timelines, user journeys, C4 diagrams, Cloud/K8s topologies, packet headers, BPMN 2.0 processes, requirement diagrams, quadrant priority matrices, and all 14 UML 2.5 diagrams (use-case, activity, component, object, package, timing, communication, interaction overview, composite structure, and profile)', '[Flow API](#docs/flow-api) / [Modular Imports & Subpaths](#docs/flow-modular-api) / [Shapes & Edge Markers](#docs/flow-shapes-edges-api) / [Auto-Layout & Routing](#docs/flow-layout-routing-api) / [Flow DSL](#docs/flow-dsl-api) / [Sequence, Swimlanes & Fullscreen](#docs/flow-sequence-swimlane-api) / [Git Branch Graph](#docs/flow-gitgraph-api) / [Timeline Roadmap](#docs/flow-timeline-api) / [User Journey Map](#docs/flow-journey-api) / [C4 Architecture](#docs/flow-c4-api) / [Cloud & K8s Deploy](#docs/flow-deploy-api) / [Packet Bit-Field](#docs/flow-packet-api) / [BPMN 2.0 Process](#docs/flow-bpmn-api) / [Requirement & Block](#docs/flow-req-api) / [Quadrant Matrix](#docs/flow-quadrant-api) / [UML Use-Case](#docs/flow-usecase-api) / [UML Activity](#docs/flow-activity-api) / [UML Component](#docs/flow-component-api) / [UML Object](#docs/flow-object-api) / [UML Package](#docs/flow-package-api) / [UML Timing](#docs/flow-timing-api) / [UML Communication](#docs/flow-communication-api) / [UML Interaction Overview](#docs/flow-interaction-api) / [UML Composite Structure](#docs/flow-composite-api) / [UML Profile](#docs/flow-profile-api) / [Markdown Embedding](#docs/flow-markdown-api) / [UI & Web Component](#docs/flow-ui-wc-api)'],
+            ['Visual node & flow graph canvas, visual editor, diagram shapes & DSL', '@pallattu/flow: 15 node shapes (including interactionFrame, package, object, sendSignal, acceptEvent, syncBar), 27 SVG icon badges (FlowNodeIcon including component), UML class, object, package & ER entity cards, stereotypes & subtitles, 14 edge markers (including filledTriangle, lollipop & socket), sequence lifelines/frames, timing waveform charts, nested package & composite classifier groups, swimlanes, git branch commit graphs, timeline roadmaps, user journey maps, C4 boundaries & elements, Cloud/K8s topologies, packet bit-field headers, BPMN 2.0 event rings & gateways, requirement traceability, 2x2 quadrant matrices, all 14 official UML 2.5 diagram types, fullscreen & minimap controls, orthogonal/Bezier routing, PallattuFlow, <pallattu-flow>, plus @pallattu/flow/editor (PallattuFlowEditor, <pallattu-flow-editor>, palette, inspector & bidirectional DSL sync), @pallattu/flow/dsl, and @pallattu/flow/markdown', 'Zero dependencies and zero cross-package imports; two-way text & JSON editing, visual palette & inspector authoring, plus fenced Markdown embedding across 28 diagram syntaxes', '[Flow API](#docs/flow-api) / [Visual Editor](#docs/flow-editor-api) / [Modular Imports & Subpaths](#docs/flow-modular-api) / [Shapes & Edge Markers](#docs/flow-shapes-edges-api) / [Auto-Layout & Routing](#docs/flow-layout-routing-api) / [Flow DSL](#docs/flow-dsl-api) / [Sequence, Swimlanes & Fullscreen](#docs/flow-sequence-swimlane-api) / [Git Branch Graph](#docs/flow-gitgraph-api) / [Timeline Roadmap](#docs/flow-timeline-api) / [User Journey Map](#docs/flow-journey-api) / [C4 Architecture](#docs/flow-c4-api) / [Cloud & K8s Deploy](#docs/flow-deploy-api) / [Packet Bit-Field](#docs/flow-packet-api) / [BPMN 2.0 Process](#docs/flow-bpmn-api) / [Requirement & Block](#docs/flow-req-api) / [Quadrant Matrix](#docs/flow-quadrant-api) / [UML Use-Case](#docs/flow-usecase-api) / [UML Activity](#docs/flow-activity-api) / [UML Component](#docs/flow-component-api) / [UML Object](#docs/flow-object-api) / [UML Package](#docs/flow-package-api) / [UML Timing](#docs/flow-timing-api) / [UML Communication](#docs/flow-communication-api) / [UML Interaction Overview](#docs/flow-interaction-api) / [UML Composite Structure](#docs/flow-composite-api) / [UML Profile](#docs/flow-profile-api) / [Markdown Embedding](#docs/flow-markdown-api) / [UI & Web Component](#docs/flow-ui-wc-api)'],
             ['Visual query & filter rule builder, parameterized SQL & Table/Data adapters', '@pallattu/query: nested AND/OR/NOT builder, async options, compact chips, parameterized SQL & REST/URL compilers, PallattuQuery & <pallattu-query>', 'Zero dependencies and zero cross-package imports; bridge directly via toDataFilterRules() & toTableColumnFilters()', '[Query API](#docs/query-api) / [Compilers & Adapters](#docs/query-compilers-adapters-api)'],
             ['Structured diff & approval viewer for text, JSON, and keyed datasets', '@pallattu/diff: Myers line diff, recursive JSON path diff, keyed table cell deltas, PallattuDiff & <pallattu-diff>', 'Zero dependencies and zero cross-package imports; side-by-side & unified modes, keyboard jumping, per-change Accept/Reject & undo/redo', '[Diff API](#docs/diff-api)'],
             ['Schema-driven forms, multi-step wizards, conditional rules & draft persistence', '@pallattu/forms: conditional visibility/disabled rules, repeatable field arrays, localized number/currency formatting, async validation, PallattuForm & <pallattu-form>', 'Zero dependencies and zero cross-package imports; focusable error summaries, autosave draft serialization, and WCAG 2.2 AA contrast', '[Forms API](#docs/forms-api)'],
@@ -322,7 +328,7 @@ const chart = new PallattuChart(document.getElementById('chart')!, {
             ['Page composition, narrow layouts, and paginated print preview', 'Studio: [Page Composition & Print](#studio/page-composition)', 'DeckConfig.sections, DeckConfig.narrowLayout, DeckConfig.pagination + Page Break Preview & @media print output', '[Page Composition & Pagination](#docs/studio-config-persistence-api)'],
             ['Explain this number across KPI, chart, and grid subtotals', 'Studio: [Explain This Number (8% Returns)](#studio/explain-number)', 'explainQueryMetric, onExplainSubtotal, onExplainDetail (loading/error/empty/unavailable), product split reconciliation, and live/snapshot SavedMetricQuestion hashes', '[Explain This Number](#docs/studio-config-persistence-api)'],
             ['Persistence, conflict handling, custom widget plugins & error isolation', 'JSON state via getState()/setState()', 'Studio Save Simulation (Slow/Conflict) & Custom Widget buttons', '[Config & Saving API](#docs/studio-config-persistence-api)'],
-            ['Independent React, Vue, Angular, Svelte adapters & Web Components', '@pallattu/react, @pallattu/vue, @pallattu/angular, @pallattu/svelte subpaths (./table, ./charts, ./ingest, ./schedule, ./flow, ./query, ./diff, ./forms) + <pallattu-table>, <pallattu-chart>, <pallattu-ingest>, <pallattu-schedule>, <pallattu-flow>, <pallattu-query>, <pallattu-diff> & <pallattu-form>', '<pallattu-deck> Web Component + @pallattu/react/deck, @pallattu/vue/deck, @pallattu/angular/deck, @pallattu/svelte/deck', '[Getting Started](#docs/getting-started)'],
+            ['Independent React, Vue, Angular, Svelte adapters & Web Components', '@pallattu/react, @pallattu/vue, @pallattu/angular, @pallattu/svelte subpaths (./table, ./charts, ./ingest, ./schedule, ./flow, ./query, ./diff, ./forms, ./ui; plus ./charts/* on React and ./export on Svelte) + <pallattu-table>, <pallattu-chart>, <pallattu-ingest>, <pallattu-schedule>, <pallattu-flow>, <pallattu-query>, <pallattu-diff>, <pallattu-form>, and <pallattu-*> UI Custom Elements', '<pallattu-deck> Web Component + @pallattu/react/deck, @pallattu/vue/deck, @pallattu/angular/deck, @pallattu/svelte/deck', '[Getting Started](#docs/getting-started)'],
             ['Custom themes, brand palettes, density, i18n & RTL', 'All products: [Theme Builder](#docs/theming-api)', 'Full Studio theme, density, i18n, and RTL support', '[Theming API](#docs/theming-api)'],
           ],
         },

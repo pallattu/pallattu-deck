@@ -4,6 +4,7 @@ import {
   createAnnotationFromPlotClick,
   resolveInteractiveAnnotationConfig,
 } from './chart-annotations-interactive.js';
+import { resolveRangeBandBounds } from './chart-sync.js';
 import { clampViewport, isFullViewport } from './exploration.js';
 import { extractRowInterval } from './intervals.js';
 import { parseNumericOrNull } from './scales.js';
@@ -43,6 +44,7 @@ export function attachCartesianInteractions(shared: CartesianSharedContext): voi
     Boolean(ctx.options.onSelect)
   );
   const canSyncCrosshair = Boolean(ctx.registerCrosshairHandle);
+  const canSyncRange = Boolean(ctx.registerRangeHandle);
   const hasHoverListeners = Boolean(ctx.emitHover);
 
   if (
@@ -51,6 +53,7 @@ export function attachCartesianInteractions(shared: CartesianSharedContext): voi
     !enableZoom &&
     !enableBrush &&
     !canSyncCrosshair &&
+    !canSyncRange &&
     !hasHoverListeners &&
     !annCfg.enabled
   ) {
@@ -58,6 +61,59 @@ export function attachCartesianInteractions(shared: CartesianSharedContext): voi
   }
 
   const isBarLayout = isStackedBar || ctx.options.type === 'bar' || isCombo;
+  const externalRangeRect = canSyncRange
+    ? createSvgEl('rect', {
+        x: 0,
+        y: 0,
+        width: 0,
+        height: plotH,
+        fill: 'rgba(37, 99, 235, 0.16)',
+        stroke: 'var(--pd-accent, #2563eb)',
+        'stroke-width': 1,
+        'stroke-dasharray': '3 2',
+        'pointer-events': 'none',
+        'data-pc-external-range': 'true',
+        style: 'display:none;',
+      })
+    : null;
+  if (externalRangeRect) g.appendChild(externalRangeRect);
+
+  if (externalRangeRect && ctx.registerRangeHandle) {
+    ctx.registerRangeHandle({
+      setRange(selection) {
+        const activeData = liveState.data;
+        const band = resolveRangeBandBounds(selection, {
+          plotW,
+          datumCount: activeData.length,
+          fullSliceStartIndex,
+          findXByValue: (value) => {
+            if (!xField || activeData.length === 0) return null;
+            const matchIdx = activeData.findIndex((r) => String(r[xField]) === String(value));
+            return matchIdx >= 0 ? getRowX(activeData[matchIdx]!, matchIdx, isBarLayout) : null;
+          },
+          getXBySliceIndex: (sliceIdx) => {
+            const row = activeData[sliceIdx];
+            return row ? getRowX(row, sliceIdx, isBarLayout) : null;
+          },
+        });
+        if (!band) {
+          externalRangeRect.style.display = 'none';
+          externalRangeRect.removeAttribute('data-pc-range-start');
+          externalRangeRect.removeAttribute('data-pc-range-end');
+          return;
+        }
+        externalRangeRect.setAttribute('x', String(band.x));
+        externalRangeRect.setAttribute('width', String(band.width));
+        if (selection?.start !== undefined) {
+          externalRangeRect.setAttribute('data-pc-range-start', String(selection.start));
+        }
+        if (selection?.end !== undefined) {
+          externalRangeRect.setAttribute('data-pc-range-end', String(selection.end));
+        }
+        externalRangeRect.style.display = '';
+      },
+    });
+  }
   const crosshairLine =
     enableCrosshair || canSyncCrosshair
       ? createSvgEl('line', {

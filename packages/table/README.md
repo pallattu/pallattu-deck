@@ -372,3 +372,49 @@ Register the zero-dependency Custom Element for declarative HTML, server-rendere
 - **Properties:** `table` (live `PallattuTable` instance), `rows`, `columns`, `options`, `state`
 - **Events:** `pt-state-change`, `pt-sort-change`, `pt-selection-change`, `pt-selection-descriptor-change`, `pt-cell-edit`, `pt-drafts-change`, `pt-row-click`
 - **Reconnect state preservation:** Detaching and reattaching `<pallattu-table>` snapshots `table.getState()` and restores search, sorts, filters, and selection on reconnect.
+
+## Remote Pivot and Nested Grouping Helpers
+
+Connect `@pallattu/transport` (`createHttpRemotePivotSource`) or any custom host fetcher to `PallattuTable` without cross-package runtime imports using the zero-dependency helpers in `@pallattu/table`:
+
+```ts
+import {
+  PallattuTable,
+  createRemotePivotColumnDefs,
+  createRemotePivotRowSource,
+} from '@pallattu/table';
+import { createHttpRemotePivotSource } from '@pallattu/transport';
+
+const transport = createHttpRemotePivotSource({
+  url: '/api/orders/pivot',
+  blockSize: 50,
+});
+
+const baseColumns = [{ key: 'account', label: 'Account', width: 200 }];
+let table: PallattuTable;
+
+const remoteRowSource = createRemotePivotRowSource({
+  transport,
+  defaultGroupKeys: ['region', 'country'],
+  defaultMeasures: [{ field: 'revenue', aggFunc: 'sum' }],
+  defaultPivot: { pivotMode: true, pivotCols: ['quarter'] },
+  onPivotMetadataChange: (pivot) => {
+    table.setColumns(
+      createRemotePivotColumnDefs(baseColumns, pivot, [{ field: 'revenue', aggFunc: 'sum' }])
+    );
+  },
+});
+
+table = new PallattuTable(document.getElementById('remote-pivot')!, {
+  rows: [],
+  rowKey: 'id',
+  groupBy: ['region', 'country'],
+  columns: baseColumns,
+  remoteRowSource,
+});
+```
+
+- `buildRemotePivotRequest(request, options?)`: Normalizes `sorts`, filters, `groupKeys`, `groupPath`, `measures`, `pivot`, and `AbortSignal` into a clone-safe transport payload.
+- `normalizeRemotePivotResult(raw)`: Validates and normalizes `rows`, `totalRows`, `groups`, `aggregates`, and `pivot` metadata from host or backend responses.
+- `createRemotePivotColumnDefs(baseColumns, pivot, measures?, options?)`: Appends dynamically typed columns (and grouped header bands for multi-measure pivots) from returned `pivot.pivotValues`.
+- **Host/Security boundary:** Host applications own endpoint URLs, credentials, headers, and backend query execution inside `transport` or `fetchRows`.

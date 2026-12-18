@@ -4,6 +4,10 @@
   "version": "1.4.0",
   "description": "Renders fenced pallattu-flow, pflow, and pallattu-flow-json code blocks directly in repository Markdown views without modifying files.",
   "author": "Pallattu",
+  "homepage_url": "https://deck.pallattu.dev",
+  "icons": {
+    "128": "icons/icon128.png"
+  },
   "permissions": [],
   "content_scripts": [
     {

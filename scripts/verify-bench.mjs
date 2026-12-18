@@ -106,6 +106,7 @@ function auditBundlesAndFoundations() {
     'query',
     'diff',
     'forms',
+    'ui',
     'charts',
     'table',
   ].filter((dir) => existsSync(join(ROOT, 'packages', dir, 'package.json')));
@@ -139,7 +140,18 @@ function auditBundlesAndFoundations() {
       : []),
     ...(existsSync(join(ROOT, 'packages/flow/dist/index.es.js'))
       ? [
-          measurePaths('@pallattu/flow', [join(ROOT, 'packages/flow/dist/index.es.js')]),
+          measurePaths(
+            '@pallattu/flow (root + chunks)',
+            resolveStaticEsGraph(join(ROOT, 'packages/flow/dist'), 'index.es.js')
+          ),
+          ...['core', 'sequence', 'gitgraph', 'timeline', 'journey', 'packet', 'quadrant', 'timing', 'editor']
+            .filter((sub) => existsSync(join(ROOT, 'packages/flow/dist', `${sub}.es.js`)))
+            .map((sub) =>
+              measurePaths(
+                `@pallattu/flow/${sub} (+ chunks)`,
+                resolveStaticEsGraph(join(ROOT, 'packages/flow/dist'), `${sub}.es.js`)
+              )
+            ),
           ...(existsSync(join(ROOT, 'packages/flow/dist/dsl.es.js'))
             ? [
                 measurePaths(
@@ -166,6 +178,39 @@ function auditBundlesAndFoundations() {
       : []),
     ...(existsSync(join(ROOT, 'packages/forms/dist/index.es.js'))
       ? [measurePaths('@pallattu/forms', [join(ROOT, 'packages/forms/dist/index.es.js')])]
+      : []),
+    ...(existsSync(join(ROOT, 'packages/ui/dist/index.es.js'))
+      ? [
+          measurePaths(
+            '@pallattu/ui (root + chunks)',
+            resolveStaticEsGraph(join(ROOT, 'packages/ui/dist'), 'index.es.js')
+          ),
+          ...[
+            'tokens',
+            'primitives',
+            'tabs',
+            'accordion',
+            'stepper',
+            'dialog',
+            'menu',
+            'toast',
+            'kanban',
+            'calendar',
+            'timeline',
+            'command',
+            'split-pane',
+            'date-picker',
+            'combobox',
+            'tree',
+          ]
+            .filter((sub) => existsSync(join(ROOT, 'packages/ui/dist', `${sub}.es.js`)))
+            .map((sub) =>
+              measurePaths(
+                `@pallattu/ui/${sub} (+ chunks)`,
+                resolveStaticEsGraph(join(ROOT, 'packages/ui/dist'), `${sub}.es.js`)
+              )
+            ),
+        ]
       : []),
     measurePaths(
       '@pallattu/charts (root + chunks)',
@@ -472,6 +517,26 @@ async function verifyA11yBrowser(name, launcher, url, required) {
   }
 }
 
+const MANUAL_START_MARKER = '<!-- manual-verification-records:start -->';
+
+function extractManualVerificationSection(existingContent) {
+  if (existingContent.includes(MANUAL_START_MARKER)) {
+    return existingContent.slice(existingContent.indexOf(MANUAL_START_MARKER)).trimEnd();
+  }
+  const headings = [
+    '### Chart Readability, Keyboard Exploration & Export Fidelity',
+    '## 4. Manual Verification Records',
+  ];
+  for (const heading of headings) {
+    const idx = existingContent.indexOf(heading);
+    if (idx !== -1) {
+      const slice = existingContent.slice(idx).trimEnd();
+      return `${MANUAL_START_MARKER}\n\n${slice}`;
+    }
+  }
+  return '';
+}
+
 async function main() {
   const opts = parseArgs(process.argv.slice(2));
   const { foundationNames, bundles, demoBuild } = auditBundlesAndFoundations();
@@ -514,7 +579,10 @@ async function main() {
     const markdown = formatEvidenceMarkdown(report);
     if (opts.write) {
       mkdirSync(dirname(opts.out), { recursive: true });
-      writeFileSync(opts.out, markdown, 'utf8');
+      const existing = existsSync(opts.out) ? readFileSync(opts.out, 'utf8') : '';
+      const manualSection = extractManualVerificationSection(existing);
+      const output = manualSection ? `${markdown.trimEnd()}\n\n${manualSection}\n` : markdown;
+      writeFileSync(opts.out, output, 'utf8');
       console.log(`Wrote release evidence report to ${opts.out}`);
     }
     if (opts.jsonPath) {

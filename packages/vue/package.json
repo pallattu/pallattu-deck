@@ -1,7 +1,7 @@
 {
   "name": "@pallattu/vue",
   "version": "1.6.0",
-  "description": "Optional thin Vue 3 wrappers for @pallattu/table, @pallattu/charts, @pallattu/ingest, and @pallattu/deck with independent subpath entry points",
+  "description": "Optional thin Vue 3 wrappers for @pallattu/table, @pallattu/charts, @pallattu/ingest, @pallattu/schedule, @pallattu/flow, @pallattu/query, @pallattu/diff, @pallattu/forms, @pallattu/ui, and @pallattu/deck with independent subpath entry points",
   "author": "Jacob George",
   "license": "MIT",
   "type": "module",

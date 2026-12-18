@@ -62,6 +62,11 @@
       "types": "./dist/entries/timing.d.ts",
       "import": "./dist/timing.es.js",
       "require": "./dist/timing.cjs"
+    },
+    "./editor": {
+      "types": "./dist/entries/editor.d.ts",
+      "import": "./dist/editor.es.js",
+      "require": "./dist/editor.cjs"
     }
   },
   "files": [

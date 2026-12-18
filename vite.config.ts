@@ -22,6 +22,7 @@ export default defineConfig({
       '@pallattu/flow/packet': resolve(__dirname, 'packages/flow/src/entries/packet.ts'),
       '@pallattu/flow/quadrant': resolve(__dirname, 'packages/flow/src/entries/quadrant.ts'),
       '@pallattu/flow/timing': resolve(__dirname, 'packages/flow/src/entries/timing.ts'),
+      '@pallattu/flow/editor': resolve(__dirname, 'packages/flow/src/entries/editor.ts'),
       '@pallattu/flow': resolve(__dirname, 'packages/flow/src/index.ts'),
       '@pallattu/query': resolve(__dirname, 'packages/query/src/index.ts'),
       '@pallattu/diff': resolve(__dirname, 'packages/diff/src/index.ts'),
@@ -130,6 +131,12 @@ export default defineConfig({
           if (id.includes('/packages/export/')) return 'pallattu-export';
           if (id.includes('/packages/ingest/')) return 'pallattu-ingest';
           if (id.includes('/packages/schedule/')) return 'pallattu-schedule';
+          if (
+            id.includes('/packages/flow/src/editor') ||
+            id.includes('/packages/flow/src/entries/editor')
+          ) {
+            return 'pallattu-flow-editor';
+          }
           if (id.includes('/packages/flow/')) return 'pallattu-flow';
           if (id.includes('/packages/query/')) return 'pallattu-query';
           if (id.includes('/packages/diff/')) return 'pallattu-diff';

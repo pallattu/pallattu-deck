@@ -94,6 +94,22 @@ export {
   substituteExpressionParameters,
   validateParameterValue,
 } from './core/parameters.js';
+export {
+  compareDeckRevisions,
+  formatDeckRevisionSummary,
+  normalizeDeckRevisionSnapshot,
+  type CompareDeckRevisionsOptions,
+  type DeckFilterRevisionChange,
+  type DeckJsonDiffEntryLike,
+  type DeckJsonDiffResultLike,
+  type DeckJsonDiffSummaryLike,
+  type DeckJsonDiffer,
+  type DeckLayoutRevisionChange,
+  type DeckRevisionDiffResult,
+  type DeckRevisionDiffSummary,
+  type DeckRevisionInput,
+  type DeckWidgetRevisionChange,
+} from './core/revision-diff.js';
 export { DeckStore } from './core/store.js';
 export {
   DEFAULT_DECK_SYNC_SCOPES,

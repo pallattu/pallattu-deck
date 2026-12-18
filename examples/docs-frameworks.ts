@@ -873,7 +873,7 @@ export class OnboardingFormComponent {
     productTitle: 'UI Kit',
     pkg: '@pallattu/ui',
     parentTitle: 'Tokens & Theme Bridge',
-    cssNote: "Or render getTokensStyleTag() during SSR so tokens apply before JavaScript hydrates.",
+    cssNote: "Or render <style>${createThemeCss({ includePrimitivesCss: true })}</style> from @pallattu/ui/tokens during SSR so tokens apply before JavaScript hydrates.",
     reactComponent: 'PallattuTabsView',
     reactSubpath: '@pallattu/react/ui',
     reactExample: `import { useRef } from 'react';
@@ -952,10 +952,12 @@ export class OpsTabsComponent {
 <script type="module">
   import { registerPallattuTabsElement } from '@pallattu/ui/tabs';
   registerPallattuTabsElement();
-  document.querySelector('pallattu-tabs').items = [
-    { id: 'overview', label: 'Overview', content: 'Ready' },
-    { id: 'audit', label: 'Audit', content: 'Verified' },
-  ];
+  document.querySelector('pallattu-tabs').options = {
+    items: [
+      { id: 'overview', label: 'Overview', content: 'Ready' },
+      { id: 'audit', label: 'Audit', content: 'Verified' },
+    ],
+  };
 </script>`,
   },
 ];

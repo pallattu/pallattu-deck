@@ -204,3 +204,31 @@ export {
   registerPallattuFlowElement,
   type PallattuFlowElementAttributes,
 } from './web-component.js';
+export {
+  DEFAULT_FLOW_PALETTE_ITEMS,
+  FLOW_CARDINALITY_PRESETS,
+  FLOW_EDITOR_COLOR_SWATCHES,
+  FLOW_EDITOR_EDGE_MARKERS,
+  FLOW_EDITOR_NODE_SHAPES,
+  createNodeFromPaletteItem,
+  defaultFlowEditorMessages,
+  detectCardinalityPresetId,
+  extractDslError,
+  mergeParsedDslWithVisualState,
+  type FlowCardinalityPreset,
+  type FlowDslSyncError,
+  type FlowDslSyncState,
+  type FlowEditorDslAdapter,
+  type FlowEditorDslParseResult,
+  type FlowEditorMessages,
+  type FlowPaletteCategory,
+  type FlowPaletteItem,
+  type PallattuFlowEditorAttributes,
+  type PallattuFlowEditorOptions,
+} from './editor-model.js';
+export { FLOW_EDITOR_STYLE_ID, ensureFlowEditorStyles } from './editor-styles.js';
+export { PallattuFlowEditor, createFlowEditor } from './editor.js';
+export {
+  PallattuFlowEditorElement,
+  registerPallattuFlowEditorElement,
+} from './editor-web-component.js';

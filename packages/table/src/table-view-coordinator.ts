@@ -43,6 +43,7 @@ export function getTableRemoteQueryParams(rt: TableRuntime): RemoteQueryParams {
     sorts: rt.sorts,
     searchQuery: rt.searchQuery,
     filterExpression: rt.filterExpression,
+    pivotConfig: rt.pivotConfig,
     selectionEligibility: rt.options.selectionEligibility,
   });
 }

@@ -42,6 +42,17 @@ export {
   type RemoteQueryParams,
 } from './remote-row-model.js';
 export {
+  buildRemotePivotRequest,
+  createRemotePivotColumnDefs,
+  createRemotePivotRowSource,
+  normalizeRemotePivotResult,
+  type BuildRemotePivotRequestOptions,
+  type RemotePivotColumnOptions,
+  type RemotePivotRowSourceOptions,
+  type TableRemotePivotRequestPayload,
+  type TableRemotePivotTransportLike,
+} from './remote-pivot-helpers.js';
+export {
   buildRowHeightLayout,
   estimateWrappedRowHeight,
   type RowHeightLayout,

@@ -2202,7 +2202,7 @@ const menu = new PallattuMenu(document.getElementById('menu-host')!, {
 Render a WIP-limited kanban board cleanly on the server, then hydrate it with pointer drag-and-drop, single-pointer Previous/Next Move buttons, keyboard Grab-Move-Drop (`Space`/`Enter` + `ArrowLeft`/`ArrowRight`/`ArrowUp`/`ArrowDown`), and `Ctrl/Cmd+Z` / `Ctrl/Cmd+Y` undo/redo:
 
 ```ts
-import { getTokensStyleTag } from '@pallattu/ui/tokens';
+import { createThemeCss } from '@pallattu/ui/tokens';
 import {
   PallattuKanban,
   renderKanbanHtml,
@@ -2226,7 +2226,8 @@ const spec: UiKanbanSpec = {
 };
 
 // Server render:
-const html = getTokensStyleTag() + renderKanbanHtml(spec);
+const styleTag = `<style>${createThemeCss({ includePrimitivesCss: true })}</style>`;
+const html = styleTag + renderKanbanHtml(spec);
 
 // Client hydration:
 const board = new PallattuKanban('#kanban-mount', {
@@ -2245,7 +2246,7 @@ const board = new PallattuKanban('#kanban-mount', {
 Render a UTC-safe monthly calendar or agenda cleanly on the server without client timezone drift, then hydrate with roving keyboard grid navigation (`Arrow*`, `Home`/`End`, `PageUp`/`PageDown`), view switching (`month`, `week`, `day`, `agenda`), and immutable event rescheduling that preserves multi-day spans:
 
 ```ts
-import { getTokensStyleTag } from '@pallattu/ui/tokens';
+import { createThemeCss } from '@pallattu/ui/tokens';
 import {
   PallattuCalendar,
   renderCalendarHtml,
@@ -2265,7 +2266,8 @@ const spec: UiCalendarSpec = {
 };
 
 // Server render:
-const html = getTokensStyleTag() + renderCalendarHtml(spec);
+const styleTag = `<style>${createThemeCss({ includePrimitivesCss: true })}</style>`;
+const html = styleTag + renderCalendarHtml(spec);
 
 // Client hydration:
 const calendar = new PallattuCalendar('#calendar-mount', {
@@ -2281,7 +2283,7 @@ const calendar = new PallattuCalendar('#calendar-mount', {
 Compose an audit-ready timeline feed, fuzzy command palette dialog, and keyboard/pointer-resizable split-pane workbench with zero runtime dependencies:
 
 ```ts
-import { getTokensStyleTag } from '@pallattu/ui/tokens';
+import { createThemeCss } from '@pallattu/ui/tokens';
 import { PallattuTimeline, renderTimelineHtml } from '@pallattu/ui/timeline';
 import { PallattuCommand } from '@pallattu/ui/command';
 import { PallattuSplitPane, renderSplitPaneHtml } from '@pallattu/ui/split-pane';
@@ -2294,8 +2296,9 @@ const timelineHtml = renderTimelineHtml({
   ],
 });
 
+const styleTag = `<style>${createThemeCss({ includePrimitivesCss: true })}</style>`;
 const splitHtml =
-  getTokensStyleTag() +
+  styleTag +
   renderSplitPaneHtml({
     initialRatio: 0.35,
     primaryTitle: 'Activity Feed',
@@ -2381,12 +2384,34 @@ import { PallattuKanbanView, PallattuDatePickerView } from '@pallattu/react/ui';
 
 export function WorkflowPanel() {
   return (
-    <PallattuKanbanView
-      columns={[{ id: 'todo', title: 'To Do' }, { id: 'done', title: 'Done' }]}
-      cards={[{ id: '1', columnId: 'todo', title: 'Verify tokens' }]}
-    />
+    <div style={{ display: 'grid', gap: 16 }}>
+      <PallattuDatePickerView mode="range" today="2026-05-06" />
+      <PallattuKanbanView
+        columns={[{ id: 'todo', title: 'To Do' }, { id: 'done', title: 'Done' }]}
+        cards={[{ id: '1', columnId: 'todo', title: 'Verify tokens' }]}
+      />
+    </div>
   );
 }
+```
+
+```vue
+<!-- Vue 3 (@pallattu/vue/ui) -->
+<script setup lang="ts">
+import { PallattuTabsView, PallattuCalendarView } from '@pallattu/vue/ui';
+</script>
+
+<template>
+  <PallattuTabsView
+    :options="{
+      items: [
+        { id: 'overview', label: 'Overview', content: 'Ready' },
+        { id: 'audit', label: 'Audit', content: 'Verified' },
+      ],
+    }"
+  />
+  <PallattuCalendarView :options="{ view: 'month', focusDate: '2026-05-06', events: [] }" />
+</template>
 ```
 
 ```ts
@@ -2401,6 +2426,409 @@ import { PallattuCalendarComponent } from '@pallattu/angular/ui';
   template: '<pallattu-calendar-view [options]="{ view: \'month\', events: [] }" />',
 })
 export class ScheduleComponent {}
+```
+
+```svelte
+<!-- Svelte 4 / 5 action (@pallattu/svelte/ui) -->
+<script lang="ts">
+  import { pallattuKanban } from '@pallattu/svelte/ui';
+</script>
+
+<div
+  use:pallattuKanban={{
+    columns: [{ id: 'todo', title: 'To Do' }, { id: 'done', title: 'Done' }],
+    cards: [{ id: '1', columnId: 'todo', title: 'Verify tokens' }],
+  }}
+></div>
+```
+
+---
+
+### 50. Standalone Visual Flow Editor with Palette, Inspector & Bidirectional DSL (`@pallattu/flow/editor`)
+
+Embed the standalone visual diagram studio with zero Deck or Studio CSS, keyboard/drag/click palette insertion, live property editing, bidirectional DSL synchronization, undo/redo, and SVG export:
+
+```ts
+import { PallattuFlowEditor } from '@pallattu/flow/editor';
+
+const editor = new PallattuFlowEditor(document.getElementById('flow-editor')!, {
+  theme: 'light',
+  direction: 'LR',
+  initialDsl: `flow LR
+gateway(API Gateway)::gateway --> auth(Auth Service)::service
+auth --> db[(Users DB)]::db`,
+  showPalette: true,
+  showInspector: true,
+  showDsl: true,
+  onDslError: (err) => {
+    if (err) {
+      console.warn(`Line ${err.line}:${err.column}: ${err.message}`);
+    }
+  },
+});
+
+// Programmatic undo, redo, and SVG export:
+editor.insertPaletteItem('icon-cache');
+editor.undo();
+editor.redo();
+const svg = editor.exportSvg();
+void svg;
+```
+
+---
+
+### 51. Next.js App Router SSR, Client Hydration & Navigation Cleanup
+
+In Next.js App Router, keep data fetching, theme token CSS, and pure HTML/SVG rendering in the Server Component (`app/reports/page.tsx`). Server rendering ends at the `'use client'` boundary (`ReportWorkspace.tsx`), which initializes browser interactions inside `useEffect` (or via `@pallattu/react/*` wrappers) and cleans up instances and in-flight requests when App Router navigates away.
+
+```tsx
+// app/reports/page.tsx (Server Component: Node / Edge SSR only)
+import { createThemeCss } from '@pallattu/ui/tokens';
+import { renderStatStripHtml } from '@pallattu/ui/primitives';
+import { renderFlowBlockToSvg } from '@pallattu/flow/markdown';
+import { ReportWorkspace } from './ReportWorkspace';
+
+export default async function ReportsPage() {
+  const rows = [
+    { id: 'ORD-101', region: 'North', revenue: 42000 },
+    { id: 'ORD-102', region: 'South', revenue: 28500 },
+  ];
+
+  // 1. Server rendering produces static theme CSS, UI HTML, and static SVG with zero client JS
+  const themeCss = createThemeCss({ includePrimitivesCss: true });
+  const summaryHtml = renderStatStripHtml({
+    ariaLabel: 'Order metrics',
+    items: [{ label: 'Orders', value: String(rows.length), tone: 'accent' }],
+  });
+  const pipelineSvg = renderFlowBlockToSvg('flow LR\ningest(Ingest) --> warehouse[(Warehouse)]', {
+    theme: 'light',
+  });
+
+  // 2. Pass plain JSON-serializable props across the Server -> Client boundary
+  return (
+    <main>
+      <style dangerouslySetInnerHTML={{ __html: themeCss }} />
+      <div dangerouslySetInnerHTML={{ __html: summaryHtml }} />
+      <div dangerouslySetInnerHTML={{ __html: pipelineSvg }} />
+      <ReportWorkspace initialRows={rows} />
+    </main>
+  );
+}
+```
+
+```tsx
+// app/reports/ReportWorkspace.tsx ('use client' boundary: browser lifecycle & cleanup)
+'use client';
+
+import { useEffect, useRef } from 'react';
+import { PallattuTableView } from '@pallattu/react/table';
+import { PallattuFlowEditor } from '@pallattu/flow/editor';
+
+export function ReportWorkspace({ initialRows }: { initialRows: Record<string, unknown>[] }) {
+  const editorHostRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    const host = editorHostRef.current;
+    if (!host) return;
+    const abortController = new AbortController();
+
+    // 3. Initialize imperative browser controllers inside useEffect
+    const editor = new PallattuFlowEditor(host, {
+      initialDsl: 'flow LR\ningest(Ingest) --> warehouse[(Warehouse)]',
+      showPalette: true,
+      showInspector: true,
+      showDsl: false,
+    });
+
+    // 4. Clean up observers, listeners, and pending async work on route navigation or Strict Mode unmount
+    return () => {
+      abortController.abort();
+      editor.destroy();
+    };
+  }, []);
+
+  return (
+    <section style={{ display: 'grid', gap: 16 }}>
+      {/* @pallattu/react/* wrappers render a host <div> on the server and destroy() on unmount */}
+      <PallattuTableView rows={initialRows} rowKey="id" searchable style={{ height: 280 }} />
+      <div ref={editorHostRef} style={{ minHeight: 540 }} />
+    </section>
+  );
+}
+```
+
+---
+
+### 52. Nuxt 3 SSR, Client Mounting & Route Teardown
+
+In Nuxt 3, server rendering runs in `useAsyncData()` and pure HTML/token helpers (`createThemeCss`, `renderStatStripHtml`, `renderTabsHtml`) so the initial HTML response is styled and readable before JavaScript loads. Interactive browser controllers mount inside `onMounted()` (or `<ClientOnly>` with `@pallattu/vue/*`) and clean up in `onBeforeUnmount()` (plus `onDeactivated()` if `<KeepAlive>` is enabled) when Nuxt navigates between routes.
+
+```vue
+<!-- pages/operations.vue -->
+<script setup lang="ts">
+import { onBeforeUnmount, onDeactivated, onMounted, ref } from 'vue';
+import { createThemeCss } from '@pallattu/ui/tokens';
+import { renderStatStripHtml } from '@pallattu/ui/primitives';
+import { PallattuTableView } from '@pallattu/vue/table';
+import type { PallattuFlowEditor } from '@pallattu/flow/editor';
+
+// 1. Server rendering runs here: fetch rows + emit static theme CSS and SSR HTML
+const { data: rows } = await useAsyncData('ops-rows', async () => [
+  { id: 'ORD-101', region: 'North', revenue: 42000 },
+  { id: 'ORD-102', region: 'South', revenue: 28500 },
+]);
+
+const themeCss = createThemeCss({ includePrimitivesCss: true });
+const summaryHtml = renderStatStripHtml({
+  ariaLabel: 'Operations summary',
+  items: [{ label: 'Loaded rows', value: String(rows.value?.length ?? 0), tone: 'info' }],
+});
+
+useHead({ style: [{ innerHTML: themeCss }] });
+
+// 2. Client-only boundary: mount imperative controllers after hydration
+const editorHost = ref<HTMLElement | null>(null);
+let editorInstance: PallattuFlowEditor | null = null;
+let abortController: AbortController | null = null;
+
+function teardownEditor() {
+  abortController?.abort();
+  abortController = null;
+  editorInstance?.destroy();
+  editorInstance = null;
+}
+
+onMounted(async () => {
+  if (!import.meta.client || !editorHost.value) return;
+  abortController = new AbortController();
+  const { PallattuFlowEditor: EditorCtor } = await import('@pallattu/flow/editor');
+  if (abortController.signal.aborted || !editorHost.value) return;
+  editorInstance = new EditorCtor(editorHost.value, {
+    initialDsl: 'flow LR\ningest(Ingest) --> warehouse[(Warehouse)]',
+    showPalette: true,
+    showInspector: true,
+  });
+});
+
+// 3. Release ResizeObservers, DOM listeners, and pending requests on Nuxt route navigation
+onBeforeUnmount(teardownEditor);
+onDeactivated(teardownEditor);
+</script>
+
+<template>
+  <main style="display: grid; gap: 16px; padding: 20px">
+    <div v-html="summaryHtml" />
+    <ClientOnly>
+      <PallattuTableView
+        :options="{ rows: rows ?? [], rowKey: 'id', searchable: true }"
+        style="height: 280px"
+      />
+    </ClientOnly>
+    <div ref="editorHost" style="min-height: 540px" />
+  </main>
+</template>
+```
+
+---
+
+### 53. Astro SSR Islands & View Transitions Lifecycle
+
+In Astro, frontmatter executes strictly on the server (or at build time), so pure SSR renderers (`createThemeCss`, `renderStatStripHtml`, `renderFlowBlockToSvg`) ship zero client JavaScript. Interactive controls mount inside a client `<script>` on `astro:page-load` and tear down cleanly on `astro:before-swap` and `pagehide` so Astro View Transitions never leak listeners or duplicate widgets.
+
+```astro
+---
+// src/pages/architecture.astro (Server / Build-Time Frontmatter)
+import { ClientRouter } from 'astro:transitions';
+import { createThemeCss } from '@pallattu/ui/tokens';
+import { renderCalloutHtml } from '@pallattu/ui/primitives';
+import { renderFlowBlockToSvg } from '@pallattu/flow/markdown';
+
+// 1. Server rendering ends after emitting static CSS, callout HTML, and fallback SVG
+const themeCss = createThemeCss({ includePrimitivesCss: true });
+const calloutHtml = renderCalloutHtml({
+  title: 'Architecture Review',
+  body: 'Server-rendered summary; interactive table and flow editor hydrate below.',
+  tone: 'info',
+});
+const staticDiagramSvg = renderFlowBlockToSvg('flow LR\napi(API Gateway) --> db[(Orders DB)]', {
+  theme: 'light',
+});
+---
+
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Architecture Overview</title>
+    <ClientRouter />
+    <style set:html={themeCss}></style>
+  </head>
+  <body>
+    <main style="display: grid; gap: 16px; padding: 24px">
+      <div set:html={calloutHtml} />
+      <div set:html={staticDiagramSvg} />
+      <div id="astro-table-host" style="height: 260px"></div>
+      <div id="astro-flow-host" style="min-height: 540px"></div>
+    </main>
+
+    <script>
+      import { PallattuTable } from '@pallattu/table';
+      import { PallattuFlowEditor } from '@pallattu/flow/editor';
+
+      const activeCleanups: Array<() => void> = [];
+
+      function teardownWidgets() {
+        while (activeCleanups.length > 0) {
+          const cleanup = activeCleanups.pop();
+          cleanup?.();
+        }
+      }
+
+      // 2. Initialize browser interactions on initial load and every Astro View Transition
+      function initWidgets() {
+        teardownWidgets();
+
+        const tableHost = document.getElementById('astro-table-host');
+        if (tableHost) {
+          const table = new PallattuTable(tableHost, {
+            rows: [
+              { id: 'S-1', service: 'API Gateway', latencyMs: 14 },
+              { id: 'S-2', service: 'Orders DB', latencyMs: 42 },
+            ],
+            rowKey: 'id',
+            searchable: true,
+          });
+          activeCleanups.push(() => table.destroy());
+        }
+
+        const flowHost = document.getElementById('astro-flow-host');
+        if (flowHost) {
+          const editor = new PallattuFlowEditor(flowHost, {
+            initialDsl: 'flow LR\napi(API Gateway)::gateway --> db[(Orders DB)]::db',
+            showPalette: true,
+            showInspector: true,
+          });
+          activeCleanups.push(() => editor.destroy());
+        }
+      }
+
+      document.addEventListener('astro:page-load', initWidgets);
+      // 3. Destroy mounted controllers before View Transitions swap the DOM or on page unload
+      document.addEventListener('astro:before-swap', teardownWidgets);
+      window.addEventListener('pagehide', teardownWidgets);
+    </script>
+  </body>
+</html>
+```
+
+### 54. Remote Pivot & Nested Grouping (`@pallattu/table` + `@pallattu/transport`)
+
+Wire an HTTP pivot source from `@pallattu/transport` into `PallattuTable` through host-owned fetch configuration using `createRemotePivotRowSource` and dynamic column generation:
+
+```ts
+import {
+  PallattuTable,
+  createRemotePivotColumnDefs,
+  createRemotePivotRowSource,
+} from '@pallattu/table';
+import { createHttpRemotePivotSource } from '@pallattu/transport';
+
+const transport = createHttpRemotePivotSource({
+  url: '/api/analytics/remote-pivot',
+  blockSize: 50,
+  headers: { 'X-Workspace': 'finance' },
+});
+
+const baseColumns = [{ key: 'entity', label: 'Entity / Account', width: 220 }];
+let table: PallattuTable;
+
+const remoteRowSource = createRemotePivotRowSource({
+  transport,
+  defaultGroupKeys: ['region', 'country'],
+  defaultMeasures: [{ field: 'revenue', aggFunc: 'sum' }],
+  defaultPivot: { pivotMode: true, pivotCols: ['quarter'] },
+  onPivotMetadataChange: (pivot) => {
+    table.setColumns(
+      createRemotePivotColumnDefs(baseColumns, pivot, [{ field: 'revenue', aggFunc: 'sum' }])
+    );
+  },
+});
+
+table = new PallattuTable(document.getElementById('table-host')!, {
+  rows: [],
+  rowKey: 'id',
+  searchable: true,
+  groupBy: ['region', 'country'],
+  columns: baseColumns,
+  remoteRowSource,
+});
+```
+
+### 55. Synchronized Full Brush Range Highlighting Across Linked Charts (`@pallattu/charts`)
+
+Link SVG and `<canvas>` charts with `createChartSync({ syncHover: true, syncBrush: true })` so brushing a range on one chart highlights the exact range band on sibling charts while keeping hover crosshairs independent:
+
+```ts
+import { PallattuChart, createChartSync } from '@pallattu/charts';
+
+const chart1 = new PallattuChart(document.getElementById('chart-rev')!, {
+  type: 'line',
+  xField: 'month',
+  series: [{ key: 'revenue', label: 'Revenue' }],
+  crosshair: true,
+  brushSelection: true,
+  data: monthlyMetrics,
+});
+
+const chart2 = new PallattuChart(document.getElementById('chart-margin')!, {
+  type: 'line',
+  renderer: 'canvas',
+  xField: 'month',
+  series: [{ key: 'margin', label: 'Margin' }],
+  crosshair: true,
+  data: monthlyMetrics,
+});
+
+const sync = createChartSync({ syncHover: true, syncBrush: true });
+sync.attach(chart1, 'revenue');
+sync.attach(chart2, 'margin');
+
+// Clearing selection removes the highlighted range across all linked charts:
+document.getElementById('clear-btn')?.addEventListener('click', () => {
+  chart1.clearSelection();
+});
+```
+
+### 56. Optional Studio Dashboard Revision Comparison (`@pallattu/deck` + `@pallattu/diff`)
+
+Compare two host-saved serialized `DeckConfig` revisions into structured widget, layout, and filter changes, and optionally render the interactive diff view with `@pallattu/diff`:
+
+```ts
+import {
+  compareDeckRevisions,
+  formatDeckRevisionSummary,
+} from '@pallattu/deck';
+import { PallattuDiff, diffJson } from '@pallattu/diff';
+
+// Revision strings come from the host application's persistence layer
+const comparison = compareDeckRevisions(savedRevision1Json, savedRevision2Json, {
+  diffJson,
+  ignoreKeys: ['revision'],
+});
+
+console.log('Summary:', comparison.summary);
+console.log('Widget changes:', comparison.widgets);
+console.log('Layout changes:', comparison.layout);
+console.log('Filter changes:', comparison.filters);
+console.log(formatDeckRevisionSummary(comparison));
+
+if (comparison.hasChanges) {
+  new PallattuDiff(document.getElementById('revision-diff-host')!, {
+    diff: comparison.jsonDiff,
+    layout: 'side-by-side',
+  });
+}
+```
+
 ```
 
 

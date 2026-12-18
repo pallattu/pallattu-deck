@@ -24,7 +24,7 @@ export const UI_API_PAGES: DocPage[] = [
         id: 'ui-tokens-quickstart',
         heading: 'Generate Scoped Light & Dark Theme CSS',
         paragraphs: [
-          'Import @pallattu/ui/tokens on its own (5.21 kB gzip ESM) without bundling any component renderers. Map host brand colors into --pd-* custom properties safely, or emit full component styles for Node SSR responses.',
+          'Import @pallattu/ui/tokens on its own (8.91 kB gzip ESM) without bundling any component renderers. Map host brand colors into --pd-* custom properties safely, or emit full component styles for Node SSR responses.',
         ],
         code: {
           label: 'TypeScript',
@@ -420,7 +420,7 @@ toasts.show({
         id: 'ui-kanban-quickstart',
         heading: 'Interactive Kanban Board with WIP Limits & Keyboard Moves',
         paragraphs: [
-          'Import @pallattu/ui/kanban (7.81 kB gzip ESM) on its own. Reorder cards via pointer drag handles, single-pointer Move Left/Right buttons (WCAG 2.5.7), or Space/Enter + Arrow keys on any handle, with WIP limits, allowedTransitions, and undo/redo history.',
+          'Import @pallattu/ui/kanban (7.63 kB gzip entry / 18.71 kB gzip ESM closure) on its own. Reorder cards via pointer drag handles, single-pointer Move Left/Right buttons (WCAG 2.5.7), or Space/Enter + Arrow keys on any handle, with WIP limits, allowedTransitions, and undo/redo history.',
         ],
         code: {
           label: 'TypeScript',
@@ -497,7 +497,7 @@ const board = new PallattuKanban(document.getElementById('kanban-host')!, {
         id: 'ui-calendar-quickstart',
         heading: 'Month Grid, Week, Day & Agenda Views',
         paragraphs: [
-          'Import @pallattu/ui/calendar (8.34 kB gzip ESM) standalone with zero runtime dependencies. Plain YYYY-MM-DD date arithmetic runs strictly in UTC so calendar dates never shift across DST transitions or client time zones.',
+          'Import @pallattu/ui/calendar (6.11 kB gzip entry / 19.85 kB gzip ESM closure) standalone with zero runtime dependencies. Plain YYYY-MM-DD date arithmetic runs strictly in UTC so calendar dates never shift across DST transitions or client time zones.',
         ],
         code: {
           label: 'TypeScript',
@@ -571,7 +571,7 @@ const cal = new PallattuCalendar(document.getElementById('cal-host')!, {
         id: 'ui-workbench-quickstart',
         heading: 'Timeline, Fuzzy Command Palette & Resizable Split-Pane',
         paragraphs: [
-          'Import @pallattu/ui/timeline (3.66 kB gzip ESM), @pallattu/ui/command (5.31 kB gzip ESM), and @pallattu/ui/split-pane (3.95 kB gzip ESM) independently or together.',
+          'Import @pallattu/ui/timeline (3.58 kB gzip entry / 14.66 kB gz closure), @pallattu/ui/command (5.19 kB gzip entry / 16.27 kB gz closure), and @pallattu/ui/split-pane (3.85 kB gzip entry / 14.94 kB gz closure) independently or together.',
         ],
         code: {
           label: 'TypeScript',
@@ -648,7 +648,7 @@ new PallattuSplitPane('#split-host', {
         id: 'ui-inputs-quickstart',
         heading: 'Date Range Presets, Virtualized Combobox & TreeView',
         paragraphs: [
-          'Import @pallattu/ui/date-picker (5.10 kB gzip ESM), @pallattu/ui/combobox (5.35 kB gzip ESM), and @pallattu/ui/tree (4.79 kB gzip ESM) standalone with zero dependencies.',
+          'Import @pallattu/ui/date-picker (4.98 kB gzip entry / 18.72 kB gz closure), @pallattu/ui/combobox (5.22 kB gzip entry / 15.34 kB gz closure), and @pallattu/ui/tree (4.68 kB gzip entry / 15.76 kB gz closure) standalone with zero dependencies.',
         ],
         code: {
           label: 'TypeScript',

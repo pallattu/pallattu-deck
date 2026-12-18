@@ -31,6 +31,7 @@ import {
   type FlowBlockRenderMode,
   type RenderFlowBlocksResult,
 } from '@pallattu/flow/markdown';
+import { PallattuFlowEditor } from '@pallattu/flow/editor';
 
 let initialized = false;
 
@@ -1233,6 +1234,21 @@ export function initStandaloneFlow(): void {
 
   const allFlows: PallattuFlow[] = [];
   const markdownThemeCallbacks: Array<() => void> = [];
+  let flowEditorInstance: PallattuFlowEditor | null = null;
+
+  const editorHost = document.getElementById('standalone-flow-editor');
+  if (editorHost) {
+    flowEditorInstance = new PallattuFlowEditor(editorHost, {
+      theme: currentTheme(),
+      direction: 'LR',
+      initialDsl: `flow LR
+gateway(API Gateway)::gateway --> auth(Token Validator)::service
+auth -->|verified| orders[(Orders DB)]::db`,
+      showPalette: true,
+      showInspector: true,
+      showDsl: true,
+    });
+  }
 
   // 1. Visual Pipeline Canvas
   host.innerHTML = `
@@ -1639,6 +1655,9 @@ export function initStandaloneFlow(): void {
       }
       if (wcEl) {
         wcEl.setAttribute('theme', theme);
+      }
+      if (flowEditorInstance) {
+        flowEditorInstance.update({ theme });
       }
     });
     obs.observe(document.body, { attributes: true, attributeFilter: ['class'] });

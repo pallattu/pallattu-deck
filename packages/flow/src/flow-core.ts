@@ -9,6 +9,7 @@ import {
 import { FlowHistoryStack } from './history.js';
 import { attachFlowInteractions } from './interactions.js';
 import { DEFAULT_NODE_HEIGHT, DEFAULT_NODE_WIDTH, autoLayoutFlowGraph, computeGraphBounds } from './layout.js';
+import { sanitizeFlowColor } from './shapes.js';
 import {
   createFlowDom,
   renderFlowCanvas,
@@ -41,6 +42,7 @@ import {
   type FlowAlignmentGuide,
   type FlowChangeAction,
   type FlowMessages,
+  type FlowSnapshot,
   type FlowTextDirection,
   type FlowTheme,
   type FlowViewport,
@@ -164,7 +166,7 @@ export class PallattuFlowCore {
       setViewport: (vp) => this.setViewport(vp),
       setSelection: (nodeIds, edgeIds) => this.applySelection(nodeIds, edgeIds),
       beginDragHistory: () => {
-        this.history.push({ nodes: this.nodes, edges: this.edges, groups: this.groups });
+        this.history.push(this.captureSnapshot());
         this.pendingHistoryBeforeDrag = true;
       },
       cancelPendingHistory: () => {
@@ -210,6 +212,22 @@ export class PallattuFlowCore {
     }
 
     this.render();
+  }
+
+  private captureSnapshot(): FlowSnapshot {
+    return {
+      nodes: this.nodes,
+      edges: this.edges,
+      groups: this.groups,
+      layoutMode: this.layoutMode,
+      sequence: this.sequence,
+      gitGraph: this.gitGraph,
+      timeline: this.timeline,
+      journey: this.journey,
+      packet: this.packet,
+      quadrant: this.quadrant,
+      timing: this.timing,
+    };
   }
 
   private getSpecialSlice(): FlowSpecialGraphSlice {
@@ -263,7 +281,7 @@ export class PallattuFlowCore {
   }
 
   private emitChange(action: FlowChangeAction, affectedIds: string[]): void {
-    const snap = cloneFlowSnapshot({ nodes: this.nodes, edges: this.edges, groups: this.groups });
+    const snap = cloneFlowSnapshot(this.captureSnapshot());
     this.options.onChange?.({
       nodes: snap.nodes,
       edges: snap.edges,
@@ -333,7 +351,7 @@ export class PallattuFlowCore {
       return;
     }
 
-    this.history.push({ nodes: this.nodes, edges: this.edges, groups: this.groups });
+    this.history.push(this.captureSnapshot());
     let suffix = this.edges.length + 1;
     let id = `edge-${suffix}`;
     const existingIds = new Set(this.edges.map((e) => e.id));
@@ -355,7 +373,7 @@ export class PallattuFlowCore {
     this.selectedNodeIds.clear();
     this.render();
 
-    const snap = cloneFlowSnapshot({ nodes: this.nodes, edges: this.edges, groups: this.groups });
+    const snap = cloneFlowSnapshot(this.captureSnapshot());
     this.options.onConnect?.({ edge: { ...edge }, edges: snap.edges });
     this.emitChange('connect', [id]);
     this.announce(
@@ -365,7 +383,7 @@ export class PallattuFlowCore {
     );
   }
 
-  private deleteSelection(): void {
+  deleteSelection(): void {
     if (!this.isEditable()) return;
     if (this.selectedNodeIds.size === 0 && this.selectedEdgeIds.size === 0) return;
 
@@ -381,7 +399,7 @@ export class PallattuFlowCore {
     }
 
     const affected = [...unlockedRemovedNodes, ...this.selectedEdgeIds];
-    this.history.push({ nodes: this.nodes, edges: this.edges, groups: this.groups });
+    this.history.push(this.captureSnapshot());
     this.nodes = this.nodes.filter((n) => !unlockedRemovedNodes.has(n.id));
     this.edges = this.edges.filter(
       (e) =>
@@ -392,6 +410,7 @@ export class PallattuFlowCore {
     this.selectedNodeIds.clear();
     this.selectedEdgeIds.clear();
     this.render();
+    this.options.onSelect?.({ nodeIds: [], edgeIds: [] });
     this.emitChange('delete', affected);
     this.announce(this.getMessages().deletedSelection);
     const rootNode =
@@ -411,6 +430,264 @@ export class PallattuFlowCore {
         fallbackTarget.focus({ preventScroll: true });
       }
     }
+  }
+
+  private snapCoord(value: number): number {
+    if (!(this.options.snapToGrid ?? true)) return Math.round(value);
+    const grid = Math.max(4, this.options.gridSize ?? 16);
+    return Math.round(value / grid) * grid;
+  }
+
+  clientToWorld(clientX: number, clientY: number, snap = true): FlowPoint {
+    const rect = this.dom.viewport.getBoundingClientRect();
+    const zoom = Math.max(0.1, this.viewport.zoom || 1);
+    const rawX = (clientX - rect.left - this.viewport.x) / zoom;
+    const rawY = (clientY - rect.top - this.viewport.y) / zoom;
+    return snap ? { x: this.snapCoord(rawX), y: this.snapCoord(rawY) } : { x: rawX, y: rawY };
+  }
+
+  getViewportCenterWorld(snap = true): FlowPoint {
+    const rect = this.dom.viewport.getBoundingClientRect();
+    const width = rect.width > 0 ? rect.width : 640;
+    const height = rect.height > 0 ? rect.height : 420;
+    return this.clientToWorld(rect.left + width / 2, rect.top + height / 2, snap);
+  }
+
+  focusNode(nodeId: string): boolean {
+    if (this.destroyed) return false;
+    const nodes = this.dom.nodesLayer.querySelectorAll<HTMLElement>('.pf-node');
+    for (const el of nodes) {
+      if (el.dataset.nodeId === nodeId) {
+        if (typeof el.focus === 'function') {
+          el.focus({ preventScroll: true });
+        }
+        return true;
+      }
+    }
+    return false;
+  }
+
+  focusEdge(edgeId: string): boolean {
+    if (this.destroyed) return false;
+    const edges = this.dom.edgesSvg.querySelectorAll<SVGElement>('.pf-edge-group');
+    for (const el of edges) {
+      if (el.getAttribute('data-edge-id') === edgeId) {
+        if (typeof (el as unknown as HTMLElement).focus === 'function') {
+          (el as unknown as HTMLElement).focus({ preventScroll: true });
+        }
+        return true;
+      }
+    }
+    return false;
+  }
+
+  addNode(
+    node: Omit<FlowNode, 'id'> & { id?: string },
+    opts: { select?: boolean; focus?: boolean; recordHistory?: boolean } = {}
+  ): FlowNode {
+    if (this.destroyed) {
+      throw new Error('Cannot add node to a destroyed PallattuFlowCore instance.');
+    }
+    const existingIds = new Set(this.nodes.map((n) => n.id));
+    let id = node.id?.trim() || '';
+    if (!id || existingIds.has(id)) {
+      let idx = this.nodes.length + 1;
+      id = `node_${idx}`;
+      while (existingIds.has(id)) {
+        idx += 1;
+        id = `node_${idx}`;
+      }
+    }
+
+    const sanitizedColor = node.color ? sanitizeFlowColor(node.color) : undefined;
+    const created: FlowNode = {
+      ...node,
+      id,
+      x: this.snapCoord(node.x),
+      y: this.snapCoord(node.y),
+      ports:
+        node.ports !== undefined
+          ? node.ports.map((p) => ({ ...p }))
+          : [
+              { id: 'in', direction: 'in' },
+              { id: 'out', direction: 'out' },
+            ],
+      ...(sanitizedColor ? { color: sanitizedColor } : {}),
+    };
+    if (!sanitizedColor) {
+      delete created.color;
+    }
+
+    if (opts.recordHistory !== false) {
+      this.history.push(this.captureSnapshot());
+    }
+    this.nodes = [...this.nodes, created];
+
+    const shouldSelect = opts.select !== false;
+    if (shouldSelect) {
+      this.selectedNodeIds = new Set([created.id]);
+      this.selectedEdgeIds.clear();
+    }
+
+    this.render();
+    if (shouldSelect) {
+      this.options.onSelect?.({
+        nodeIds: [...this.selectedNodeIds],
+        edgeIds: [...this.selectedEdgeIds],
+      });
+    }
+    this.emitChange('add', [created.id]);
+    this.announce(this.getMessages().addedNode.replace('{label}', created.label || created.id));
+    if (opts.focus !== false) {
+      this.focusNode(created.id);
+    }
+
+    return cloneFlowSnapshot({ nodes: [created], edges: [], groups: [] }).nodes[0]!;
+  }
+
+  updateNode(
+    nodeId: string,
+    patch: Partial<Omit<FlowNode, 'id'>>,
+    opts: { recordHistory?: boolean } = {}
+  ): FlowNode | null {
+    if (this.destroyed) return null;
+    const existing = this.nodes.find((n) => n.id === nodeId);
+    if (!existing) return null;
+    if (existing.locked && !('locked' in patch && patch.locked === false)) {
+      this.announce(this.getMessages().lockedNode.replace('{label}', existing.label));
+      return null;
+    }
+
+    if (opts.recordHistory !== false) {
+      this.history.push(this.captureSnapshot());
+    }
+
+    let updated: FlowNode = { ...existing, ...patch, id: existing.id };
+    if ('color' in patch) {
+      const sanitized = patch.color ? sanitizeFlowColor(patch.color) : undefined;
+      if (sanitized) {
+        updated.color = sanitized;
+      } else {
+        delete updated.color;
+      }
+    }
+    if ('subtitle' in patch && !patch.subtitle) {
+      delete updated.subtitle;
+    }
+    if ('stereotype' in patch && !patch.stereotype) {
+      delete updated.stereotype;
+    }
+    if ('icon' in patch && !patch.icon) {
+      delete updated.icon;
+    }
+    if ('x' in patch && typeof patch.x === 'number') {
+      updated.x = this.snapCoord(patch.x);
+    }
+    if ('y' in patch && typeof patch.y === 'number') {
+      updated.y = this.snapCoord(patch.y);
+    }
+
+    this.nodes = this.nodes.map((n) => (n.id === nodeId ? updated : n));
+    this.render();
+    this.emitChange('edit', [nodeId]);
+    this.announce(this.getMessages().updatedNode.replace('{label}', updated.label || updated.id));
+    return cloneFlowSnapshot({ nodes: [updated], edges: [], groups: [] }).nodes[0]!;
+  }
+
+  updateEdge(
+    edgeId: string,
+    patch: Partial<Omit<FlowEdge, 'id' | 'sourceNodeId' | 'targetNodeId'>>,
+    opts: { recordHistory?: boolean } = {}
+  ): FlowEdge | null {
+    if (this.destroyed) return null;
+    const existing = this.edges.find((e) => e.id === edgeId);
+    if (!existing) return null;
+
+    if (opts.recordHistory !== false) {
+      this.history.push(this.captureSnapshot());
+    }
+
+    const updated: FlowEdge = {
+      ...existing,
+      ...patch,
+      id: existing.id,
+      sourceNodeId: existing.sourceNodeId,
+      targetNodeId: existing.targetNodeId,
+    };
+    if ('label' in patch && !patch.label) delete updated.label;
+    if ('sourceLabel' in patch && !patch.sourceLabel) delete updated.sourceLabel;
+    if ('targetLabel' in patch && !patch.targetLabel) delete updated.targetLabel;
+
+    this.edges = this.edges.map((e) => (e.id === edgeId ? updated : e));
+    this.render();
+    this.emitChange('edit', [edgeId]);
+    this.announce(
+      this.getMessages().updatedEdge.replace('{label}', updated.label || updated.id)
+    );
+    return cloneFlowSnapshot({ nodes: [], edges: [updated], groups: [] }).edges[0]!;
+  }
+
+  applyGraphSnapshot(
+    snapshot: Partial<FlowSnapshot> & { direction?: FlowLayoutDirection },
+    opts: { recordHistory?: boolean; action?: FlowChangeAction; preserveSelection?: boolean } = {}
+  ): void {
+    if (this.destroyed) return;
+    if (opts.recordHistory !== false) {
+      this.history.push(this.captureSnapshot());
+    }
+
+    const cloned = cloneFlowSnapshot({
+      nodes: snapshot.nodes ?? this.nodes,
+      edges: snapshot.edges ?? this.edges,
+      groups: snapshot.groups ?? this.groups,
+      layoutMode: 'layoutMode' in snapshot ? snapshot.layoutMode : this.layoutMode,
+      sequence: 'sequence' in snapshot ? snapshot.sequence : this.sequence,
+      gitGraph: 'gitGraph' in snapshot ? snapshot.gitGraph : this.gitGraph,
+      timeline: 'timeline' in snapshot ? snapshot.timeline : this.timeline,
+      journey: 'journey' in snapshot ? snapshot.journey : this.journey,
+      packet: 'packet' in snapshot ? snapshot.packet : this.packet,
+      quadrant: 'quadrant' in snapshot ? snapshot.quadrant : this.quadrant,
+      timing: 'timing' in snapshot ? snapshot.timing : this.timing,
+    });
+
+    this.nodes = cloned.nodes;
+    this.edges = cloned.edges;
+    this.groups = cloned.groups;
+    this.layoutMode = cloned.layoutMode;
+    this.sequence = cloned.sequence;
+    this.gitGraph = cloned.gitGraph;
+    this.timeline = cloned.timeline;
+    this.journey = cloned.journey;
+    this.packet = cloned.packet;
+    this.quadrant = cloned.quadrant;
+    this.timing = cloned.timing;
+    if (snapshot.direction) {
+      this.options = { ...this.options, direction: snapshot.direction };
+    }
+
+    const prevSelectedNodes = [...this.selectedNodeIds];
+    const prevSelectedEdges = [...this.selectedEdgeIds];
+    if (opts.preserveSelection !== false) {
+      const nodeSet = new Set(this.nodes.map((n) => n.id));
+      const edgeSet = new Set(this.edges.map((e) => e.id));
+      this.selectedNodeIds = new Set(prevSelectedNodes.filter((id) => nodeSet.has(id)));
+      this.selectedEdgeIds = new Set(prevSelectedEdges.filter((id) => edgeSet.has(id)));
+    } else {
+      this.selectedNodeIds.clear();
+      this.selectedEdgeIds.clear();
+    }
+
+    this.render();
+    const selectionChanged =
+      prevSelectedNodes.length !== this.selectedNodeIds.size ||
+      prevSelectedEdges.length !== this.selectedEdgeIds.size;
+    if (selectionChanged) {
+      this.options.onSelect?.({
+        nodeIds: [...this.selectedNodeIds],
+        edgeIds: [...this.selectedEdgeIds],
+      });
+    }
+    this.emitChange(opts.action ?? 'dsl', this.nodes.map((n) => n.id));
   }
 
   update(nextOptions: Partial<PallattuFlowOptions>): void {
@@ -620,7 +897,7 @@ export class PallattuFlowCore {
 
   autoLayout(options: FlowAutoLayoutOptions = {}): void {
     if (this.destroyed || !this.isEditable() || hasSpecialDiagram(this.getSpecialSlice())) return;
-    this.history.push({ nodes: this.nodes, edges: this.edges, groups: this.groups });
+    this.history.push(this.captureSnapshot());
     const laidOut = autoLayoutFlowGraph(
       this.nodes,
       this.edges,
@@ -652,14 +929,26 @@ export class PallattuFlowCore {
 
   undo(): boolean {
     if (this.destroyed || !this.isEditable()) return false;
-    const prev = this.history.undo({ nodes: this.nodes, edges: this.edges, groups: this.groups });
+    const prev = this.history.undo(this.captureSnapshot());
     if (!prev) return false;
+    const hadSelection = this.selectedNodeIds.size > 0 || this.selectedEdgeIds.size > 0;
     this.nodes = prev.nodes;
     this.edges = prev.edges;
     this.groups = prev.groups;
+    this.layoutMode = prev.layoutMode;
+    this.sequence = prev.sequence;
+    this.gitGraph = prev.gitGraph;
+    this.timeline = prev.timeline;
+    this.journey = prev.journey;
+    this.packet = prev.packet;
+    this.quadrant = prev.quadrant;
+    this.timing = prev.timing;
     this.selectedNodeIds.clear();
     this.selectedEdgeIds.clear();
     this.render();
+    if (hadSelection) {
+      this.options.onSelect?.({ nodeIds: [], edgeIds: [] });
+    }
     this.emitChange('undo', this.nodes.map((n) => n.id));
     this.announce(this.getMessages().undone);
     return true;
@@ -667,14 +956,26 @@ export class PallattuFlowCore {
 
   redo(): boolean {
     if (this.destroyed || !this.isEditable()) return false;
-    const next = this.history.redo({ nodes: this.nodes, edges: this.edges, groups: this.groups });
+    const next = this.history.redo(this.captureSnapshot());
     if (!next) return false;
+    const hadSelection = this.selectedNodeIds.size > 0 || this.selectedEdgeIds.size > 0;
     this.nodes = next.nodes;
     this.edges = next.edges;
     this.groups = next.groups;
+    this.layoutMode = next.layoutMode;
+    this.sequence = next.sequence;
+    this.gitGraph = next.gitGraph;
+    this.timeline = next.timeline;
+    this.journey = next.journey;
+    this.packet = next.packet;
+    this.quadrant = next.quadrant;
+    this.timing = next.timing;
     this.selectedNodeIds.clear();
     this.selectedEdgeIds.clear();
     this.render();
+    if (hadSelection) {
+      this.options.onSelect?.({ nodeIds: [], edgeIds: [] });
+    }
     this.emitChange('redo', this.nodes.map((n) => n.id));
     this.announce(this.getMessages().redone);
     return true;

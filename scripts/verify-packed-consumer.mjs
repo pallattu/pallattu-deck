@@ -2754,6 +2754,7 @@ if (
     `const { autoLayoutFlowGraph, routeAllFlowEdges, serializeFlowConfig } = require('@pallattu/flow');
 const { PallattuFlowCore, buildFlowSvgMarkup: buildCoreFlowSvgMarkup } = require('@pallattu/flow/core');
 const { createSequenceFlow, sequenceFlowRenderer } = require('@pallattu/flow/sequence');
+const { PallattuFlowEditor: EditorCjs, createFlowEditor: createEditorCjs, DEFAULT_FLOW_PALETTE_ITEMS } = require('@pallattu/flow/editor');
 const { parseFlowDsl, serializeFlowDsl } = require('@pallattu/flow/dsl');
 const { markdownItPallattuFlow, renderFlowBlockToSvg } = require('@pallattu/flow/markdown');
 const nodes = [{ id: 'a', label: 'A', x: 0, y: 0 }, { id: 'b', label: 'B', x: 0, y: 0 }];
@@ -2768,7 +2769,7 @@ const mdCjsSvg = renderFlowBlockToSvg('flow LR\\nsrc --> dst');
 const mdCjsIt = { renderer: { rules: {} } };
 markdownItPallattuFlow(mdCjsIt);
 const mdCjsItOut = mdCjsIt.renderer.rules.fence([{ info: 'pflow', content: 'flow LR\\nu --> v' }], 0, {}, {}, { renderToken: () => '' });
-if (typeof PallattuFlowCore !== 'function' || typeof createSequenceFlow !== 'function' || sequenceFlowRenderer.kind !== 'sequence' || !coreSvg.includes('B') || laidOut.nodes.length !== 2 || routed.length !== 1 || !json.includes('e1') || !dslStr.includes('entity users') || !mdCjsSvg.includes('dst') || !mdCjsItOut.includes('<svg')) {
+if (typeof PallattuFlowCore !== 'function' || typeof createSequenceFlow !== 'function' || typeof EditorCjs !== 'function' || typeof createEditorCjs !== 'function' || !Array.isArray(DEFAULT_FLOW_PALETTE_ITEMS) || DEFAULT_FLOW_PALETTE_ITEMS.length === 0 || sequenceFlowRenderer.kind !== 'sequence' || !coreSvg.includes('B') || laidOut.nodes.length !== 2 || routed.length !== 1 || !json.includes('e1') || !dslStr.includes('entity users') || !mdCjsSvg.includes('dst') || !mdCjsItOut.includes('<svg')) {
   throw new Error('CJS/UMD @pallattu/flow verification failed');
 }
 `
@@ -2779,6 +2780,68 @@ if (typeof PallattuFlowCore !== 'function' || typeof createSequenceFlow !== 'fun
   run(process.execPath, ['consumer-esm.mjs'], flowDir);
   run(process.execPath, ['consumer-subpaths.mjs'], flowDir);
   run(process.execPath, ['consumer-cjs.cjs'], flowDir);
+
+  writeConsumerTsConfig(flowDir);
+  writeFileSync(
+    join(flowDir, 'consumer.ts'),
+    `import {
+  PallattuFlowEditor,
+  createFlowEditor,
+  PallattuFlowEditorElement,
+  registerPallattuFlowEditorElement,
+  DEFAULT_FLOW_PALETTE_ITEMS,
+  FLOW_CARDINALITY_PRESETS,
+  type PallattuFlowEditorOptions,
+} from '@pallattu/flow/editor';
+
+const opts: PallattuFlowEditorOptions = {
+  nodes: [],
+  edges: [],
+  initialDsl: 'flow LR\\na[Start] --> b[End]',
+  showPalette: true,
+  showInspector: true,
+  showDsl: true,
+};
+void [
+  PallattuFlowEditor,
+  createFlowEditor,
+  PallattuFlowEditorElement,
+  registerPallattuFlowEditorElement,
+  DEFAULT_FLOW_PALETTE_ITEMS,
+  FLOW_CARDINALITY_PRESETS,
+  opts,
+];
+`
+  );
+  run(TSC_BIN, ['-p', join(flowDir, 'tsconfig.json')], flowDir);
+  writeFileSync(
+    join(flowDir, 'consumer-editor-ssr.mjs'),
+    `import {
+  PallattuFlowEditor,
+  createFlowEditor,
+  PallattuFlowEditorElement,
+  registerPallattuFlowEditorElement,
+  DEFAULT_FLOW_PALETTE_ITEMS,
+  FLOW_CARDINALITY_PRESETS,
+  createNodeFromPaletteItem,
+  mergeParsedDslWithVisualState,
+} from '@pallattu/flow/editor';
+registerPallattuFlowEditorElement();
+const item = DEFAULT_FLOW_PALETTE_ITEMS[0];
+const node = createNodeFromPaletteItem(item, [], { x: 40, y: 80 });
+if (
+  typeof PallattuFlowEditor !== 'function' ||
+  typeof createFlowEditor !== 'function' ||
+  typeof PallattuFlowEditorElement !== 'function' ||
+  FLOW_CARDINALITY_PRESETS.length === 0 ||
+  !node.id
+) {
+  throw new Error('ESM @pallattu/flow/editor SSR verification failed');
+}
+void mergeParsedDslWithVisualState;
+`
+  );
+  run(process.execPath, ['consumer-editor-ssr.mjs'], flowDir);
 
   // Verify ESM subpath bundle isolation & gzipped sizes for @pallattu/flow/core and @pallattu/flow/sequence
   {
@@ -3923,11 +3986,19 @@ if (deck.query({ datasetId: 'sales' }).totalRows !== 2) throw new Error('Dataset
   console.log('[10/13] Verifying independent @pallattu/react packed consumers (table-only, charts-only, ingest-only, studio)...');
 
   const linkReactPeers = (dir) => {
-    for (const peer of ['react', 'react-dom']) {
+    for (const peer of ['react', 'react-dom', 'csstype']) {
+      const src = join(ROOT, 'node_modules', peer);
       const dest = join(dir, 'node_modules', peer);
-      if (!existsSync(dest)) {
-        symlinkSync(join(ROOT, 'node_modules', peer), dest, 'dir');
+      if (existsSync(src) && !existsSync(dest)) {
+        symlinkSync(src, dest, 'dir');
       }
+    }
+    const reactTypesSrc = join(ROOT, 'node_modules', '@types', 'react');
+    const reactTypesDir = join(dir, 'node_modules', '@types');
+    const reactTypesDest = join(reactTypesDir, 'react');
+    if (existsSync(reactTypesSrc) && !existsSync(reactTypesDest)) {
+      mkdirSync(reactTypesDir, { recursive: true });
+      symlinkSync(reactTypesSrc, reactTypesDest, 'dir');
     }
   };
 
@@ -4201,6 +4272,42 @@ if (!html.includes('isolated-react-forms')) throw new Error('Isolated @pallattu/
     );
   }
   linkReactPeers(reactUiDir);
+  writeConsumerTsConfig(reactUiDir);
+  writeFileSync(
+    join(reactUiDir, 'consumer.ts'),
+    `import { createElement } from 'react';
+import {
+  PallattuTabsView,
+  PallattuCalendarView,
+  PallattuKanbanView,
+  PallattuDatePickerView,
+  PallattuTreeView,
+  type PallattuTabsViewProps,
+  type PallattuCalendarViewProps,
+  type PallattuKanbanViewProps,
+  type PallattuDatePickerViewProps,
+  type PallattuTreeViewProps,
+} from '@pallattu/react/ui';
+
+const tabsProps: PallattuTabsViewProps = { items: [{ id: 'a', label: 'A', content: 'Alpha' }] };
+const calProps: PallattuCalendarViewProps = { view: 'month', events: [] };
+const kanbanProps: PallattuKanbanViewProps = {
+  columns: [{ id: 'todo', title: 'To Do' }],
+  cards: [{ id: '1', columnId: 'todo', title: 'Verify tokens' }],
+};
+const dpProps: PallattuDatePickerViewProps = { mode: 'range' };
+const treeProps: PallattuTreeViewProps = { nodes: [] };
+
+void [
+  createElement(PallattuTabsView, tabsProps),
+  createElement(PallattuCalendarView, calProps),
+  createElement(PallattuKanbanView, kanbanProps),
+  createElement(PallattuDatePickerView, dpProps),
+  createElement(PallattuTreeView, treeProps),
+];
+`
+  );
+  run(TSC_BIN, ['-p', join(reactUiDir, 'tsconfig.json')], reactUiDir);
   writeFileSync(
     join(reactUiDir, 'consumer.mjs'),
     `import { createElement } from 'react';
@@ -4528,6 +4635,20 @@ if (!html.includes('isolated-vue-forms')) throw new Error('Isolated @pallattu/vu
     );
   }
   linkVuePeers(vueUiDir);
+  writeConsumerTsConfig(vueUiDir);
+  writeFileSync(
+    join(vueUiDir, 'consumer.ts'),
+    `import {
+  PallattuTabsView,
+  PallattuCalendarView,
+  PallattuKanbanView,
+  PallattuTreeView,
+} from '@pallattu/vue/ui';
+
+void [PallattuTabsView, PallattuCalendarView, PallattuKanbanView, PallattuTreeView];
+`
+  );
+  run(TSC_BIN, ['-p', join(vueUiDir, 'tsconfig.json')], vueUiDir);
   writeFileSync(
     join(vueUiDir, 'consumer.mjs'),
     `import { createSSRApp, h } from 'vue';
@@ -5083,9 +5204,13 @@ for (const cmp of [PallattuDeckComponent, PallattuTableComponent, PallattuChartC
       name: 'svelte-ui-only',
       pkg: '@pallattu/ui',
       subpath: '@pallattu/svelte/ui',
-      fn: 'pallattuTabs',
+      fn: 'pallattuTabs, pallattuCalendar, pallattuKanban',
       forbidden: ['deck', 'table', 'charts', 'data', 'layout', 'transport', 'ingest', 'export', 'schedule', 'flow', 'query', 'diff', 'forms'],
-      typeSample: `const res = pallattuTabs(null as unknown as HTMLElement, { items: [] });`,
+      typeSample: `const res = [
+  pallattuTabs(null as unknown as HTMLElement, { items: [] }),
+  pallattuCalendar(null as unknown as HTMLElement, { view: 'month', events: [] }),
+  pallattuKanban(null as unknown as HTMLElement, { columns: [{ id: 'todo', title: 'To Do' }], cards: [] }),
+];`,
       runtimeCall: `pallattuTabs({}, { items: [] })`,
     },
   ];

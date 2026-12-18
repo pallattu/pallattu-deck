@@ -10,6 +10,8 @@ npm install @pallattu/diff
 
 Runs cleanly in modern browsers, Node, Bun, and edge runtimes with `"dependencies": {}` and zero sibling `@pallattu/*` imports.
 
+[Try the standalone `@pallattu/diff` starter in StackBlitz](https://stackblitz.com/github/pallattu/pallattu-deck/tree/main/starters/diff).
+
 ## Interactive Approval Viewer Quick Start (`PallattuDiff`)
 
 ```ts

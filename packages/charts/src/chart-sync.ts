@@ -2,10 +2,61 @@ import type { ChartHoverEvent, ChartRangeSelection, ChartViewport } from './type
 
 export interface ChartSyncTarget {
   setExternalCrosshair(event: ChartHoverEvent | null): void;
+  setExternalRange?(selection: ChartRangeSelection | null): void;
   subscribeHover(listener: (event: ChartHoverEvent | null) => void): () => void;
   setViewport?(viewport: ChartViewport): void;
   subscribeViewport?(listener: (viewport: ChartViewport) => void): () => void;
   subscribeRange?(listener: (selection: ChartRangeSelection | null) => void): () => void;
+}
+
+export interface ResolvedRangeBand {
+  x: number;
+  width: number;
+}
+
+/**
+ * Resolves the SVG/plot pixel `[x, width]` highlight band for a synchronized range selection
+ * against the receiving chart's current plot geometry and data slice.
+ */
+export function resolveRangeBandBounds(
+  selection: ChartRangeSelection | null,
+  options: {
+    plotW: number;
+    datumCount: number;
+    fullSliceStartIndex: number;
+    findXByValue: (value: unknown) => number | null;
+    getXBySliceIndex: (sliceIndex: number) => number | null;
+    minBandWidth?: number;
+  }
+): ResolvedRangeBand | null {
+  if (!selection || options.plotW <= 0) return null;
+  const resolvePointX = (val: unknown, globalIndex: number): number | null => {
+    const byVal = val !== undefined ? options.findXByValue(val) : null;
+    if (byVal !== null && Number.isFinite(byVal)) return byVal;
+    if (options.datumCount > 0 && Number.isFinite(globalIndex)) {
+      const clampedSliceIdx = Math.max(
+        0,
+        Math.min(options.datumCount - 1, Math.round(globalIndex - options.fullSliceStartIndex))
+      );
+      const byIdx = options.getXBySliceIndex(clampedSliceIdx);
+      if (byIdx !== null && Number.isFinite(byIdx)) return byIdx;
+    }
+    return null;
+  };
+
+  const startX = resolvePointX(selection.start, selection.startIndex);
+  const endX = resolvePointX(selection.end, selection.endIndex);
+  if (startX === null || endX === null) return null;
+
+  let left = Math.max(0, Math.min(options.plotW, Math.min(startX, endX)));
+  let right = Math.max(0, Math.min(options.plotW, Math.max(startX, endX)));
+  const minW = Math.min(options.plotW, Math.max(1, options.minBandWidth ?? 6));
+  if (right - left < minW) {
+    const center = (left + right) / 2;
+    left = Math.max(0, Math.min(options.plotW - minW, center - minW / 2));
+    right = Math.min(options.plotW, left + minW);
+  }
+  return { x: left, width: Math.max(0, right - left) };
 }
 
 export interface ChartSyncOptions {
@@ -89,7 +140,7 @@ export function createChartSync(options: ChartSyncOptions = {}): ChartSyncContro
     if (destroyed || !syncBrush || syncing) return;
     syncing = true;
     try {
-      const targetHover: ChartHoverEvent | null = selection
+      const fallbackHover: ChartHoverEvent | null = selection
         ? {
             xValue: selection.start,
             index: selection.startIndex,
@@ -98,7 +149,11 @@ export function createChartSync(options: ChartSyncOptions = {}): ChartSyncContro
         : null;
       for (const member of members.values()) {
         if (sourceId !== null && member.id === sourceId) continue;
-        member.target.setExternalCrosshair(targetHover);
+        if (typeof member.target.setExternalRange === 'function') {
+          member.target.setExternalRange(selection);
+        } else {
+          member.target.setExternalCrosshair(fallbackHover);
+        }
       }
     } finally {
       syncing = false;

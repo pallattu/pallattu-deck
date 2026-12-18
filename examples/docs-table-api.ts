@@ -291,6 +291,10 @@ const columns: TableColumn[] = [
       'pagination',
       'remoteRowSource',
       'RemoteRowModel',
+      'createRemotePivotRowSource',
+      'createRemotePivotColumnDefs',
+      'buildRemotePivotRequest',
+      'normalizeRemotePivotResult',
     ],
     sections: [
       {
@@ -367,6 +371,9 @@ table.applyTransaction({
           { name: 'toggleRowDetail(rowKey)', type: 'boolean', description: 'Expands or collapses the master/detail panel for a specific row.' },
           { name: 'setPage(page) / setPageSize(size) / getPaginationInfo()', type: 'void / TablePaginationInfo', description: 'Controls client-side pagination state.' },
           { name: 'refreshRemote() / retryRemote() / getRemoteStats()', type: 'void / stats', description: 'Clears cached remote blocks, retries failed requests, or inspects cache/in-flight stats.' },
+          { name: 'createRemotePivotRowSource(options)', type: 'TableRemoteRowSource', description: 'Bridges host transport adapters (such as createHttpRemotePivotSource from @pallattu/transport) with RemoteRowModel, forwarding nested groupPath, pivotConfig, measures, and AbortSignal.' },
+          { name: 'buildRemotePivotRequest(req, opts?) / normalizeRemotePivotResult(raw)', type: 'helpers', description: 'Validates and clones outgoing remote pivot requests and incoming server group/aggregate/pivot responses.' },
+          { name: 'createRemotePivotColumnDefs(baseColumns, pivot, measures?, opts?)', type: 'TableColumn[]', description: 'Generates pivoted columns (and grouped header bands for multi-measure pivots) from server-returned pivotValues.' },
         ],
       },
     ],

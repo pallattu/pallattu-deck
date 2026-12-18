@@ -27,3 +27,12 @@ This writes the self-contained content script bundle to `extensions/browser-flow
 3. Click **Load unpacked** and select the `extensions/browser-flow/` directory.
 
 For self-hosted Git domains, add matching URL patterns to `content_scripts[0].matches` in `manifest.json`.
+
+## Store Packaging & Dry-Run Verification
+
+Run `npm run verify:extensions` from the monorepo root to build separate store-ready ZIP archives in `dist-extensions/browser-flow/`:
+
+- `pallattu-flow-browser-<version>-chromium.zip` (injects `minimum_chrome_version` and removes Firefox settings)
+- `pallattu-flow-browser-<version>-firefox.zip` (injects `browser_specific_settings.gecko` with `strict_min_version` and `data_collection_permissions.required: ["none"]`, and removes Chromium settings)
+
+Both archives include `dist/content.js`, `styles.css`, `icons/icon128.png`, `manifest.json`, and `LICENSE`, exclude source maps and tests, and are verified before attaching to GitHub Releases in [.github/workflows/release.yml](../../.github/workflows/release.yml).

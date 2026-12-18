@@ -10,6 +10,8 @@ npm install @pallattu/flow
 
 Runs in modern browsers, Node, Bun, and edge runtimes with `"dependencies": {}` and zero sibling `@pallattu/*` imports.
 
+[Try the standalone `@pallattu/flow` Visual Editor starter in StackBlitz](https://stackblitz.com/github/pallattu/pallattu-deck/tree/main/starters/flow).
+
 ## Interactive Canvas Quick Start (`PallattuFlow`)
 
 ```ts
@@ -193,7 +195,29 @@ import { registerFlowRenderers } from '@pallattu/flow/core';
 registerFlowRenderers([sequenceFlowRenderer]);
 ```
 
-Available modular subpaths: `@pallattu/flow/core`, `@pallattu/flow/sequence`, `@pallattu/flow/gitgraph`, `@pallattu/flow/timeline`, `@pallattu/flow/journey`, `@pallattu/flow/packet`, `@pallattu/flow/quadrant`, `@pallattu/flow/timing`. Full `import { PallattuFlow, buildFlowSvgMarkup } from '@pallattu/flow'` preloads all built-in renderers for convenience.
+Available modular subpaths: `@pallattu/flow/core`, `@pallattu/flow/editor`, `@pallattu/flow/sequence`, `@pallattu/flow/gitgraph`, `@pallattu/flow/timeline`, `@pallattu/flow/journey`, `@pallattu/flow/packet`, `@pallattu/flow/quadrant`, `@pallattu/flow/timing`. Full `import { PallattuFlow, buildFlowSvgMarkup } from '@pallattu/flow'` preloads all built-in renderers for convenience.
+
+## Standalone Visual Editor (`@pallattu/flow/editor`)
+
+Embed the full visual diagram studio without Deck or Studio CSS using `@pallattu/flow/editor`:
+
+```ts
+import { PallattuFlowEditor } from '@pallattu/flow/editor';
+
+const editor = new PallattuFlowEditor(document.getElementById('flow-editor')!, {
+  theme: 'light',
+  direction: 'LR',
+  initialDsl: 'flow LR\napi(API Gateway)::gateway --> db[(Orders DB)]::db',
+  showPalette: true,
+  showInspector: true,
+  showDsl: true,
+});
+```
+
+- **Shape & Icon Palette:** Insert nodes by click, drag-and-drop onto the canvas, or `Enter`/`Space` keyboard activation (focus moves immediately to the inserted node).
+- **Live Property Inspector:** Edit labels, subtitles, shapes, icons, accent colors, stereotypes, and ER/UML relationship cardinality/markers with context-relevant controls.
+- **Bidirectional DSL Sync & Parse Error Recovery:** Round-trips node IDs, labels, subtitles, shapes, entity fields, class members/stereotypes, groups/lanes, and edge operators/labels/cardinality while preserving visual-only coordinates, colors, icons, ports, and routing across valid text edits. Syntax errors appear in a `role="alert"` banner with line/column while the last valid canvas remains active.
+- **Undo / Redo / SVG Export:** Connected to `editor.undo()`, `editor.redo()`, `editor.exportSvg()`, `editor.downloadSvg()`, toolbar buttons, and `Ctrl/Cmd+Z` / `Ctrl/Cmd+Y`.
 
 ## `<pallattu-flow>` Web Component & Framework Adapters
 

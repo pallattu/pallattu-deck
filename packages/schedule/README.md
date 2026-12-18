@@ -10,6 +10,8 @@ npm install @pallattu/schedule
 
 Runs in modern browsers, Node, Bun, and edge runtimes with `"dependencies": {}` and zero sibling `@pallattu/*` imports.
 
+[Try the standalone `@pallattu/schedule` starter in StackBlitz](https://stackblitz.com/github/pallattu/pallattu-deck/tree/main/starters/schedule).
+
 ## Quick Start
 
 ```ts

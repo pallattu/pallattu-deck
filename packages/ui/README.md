@@ -10,6 +10,8 @@ npm install @pallattu/ui
 
 Runs cleanly in Node, Bun, edge runtimes, and modern browsers with `"dependencies": {}` and zero sibling `@pallattu/*` imports.
 
+[Try the standalone `@pallattu/ui` starter in StackBlitz](https://stackblitz.com/github/pallattu/pallattu-deck/tree/main/starters/ui).
+
 Subpath entry points keep bundles small when you only need tokens or SSR primitives:
 
 - `@pallattu/ui` (all exports)

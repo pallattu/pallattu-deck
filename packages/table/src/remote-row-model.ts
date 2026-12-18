@@ -213,6 +213,7 @@ export class RemoteRowModel {
   private groupInFlight = new Map<string, AbortController>();
   private failedGroupBlocks = new Map<string, FailedGroupBlock>();
   private grandAggregates: Record<string, number> | null = null;
+  private pivotMetadata: TableRemotePivotMetadata | null = null;
   private totalRows = 0;
   private selectableTotalRows: number | null = null;
   private initialized = false;
@@ -301,6 +302,19 @@ export class RemoteRowModel {
 
   getGrandAggregates(): Record<string, number> | null {
     return this.grandAggregates ? { ...this.grandAggregates } : null;
+  }
+
+  getPivotMetadata(): TableRemotePivotMetadata | null {
+    if (!this.pivotMetadata) return null;
+    return {
+      ...(this.pivotMetadata.pivotMode !== undefined
+        ? { pivotMode: this.pivotMetadata.pivotMode }
+        : {}),
+      ...(this.pivotMetadata.pivotCols ? { pivotCols: [...this.pivotMetadata.pivotCols] } : {}),
+      ...(this.pivotMetadata.pivotValues
+        ? { pivotValues: [...this.pivotMetadata.pivotValues] }
+        : {}),
+    };
   }
 
   getGroupChildCount(groupPath: string[], fallbackCount = 0): number {
@@ -565,6 +579,7 @@ export class RemoteRowModel {
     this.groupTotalRows.clear();
     this.failedGroupBlocks.clear();
     this.grandAggregates = null;
+    this.pivotMetadata = null;
     this.selectableTotalRows = null;
     this.initialized = false;
     this.ensureRange(0, this.blockSize - 1, params);
@@ -604,6 +619,7 @@ export class RemoteRowModel {
     this.groupTotalRows.clear();
     this.failedGroupBlocks.clear();
     this.grandAggregates = null;
+    this.pivotMetadata = null;
     this.selectableTotalRows = null;
   }
 
@@ -657,6 +673,13 @@ export class RemoteRowModel {
         }
         if (result.aggregates) {
           this.grandAggregates = { ...result.aggregates };
+        }
+        if (result.pivot) {
+          this.pivotMetadata = {
+            ...(result.pivot.pivotMode !== undefined ? { pivotMode: result.pivot.pivotMode } : {}),
+            ...(result.pivot.pivotCols ? { pivotCols: [...result.pivot.pivotCols] } : {}),
+            ...(result.pivot.pivotValues ? { pivotValues: [...result.pivot.pivotValues] } : {}),
+          };
         }
         if (Array.isArray(result.groups)) {
           this.rootGroups = result.groups;

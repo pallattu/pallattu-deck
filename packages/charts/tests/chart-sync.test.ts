@@ -5,24 +5,32 @@ import {
   createChartSync,
   removeAnnotationById,
   resolveInteractiveAnnotationConfig,
+  resolveRangeBandBounds,
   type ChartHoverEvent,
   type ChartRangeSelection,
   type ChartSyncTarget,
   type ChartViewport,
 } from '../src/index.js';
 
-function createMockSyncChart() {
+function createMockSyncChart(options: { supportRangeHighlight?: boolean } = {}) {
   const hoverListeners = new Set<(ev: ChartHoverEvent | null) => void>();
   const viewportListeners = new Set<(vp: ChartViewport) => void>();
   const rangeListeners = new Set<(sel: ChartRangeSelection | null) => void>();
 
   const setExternalCrosshair = vi.fn();
+  const setExternalRange = options.supportRangeHighlight === false
+    ? undefined
+    : vi.fn((sel: ChartRangeSelection | null) => {
+        // Simulate even a misbehaving target that echoes synchronously
+        for (const cb of rangeListeners) cb(sel);
+      });
   const setViewport = vi.fn((vp: ChartViewport) => {
     for (const cb of viewportListeners) cb(vp);
   });
 
   const target: ChartSyncTarget = {
     setExternalCrosshair,
+    ...(setExternalRange ? { setExternalRange } : {}),
     subscribeHover(listener) {
       hoverListeners.add(listener);
       return () => hoverListeners.delete(listener);
@@ -41,6 +49,7 @@ function createMockSyncChart() {
   return {
     target,
     setExternalCrosshair,
+    setExternalRange,
     setViewport,
     emitHover(ev: ChartHoverEvent | null) {
       for (const cb of hoverListeners) cb(ev);
@@ -92,24 +101,53 @@ describe('createChartSync', () => {
     expect(b.setViewport).toHaveBeenCalledWith({ start: 0.25, end: 0.75 });
   });
 
-  it('syncs brush selection when syncBrush is enabled and stops after detach/destroy', () => {
+  it('syncs full brushed range via setExternalRange, clears on null, keeps hover working, avoids loops, and stops after detach/destroy', () => {
     const sync = createChartSync({ syncBrush: true });
     const a = createMockSyncChart();
     const b = createMockSyncChart();
+    const legacy = createMockSyncChart({ supportRangeHighlight: false });
 
     const detachA = sync.attach(a.target, 'a');
     sync.attach(b.target, 'b');
-    expect(sync.getMemberIds()).toEqual(['a', 'b']);
+    sync.attach(legacy.target, 'legacy');
+    expect(sync.getMemberIds()).toEqual(['a', 'b', 'legacy']);
 
-    a.emitRange({ start: 'Feb', end: 'Apr', startIndex: 1, endIndex: 3, data: [] });
-    expect(b.setExternalCrosshair).toHaveBeenCalledWith({
+    const range: ChartRangeSelection = {
+      start: 'Feb',
+      end: 'Apr',
+      startIndex: 1,
+      endIndex: 3,
+      data: [{ month: 'Feb' }, { month: 'Mar' }, { month: 'Apr' }],
+    };
+    a.emitRange(range);
+
+    expect(a.setExternalRange).not.toHaveBeenCalled();
+    expect(b.setExternalRange).toHaveBeenCalledTimes(1);
+    expect(b.setExternalRange).toHaveBeenCalledWith(range);
+    expect(b.setExternalCrosshair).not.toHaveBeenCalled();
+    // Legacy target without setExternalRange falls back cleanly to setExternalCrosshair
+    expect(legacy.setExternalCrosshair).toHaveBeenCalledWith({
       xValue: 'Feb',
       index: 1,
       fraction: 0.5,
     });
 
+    // Hover continues working independently while a range highlight is active
+    a.emitHover({ xValue: 'Mar', index: 2, fraction: 0.5 });
+    expect(b.setExternalCrosshair).toHaveBeenCalledWith({
+      xValue: 'Mar',
+      index: 2,
+      fraction: 0.5,
+    });
+    expect(b.setExternalRange).toHaveBeenCalledTimes(1);
+
+    // Clearing selection clears the range highlight across linked charts
+    a.emitRange(null);
+    expect(b.setExternalRange).toHaveBeenLastCalledWith(null);
+    expect(a.setExternalRange).not.toHaveBeenCalled();
+
     detachA();
-    expect(sync.getMemberIds()).toEqual(['b']);
+    expect(sync.getMemberIds()).toEqual(['b', 'legacy']);
 
     a.emitHover({ xValue: 'May', index: 4, fraction: 0.8 });
     expect(b.setExternalCrosshair).toHaveBeenCalledTimes(1);
@@ -117,6 +155,63 @@ describe('createChartSync', () => {
     sync.destroy();
     expect(sync.getMemberIds()).toEqual([]);
     b.emitHover({ xValue: 'Jun', index: 5, fraction: 1 });
+  });
+});
+
+describe('resolveRangeBandBounds', () => {
+  it('computes full range geometry from matched values, falls back to indices, enforces minWidth, and handles null', () => {
+    const xs = [20, 120, 220, 320, 420];
+    const cats = ['Jan', 'Feb', 'Mar', 'Apr', 'May'];
+
+    expect(
+      resolveRangeBandBounds(null, {
+        plotW: 440,
+        datumCount: 5,
+        fullSliceStartIndex: 0,
+        findXByValue: () => 20,
+        getXBySliceIndex: (i) => xs[i] ?? null,
+      })
+    ).toBeNull();
+
+    const exact = resolveRangeBandBounds(
+      { start: 'Feb', end: 'Apr', startIndex: 1, endIndex: 3, data: [] },
+      {
+        plotW: 440,
+        datumCount: 5,
+        fullSliceStartIndex: 0,
+        findXByValue: (v) => {
+          const idx = cats.indexOf(String(v));
+          return idx >= 0 ? xs[idx]! : null;
+        },
+        getXBySliceIndex: (i) => xs[i] ?? null,
+      }
+    );
+    expect(exact).toEqual({ x: 120, width: 200 });
+
+    const byIndex = resolveRangeBandBounds(
+      { start: 'MissingStart', end: 'MissingEnd', startIndex: 11, endIndex: 13, data: [] },
+      {
+        plotW: 440,
+        datumCount: 5,
+        fullSliceStartIndex: 10,
+        findXByValue: () => null,
+        getXBySliceIndex: (i) => xs[i] ?? null,
+      }
+    );
+    expect(byIndex).toEqual({ x: 120, width: 200 });
+
+    const narrow = resolveRangeBandBounds(
+      { start: 'Mar', end: 'Mar', startIndex: 2, endIndex: 2, data: [] },
+      {
+        plotW: 440,
+        datumCount: 5,
+        fullSliceStartIndex: 0,
+        findXByValue: () => 220,
+        getXBySliceIndex: () => 220,
+        minBandWidth: 8,
+      }
+    );
+    expect(narrow).toEqual({ x: 216, width: 8 });
   });
 });
 

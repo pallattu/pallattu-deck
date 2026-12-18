@@ -16,6 +16,7 @@ export default defineConfig({
         packet: resolve(__dirname, 'src/entries/packet.ts'),
         quadrant: resolve(__dirname, 'src/entries/quadrant.ts'),
         timing: resolve(__dirname, 'src/entries/timing.ts'),
+        editor: resolve(__dirname, 'src/entries/editor.ts'),
       },
       formats: ['es', 'cjs'],
       fileName: (format, entryName) =>

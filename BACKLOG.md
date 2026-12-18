@@ -6,7 +6,7 @@ Update this file as items are completed (`[x]`), reprioritized, or discovered.
 
 The goal is a product family: independently adoptable tables, charts, and an embeddable dashboard studio, supported by standalone data and layout packages. The studio remains `@pallattu/deck`; no package rename is planned here.
 
-The next milestone proves three consumer journeys: a standalone table, a standalone chart, and a studio that composes both. P0 items are gates for the initial release. P1 work follows, with regression coverage before broad refactors. Remote-data support is a subsequent milestone; describe the initial release as in-memory until that integration is complete. The product tracks below describe longer-term scope and do not make every advanced feature a v0.1.0 requirement.
+See the [post-v1.6.0 roadmap](#post-v160-roadmap) for current priorities. The earlier milestones record the initial release requirements and completed work.
 
 ---
 
@@ -511,11 +511,55 @@ Each new chart family and mode keeps zero runtime dependencies on `@pallattu/cha
 ## Post-v1.5.0 Roadmap (v1.6.0)
 
 - [x] **FL12: Modular `@pallattu/flow/core` and per-family subpath entry points.** Decoupled `PallattuFlowCore` (`packages/flow/src/flow-core.ts`), `export-svg.ts`, and `render-canvas.ts` from all 7 specialized diagram layout renderers via `flow-registry.ts` (`registerFlowRenderers()`, `unregisterFlowRenderers()`, `Symbol.for('@pallattu/flow/registry/v1')`), split `render-special.ts` into 7 acyclic renderer modules (`render-sequence.ts`, `render-gitgraph.ts`, `render-timeline.ts`, `render-journey.ts`, `render-packet.ts`, `render-quadrant.ts`, `render-timing.ts`), and exposed `@pallattu/flow/core`, `@pallattu/flow/sequence`, `@pallattu/flow/gitgraph`, `@pallattu/flow/timeline`, `@pallattu/flow/journey`, `@pallattu/flow/packet`, `@pallattu/flow/quadrant`, and `@pallattu/flow/timing` with typed `create*Flow()` factories while keeping 100% backwards compatibility on root `@pallattu/flow` and side-effect-free `flow-full-svg.ts`. Verified via `packages/flow/tests/modular-subpaths.test.ts` (`162` files / `580` tests) and `npm run verify:packages` (`13/13` consumers; `@pallattu/flow/core` ESM closure `188.06 kB` raw / `42.95 kB` gz and `@pallattu/flow/sequence` `198.62 kB` raw / `45.84 kB` gz vs full `280.39 kB` raw / `71.28 kB` gz with zero unrelated layout renderers or `parseFlowDsl`).
-- [ ] **FL13: Visual Flow Authoring Studio upgrades.** Add an optional draggable shape/icon palette sidebar, live property inspector drawer (label, shape, icon, color, stereotype, cardinality), bidirectional visual-to-DSL synchronization, and keyboard node insertion to `@pallattu/flow`.
-- [ ] **ST1: Starter and framework ecosystem expansion.** Add standalone StackBlitz starters for `@pallattu/flow`, `@pallattu/schedule`, `@pallattu/forms`, `@pallattu/query`, and `@pallattu/diff`, plus Next.js App Router, Nuxt 3, and Astro SSR integration guides in `docs/recipes.md`.
-- [ ] **DP1: Extension and distribution release automation.** Add tag-triggered VS Code Marketplace (`vsce`) and Open VSX (`ovsx`) publishing, attach Obsidian `main.js`/`manifest.json`/`styles.css` assets to GitHub Releases, and automate Chromium/Firefox `browser-flow` store packaging.
-- [ ] **PL1: External adoption pilots and screen-reader sign-off.** Execute the standalone Table, Charts, Studio, and Explain-This-Number evaluations ([docs/adoption-pilot-kit.md](docs/adoption-pilot-kit.md)) and VoiceOver/NVDA scripts ([docs/screen-reader-test-scripts.md](docs/screen-reader-test-scripts.md)), recording outcomes in `docs/release-evidence.md` to close the final 3 open validation gates above.
-- [ ] **TC1: Table, Charts, and Studio v1.6.0 enhancements.** Add remote pivot/grouping helper contracts for `@pallattu/table`, synchronized cross-chart hover/brush linking for `@pallattu/charts`, and versioned dashboard config diffing in `@pallattu/deck` powered by `@pallattu/diff`.
+
+---
+
+## Post-v1.6.0 roadmap
+
+These are proposed release targets. Focus the next two releases on existing packages and defer new packages. Start external validation now so findings can guide the work.
+
+### v1.6.1 maintenance and release evidence
+
+- [x] **Refresh installation and upgrade guidance.** Audited root `README.md`, `docs/recipes.md`, `examples/docs-content.ts`, `examples/docs-frameworks.ts`, `examples/docs-ui-api.ts`, and all 4 framework adapter packages (`packages/{react,vue,angular,svelte}/package.json` & `README.md`) against published v1.6.0 exports; replaced non-existent `getTokensStyleTag()` calls with `createThemeCss({ includePrimitivesCss: true })`, fixed `<pallattu-tabs>` `.options` assignment, synced bundle sizes and subpath lists, added v1.6 upgrade notes, and added strict `tsc` checks for `react-ui-only` and `vue-ui-only` alongside `angular-ui-only` and `svelte-ui-only` in `scripts/verify-packed-consumer.mjs` (`13/13` consumers passing).
+- [x] **Refresh benchmarks.** Added `@pallattu/ui` to the 13-foundation zero-dependency audit and measured `@pallattu/ui` (root + 16 subpaths) and `@pallattu/flow` (root + 8 modular subpaths) in `scripts/verify-bench.mjs` with idempotent manual verification record preservation (`<!-- manual-verification-records:start -->`). Ran `npm run verify:bench` (`node scripts/verify-bench.mjs --write`) and refreshed `docs/release-evidence.md` at `f94ff4e` (`darwin-arm64`, Node `v22.23.2`, Chromium `159.0.8154.6`).
+
+### v1.7.0 Visual Flow Studio and starters
+
+**FL13. Build a standalone visual editor in `@pallattu/flow`.** This is the next feature priority.
+
+- [x] Embed the editor without Deck or Studio CSS. Add an optional shape and icon palette with drag, click, and keyboard insertion. Move focus to the inserted node. (Implemented `PallattuFlowEditor` in `packages/flow/src/editor.ts`, `editor-styles.ts` with `.pfe-*` + `--pd-*` light/dark tokens, and `editor-palette.ts` with click, HTML5 drag-and-drop, and `Enter`/`Space` insertion calling `flow.focusNode()`.)
+- [x] Add a live property inspector for labels, shapes, icons, colors, stereotypes, and relationship cardinality. Show controls relevant to the selection. (Implemented focus-safe `editor-inspector.ts` switching contextually between diagram direction/grid controls, node label/subtitle/shape/icon/color/stereotype controls, and edge label/cardinality presets/markers/line-style/routing controls.)
+- [x] Synchronize the canvas and text DSL in both directions. Document supported edits, report parse errors, and keep the last valid diagram available while the user corrects the text. (Implemented `@pallattu/flow/editor` subpath in `packages/flow/src/entries/editor.ts`, `editor-dsl-pane.ts`, and `mergeParsedDslWithVisualState()` in `editor-model.ts` preserving visual coordinates/colors/icons/ports across valid DSL edits, reporting `role="alert"` line/column parse errors while retaining `lastValidConfig`, and documenting supported edits in `examples/docs-flow-api.ts` and `packages/flow/README.md`.)
+- [x] Connect the existing undo, redo, and SVG export APIs to the editor. Test inserting a node, editing it in both views, undoing and redoing changes, and exporting the resulting diagram by keyboard. (Connected `undo()`, `redo()`, `exportSvg()`, `downloadSvg()`, and `<pallattu-flow-editor>` in `editor.ts` and `editor-web-component.ts`; verified in `packages/flow/tests/editor-model.test.ts`, `npm run verify:packages` (`13/13`), and `tests/e2e/flow-editor.spec.ts` (`5/5` Playwright E2E tests including full keyboard insert/edit/undo/redo/export-SVG journey).)
+
+**ST1. Make standalone packages easier to try.**
+
+- [x] Add runnable, editable StackBlitz starters for `@pallattu/flow`, `@pallattu/schedule`, `@pallattu/forms`, `@pallattu/query`, `@pallattu/diff`, and `@pallattu/ui`. Link each from its package README and docs portal page. Cover all six with `npm run verify:starters`. (Created `starters/flow`, `starters/schedule`, `starters/forms`, `starters/query`, `starters/diff`, and `starters/ui`, linked them from each package README, `README.md`, and `index.html` product hero CTAs, and verified all `12/12` starters in `npm run verify:starters` after making `nodes`/`edges` optional on `PallattuFlowEditorOptions`.)
+- [x] Add Next.js App Router, Nuxt 3, and Astro SSR guides to [the recipes](docs/recipes.md). Show where server rendering ends, how to initialize browser interactions, and how to clean up on navigation. (Added Recipes #51, #52, and #53 in `docs/recipes.md` and linked them in `README.md`, verified with `npm run build:demo` and `tests/e2e/docs-portal.spec.ts` `7/7` passing.)
+
+### v1.8.0 Advanced analytics and dashboard versioning
+
+**TC1. Improve Table, Charts, and Studio.**
+
+- [x] **Table.** Define remote pivot and grouping helpers for `@pallattu/table` that work with the existing transport adapters through the host. Test nested group expansion, changed filters, stale responses, and recovery after a failed request. (Implemented `createRemotePivotRowSource`, `buildRemotePivotRequest`, `normalizeRemotePivotResult`, `createRemotePivotColumnDefs`, and `RemoteRowModel.getPivotMetadata()` alongside `pivotConfig` forwarding in `buildRemoteQueryParams()`; verified with `createHttpRemotePivotSource` in `packages/table/tests/remote-pivot-helpers.test.ts` and `tests/e2e/table-remote-pivot.spec.ts`.)
+- [x] **Charts.** Extend `createChartSync` so linked charts highlight the full brushed range. Today the receiving chart shows a crosshair at the start. Verify that clearing the selection clears the range, hover still works, and updates do not loop. (Extended `ChartSyncTarget` with `setExternalRange?()`, added `resolveRangeBandBounds()` and `PallattuChartCore.setExternalRange()` with `[data-pc-external-range]` SVG/Canvas overlay rendering; verified in `packages/charts/tests/chart-sync.test.ts` and `tests/e2e/charts-sync-annotations.spec.ts`.)
+- [x] **Studio.** Compare two saved dashboard revisions with `@pallattu/diff` in an optional integration. Show changes to widgets, layout, and filters. Use supported serialized configs and leave revision storage with the host. (Added `compareDeckRevisions()`, `normalizeDeckRevisionSnapshot()`, and `formatDeckRevisionSummary()` in `packages/deck/src/core/revision-diff.ts` with zero added runtime dependency on `@pallattu/diff`; verified in `packages/deck/tests/revision-diff.test.ts` and `tests/e2e/studio-revision-diff.spec.ts`.)
+
+### v1.9.0 Extension distribution
+
+**DP1. Automate extension releases.**
+
+- [x] Publish the Flow extension to VS Code Marketplace (`vsce`) and Open VSX (`ovsx`) on release tags. (Automated `vsce` & `ovsx` publishing on `v*` tags via `VSCE_PAT`/`OVSX_PAT` and dry-run VSIX verification in [.github/workflows/release.yml](.github/workflows/release.yml) and `scripts/package-extensions.mjs`, validating `Pallattu` publisher metadata and entry contents with `validateVsixArchive()`.)
+- [x] Attach the Obsidian plugin files `main.js`, `manifest.json`, and `styles.css` to GitHub Releases. (Added Obsidian bundle/version/manifest validation via `validateObsidianReleaseFiles()`, staging into `dist-extensions/obsidian-flow/`, and automatic `gh release upload` attachment onto `v*` GitHub Releases in [.github/workflows/release.yml](.github/workflows/release.yml).)
+- [x] Generate and validate separate Chromium and Firefox store packages for [browser-flow](extensions/browser-flow/). Verify the release artifacts in a dry run before publishing. (Added 128x128 icon + `homepage_url`, separate `buildChromiumManifest()` / `buildFirefoxManifest()` store ZIP generation and `validateBrowserStoreZip()` integrity checks in `scripts/lib/extension-release.mjs` & `scripts/package-extensions.mjs`, unit tests in `extensions/browser-flow/tests/release-packaging.test.ts`, and `npm run verify:extensions` dry-run + CI verification.)
+
+### PL1. Adoption and accessibility across releases
+
+Record results in [release evidence](docs/release-evidence.md). Use the existing checklists below as the completion criteria for each study.
+
+- [ ] Run the [three independent adoption pilots](#pilot-preparation-and-product-work) for Table, Charts, and Studio using the [pilot kit](docs/adoption-pilot-kit.md). Record time to first useful result, where participants needed help, incorrect results, and lost work.
+- [ ] Have five teams try [Explain this number](#explain-this-number-across-table-charts-and-studio) with their own metrics. Record whether they can reconcile the result and whether they use the workflow again.
+- [ ] Complete the [VoiceOver and NVDA scripts](docs/screen-reader-test-scripts.md) for Table edit and rollback, Charts exploration and export, and Studio save and reopen. Record versions, focus movement, announcements, failures, and retests against the WCAG 2.2 AA target.
 
 ---
 
