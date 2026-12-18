@@ -213,7 +213,7 @@ export function extractSelectedRangeData(params: {
   let fallbackCategoryCol: TableColumn | null = null;
   if (!categoryField && matchedRows.length > 0) {
     fallbackCategoryCol =
-      visibleCols.find((c) => !colKeySet.has(c.key) && typeof matchedRows[0]!.row[c.key] === 'string') ??
+      visibleCols.find((c) => !colKeySet.has(c.key) && typeof getTableCellValue(matchedRows[0]!.row, c) === 'string') ??
       null;
     categoryField = fallbackCategoryCol ? fallbackCategoryCol.key : '__rowKey';
   }

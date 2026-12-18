@@ -7,7 +7,7 @@ import {
   resolveSelectedCellRange,
 } from './cell-range.js';
 import { buildSmartFillChanges } from './fill-series.js';
-import { collectTreeDescendantRowKeys, getTableRowKey } from './row-model.js';
+import { collectTreeDescendantRowKeys, getTableCellValue, getTableRowKey } from './row-model.js';
 import { updateTableSelectionSummaryUi } from './table-controls-bar.js';
 import { collectClearedCellChanges } from './table-editing-helpers.js';
 import { computePaginatedTableFindMatches, computeTableFindMatches, syncTableFindStatusText } from './table-find.js';
@@ -708,6 +708,7 @@ export async function clearTableSelectedCells(rt: TableRuntime, hooks: TableCoor
   if (coords.length === 0) return false;
   if (rt.options.editMode === 'batch') {
     const batchChanges: import('./types.js').TableCellChange[] = [];
+    const colByKey = new Map(rt.columns.map((c) => [c.key, c]));
     collectClearedCellChanges(
       coords,
       rt.columns,
@@ -716,10 +717,11 @@ export async function clearTableSelectedCells(rt: TableRuntime, hooks: TableCoor
       (rk, ck, nextVal) => {
         const entry = findTableDataRowByKey(rt, rk);
         if (entry) {
+          const col = colByKey.get(ck);
           batchChanges.push({
             rowKey: rk,
             columnKey: ck,
-            previousValue: entry.row[ck],
+            previousValue: col ? getTableCellValue(entry.row, col) : entry.row[ck],
             nextValue: nextVal,
             row: entry.row,
           });
@@ -923,9 +925,11 @@ export async function smartFillTableSelection(
 
   const isCellEmpty = (rIdx: number, cIdx: number): boolean => {
     const rk = dataRowKeys[rIdx]!;
-    const ck = visibleCols[cIdx]!.key;
+    const col = visibleCols[cIdx]!;
+    const ck = col.key;
     const draft = rt.draftChanges.get(`${rk}::${ck}`);
-    const val = draft ? draft.draftValue : findTableDataRowByKey(rt, rk)?.row[ck];
+    const entry = draft ? null : findTableDataRowByKey(rt, rk);
+    const val = draft ? draft.draftValue : entry ? getTableCellValue(entry.row, col) : undefined;
     return val === null || val === undefined || val === '';
   };
 

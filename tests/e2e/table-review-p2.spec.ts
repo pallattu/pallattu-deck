@@ -1004,4 +1004,91 @@ test.describe('Table review P2 regressions', () => {
     expect(overflowRes.rtlScrollW).toBeLessThanOrEqual(overflowRes.rtlClientW);
     expect(errors).toEqual([]);
   });
+
+  test('TB48: fillDown resolves valueGetter/valueSetter columns without raw matching property and supports undo/redo', async ({
+    page,
+  }) => {
+    const errors: string[] = [];
+    page.on('console', (msg) => {
+      if (msg.type() === 'error') errors.push(msg.text());
+    });
+    page.on('pageerror', (err) => errors.push(err.message));
+
+    await page.goto(DEV_BASE);
+    await page.waitForSelector('.pd-root');
+
+    await page.evaluate(async () => {
+      const { PallattuTable } = await import('/packages/table/src/index.ts');
+      const host = document.createElement('div');
+      host.id = 'tb48-host';
+      host.style.cssText = 'position:fixed;inset:0;width:620px;height:260px;background:#fff;z-index:10000;';
+      document.body.appendChild(host);
+
+      const table = new PallattuTable(host, {
+        rows: [
+          { id: '1', meta: { val: 42 } },
+          { id: '2', meta: { val: 7 } },
+          { id: '3', meta: { val: 9 } },
+        ],
+        rowKey: 'id',
+        editable: true,
+        searchable: false,
+        exportable: false,
+        columns: [
+          { key: 'id', label: 'ID', width: 80 },
+          {
+            key: 'derivedVal',
+            label: 'Derived',
+            width: 140,
+            editable: true,
+            valueGetter: (r) => (r.meta as { val: number }).val,
+            valueSetter: (r, next) => ({
+              ...r,
+              meta: { ...(r.meta as { val: number }), val: Number(next) },
+            }),
+          },
+        ],
+      });
+      (window as unknown as { __tb48?: unknown }).__tb48 = table;
+    });
+
+    const host = page.locator('#tb48-host');
+    const derivedRes = await page.evaluate(async () => {
+      const t = (window as unknown as {
+        __tb48: {
+          setCellRange: (a: { rowKey: string; columnKey: string }, b: { rowKey: string; columnKey: string }) => void;
+          fillDown: () => Promise<boolean>;
+          undoEdit: () => Promise<boolean>;
+          redoEdit: () => Promise<boolean>;
+          getRows: () => Array<{ id: string; meta: { val: number }; derivedVal?: unknown }>;
+        };
+      }).__tb48;
+      t.setCellRange({ rowKey: '1', columnKey: 'derivedVal' }, { rowKey: '3', columnKey: 'derivedVal' });
+      const filled = await t.fillDown();
+      const afterFill = t.getRows().map((r) => ({ val: r.meta.val, hasRaw: 'derivedVal' in r }));
+      const undone = await t.undoEdit();
+      const afterUndo = t.getRows().map((r) => r.meta.val);
+      const redone = await t.redoEdit();
+      const afterRedo = t.getRows().map((r) => r.meta.val);
+      return { filled, afterFill, undone, afterUndo, redone, afterRedo };
+    });
+
+    expect(derivedRes.filled).toBe(true);
+    expect(derivedRes.afterFill).toEqual([
+      { val: 42, hasRaw: false },
+      { val: 42, hasRaw: false },
+      { val: 42, hasRaw: false },
+    ]);
+    await expect(host.locator('[data-pt-row-key="3"] [data-pt-col-key="derivedVal"]')).toHaveText('42');
+    expect(derivedRes.undone).toBe(true);
+    expect(derivedRes.afterUndo).toEqual([42, 7, 9]);
+    expect(derivedRes.redone).toBe(true);
+    expect(derivedRes.afterRedo).toEqual([42, 42, 42]);
+
+    await page.evaluate(() => {
+      document.getElementById('tb48-host')?.remove();
+      delete (window as unknown as { __tb48?: unknown }).__tb48;
+    });
+    expect(errors).toEqual([]);
+  });
 });

@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
+import { buildFillDownResult, buildFillRightResult } from '../src/cell-range.js';
 import { buildTablePrintHtml, toCsv } from '../src/csv.js';
+import { applyChangesToRows } from '../src/edit-engine.js';
 import { resolveTableMessages } from '../src/messages.js';
 import { computeTablePivot, PIVOT_KEY_FIELD } from '../src/pivot-engine.js';
 import { startTableCellEdit, startTableRowEdit } from '../src/table-editing-coordinator.js';
@@ -19,6 +21,7 @@ import {
   pasteTableTsv,
   reconcileTableCellSelection,
   recomputeTableFindMatches,
+  smartFillTableSelection,
 } from '../src/table-selection-find-coordinator.js';
 import { fitTableColumnsToViewport, resolveTableColumnsState } from '../src/table-state-columns-coordinator.js';
 import {
@@ -755,5 +758,106 @@ describe('Table review P2 regressions', () => {
     fitTableColumnsToViewport(rt, hooks);
     // 28 (drag) + 36 (select) + 100 (pinL) + flex columns = exact 848 with zero overflow
     expect(getTableTotalWidth(rt)).toBe(848);
+  });
+
+  it('TB48: Fill Down, Smart Fill, and undo resolve derived valueGetter/valueSetter columns', async () => {
+    const budgetCol = {
+      key: 'budgetView',
+      label: 'Budget',
+      editable: true,
+      editor: 'number' as const,
+      valueGetter: (r: Record<string, unknown>) => (r.meta as { budget: number }).budget,
+      valueSetter: (r: Record<string, unknown>, v: unknown) => ({
+        ...r,
+        meta: { ...(r.meta as { budget: number }), budget: Number(v) },
+      }),
+    };
+    const otherCol = {
+      key: 'seedCopy',
+      label: 'Target',
+      editable: true,
+      editor: 'number' as const,
+      valueGetter: (r: Record<string, unknown>) => (r.meta as { target: number }).target,
+      valueSetter: (r: Record<string, unknown>, v: unknown) => ({
+        ...r,
+        meta: { ...(r.meta as { target: number }), target: Number(v) },
+      }),
+    };
+    const columns = [budgetCol, otherCol];
+    const rows = [
+      { id: '1', meta: { budget: 100, target: 0 } },
+      { id: '2', meta: { budget: 200, target: 0 } },
+      { id: '3', meta: { budget: 300, target: 0 } },
+    ];
+    const opts = { rows, rowKey: 'id', columns, editable: true };
+    const findByKey = (rk: string) => {
+      const idx = opts.rows.findIndex((r) => r.id === rk);
+      return idx >= 0 ? { row: opts.rows[idx]!, index: idx } : null;
+    };
+
+    const downCoords = [
+      { rowKey: '1', columnKey: 'budgetView' },
+      { rowKey: '2', columnKey: 'budgetView' },
+      { rowKey: '3', columnKey: 'budgetView' },
+    ];
+    const downRes = buildFillDownResult(downCoords, columns, opts, findByKey);
+    expect(downRes.rejected).toEqual([]);
+    expect(downRes.changes.map((c) => [c.rowKey, c.previousValue, c.nextValue])).toEqual([
+      ['2', 200, 100],
+      ['3', 300, 100],
+    ]);
+
+    const colByKey = new Map(columns.map((c) => [c.key, c]));
+    const updatedRows = applyChangesToRows(rows, opts, downRes.changes, false, colByKey);
+    expect((updatedRows[1]!.meta as { budget: number }).budget).toBe(100);
+    expect((updatedRows[2]!.meta as { budget: number }).budget).toBe(100);
+    expect((updatedRows[1] as Record<string, unknown>).budgetView).toBeUndefined();
+
+    // Fill Right reads budgetView getter too
+    const rightRes = buildFillRightResult(
+      [
+        { rowKey: '1', columnKey: 'budgetView' },
+        { rowKey: '1', columnKey: 'seedCopy' },
+      ],
+      columns,
+      opts,
+      findByKey
+    );
+    expect(rightRes.changes).toHaveLength(1);
+    expect(rightRes.changes[0]!.nextValue).toBe(100);
+
+    // Smart Fill Down uses resolved valueGetter (distinguishes non-empty seed rows 1 & 2 from empty row 3)
+    const sparseRows = [
+      { id: '1', meta: { budget: 10, target: 0 } },
+      { id: '2', meta: { budget: 20, target: 0 } },
+      { id: '3', meta: { budget: null as unknown as number, target: 0 } },
+    ];
+    let committedChanges: Array<{ rowKey: string; nextValue: unknown }> = [];
+    const rt = {
+      options: { rows: sparseRows, rowKey: 'id', columns, editable: true },
+      columns,
+      columnOrder: ['budgetView', 'seedCopy'],
+      hiddenColumns: new Set<string>(),
+      collapsedColumnGroups: new Set<string>(),
+      pinnedColumns: new Map(),
+      displayRows: sparseRows.map((row, dataIndex) => ({ kind: 'data' as const, row, dataIndex })),
+      cellRanges: [{ start: { rowKey: '1', columnKey: 'budgetView' }, end: { rowKey: '3', columnKey: 'budgetView' } }],
+      activeCell: { rowKey: '1', columnKey: 'budgetView' },
+      draftChanges: new Map(),
+      pivotConfig: null,
+      pivotResult: null,
+      remoteModel: null,
+    } as unknown as TableRuntime;
+    const hooks = {
+      setCellRange: () => {},
+      commitCellChanges: async (chs: Array<{ rowKey: string; nextValue: unknown }>) => {
+        committedChanges = chs;
+        return true;
+      },
+    } as unknown as TableCoordinatorHooks;
+
+    const smartOk = await smartFillTableSelection(rt, hooks, 'down');
+    expect(smartOk).toBe(true);
+    expect(committedChanges).toEqual([{ rowKey: '3', columnKey: 'budgetView', previousValue: null, nextValue: 30, row: sparseRows[2] }]);
   });
 });
