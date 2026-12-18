@@ -17,6 +17,12 @@ export {
 } from './column-groups.js';
 export { computeFillSeriesValues } from './fill-series.js';
 export {
+  buildProposedRowsSnapshot,
+  normalizeBatchValidationErrors,
+  normalizeRowValidationErrors,
+  runCrossValidation,
+} from './cross-validation.js';
+export {
   applyConflictResolutions,
   applyRowRevision,
   buildRecordConflicts,
@@ -123,6 +129,9 @@ export type {
   TableAggFunc,
   TableAsyncTransactionResult,
   TableBatchSaveResult,
+  TableBatchValidationContext,
+  TableBatchValidationResult,
+  TableBatchValidator,
   TableBulkChangeItem,
   TableBulkChangeKind,
   TableBulkChangePreview,
@@ -201,6 +210,9 @@ export type {
   TableRowSaveConflict,
   TableRowSelectionMode,
   TableRowTransaction,
+  TableRowValidationContext,
+  TableRowValidationResult,
+  TableRowValidator,
   TableSelectionDescriptor,
   TableSelectionEligibility,
   TableSelectionMode,
@@ -216,6 +228,7 @@ export type {
   TableThemeTokens,
   TableThresholdRule,
   TableTreeDataOptions,
+  TableValidationError,
   TableValueFormat,
   TableValueGetter,
   TableXlsxExportOptions,

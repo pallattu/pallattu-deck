@@ -72,6 +72,7 @@ export interface TableViewportContext {
   findMatchKeys?: Set<string>;
   activeFindKey?: string | null;
   draftChanges?: Map<string, TableDraftCellChange>;
+  externalValidationErrors?: Map<string, string>;
   flashedCells?: Map<string, 'up' | 'down' | 'neutral'>;
   conditionalFormats?: TableConditionalFormatRule[];
   conditionalFormatCtx?: ConditionalFormatContext | null;
@@ -690,11 +691,13 @@ function renderTableViewportInner(ctx: TableViewportContext): void {
       }
 
       const draft = ctx.draftChanges?.get(cellId);
-      const draftError = draft ? (draft.validationError ?? draft.saveError) : null;
+      const extError = ctx.externalValidationErrors?.get(cellId) ?? null;
+      const draftError = (draft ? (draft.validationError ?? draft.saveError) : null) ?? extError;
       if (draft) {
         cell.dataset.ptCellDraft = 'true';
         if (draftError) {
           cell.dataset.ptCellError = 'true';
+          cell.setAttribute('aria-invalid', 'true');
           cell.style.boxShadow = 'inset 0 0 0 2px #dc2626';
           cell.style.background = 'color-mix(in srgb, #dc2626 10%, var(--pd-surface, #ffffff))';
           cell.title = draftError;
@@ -703,6 +706,12 @@ function renderTableViewportInner(ctx: TableViewportContext): void {
           cell.style.background = 'color-mix(in srgb, #f59e0b 10%, var(--pd-surface, #ffffff))';
           cell.title = ctx.messages.draftCell(String(draft.originalValue ?? ''));
         }
+      } else if (extError) {
+        cell.dataset.ptCellError = 'true';
+        cell.setAttribute('aria-invalid', 'true');
+        cell.style.boxShadow = 'inset 0 0 0 2px #dc2626';
+        cell.style.background = 'color-mix(in srgb, #dc2626 10%, var(--pd-surface, #ffffff))';
+        cell.title = extError;
       }
 
       const raw = draft ? draft.draftValue : getTableCellValue(actionRow, col);
@@ -767,7 +776,7 @@ function renderTableViewportInner(ctx: TableViewportContext): void {
                 ctx.onEditorCommit(actionRowKey, col.key, nextValue, move),
               cancel: () => ctx.onEditorCancel(),
               allowInvalidCommit: ctx.options.editMode === 'batch',
-              validationError: draft?.validationError ?? draft?.saveError ?? null,
+              validationError: (draft ? (draft.validationError ?? draft.saveError) : null) ?? extError ?? null,
             },
             ctx.messages,
             {

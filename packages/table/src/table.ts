@@ -13,6 +13,7 @@ import {
   announceTableStatus,
   applyTableTransaction,
   cancelTableCellEdit,
+  cancelTableCrossValidation,
   cancelTableRowEdit,
   clearTableEditBanner,
   closeTableConflictDialog,
@@ -26,6 +27,7 @@ import {
   focusFirstInvalidTableCell,
   getInvalidTableDraftCells,
   getTableDraftChanges,
+  getTableValidationErrors,
   openTableConflictResolver,
   redoTableEdit,
   renderTableDraftBarUi,
@@ -33,6 +35,7 @@ import {
   resetTableEditStateForDatasetReplacement,
   resolveTableSaveConflicts,
   retryLastFailedTableEdit,
+  runTableCrossValidation,
   saveTableDrafts,
   stageTableDraftChange,
   stageTableDraftChanges,
@@ -213,6 +216,7 @@ import type {
   TableSideBarPanelId,
   TableSort,
   TableState,
+  TableValidationError,
   TableXlsxExportOptions,
 } from './types.js';
 
@@ -430,6 +434,7 @@ export class Table {
       saveDrafts: () => this.saveDrafts(),
       discardDrafts: () => this.discardDrafts(),
       openConflictResolver: () => this.openConflictResolver(),
+      runCrossValidation: () => runTableCrossValidation(this.rt, this.hooks),
       startCellEdit: (rk, ck, ch) => this.startCellEdit(rk, ck, ch),
       cancelCellEdit: () => this.cancelCellEdit(),
       startRowEdit: (rk, ck) => this.startRowEdit(rk, ck),
@@ -834,6 +839,7 @@ export class Table {
     this.rt.fillDragCleanup = null;
     cancelTableBulkPreview(this.rt, this.hooks);
     closeTableConflictDialog(this.rt, false);
+    cancelTableCrossValidation(this.rt);
     destroyActiveCellEditor(this.rt);
     runTableCellCleanups(this.rt);
     this.resizeObserver?.disconnect();
@@ -851,6 +857,10 @@ export class Table {
   get canRedoEdit(): boolean { return this.rt.editHistory.canRedo; }
   getDraftChanges(): TableDraftCellChange[] { return getTableDraftChanges(this.rt); }
   getInvalidDraftCells(): TableDraftCellChange[] { return getInvalidTableDraftCells(this.rt); }
+  getValidationErrors(): TableValidationError[] { return getTableValidationErrors(this.rt); }
+  validateDrafts(): Promise<TableValidationError[]> {
+    return runTableCrossValidation(this.rt, this.hooks);
+  }
   focusFirstInvalidCell(options?: { startEdit?: boolean }): TableCellCoords | null {
     return focusFirstInvalidTableCell(this.rt, this.hooks, options);
   }

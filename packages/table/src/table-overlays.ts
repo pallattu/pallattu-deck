@@ -19,6 +19,7 @@ export function renderTableDraftBar(
     lastDraftStatusText: string | null;
     savingDrafts: boolean;
     conflictCount?: number;
+    externalValidationErrorCount?: number;
   },
   messages: ResolvedTableMessages,
   callbacks: {
@@ -29,8 +30,8 @@ export function renderTableDraftBar(
     onOpenConflicts?: () => void;
   }
 ): void {
-  const { drafts, lastDraftStatusText, savingDrafts, conflictCount = 0 } = state;
-  if (drafts.length === 0 && !lastDraftStatusText && conflictCount === 0) {
+  const { drafts, lastDraftStatusText, savingDrafts, conflictCount = 0, externalValidationErrorCount = 0 } = state;
+  if (drafts.length === 0 && !lastDraftStatusText && conflictCount === 0 && externalValidationErrorCount === 0) {
     draftBarEl.style.display = 'none';
     draftBarEl.innerHTML = '';
     return;
@@ -40,7 +41,10 @@ export function renderTableDraftBar(
   draftBarEl.setAttribute('aria-label', messages.draftStatusRegion);
   draftBarEl.style.display = 'flex';
   const rowKeys = new Set(drafts.map((d) => d.rowKey));
-  const valErrCount = drafts.filter((d) => d.validationError !== null).length;
+  const valErrCount = Math.max(
+    drafts.filter((d) => d.validationError !== null).length,
+    externalValidationErrorCount
+  );
   const saveErrCount = drafts.filter((d) => d.saveError !== null).length;
   const hasError = valErrCount > 0 || saveErrCount > 0 || conflictCount > 0;
 

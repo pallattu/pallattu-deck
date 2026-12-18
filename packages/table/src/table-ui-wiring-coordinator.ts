@@ -442,6 +442,7 @@ export function renderTableVisibleRowsUi(rt: TableRuntime, hooks: TableCoordinat
     findMatches: rt.findMatches,
     findIndex: rt.findIndex,
     draftChanges: rt.draftChanges,
+    externalValidationErrors: rt.externalValidationErrors,
     flashedCells: rt.flashedCells,
     conditionalFormats: rt.conditionalFormats,
     conditionalFormatCtx: rt.conditionalFormatCtx,
@@ -475,6 +476,7 @@ export function renderTableVisibleRowsUi(rt: TableRuntime, hooks: TableCoordinat
     onMoveRowTo: hooks.moveRowTo,
     onCommitRowEdit: hooks.commitRowEdit,
     onCancelRowEdit: hooks.cancelRowEdit,
+    onRowEditFieldValidated: () => { void hooks.runCrossValidation?.(); },
     onRowActivated: (displayIndex, row, dataIndex) => {
       rt.focusedDisplayIndex = displayIndex;
       rt.focusedRowKey = getTableDisplayRowKey(rt, row, dataIndex);

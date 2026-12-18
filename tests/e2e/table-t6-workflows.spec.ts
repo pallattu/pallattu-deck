@@ -563,4 +563,179 @@ test.describe('Pallattu Table T6 workflows', () => {
     expect(audit.serializedState).not.toContain('onRequestRemoteExport');
     expect(errors).toEqual([]);
   });
+
+  test('T6.4: attaches cross-field and cross-row validation messages, keeps work editable, and ignores superseded async results', async ({
+    page,
+  }) => {
+    const errors: string[] = [];
+    page.on('console', (msg) => {
+      if (msg.type() === 'error') errors.push(msg.text());
+    });
+    page.on('pageerror', (err) => errors.push(err.message));
+
+    await page.goto(ADAPTERS_HARNESS_URL);
+
+    // 1. Cross-field date check in row edit mode keeps inputs editable and blocks invalid commit
+    await page.evaluate(async () => {
+      const { Table } = await import('/packages/table/src/index.ts');
+      const host = document.createElement('div');
+      host.id = 't64-row';
+      host.style.cssText = 'height:220px;width:640px;margin-bottom:12px;';
+      document.body.appendChild(host);
+
+      (window as unknown as { __t64RowCommits: number }).__t64RowCommits = 0;
+      const table = new Table(host, {
+        rows: [
+          { id: 'D1', startDate: '2026-06-10', endDate: '2026-06-20' },
+        ],
+        rowKey: 'id',
+        editable: true,
+        editMode: 'row',
+        columns: [
+          { key: 'id', label: 'ID', width: 70 },
+          { key: 'startDate', label: 'Start', width: 150, editor: 'date', editable: true },
+          { key: 'endDate', label: 'End', width: 150, editor: 'date', editable: true },
+        ],
+        validateRow: ({ proposedRow }) => {
+          const s = String(proposedRow.startDate ?? '');
+          const e = String(proposedRow.endDate ?? '');
+          if (s && e && e < s) {
+            return {
+              startDate: 'Start cannot exceed end',
+              endDate: 'End cannot precede start',
+            };
+          }
+          return null;
+        },
+        onRowEditCommit: async () => {
+          (window as unknown as { __t64RowCommits: number }).__t64RowCommits += 1;
+          return true;
+        },
+      });
+      (window as unknown as { __t64RowTable?: unknown }).__t64RowTable = table;
+      table.startRowEdit('D1', 'endDate');
+    });
+
+    const endInput = page.locator('#t64-row [data-pt-row-edit-field="endDate"]');
+    const startInput = page.locator('#t64-row [data-pt-row-edit-field="startDate"]');
+    await endInput.fill('2026-06-05');
+    await endInput.dispatchEvent('change');
+    await expect(endInput).toHaveAttribute('aria-invalid', 'true');
+    await expect(startInput).toHaveAttribute('aria-invalid', 'true');
+
+    // Attempt save -> blocked; inputs remain open & editable
+    await page.locator('#t64-row [data-pt-row-edit-save="true"]').click();
+    expect(await page.evaluate(() => (window as unknown as { __t64RowCommits: number }).__t64RowCommits)).toBe(0);
+    await expect(endInput).toBeVisible();
+
+    // Fix date -> errors clear & save succeeds
+    await endInput.fill('2026-06-25');
+    await endInput.dispatchEvent('change');
+    await expect(endInput).not.toHaveAttribute('aria-invalid', 'true');
+    await page.locator('#t64-row [data-pt-row-edit-save="true"]').click();
+    expect(await page.evaluate(() => (window as unknown as { __t64RowCommits: number }).__t64RowCommits)).toBe(1);
+
+    // 2. Cross-row duplicate accountCode in batch mode with slow/superseded async validator
+    await page.evaluate(async () => {
+      const { Table } = await import('/packages/table/src/index.ts');
+      const host = document.createElement('div');
+      host.id = 't64-batch';
+      host.style.cssText = 'height:240px;width:640px;';
+      document.body.appendChild(host);
+
+      let saveCalls = 0;
+      const table = new Table(host, {
+        rows: [
+          { id: 'A1', accountCode: '1000', name: 'Cash' },
+          { id: 'A2', accountCode: '2000', name: 'Receivables' },
+        ],
+        rowKey: 'id',
+        editable: true,
+        editMode: 'batch',
+        columns: [
+          { key: 'id', label: 'ID', width: 70 },
+          { key: 'accountCode', label: 'Account Code', width: 140, editable: true },
+          { key: 'name', label: 'Name', width: 180, editable: true },
+        ],
+        validateBatch: async ({ proposedRows }) => {
+          const a2Code = String(proposedRows.find((r) => r.id === 'A2')?.accountCode ?? '');
+          // Deliberately make '1000' duplicate check much slower than '3000' valid check
+          // so a slow stale duplicate response resolves AFTER a fast fix if not ignored!
+          const delayMs = a2Code === '1000' ? 140 : 15;
+          await new Promise((r) => setTimeout(r, delayMs));
+          const seen = new Map<string, string[]>();
+          for (const r of proposedRows) {
+            const c = String(r.accountCode ?? '');
+            const list = seen.get(c) ?? [];
+            list.push(String(r.id));
+            seen.set(c, list);
+          }
+          const out: Array<{ rowKey: string; columnKey: string; message: string }> = [];
+          for (const [c, keys] of seen.entries()) {
+            if (keys.length > 1) {
+              for (const rk of keys) {
+                out.push({ rowKey: rk, columnKey: 'accountCode', message: `Duplicate account code ${c}` });
+              }
+            }
+          }
+          return out;
+        },
+        onSaveDrafts: async (drafts) => {
+          saveCalls += 1;
+          return { acceptedRowKeys: Array.from(new Set(drafts.map((d) => d.rowKey))) };
+        },
+      });
+      (window as unknown as { __t64Batch?: typeof table; __t64BatchSaveCalls?: () => number }).__t64Batch = table;
+      (window as unknown as { __t64BatchSaveCalls: () => number }).__t64BatchSaveCalls = () => saveCalls;
+
+      // Stage duplicate '1000' on A2 (triggers slow 140ms validation)
+      table.startCellEdit('A2', 'accountCode');
+      const inp = host.querySelector<HTMLInputElement>('[data-pt-row-key="A2"] input')!;
+      inp.value = '1000';
+      inp.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    });
+
+    // Wait for slow duplicate validation to complete & flag BOTH A1 and A2
+    const dupA1 = page.locator('#t64-batch [data-pt-row-key="A1"] [data-pt-col-key="accountCode"]');
+    const dupA2 = page.locator('#t64-batch [data-pt-row-key="A2"] [data-pt-col-key="accountCode"]');
+    await expect(dupA1).toHaveAttribute('data-pt-cell-error', 'true');
+    await expect(dupA2).toHaveAttribute('data-pt-cell-error', 'true');
+    await expect(page.locator('#t64-batch [data-pt-draft-save="true"]')).toBeDisabled();
+
+    // Now test superseded async result: stage slow duplicate '1000' -> quickly supersede with valid '3000'
+    await page.evaluate(() => {
+      const t = (window as unknown as {
+        __t64Batch: {
+          startCellEdit: (rk: string, ck: string) => boolean;
+          discardDrafts: () => void;
+        };
+      }).__t64Batch;
+      t.discardDrafts();
+      const host = document.getElementById('t64-batch')!;
+
+      t.startCellEdit('A2', 'accountCode');
+      let inp = host.querySelector<HTMLInputElement>('[data-pt-row-key="A2"] input')!;
+      inp.value = '1000';
+      inp.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+
+      setTimeout(() => {
+        t.startCellEdit('A2', 'accountCode');
+        inp = host.querySelector<HTMLInputElement>('[data-pt-row-key="A2"] input')!;
+        inp.value = '3000';
+        inp.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+      }, 25);
+    });
+
+    // Wait well past slow 140ms validator -> superseded error MUST stay cleared and Save enabled
+    await page.waitForTimeout(220);
+    await expect(dupA1).not.toHaveAttribute('data-pt-cell-error', 'true');
+    await expect(dupA2).not.toHaveAttribute('data-pt-cell-error', 'true');
+    await expect(page.locator('#t64-batch [data-pt-draft-save="true"]')).toBeEnabled();
+
+    await page.locator('#t64-batch [data-pt-draft-save="true"]').click();
+    await expect.poll(() =>
+      page.evaluate(() => (window as unknown as { __t64BatchSaveCalls: () => number }).__t64BatchSaveCalls()),
+    ).toBe(1);
+    expect(errors).toEqual([]);
+  });
 });

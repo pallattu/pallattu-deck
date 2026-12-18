@@ -1,9 +1,10 @@
 import { diffUpdatedRows } from './async-transactions.js';
 import { applyConflictResolutions } from './conflict-resolution.js';
 import { openConflictResolutionDialog } from './conflict-dialog.js';
+import { runCrossValidation } from './cross-validation.js';
 import { applyChangesToRows, findIdentityMutatingRowKey, isColumnEditable } from './edit-engine.js';
 import { applyRowTransaction, applyRowTransactionSequence } from './remote-row-model.js';
-import { buildRowEditChanges, createRowEditSession, validateRowEditSession } from './row-editing.js';
+import { buildRowEditChanges, createRowEditSession, syncRowEditDomErrors, validateRowEditSession } from './row-editing.js';
 import { findMaterializedDisplayRowIndex } from './remote-view.js';
 import { getTableRowKey, makeTableCellKey } from './row-model.js';
 import { commitDraftChanges, stageDraftCellChange } from './table-drafts.js';
@@ -37,6 +38,7 @@ import type {
   TableRecordConflict,
   TableRow,
   TableRowTransaction,
+  TableValidationError,
 } from './types.js';
 
 function captureActiveOperationFocusTarget(rt: TableRuntime, explicitTarget?: HTMLElement | null): HTMLElement | null {
@@ -281,6 +283,7 @@ export function resetTableEditStateForDatasetReplacement(
   rt.pendingConflicts = [];
   rt.conflictDialog?.close(false);
   rt.conflictDialog = null;
+  cancelTableCrossValidation(rt);
   rt.activeDraftSaveId = null;
   rt.savingDrafts = false;
   rt.lastDraftStatusText = null;
@@ -476,6 +479,7 @@ export function discardTableDrafts(rt: TableRuntime, hooks: TableCoordinatorHook
   rt.pendingConflicts = [];
   rt.conflictDialog?.close(false);
   rt.conflictDialog = null;
+  cancelTableCrossValidation(rt);
   rt.lastDraftStatusText = null;
   destroyActiveCellEditor(rt);
   rt.editingCell = null;
@@ -523,6 +527,9 @@ export function stageTableDraftChange(
   hooks.renderDraftBar();
   hooks.renderVisibleRows();
   rt.options.onDraftsChange?.(getTableDraftChanges(rt));
+  if (rt.options.validateRow || rt.options.validateBatch) {
+    void runTableCrossValidation(rt, hooks);
+  }
 }
 
 export function stageTableDraftChanges(
@@ -553,6 +560,9 @@ export function stageTableDraftChanges(
   hooks.renderVisibleRows();
   hooks.updateSelectionSummary();
   rt.options.onDraftsChange?.(getTableDraftChanges(rt));
+  if (rt.options.validateRow || rt.options.validateBatch) {
+    void runTableCrossValidation(rt, hooks);
+  }
   return stagedCount;
 }
 
@@ -569,10 +579,159 @@ export function announceTableStatus(rt: TableRuntime, text: string | null): void
   el.textContent = text;
 }
 
+export function cancelTableCrossValidation(rt: TableRuntime): void {
+  rt.validationSeq = (rt.validationSeq ?? 0) + 1;
+  rt.validationAbort?.abort();
+  rt.validationAbort = null;
+  rt.externalValidationErrors?.clear();
+  rt.externalValidationList = [];
+}
+
+function getCombinedValidationErrorCount(rt: TableRuntime): number {
+  const keys = new Set<string>();
+  for (const d of rt.draftChanges.values()) {
+    if (d.validationError !== null) keys.add(makeTableCellKey(d.rowKey, d.columnKey));
+  }
+  if (rt.externalValidationErrors) {
+    for (const key of rt.externalValidationErrors.keys()) {
+      keys.add(key);
+    }
+  }
+  return keys.size;
+}
+
+export function getTableValidationErrors(rt: TableRuntime): TableValidationError[] {
+  const combined = new Map<string, TableValidationError>();
+  for (const d of rt.draftChanges.values()) {
+    if (d.validationError) {
+      const k = makeTableCellKey(d.rowKey, d.columnKey);
+      combined.set(k, { rowKey: d.rowKey, columnKey: d.columnKey, message: d.validationError });
+    }
+  }
+  for (const err of rt.externalValidationList ?? []) {
+    const k = makeTableCellKey(err.rowKey, err.columnKey);
+    if (!combined.has(k)) combined.set(k, { ...err });
+  }
+  if (rt.rowEditSession) {
+    for (const [colKey, message] of rt.rowEditSession.errors.entries()) {
+      const k = makeTableCellKey(rt.rowEditSession.rowKey, colKey);
+      if (!combined.has(k)) {
+        combined.set(k, { rowKey: rt.rowEditSession.rowKey, columnKey: colKey, message });
+      }
+    }
+  }
+  return Array.from(combined.values());
+}
+
+export async function runTableCrossValidation(
+  rt: TableRuntime,
+  hooks: TableCoordinatorHooks
+): Promise<TableValidationError[]> {
+  if (!rt.externalValidationErrors) rt.externalValidationErrors = new Map();
+  if (!rt.externalValidationList) rt.externalValidationList = [];
+  rt.validationAbort?.abort();
+  const controller = new AbortController();
+  rt.validationAbort = controller;
+  const seq = (rt.validationSeq = (rt.validationSeq ?? 0) + 1);
+  const epoch = rt.dataEpoch;
+
+  const hasValidators = Boolean(rt.options.validateRow || rt.options.validateBatch);
+  if (!hasValidators) {
+    const hadAny = rt.externalValidationErrors.size > 0;
+    rt.externalValidationErrors.clear();
+    rt.externalValidationList = [];
+    if (hadAny) {
+      if (rt.rowEditSession && rt.dom?.viewportEl) {
+        validateRowEditSession(rt.rowEditSession, rt.columns, rt.options);
+        syncRowEditDomErrors(rt.dom.viewportEl, rt.rowEditSession);
+        hooks.syncPanels();
+      } else {
+        hooks.renderDraftBar();
+        hooks.renderVisibleRows();
+      }
+    }
+    return [];
+  }
+
+  let errors: TableValidationError[] = [];
+  try {
+    errors = await runCrossValidation({
+      rows: rt.options.rows,
+      options: rt.options,
+      columns: rt.columns,
+      draftChanges: rt.draftChanges,
+      rowEditOverlay: rt.rowEditSession
+        ? { rowKey: rt.rowEditSession.rowKey, draftValues: rt.rowEditSession.draftValues }
+        : null,
+      signal: controller.signal,
+    });
+  } catch (err) {
+    if (seq !== rt.validationSeq || epoch !== rt.dataEpoch || rt.destroyed || controller.signal.aborted) {
+      return [];
+    }
+    const firstRowKey = rt.rowEditSession?.rowKey ?? Array.from(rt.draftChanges.values())[0]?.rowKey ?? '';
+    const firstColKey = rt.columns[0]?.key ?? '';
+    const message = err instanceof Error ? err.message : String(err);
+    errors = firstRowKey && firstColKey ? [{ rowKey: firstRowKey, columnKey: firstColKey, message }] : [];
+  }
+
+  if (seq !== rt.validationSeq || epoch !== rt.dataEpoch || rt.destroyed || controller.signal.aborted) {
+    return [];
+  }
+  rt.validationAbort = null;
+  rt.externalValidationErrors.clear();
+  rt.externalValidationList = errors.map((e) => ({ ...e }));
+  for (const err of errors) {
+    rt.externalValidationErrors.set(makeTableCellKey(err.rowKey, err.columnKey), err.message);
+  }
+
+  if (rt.rowEditSession) {
+    validateRowEditSession(rt.rowEditSession, rt.columns, rt.options);
+    for (const err of errors) {
+      if (err.rowKey === rt.rowEditSession.rowKey && !rt.rowEditSession.errors.has(err.columnKey)) {
+        rt.rowEditSession.errors.set(err.columnKey, err.message);
+      }
+    }
+    if (rt.dom?.viewportEl) {
+      syncRowEditDomErrors(rt.dom.viewportEl, rt.rowEditSession);
+    }
+    hooks.syncPanels();
+  } else {
+    hooks.renderDraftBar();
+    hooks.renderVisibleRows();
+  }
+
+  return errors.map((e) => ({ ...e }));
+}
+
 export function getInvalidTableDraftCells(rt: TableRuntime): TableDraftCellChange[] {
-  const invalid = Array.from(rt.draftChanges.values())
-    .filter((d) => d.validationError !== null || d.saveError !== null)
-    .map((d) => ({ ...d }));
+  const byCell = new Map<string, TableDraftCellChange>();
+  for (const d of rt.draftChanges.values()) {
+    if (d.validationError !== null || d.saveError !== null) {
+      byCell.set(makeTableCellKey(d.rowKey, d.columnKey), { ...d });
+    }
+  }
+  for (const ext of rt.externalValidationList ?? []) {
+    const key = makeTableCellKey(ext.rowKey, ext.columnKey);
+    const existing = byCell.get(key);
+    if (existing) continue;
+    const draft = rt.draftChanges.get(key);
+    if (draft) {
+      byCell.set(key, { ...draft, validationError: ext.message });
+    } else {
+      const entry = findTableDataRowByKey(rt, ext.rowKey);
+      const val = entry?.row[ext.columnKey];
+      byCell.set(key, {
+        rowKey: ext.rowKey,
+        columnKey: ext.columnKey,
+        originalValue: val,
+        draftValue: val,
+        validationError: ext.message,
+        saveError: null,
+      });
+    }
+  }
+  const invalid = Array.from(byCell.values());
   if (invalid.length <= 1) return invalid;
 
   const sourceRows = rt.processedRows.length > 0 ? rt.processedRows : rt.options.rows;
@@ -766,6 +925,27 @@ export async function saveTableDrafts(rt: TableRuntime, hooks: TableCoordinatorH
     return { savedRowKeys: [], rejectedRows: {}, validationErrors: 0 };
   }
   rt.lastAnnouncedStatus = null;
+  if (rt.options.validateRow || rt.options.validateBatch) {
+    await runTableCrossValidation(rt, hooks);
+    if (rt.destroyed) {
+      return { savedRowKeys: [], rejectedRows: {}, validationErrors: 0 };
+    }
+  }
+  if ((rt.externalValidationErrors?.size ?? 0) > 0) {
+    const totalValidationErrors = getCombinedValidationErrorCount(rt);
+    const errText = rt.messages.fixValidationErrors(totalValidationErrors);
+    rt.lastDraftStatusText = errText;
+    renderTableDraftBarUi(rt, hooks);
+    announceTableStatus(rt, errText);
+    rt.options.onOperationError?.({
+      operation: 'draft-save',
+      reason: 'validation',
+      message: errText,
+      retryable: false,
+      rowKeys: Array.from(new Set((rt.externalValidationList ?? []).map((e) => e.rowKey))),
+    });
+    return { savedRowKeys: [], rejectedRows: {}, validationErrors: totalValidationErrors };
+  }
   return commitDraftChanges({
     allDrafts: getTableDraftChanges(rt),
     draftChanges: rt.draftChanges,
@@ -821,7 +1001,8 @@ export function renderTableDraftBarUi(rt: TableRuntime, hooks: TableCoordinatorH
       drafts: getTableDraftChanges(rt),
       lastDraftStatusText: rt.lastDraftStatusText,
       savingDrafts: rt.savingDrafts,
-      conflictCount: rt.pendingConflicts.length,
+      conflictCount: rt.pendingConflicts?.length ?? 0,
+      externalValidationErrorCount: getCombinedValidationErrorCount(rt),
     },
     rt.messages,
     {
@@ -916,6 +1097,7 @@ export function startTableRowEdit(
 export function cancelTableRowEdit(rt: TableRuntime, hooks: TableCoordinatorHooks): void {
   if (!rt.rowEditSession) return;
   rt.rowEditSession = null;
+  cancelTableCrossValidation(rt);
   hooks.syncPanels();
   hooks.renderVisibleRows();
   rt.dom.scrollerEl.focus();
@@ -924,7 +1106,12 @@ export function cancelTableRowEdit(rt: TableRuntime, hooks: TableCoordinatorHook
 export async function commitTableRowEdit(rt: TableRuntime, hooks: TableCoordinatorHooks): Promise<boolean> {
   const session = rt.rowEditSession;
   if (!session || session.saving) return false;
-  if (!validateRowEditSession(session, rt.columns, rt.options)) {
+  const syncValid = validateRowEditSession(session, rt.columns, rt.options);
+  if (rt.options.validateRow || rt.options.validateBatch) {
+    await runTableCrossValidation(rt, hooks);
+    if (rt.destroyed || rt.rowEditSession !== session) return false;
+  }
+  if (!syncValid || session.errors.size > 0) {
     rt.options.onOperationError?.({
       operation: 'row-edit',
       reason: 'validation',
@@ -932,6 +1119,7 @@ export async function commitTableRowEdit(rt: TableRuntime, hooks: TableCoordinat
       retryable: false,
       rowKeys: [session.rowKey],
     });
+    if (rt.dom?.viewportEl) syncRowEditDomErrors(rt.dom.viewportEl, session);
     hooks.syncPanels();
     hooks.renderVisibleRows();
     return false;
@@ -1001,6 +1189,7 @@ export async function commitTableRowEdit(rt: TableRuntime, hooks: TableCoordinat
   }
   if (!isCurrentSession()) return false;
   rt.rowEditSession = null;
+  cancelTableCrossValidation(rt);
   hooks.syncPanels();
   return hooks.commitCellChanges(changes, true);
 }

@@ -360,6 +360,48 @@ export type TableCellValidator = (
   ctx: TableCellRenderContext
 ) => string | null | undefined;
 
+export interface TableValidationError {
+  rowKey: string;
+  columnKey: string;
+  message: string;
+}
+
+export interface TableRowValidationContext {
+  rowKey: string;
+  proposedRow: TableRow;
+  originalRow: TableRow;
+  proposedRows: TableRow[];
+  changedColumns: string[];
+  signal: AbortSignal;
+}
+
+export type TableRowValidationResult =
+  | null
+  | undefined
+  | Record<string, string | null | undefined>
+  | TableValidationError[];
+
+export type TableRowValidator = (
+  ctx: TableRowValidationContext
+) => TableRowValidationResult | Promise<TableRowValidationResult>;
+
+export interface TableBatchValidationContext {
+  drafts: TableDraftCellChange[];
+  proposedRows: TableRow[];
+  proposedRowsByKey: Record<string, TableRow>;
+  signal: AbortSignal;
+}
+
+export type TableBatchValidationResult =
+  | null
+  | undefined
+  | TableValidationError[]
+  | Record<string, Record<string, string | null | undefined>>;
+
+export type TableBatchValidator = (
+  ctx: TableBatchValidationContext
+) => TableBatchValidationResult | Promise<TableBatchValidationResult>;
+
 export type TableEditMode = 'immediate' | 'batch' | 'row';
 
 export interface TableDraftCellChange {
@@ -878,6 +920,10 @@ export interface TableOptions {
   /** Optional configuration for collapsible or labeled multi-tier column header groups. */
   columnGroups?: TableColumnGroupConfig[];
   editable?: boolean;
+  /** Cross-field validator invoked against a proposed row snapshot during batch/row editing. */
+  validateRow?: TableRowValidator;
+  /** Cross-row / batch validator invoked across proposed rows during batch/row editing. */
+  validateBatch?: TableBatchValidator;
   /** 'immediate' (default), 'batch' for multi-row draft review, or 'row' for full-row inline editing. */
   editMode?: TableEditMode;
   /** Preview and inline-validate bulk paste/fill edits before committing or staging changes. */

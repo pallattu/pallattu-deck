@@ -125,12 +125,33 @@ function syncRowEditError(control: HTMLElement, feedback: HTMLElement, err: stri
     control.title = err;
     control.setAttribute('aria-invalid', 'true');
     control.setAttribute('aria-describedby', feedback.id);
+    if (control.style && (control.tagName !== 'INPUT' || (control instanceof HTMLInputElement && control.type !== 'checkbox'))) {
+      control.style.borderColor = '#ef4444';
+    }
     feedback.textContent = err;
   } else {
     control.removeAttribute('title');
     control.removeAttribute('aria-invalid');
     control.removeAttribute('aria-describedby');
+    if (control.style && (control.tagName !== 'INPUT' || (control instanceof HTMLInputElement && control.type !== 'checkbox'))) {
+      control.style.borderColor = 'var(--pd-accent, #2563eb)';
+    }
     feedback.textContent = '';
+  }
+}
+
+/** Updates rendered row-edit controls and alert spans in place without destroying active input focus. */
+export function syncRowEditDomErrors(containerEl: HTMLElement, session: RowEditSession): void {
+  const rowEl = containerEl.querySelector<HTMLElement>(`[data-pt-row-key="${CSS.escape(session.rowKey)}"]`);
+  if (!rowEl) return;
+  const controls = rowEl.querySelectorAll<HTMLElement>('[data-pt-row-edit-field]');
+  for (const ctrl of Array.from(controls)) {
+    const colKey = ctrl.dataset.ptRowEditField;
+    if (!colKey) continue;
+    const feedback = rowEl.querySelector<HTMLElement>(`[data-pt-row-edit-error="${CSS.escape(colKey)}"]`);
+    if (feedback) {
+      syncRowEditError(ctrl, feedback, session.errors.get(colKey));
+    }
   }
 }
 

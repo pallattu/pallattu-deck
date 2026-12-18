@@ -112,6 +112,7 @@ export interface TableBodyRenderDeps {
   findMatches: TableFindMatch[];
   findIndex: number;
   draftChanges: Map<string, TableDraftCellChange>;
+  externalValidationErrors?: Map<string, string>;
   flashedCells: Map<string, 'up' | 'down' | 'neutral'>;
   conditionalFormats: TableConditionalFormatRule[];
   conditionalFormatCtx: ConditionalFormatContext | null;
@@ -137,6 +138,7 @@ export interface TableBodyRenderDeps {
   onMoveRowTo: (sourceRowKey: string, targetRowKey: string) => void;
   onCommitRowEdit: () => Promise<boolean>;
   onCancelRowEdit: () => void;
+  onRowEditFieldValidated?: () => void;
   onRowActivated: (displayIndex: number, row: TableRow, dataIndex: number) => void;
   setFocusLocation: (displayIndex: number, rowKey: string) => void;
   getCellRanges: () => TableCellRange[];
@@ -406,6 +408,10 @@ export function renderTableBodySection(deps: TableBodyRenderDeps): void {
     findMatchKeys,
     activeFindKey,
     draftChanges: deps.draftChanges.size > 0 ? deps.draftChanges : undefined,
+    externalValidationErrors:
+      deps.externalValidationErrors && deps.externalValidationErrors.size > 0
+        ? deps.externalValidationErrors
+        : undefined,
     flashedCells: deps.flashedCells.size > 0 ? deps.flashedCells : undefined,
     conditionalFormats: deps.conditionalFormats,
     conditionalFormatCtx: deps.conditionalFormatCtx,
@@ -432,6 +438,7 @@ export function renderTableBodySection(deps: TableBodyRenderDeps): void {
       if (!col) return;
       const messages = deps.getMessages();
       updateRowEditField(deps.rowEditSession, col, nextValue, messages);
+      deps.onRowEditFieldValidated?.();
       renderRowEditBar(deps.rowEditBarEl, deps.rowEditSession, messages, {
         onSave: () => {
           void deps.onCommitRowEdit();

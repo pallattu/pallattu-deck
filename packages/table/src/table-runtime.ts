@@ -44,6 +44,7 @@ import type {
   TableSideBarPanelId,
   TableSort,
   TableState,
+  TableValidationError,
 } from './types.js';
 
 export interface ActiveCellEditorSession {
@@ -167,6 +168,10 @@ export interface TableRuntime {
   bulkPreviewResolver: ((result: { applied: number; rejected: string[] }) => void) | null;
   pendingConflicts: TableRecordConflict[];
   conflictDialog: ConflictDialogHandle | null;
+  externalValidationErrors: Map<string, string>;
+  externalValidationList: TableValidationError[];
+  validationSeq: number;
+  validationAbort: AbortController | null;
   remoteExportJob: TableRemoteExportJobState | null;
   remoteExportAbort: AbortController | null;
   remoteExportResolver: ((job: TableRemoteExportJobState) => void) | null;
@@ -269,6 +274,7 @@ export interface TableCoordinatorHooks {
   }>;
   discardDrafts: () => void;
   openConflictResolver?: () => void;
+  runCrossValidation?: () => Promise<TableValidationError[]>;
   startCellEdit: (rowKey: string, columnKey: string, initialChar?: string) => boolean;
   cancelCellEdit: () => void;
   startRowEdit: (rowKey: string, columnKey?: string) => boolean;
@@ -427,6 +433,10 @@ export function createTableRuntimeState(
     bulkPreviewResolver: null,
     pendingConflicts: [],
     conflictDialog: null,
+    externalValidationErrors: new Map(),
+    externalValidationList: [],
+    validationSeq: 0,
+    validationAbort: null,
     remoteExportJob: null,
     remoteExportAbort: null,
     remoteExportResolver: null,
