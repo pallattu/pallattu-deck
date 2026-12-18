@@ -57,11 +57,11 @@ export class AsyncTransactionBatcher {
   }> = [];
   private timer: ReturnType<typeof setTimeout> | null = null;
   private getWaitMs: () => number;
-  private onFlush: (merged: TableRowTransaction) => TableAsyncTransactionResult;
+  private onFlush: (merged: TableRowTransaction, queue: readonly TableRowTransaction[]) => TableAsyncTransactionResult;
 
   constructor(
     getWaitMs: () => number,
-    onFlush: (merged: TableRowTransaction) => TableAsyncTransactionResult
+    onFlush: (merged: TableRowTransaction, queue: readonly TableRowTransaction[]) => TableAsyncTransactionResult
   ) {
     this.getWaitMs = getWaitMs;
     this.onFlush = onFlush;
@@ -97,12 +97,13 @@ export class AsyncTransactionBatcher {
       }
     }
 
+    const queue = this.pendingTxs;
     const waiters = this.waiters;
     this.pendingTxs = [];
     this.waiters = [];
 
     try {
-      const result = this.onFlush(merged);
+      const result = this.onFlush(merged, queue);
       for (const w of waiters) w.resolve(result);
       return result;
     } catch (err) {

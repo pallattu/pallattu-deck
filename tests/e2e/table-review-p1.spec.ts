@@ -1778,4 +1778,66 @@ test.describe('Table review P1 regressions', () => {
     expect(result.editEvents).toBe(2);
     expect(errors).toEqual([]);
   });
+
+  test('TB14: preserves transaction ordering across queued add, update, remove, re-add, and addIndex', async ({
+    page,
+  }) => {
+    const errors: string[] = [];
+    page.on('console', (msg) => {
+      if (msg.type() === 'error') errors.push(msg.text());
+    });
+    page.on('pageerror', (err) => errors.push(err.message));
+
+    await page.goto(DEV_BASE);
+    await page.waitForSelector('.pd-root');
+
+    const result = await page.evaluate(async () => {
+      const { PallattuTable } = await import('/packages/table/src/index.ts');
+      const host = document.createElement('div');
+      host.id = 'tb14-host';
+      host.style.cssText = 'position:fixed;inset:0;height:360px;background:#fff;z-index:10000;';
+      document.body.appendChild(host);
+
+      const table = new PallattuTable(host, {
+        rows: [
+          { id: 'A', val: 10 },
+          { id: 'B', val: 20 },
+        ],
+        rowKey: 'id',
+        enableCellChangeFlash: true,
+        asyncTransactionWaitMs: 5000,
+        searchable: false,
+        exportable: false,
+        columns: [
+          { key: 'id', label: 'ID', width: 80 },
+          { key: 'val', label: 'Val', width: 120 },
+        ],
+      });
+
+      const p1 = table.applyTransactionAsync({ add: [{ id: 'X', val: 40 }] });
+      const p2 = table.applyTransactionAsync({ update: [{ id: 'X', val: 42 }] });
+      const p3 = table.applyTransactionAsync({ add: [{ id: 'Y', val: 1 }] });
+      const p4 = table.applyTransactionAsync({ remove: ['Y'] });
+      const p5 = table.applyTransactionAsync({ add: [{ id: 'Y', val: 2 }] });
+      const p6 = table.applyTransactionAsync({ add: [{ id: 'P0', val: 0 }], addIndex: 0 });
+      const p7 = table.applyTransactionAsync({ add: [{ id: 'P2', val: 2 }], addIndex: 2 });
+      const p8 = table.applyTransactionAsync({ update: [{ id: 'A', val: 15 }] });
+      const p9 = table.applyTransactionAsync({ update: [{ id: 'A', val: 30 }] });
+
+      const flushed = table.flushAsyncTransactions()!;
+      await Promise.all([p1, p2, p3, p4, p5, p6, p7, p8, p9]);
+      const rows = table.getRows().map((r) => ({ id: r.id, val: r.val }));
+      table.destroy();
+      return { flushed, rows };
+    });
+
+    expect(result.rows.map((r) => r.id)).toEqual(['P0', 'A', 'P2', 'B', 'X', 'Y']);
+    expect(result.rows.find((r) => r.id === 'X')?.val).toBe(42);
+    expect(result.rows.find((r) => r.id === 'Y')?.val).toBe(2);
+    expect(result.rows.find((r) => r.id === 'A')?.val).toBe(30);
+    expect(result.flushed.add.find((r) => r.id === 'X')?.val).toBe(42);
+    expect(result.flushed.update).toEqual([{ id: 'A', val: 30 }]);
+    expect(result.flushed.changedCells).toEqual([{ rowKey: 'A', columnKey: 'val', direction: 'up' }]);
+    expect(errors).toEqual([]);
+  });
 });

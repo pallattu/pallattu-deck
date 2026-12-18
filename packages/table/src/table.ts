@@ -190,7 +190,7 @@ export class Table {
     const scaffold = createTableDomScaffold(messages);
     const asyncBatcher = new AsyncTransactionBatcher(
       () => this.rt.options.asyncTransactionWaitMs ?? 50,
-      (merged) => commitTableAsyncTransactionBatch(this.rt, this.hooks, merged)
+      (merged, queue) => commitTableAsyncTransactionBatch(this.rt, this.hooks, merged, queue)
     );
     this.rt = createTableRuntimeState(container, options, scaffold, asyncBatcher, new EditHistoryStack());
     this.rt.messages = messages;

@@ -7,6 +7,8 @@ import {
 import { buildSmartFillChanges } from '../src/fill-series.js';
 import { EditHistoryStack } from '../src/edit-engine.js';
 import { resolveTableMessages } from '../src/messages.js';
+import { AsyncTransactionBatcher } from '../src/async-transactions.js';
+import { applyRowTransaction, applyRowTransactionSequence } from '../src/remote-row-model.js';
 import type { DisplayRow } from '../src/row-model.js';
 import { commitDraftChanges, stageDraftCellChange } from '../src/table-drafts.js';
 import {
@@ -17,6 +19,7 @@ import {
 import {
   applyLocalRowMutation,
   applyTableTransaction,
+  commitTableAsyncTransactionBatch,
   commitTableBulkRowEditChanges,
   commitTableCellChanges,
   commitTableRowEdit,
@@ -928,5 +931,91 @@ describe('@pallattu/table review P1 helpers', () => {
       { id: 'A', val: 10 },
       { id: 'B', val: 22 },
     ]);
+  });
+
+  it('TB14: applyRowTransactionSequence and AsyncTransactionBatcher preserve sequential order and report net changes once', async () => {
+    const initialRows: TableRow[] = [
+      { id: 'A', val: 10 },
+      { id: 'B', val: 20 },
+    ];
+    const opts: TableOptions = { rows: initialRows, rowKey: 'id', enableCellChangeFlash: true };
+
+    const txs = [
+      { add: [{ id: 'X', val: 40 }] },
+      { update: [{ id: 'X', val: 42 }] },
+      { add: [{ id: 'Y', val: 1 }] },
+      { remove: ['Y'] },
+      { add: [{ id: 'Y', val: 2 }] },
+      { add: [{ id: 'P0', val: 0 }], addIndex: 0 },
+      { add: [{ id: 'P2', val: 2 }], addIndex: 2 },
+      { update: [{ id: 'A', val: 15 }] },
+      { update: [{ id: 'A', val: 30 }] },
+    ];
+
+    let expected = [...initialRows];
+    for (const tx of txs) {
+      expected = applyRowTransaction(expected, opts, tx).rows;
+    }
+
+    const seq = applyRowTransactionSequence(initialRows, opts, txs);
+    expect(seq.rows).toEqual(expected);
+    expect(seq.rows.find((r) => r.id === 'X')?.val).toBe(42);
+    expect(seq.rows.find((r) => r.id === 'Y')?.val).toBe(2);
+    expect(seq.addedRows.map((r) => r.id)).toEqual(['P0', 'P2', 'X', 'Y']);
+    expect(seq.updatedRows).toEqual([{ id: 'A', val: 30 }]);
+    expect(seq.removedKeys).toEqual([]);
+
+    const rt = {
+      destroyed: false,
+      dataEpoch: 1,
+      commitSeq: 0,
+      cellCommitTracks: new Map(),
+      draftChanges: new Map(),
+      draftRevisions: new Map(),
+      lastFailedBatch: null,
+      lastFailedBatchEpoch: null,
+      lastEditError: null,
+      editingCell: null,
+      editingInitialChar: undefined,
+      activeEditorSession: null,
+      rowEditSession: null,
+      flashedCells: new Map(),
+      flashTimer: null,
+      editHistory: new EditHistoryStack(),
+      columns: [
+        { key: 'id', label: 'ID' },
+        { key: 'val', label: 'Val', enableCellChangeFlash: true },
+      ],
+      messages: resolveTableMessages(),
+      options: opts,
+    } as unknown as TableRuntime;
+
+    const hooks = {
+      resolveColumns: () => {},
+      syncColumnOrderWithColumns: () => {},
+      recomputeRows: () => {},
+      renderHeader: () => {},
+      renderVisibleRows: () => {},
+      renderDraftBar: () => {},
+      syncPanels: () => {},
+      clearEditBanner: () => {},
+    } as unknown as TableCoordinatorHooks;
+
+    const batcher = new AsyncTransactionBatcher(
+      () => 1000,
+      (merged, queue) => commitTableAsyncTransactionBatch(rt, hooks, merged, queue)
+    );
+    const promises = txs.map((tx) => batcher.enqueue(tx));
+    const flushed = batcher.flush()!;
+    const resolved = await Promise.all(promises);
+    batcher.destroy();
+
+    expect(rt.options.rows).toEqual(expected);
+    expect(flushed.add.find((r) => r.id === 'X')?.val).toBe(42);
+    expect(flushed.update).toEqual([{ id: 'A', val: 30 }]);
+    expect(flushed.changedCells).toEqual([{ rowKey: 'A', columnKey: 'val', direction: 'up' }]);
+    for (const r of resolved) {
+      expect(r).toEqual(flushed);
+    }
   });
 });

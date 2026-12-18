@@ -162,6 +162,83 @@ export function applyRowTransaction(
   return { rows: next, added, updated, removed };
 }
 
+export function applyRowTransactionSequence(
+  rows: TableRow[],
+  options: TableOptions,
+  transactions: readonly TableRowTransaction[]
+): {
+  rows: TableRow[];
+  addedRows: TableRow[];
+  updatedRows: TableRow[];
+  removedKeys: string[];
+  allRemovedKeys: Set<string>;
+  touchedKeys: Set<string>;
+} {
+  const initialByKey = new Map<string, TableRow>();
+  rows.forEach((row, idx) => {
+    initialByKey.set(getTableRowKey(options, row, idx), row);
+  });
+
+  let current = [...rows];
+  const allRemovedKeys = new Set<string>();
+  const touchedKeys = new Set<string>();
+
+  for (const tx of transactions) {
+    const stepRemoved = new Set<string>();
+    if (tx.remove && tx.remove.length > 0) {
+      const removeKeys = new Set<string>();
+      const removeRefs = new Set<TableRow>();
+      for (const item of tx.remove) {
+        if (typeof item === 'string') removeKeys.add(item);
+        else removeRefs.add(item);
+      }
+      current.forEach((row, idx) => {
+        const key = getTableRowKey(options, row, idx);
+        if (removeKeys.has(key) || removeRefs.has(row)) {
+          stepRemoved.add(key);
+          allRemovedKeys.add(key);
+          touchedKeys.add(key);
+        }
+      });
+    }
+    if (tx.update && tx.update.length > 0) {
+      const updateKeys = new Set<string>();
+      tx.update.forEach((row, idx) => {
+        updateKeys.add(getTableRowKey(options, row, idx));
+      });
+      current.forEach((row, idx) => {
+        const key = getTableRowKey(options, row, idx);
+        if (!stepRemoved.has(key) && updateKeys.has(key)) {
+          touchedKeys.add(key);
+        }
+      });
+    }
+    current = applyRowTransaction(current, options, tx).rows;
+  }
+
+  const finalByKey = new Map<string, TableRow>();
+  const addedRows: TableRow[] = [];
+  const updatedRows: TableRow[] = [];
+  current.forEach((row, idx) => {
+    const key = getTableRowKey(options, row, idx);
+    finalByKey.set(key, row);
+    if (!initialByKey.has(key)) {
+      addedRows.push(row);
+    } else if (row !== initialByKey.get(key) || touchedKeys.has(key)) {
+      updatedRows.push(row);
+    }
+  });
+
+  const removedKeys: string[] = [];
+  for (const key of initialByKey.keys()) {
+    if (!finalByKey.has(key)) {
+      removedKeys.push(key);
+    }
+  }
+
+  return { rows: current, addedRows, updatedRows, removedKeys, allRemovedKeys, touchedKeys };
+}
+
 interface CachedBlock {
   blockIndex: number;
   rows: TableRow[];

@@ -1,6 +1,6 @@
 import { diffUpdatedRows } from './async-transactions.js';
 import { applyChangesToRows, isColumnEditable } from './edit-engine.js';
-import { applyRowTransaction } from './remote-row-model.js';
+import { applyRowTransaction, applyRowTransactionSequence } from './remote-row-model.js';
 import { buildRowEditChanges, createRowEditSession, validateRowEditSession } from './row-editing.js';
 import { getTableRowKey } from './row-model.js';
 import { commitDraftChanges, stageDraftCellChange } from './table-drafts.js';
@@ -240,22 +240,21 @@ export function applyTableTransaction(
 export function commitTableAsyncTransactionBatch(
   rt: TableRuntime,
   hooks: TableCoordinatorHooks,
-  merged: TableRowTransaction
+  merged: TableRowTransaction,
+  queue?: readonly TableRowTransaction[]
 ): TableAsyncTransactionResult {
   const prevRows = rt.options.rows;
-  const removedKeys = collectRemovedTransactionKeys(prevRows, rt.options, merged.remove);
-  const updatedKeys = collectUpdatedTransactionKeys(prevRows, rt.options, merged.update, removedKeys);
-  const touchedKeys = new Set<string>([...removedKeys, ...updatedKeys]);
-  const result = applyRowTransaction(prevRows, rt.options, merged);
-  const draftsMutated = pruneEditStateForTransaction(rt, hooks, removedKeys, touchedKeys);
+  const txs = queue && queue.length > 0 ? queue : [merged];
+  const seq = applyRowTransactionSequence(prevRows, rt.options, txs);
+  const draftsMutated = pruneEditStateForTransaction(rt, hooks, seq.allRemovedKeys, seq.touchedKeys);
   const changedCells = diffUpdatedRows(
     prevRows,
-    merged.update ?? [],
+    seq.updatedRows,
     (row, idx) => getTableRowKey(rt.options, row, idx),
     rt.columns,
     rt.options
   );
-  rt.options = { ...rt.options, rows: result.rows };
+  rt.options = { ...rt.options, rows: seq.rows };
   hooks.resolveColumns();
   hooks.syncColumnOrderWithColumns();
   hooks.recomputeRows();
@@ -268,9 +267,9 @@ export function commitTableAsyncTransactionBatch(
   }
   if (changedCells.length > 0) flashTableCells(rt, hooks, changedCells);
   return {
-    add: merged.add ?? [],
-    update: merged.update ?? [],
-    remove: merged.remove ?? [],
+    add: seq.addedRows,
+    update: seq.updatedRows,
+    remove: seq.removedKeys,
     changedCells,
   };
 }
