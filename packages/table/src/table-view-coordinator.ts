@@ -449,6 +449,7 @@ export function focusTableDisplayIndex(
   index: number,
   extendRange = false
 ): void {
+  const prevFocusedRowKey = rt.focusedRowKey;
   rt.focusedDisplayIndex = index;
   const entry = rt.displayRows[index];
   rt.focusedRowKey =
@@ -477,6 +478,7 @@ export function focusTableDisplayIndex(
   }
   hooks.ensureRowVisible(index);
   hooks.renderVisibleRows();
+  if (rt.focusedRowKey !== prevFocusedRowKey) hooks.emitStateChange?.();
 }
 
 export function toggleTableGroup(rt: TableRuntime, hooks: TableCoordinatorHooks, groupKey: string): void {

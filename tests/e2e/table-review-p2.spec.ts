@@ -2381,4 +2381,109 @@ test.describe('Table review P2 regressions', () => {
     expect(res.afterReconnectKeys).toEqual(['1', '2', '3']);
     expect(errors).toEqual([]);
   });
+
+  test('TB61: keyboard focus movement and Find notify subscribeState once per move and sync linked tables without loops', async ({ page }) => {
+    const errors: string[] = [];
+    page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
+    page.on('pageerror', (e) => errors.push(e.message));
+
+    await page.goto(DEV_BASE);
+    await page.waitForSelector('.pd-root');
+
+    const res = await page.evaluate(async () => {
+      const {
+        PallattuTable,
+        createMemoryTableSyncHub,
+        createTableStateSync,
+      } = await import('/packages/table/src/index.ts');
+
+      const hostA = document.createElement('div');
+      hostA.id = 'tb61-a';
+      hostA.style.cssText = 'position:fixed;left:0;top:0;width:620px;height:220px;background:#fff;z-index:9999;';
+      const hostB = document.createElement('div');
+      hostB.id = 'tb61-b';
+      hostB.style.cssText = 'position:fixed;left:0;top:230px;width:620px;height:220px;background:#fff;z-index:9999;';
+      document.body.append(hostA, hostB);
+
+      const rows = [
+        { id: 'R1', name: 'Alpha', tag: 'Alpha Match' },
+        { id: 'R2', name: 'Beta', tag: 'Alpha Second' },
+        { id: 'R3', name: 'Gamma', tag: 'Other' },
+      ];
+      const columns = [
+        { key: 'id', label: 'ID', width: 90 },
+        { key: 'name', label: 'Name', width: 150 },
+        { key: 'tag', label: 'Tag', width: 160 },
+      ];
+
+      const tableA = new PallattuTable(hostA, { rowKey: 'id', searchable: false, exportable: false, rows, columns });
+      const tableB = new PallattuTable(hostB, { rowKey: 'id', searchable: false, exportable: false, rows, columns });
+
+      const hub = createMemoryTableSyncHub();
+      let publishedCount = 0;
+      const wrappedHub = {
+        publish: (env: Parameters<typeof hub.publish>[0]) => {
+          publishedCount += 1;
+          hub.publish(env);
+        },
+        subscribe: hub.subscribe,
+        destroy: hub.destroy,
+      };
+      const syncA = createTableStateSync(tableA, { transport: wrappedHub, scopes: ['selection'], originId: 'a' });
+      const syncB = createTableStateSync(tableB, { transport: wrappedHub, scopes: ['selection'], originId: 'b' });
+
+      const seenFocusA: Array<string | null> = [];
+      const seenFocusB: Array<string | null> = [];
+      tableA.subscribeState((s) => seenFocusA.push(s.focusedRowKey));
+      tableB.subscribeState((s) => seenFocusB.push(s.focusedRowKey));
+
+      // Focus cell on R1 and test keyboard navigation
+      const firstCell = hostA.querySelector<HTMLElement>('[data-pt-row-key="R1"] [data-pt-col-key="id"]');
+      if (!firstCell) throw new Error('missing R1 cell');
+      firstCell.click();
+
+      const scrollerA = hostA.querySelector<HTMLElement>('[role="grid"]');
+      if (!scrollerA) throw new Error('missing grid scroller');
+      scrollerA.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowUp', bubbles: true })); // boundary no-op
+      scrollerA.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true })); // same row no-op
+      scrollerA.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true })); // R1 -> R2
+
+      const afterArrowDown = {
+        a: tableA.getFocusedRowKey(),
+        b: tableB.getFocusedRowKey(),
+        seenA: [...seenFocusA],
+        seenB: [...seenFocusB],
+        publishedCount,
+      };
+
+      // Find query matches R1 (2 cells) then R2 (1 cell):
+      // Match 0 = R1:name (focus R2 -> R1: 1 emit), Match 1 = R1:tag (same row: 0 emit), Match 2 = R2:tag (R1 -> R2: 1 emit)
+      tableA.setFindQuery('Alpha');
+      const afterFind0 = { a: tableA.getFocusedRowKey(), b: tableB.getFocusedRowKey(), countA: seenFocusA.length };
+      tableA.findNext();
+      const afterFind1SameRow = { a: tableA.getFocusedRowKey(), b: tableB.getFocusedRowKey(), countA: seenFocusA.length };
+      tableA.findNext();
+      const afterFind2NextRow = { a: tableA.getFocusedRowKey(), b: tableB.getFocusedRowKey(), countA: seenFocusA.length, publishedCount };
+
+      syncA.destroy();
+      syncB.destroy();
+      hub.destroy?.();
+      hostA.remove();
+      hostB.remove();
+
+      return { afterArrowDown, afterFind0, afterFind1SameRow, afterFind2NextRow };
+    });
+
+    expect(res.afterArrowDown).toEqual({
+      a: 'R2',
+      b: 'R2',
+      seenA: ['R1', 'R2'],
+      seenB: ['R1', 'R2'],
+      publishedCount: 2,
+    });
+    expect(res.afterFind0).toEqual({ a: 'R1', b: 'R1', countA: 3 });
+    expect(res.afterFind1SameRow).toEqual({ a: 'R1', b: 'R1', countA: 3 });
+    expect(res.afterFind2NextRow).toEqual({ a: 'R2', b: 'R2', countA: 4, publishedCount: 4 });
+    expect(errors).toEqual([]);
+  });
 });

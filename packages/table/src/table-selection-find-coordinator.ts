@@ -660,6 +660,7 @@ export function setTableCellRange(
   anchor: TableCellCoords,
   focus: TableCellCoords
 ): void {
+  const prevFocusedRowKey = rt.focusedRowKey;
   rt.rangeAnchor = anchor;
   rt.activeCell = focus;
   rt.cellRanges = [{ start: anchor, end: focus }];
@@ -667,6 +668,7 @@ export function setTableCellRange(
   hooks.syncFocusedIndexFromKey();
   hooks.updateSelectionSummary();
   hooks.renderVisibleRows();
+  if (rt.focusedRowKey !== prevFocusedRowKey) hooks.emitStateChange?.();
 }
 
 export function addTableCellRange(
@@ -675,6 +677,7 @@ export function addTableCellRange(
   anchor: TableCellCoords,
   focus: TableCellCoords
 ): void {
+  const prevFocusedRowKey = rt.focusedRowKey;
   rt.rangeAnchor = anchor;
   rt.activeCell = focus;
   rt.cellRanges = [...rt.cellRanges, { start: anchor, end: focus }];
@@ -682,6 +685,7 @@ export function addTableCellRange(
   hooks.syncFocusedIndexFromKey();
   hooks.updateSelectionSummary();
   hooks.renderVisibleRows();
+  if (rt.focusedRowKey !== prevFocusedRowKey) hooks.emitStateChange?.();
 }
 
 export function setTableCellRanges(
@@ -689,6 +693,7 @@ export function setTableCellRanges(
   hooks: TableCoordinatorHooks,
   ranges: TableCellRange[]
 ): void {
+  const prevFocusedRowKey = rt.focusedRowKey;
   rt.cellRanges = ranges.map((r) => ({ start: { ...r.start }, end: { ...r.end } }));
   const last = rt.cellRanges[rt.cellRanges.length - 1];
   rt.rangeAnchor = last ? { ...last.start } : null;
@@ -697,6 +702,7 @@ export function setTableCellRanges(
   hooks.syncFocusedIndexFromKey();
   hooks.updateSelectionSummary();
   hooks.renderVisibleRows();
+  if (rt.focusedRowKey !== prevFocusedRowKey) hooks.emitStateChange?.();
 }
 
 export function reconcileTableCellSelection(rt: TableRuntime, hooks?: TableCoordinatorHooks): void {
@@ -1173,6 +1179,7 @@ export function recomputeTableFindMatches(rt: TableRuntime, hooks: TableCoordina
 export function goToTableFindMatch(rt: TableRuntime, hooks: TableCoordinatorHooks, index: number): void {
   const m = rt.findMatches[index];
   if (!m) return;
+  const prevFocusedRowKey = rt.focusedRowKey;
   rt.findIndex = index;
   let targetDisplayIndex = m.displayIndex;
   if (typeof m.page === 'number' && m.page !== rt.currentPage) {
@@ -1200,6 +1207,7 @@ export function goToTableFindMatch(rt: TableRuntime, hooks: TableCoordinatorHook
   }
   hooks.updateFindStatus();
   hooks.renderVisibleRows();
+  if (rt.focusedRowKey !== prevFocusedRowKey) hooks.emitStateChange?.();
 }
 
 export function updateTableFindStatus(rt: TableRuntime): void {

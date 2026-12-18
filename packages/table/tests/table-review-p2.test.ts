@@ -1714,4 +1714,72 @@ describe('Table review P2 regressions', () => {
     rt.options.groupDefaultExpanded = -1;
     expect('expandedGroups' in buildTableStateSnapshot(rt)).toBe(false);
   });
+
+  it('TB61: emits emitStateChange once when focusTableDisplayIndex or goToTableFindMatch changes focusedRowKey', () => {
+    const columns = [
+      { key: 'id', label: 'ID' },
+      { key: 'name', label: 'Name' },
+    ];
+    const rows = [
+      { id: 'R1', name: 'Alpha' },
+      { id: 'R2', name: 'Alpha Two' },
+    ];
+    let stateChanges = 0;
+    const rt = {
+      options: { rowKey: 'id', rows, columns },
+      columns,
+      columnOrder: ['id', 'name'],
+      hiddenColumns: new Set<string>(),
+      collapsedColumnGroups: new Set<string>(),
+      pinnedColumns: new Map(),
+      displayRows: [
+        { kind: 'data' as const, row: rows[0]!, dataIndex: 0 },
+        { kind: 'data' as const, row: rows[1]!, dataIndex: 1 },
+      ],
+      focusedDisplayIndex: -1,
+      focusedRowKey: null as string | null,
+      activeCell: null,
+      rangeAnchor: null,
+      cellRanges: [],
+      findQuery: 'alpha',
+      findMatches: [
+        { rowKey: 'R1', columnKey: 'id', displayIndex: 0 },
+        { rowKey: 'R1', columnKey: 'name', displayIndex: 0 },
+        { rowKey: 'R2', columnKey: 'name', displayIndex: 1 },
+      ],
+      findIndex: -1,
+      currentPage: 0,
+      dom: {
+        rootEl: { dir: 'ltr' },
+        scrollerEl: { scrollLeft: 0, clientWidth: 600 },
+      },
+    } as unknown as TableRuntime;
+
+    const hooks = {
+      updateSelectionSummary: () => {},
+      ensureRowVisible: () => {},
+      ensureColumnVisible: () => {},
+      renderVisibleRows: () => {},
+      updateFindStatus: () => {},
+      renderHeader: () => {},
+      emitStateChange: () => { stateChanges += 1; },
+    } as unknown as TableCoordinatorHooks;
+
+    // Moving focus onto R1 emits once; moving to same row R1 again emits zero times
+    focusTableDisplayIndex(rt, hooks, 0);
+    expect(rt.focusedRowKey).toBe('R1');
+    expect(stateChanges).toBe(1);
+
+    focusTableDisplayIndex(rt, hooks, 0);
+    expect(stateChanges).toBe(1);
+
+    // Find match on same row R1 does not re-emit; Find match on R2 emits once
+    goToTableFindMatch(rt, hooks, 1);
+    expect(rt.focusedRowKey).toBe('R1');
+    expect(stateChanges).toBe(1);
+
+    goToTableFindMatch(rt, hooks, 2);
+    expect(rt.focusedRowKey).toBe('R2');
+    expect(stateChanges).toBe(2);
+  });
 });
