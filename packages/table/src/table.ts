@@ -447,6 +447,8 @@ export class Table {
     this.rt.cellCommitTracks.clear();
     this.rt.draftChanges.clear();
     this.rt.draftRevisions.clear();
+    this.rt.activeDraftSaveId = null;
+    this.rt.savingDrafts = false;
     this.rt.lastDraftStatusText = null;
     destroyActiveCellEditor(this.rt);
     this.rt.editingCell = null;
@@ -614,6 +616,8 @@ export class Table {
     this.rt.stateListeners.clear();
     this.rt.destroyed = true;
     this.rt.dataEpoch += 1;
+    this.rt.activeDraftSaveId = null;
+    this.rt.savingDrafts = false;
     this.rt.cellCommitTracks.clear();
     this.rt.remoteModel?.destroy();
     this.rt.remoteModel = null;

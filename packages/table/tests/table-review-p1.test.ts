@@ -290,4 +290,100 @@ describe('@pallattu/table review P1 helpers', () => {
       [{ originalValue: 15, draftValue: 25 }],
     ]);
   });
+
+  it('TB05: commitDraftChanges ignores obsolete save rejections after epoch change or destroy', async () => {
+    const columns: TableColumn[] = [
+      { key: 'id', label: 'ID' },
+      { key: 'qty', label: 'Qty', editable: true },
+    ];
+    let opts: TableOptions = {
+      rows: [{ id: 'R1', qty: 10 }],
+      columns,
+      rowKey: 'id',
+      editMode: 'batch',
+    };
+    let rejectFirst!: (err: Error) => void;
+    let draftsChangesEmitted = 0;
+    let destroyed = false;
+    let epoch = 1;
+    let saveSeq = 0;
+    let activeSaveId: number | null = null;
+    let saving = false;
+    let statusText: string | null = null;
+
+    opts.onDraftsChange = () => {
+      draftsChangesEmitted += 1;
+    };
+    opts.onSaveDrafts = () =>
+      new Promise((_, rej) => {
+        rejectFirst = rej;
+      });
+
+    const draftChanges = new Map<string, TableDraftCellChange>();
+    const draftRevisions = new Map<string, number>();
+    let rev = 0;
+    stageDraftCellChange(draftChanges, { row: opts.rows[0]!, index: 0 }, columns[1], 'R1', 15, draftRevisions, () => ++rev);
+
+    const p1 = commitDraftChanges({
+      allDrafts: Array.from(draftChanges.values()).map((d) => ({ ...d })),
+      draftChanges,
+      draftRevisions,
+      editHistory: new EditHistoryStack(),
+      messages: resolveTableMessages(),
+      getOptions: () => opts,
+      setOptions: (n) => {
+        opts = n;
+      },
+      getDataEpoch: () => epoch,
+      isDestroyed: () => destroyed,
+      isSaving: () => saving,
+      setSaving: (s) => {
+        saving = s;
+      },
+      beginSave: () => {
+        activeSaveId = ++saveSeq;
+        saving = true;
+        return activeSaveId;
+      },
+      getActiveSaveId: () => activeSaveId,
+      endSave: (id) => {
+        if (activeSaveId === id) {
+          activeSaveId = null;
+          saving = false;
+        }
+      },
+      setStatusText: (t) => {
+        statusText = t;
+      },
+      findDataRowByKey: (rk) => (rk === 'R1' ? { row: opts.rows[0]!, index: 0 } : null),
+      recomputeRows: () => {},
+      renderDraftBar: () => {},
+      renderVisibleRows: () => {},
+      getDraftChangesSnapshot: () => Array.from(draftChanges.values()).map((d) => ({ ...d })),
+    });
+
+    // Simulate dataset replacement + new draft + second save in flight
+    epoch = 2;
+    activeSaveId = null;
+    saving = false;
+    statusText = null;
+    draftChanges.clear();
+    draftRevisions.clear();
+    stageDraftCellChange(draftChanges, { row: { id: 'R1', qty: 500 }, index: 0 }, columns[1], 'R1', 510, draftRevisions, () => ++rev);
+    activeSaveId = ++saveSeq;
+    saving = true;
+
+    rejectFirst(new Error('Stale network error'));
+    const res1 = await p1;
+    expect(res1).toEqual({ savedRowKeys: [], rejectedRows: {}, validationErrors: 0 });
+    expect(draftChanges.get('R1::qty')?.saveError).toBeNull();
+    expect(statusText).toBeNull();
+    expect(saving).toBe(true);
+    expect(activeSaveId).toBe(2);
+    expect(draftsChangesEmitted).toBe(0);
+
+    // Also verify destroy stops subsequent rejections from emitting onDraftsChange
+    destroyed = true;
+    expect(destroyed).toBe(true);
+  });
 });

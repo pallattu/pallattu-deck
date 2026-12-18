@@ -677,4 +677,123 @@ test.describe('Table review P1 regressions', () => {
 
     expect(errors).toEqual([]);
   });
+
+  test('TB05: ignores obsolete draft save rejections after setRows and destroy without corrupting new drafts or firing callbacks', async ({
+    page,
+  }) => {
+    const errors: string[] = [];
+    page.on('console', (msg) => {
+      if (msg.type() === 'error') errors.push(msg.text());
+    });
+    page.on('pageerror', (err) => errors.push(err.message));
+
+    await page.goto(DEV_BASE);
+    await page.waitForSelector('.pd-root');
+
+    const result = await page.evaluate(async () => {
+      const { PallattuTable } = await import('/packages/table/src/index.ts');
+      const host = document.createElement('div');
+      host.id = 'tb05-host';
+      host.style.cssText = 'position:fixed;inset:0;height:360px;background:#fff;z-index:10000;';
+      document.body.appendChild(host);
+
+      const rejectors: Array<(err: Error) => void> = [];
+      let resolveSecondSave!: () => void;
+      let draftsChangeCalls = 0;
+      let saveCalls = 0;
+
+      const table = new PallattuTable(host, {
+        rows: [{ id: 'R1', qty: 10 }],
+        rowKey: 'id',
+        editable: true,
+        editMode: 'batch',
+        searchable: false,
+        exportable: false,
+        columns: [
+          { key: 'id', label: 'ID', width: 80, editable: false },
+          { key: 'qty', label: 'Qty', width: 120, editable: true, editor: 'number' },
+        ],
+        onDraftsChange: () => {
+          draftsChangeCalls += 1;
+        },
+        onSaveDrafts: () => {
+          saveCalls += 1;
+          if (saveCalls === 1 || saveCalls === 3) {
+            return new Promise((_, rej) => {
+              rejectors.push(rej);
+            });
+          }
+          return new Promise((res) => {
+            resolveSecondSave = () => res({ acceptedRowKeys: ['R1'] });
+          });
+        },
+      });
+
+      // 1. Stage draft on initial dataset and start save #1 (deferred rejection)
+      table.startCellEdit('R1', 'qty');
+      const input1 = host.querySelector('input[type="number"]') as HTMLInputElement;
+      input1.value = '15';
+      input1.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+      const save1Promise = table.saveDrafts();
+
+      // 2. Replace dataset via setRows(), stage a new draft (520), and start save #2
+      table.setRows([{ id: 'R1', qty: 500 }]);
+      table.startCellEdit('R1', 'qty');
+      const input2 = host.querySelector('input[type="number"]') as HTMLInputElement;
+      input2.value = '520';
+      input2.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+      const callsBeforeStaleReject = draftsChangeCalls;
+
+      // Reject save #1 while save #2 hasn't even run yet -> new draft must have saveError === null and no callback fired
+      rejectors[0]!(new Error('Old dataset network timeout'));
+      await save1Promise;
+      await new Promise((r) => setTimeout(r, 15));
+
+      const draftAfterStaleReject = table.getDraftChanges();
+      const callsAfterStaleReject = draftsChangeCalls;
+      const draftBarTextAfterStale = host.querySelector('[data-pt-draft-bar]')?.textContent ?? '';
+
+      // Now start save #2 and verify it completes cleanly
+      const save2Promise = table.saveDrafts();
+      resolveSecondSave();
+      await save2Promise;
+      const qtyAfterSave2 = table.getRows()[0]!.qty;
+
+      // 3. Start save #3, destroy table, then reject save #3 -> zero callbacks fired after destroy
+      table.startCellEdit('R1', 'qty');
+      const input3 = host.querySelector('input[type="number"]') as HTMLInputElement;
+      input3.value = '999';
+      input3.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+      const save3Promise = table.saveDrafts();
+      const callsBeforeDestroyReject = draftsChangeCalls;
+      table.destroy();
+      rejectors[1]!(new Error('Failure after destroy'));
+      await save3Promise;
+      await new Promise((r) => setTimeout(r, 15));
+      const callsAfterDestroyReject = draftsChangeCalls;
+
+      return {
+        draftAfterStaleReject,
+        callsBeforeStaleReject,
+        callsAfterStaleReject,
+        draftBarTextAfterStale,
+        qtyAfterSave2,
+        callsBeforeDestroyReject,
+        callsAfterDestroyReject,
+      };
+    });
+
+    expect(result.draftAfterStaleReject).toHaveLength(1);
+    expect(result.draftAfterStaleReject[0]).toMatchObject({
+      rowKey: 'R1',
+      originalValue: 500,
+      draftValue: 520,
+      saveError: null,
+    });
+    expect(result.callsAfterStaleReject).toBe(result.callsBeforeStaleReject);
+    expect(result.draftBarTextAfterStale).not.toContain('Old dataset network timeout');
+    expect(result.qtyAfterSave2).toBe(520);
+    expect(result.callsAfterDestroyReject).toBe(result.callsBeforeDestroyReject);
+    expect(errors).toEqual([]);
+  });
 });

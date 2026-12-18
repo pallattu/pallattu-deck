@@ -63,6 +63,9 @@ export async function commitDraftChanges(params: {
   isDestroyed: () => boolean;
   isSaving: () => boolean;
   setSaving: (saving: boolean) => void;
+  beginSave?: () => number;
+  getActiveSaveId?: () => number | null;
+  endSave?: (saveId: number) => void;
   setStatusText: (text: string | null) => void;
   findDataRowByKey: (rowKey: string) => { row: TableRow; index: number } | null;
   recomputeRows: () => void;
@@ -85,11 +88,17 @@ export async function commitDraftChanges(params: {
     return { savedRowKeys: [], rejectedRows: {}, validationErrors };
   }
 
+  const saveId = params.beginSave ? params.beginSave() : 1;
   params.setSaving(true);
   params.setStatusText(messages.draftSaving);
   params.renderDraftBar();
 
   const epoch = params.getDataEpoch();
+  const isCurrentSave = () =>
+    !params.isDestroyed() &&
+    epoch === params.getDataEpoch() &&
+    (!params.getActiveSaveId || params.getActiveSaveId() === saveId);
+
   const submittedRevs = new Map<string, number | undefined>();
   for (const draft of allDrafts) {
     const cellKey = `${draft.rowKey}::${draft.columnKey}`;
@@ -98,7 +107,7 @@ export async function commitDraftChanges(params: {
   try {
     const currentOpts = params.getOptions();
     const result = currentOpts.onSaveDrafts ? await currentOpts.onSaveDrafts(allDrafts) : undefined;
-    if (params.isDestroyed() || epoch !== params.getDataEpoch()) {
+    if (!isCurrentSave()) {
       return { savedRowKeys: [], rejectedRows: {}, validationErrors: 0 };
     }
 
@@ -184,10 +193,20 @@ export async function commitDraftChanges(params: {
     params.getOptions().onDraftsChange?.(params.getDraftChangesSnapshot());
     return { savedRowKeys, rejectedRows, validationErrors: 0 };
   } catch (err) {
+    if (!isCurrentSave()) {
+      return { savedRowKeys: [], rejectedRows: {}, validationErrors: 0 };
+    }
     const msg = err instanceof Error ? err.message : String(err);
     const rejectedRows: Record<string, string> = {};
-    for (const draft of draftChanges.values()) {
-      draft.saveError = msg;
+    for (const draft of allDrafts) {
+      const cellKey = `${draft.rowKey}::${draft.columnKey}`;
+      const liveDraft = draftChanges.get(cellKey);
+      const isSameRevision = params.draftRevisions
+        ? params.draftRevisions.get(cellKey) === submittedRevs.get(cellKey)
+        : liveDraft?.draftValue === draft.draftValue;
+      if (liveDraft && isSameRevision) {
+        liveDraft.saveError = msg;
+      }
       rejectedRows[draft.rowKey] = msg;
     }
     params.setStatusText(messages.draftSaveError(msg));
@@ -196,7 +215,15 @@ export async function commitDraftChanges(params: {
     params.getOptions().onDraftsChange?.(params.getDraftChangesSnapshot());
     return { savedRowKeys: [], rejectedRows, validationErrors: 0 };
   } finally {
-    params.setSaving(false);
-    params.renderDraftBar();
+    if (!params.getActiveSaveId || params.getActiveSaveId() === saveId) {
+      if (params.endSave) {
+        params.endSave(saveId);
+      } else {
+        params.setSaving(false);
+      }
+      if (!params.isDestroyed()) {
+        params.renderDraftBar();
+      }
+    }
   }
 }

@@ -181,6 +181,19 @@ export async function saveTableDrafts(rt: TableRuntime, hooks: TableCoordinatorH
     isDestroyed: () => rt.destroyed,
     isSaving: () => rt.savingDrafts,
     setSaving: (saving) => { rt.savingDrafts = saving; },
+    beginSave: () => {
+      const id = ++rt.draftSaveSeq;
+      rt.activeDraftSaveId = id;
+      rt.savingDrafts = true;
+      return id;
+    },
+    getActiveSaveId: () => rt.activeDraftSaveId,
+    endSave: (saveId) => {
+      if (rt.activeDraftSaveId === saveId) {
+        rt.activeDraftSaveId = null;
+        rt.savingDrafts = false;
+      }
+    },
     setStatusText: (text) => { rt.lastDraftStatusText = text; },
     findDataRowByKey: (rk) => findTableDataRowByKey(rt, rk),
     recomputeRows: hooks.recomputeRows,

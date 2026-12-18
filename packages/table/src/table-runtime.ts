@@ -95,6 +95,8 @@ export interface TableRuntime {
   draftChanges: Map<string, TableDraftCellChange>;
   draftRevisions: Map<string, number>;
   draftRevisionSeq: number;
+  draftSaveSeq: number;
+  activeDraftSaveId: number | null;
   lastDraftStatusText: string | null;
   savingDrafts: boolean;
   lastFailedBatch: TableCellChange[] | null;
@@ -320,6 +322,8 @@ export function createTableRuntimeState(
     draftChanges: new Map(),
     draftRevisions: new Map(),
     draftRevisionSeq: 0,
+    draftSaveSeq: 0,
+    activeDraftSaveId: null,
     lastDraftStatusText: null,
     savingDrafts: false,
     lastFailedBatch: null,
