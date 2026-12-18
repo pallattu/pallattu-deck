@@ -15,23 +15,30 @@ import {
 
 function deduplicateSheetName(
   rawName: string,
-  usedNames: Set<string>,
+  usedNamesLower: Set<string>,
   fallbackIndex: number
 ): string {
-  const base = sanitizeSheetName(rawName || `Sheet${fallbackIndex}`);
-  if (!usedNames.has(base)) {
-    usedNames.add(base);
+  const fallback = `Sheet${fallbackIndex}`;
+  const base = sanitizeSheetName(rawName, fallback);
+  const baseKey = base.toLowerCase();
+  if (!usedNamesLower.has(baseKey)) {
+    usedNamesLower.add(baseKey);
     return base;
   }
-  for (let suffix = 2; suffix < 1000; suffix++) {
+  for (let suffix = 2; suffix < 10_000; suffix++) {
     const tag = ` (${suffix})`;
-    const candidate = `${base.slice(0, Math.max(1, 31 - tag.length))}${tag}`;
-    if (!usedNames.has(candidate)) {
-      usedNames.add(candidate);
+    const maxPrefixLen = Math.max(1, 31 - tag.length);
+    const trimmedPrefix = base.slice(0, maxPrefixLen).replace(/[\s']+$/g, '') || 'Sheet';
+    const candidate = `${trimmedPrefix.slice(0, maxPrefixLen)}${tag}`;
+    const candidateKey = candidate.toLowerCase();
+    if (!usedNamesLower.has(candidateKey)) {
+      usedNamesLower.add(candidateKey);
       return candidate;
     }
   }
-  return `Sheet${fallbackIndex}`;
+  const emergency = fallback.slice(0, 31);
+  usedNamesLower.add(emergency.toLowerCase());
+  return emergency;
 }
 
 /**

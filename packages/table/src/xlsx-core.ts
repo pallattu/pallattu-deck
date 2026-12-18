@@ -39,6 +39,14 @@ export function utf8Bytes(text: string): Uint8Array {
   return new TextEncoder().encode(text);
 }
 
+function formatInlineTextElement(text: string): string {
+  const escaped = escapeXml(text);
+  if (/^\s|\s$|[\r\n]/.test(text)) {
+    return `<t xml:space="preserve">${escaped}</t>`;
+  }
+  return `<t>${escaped}</t>`;
+}
+
 /** Strips XML 1.0 illegal control characters and escapes XML special characters. */
 export function escapeXml(text: string): string {
   return text
@@ -61,12 +69,27 @@ function columnIndexToLetter(index: number): string {
   return letters;
 }
 
-export function sanitizeSheetName(name: string): string {
-  const cleaned = name
+function trimEdgeQuotesAndSpace(value: string): string {
+  return value.replace(/^[\s']+|[\s']+$/g, '');
+}
+
+export function sanitizeSheetName(name: string, fallback = 'Sheet1'): string {
+  const normalizedFallback = trimEdgeQuotesAndSpace(fallback.replace(INVALID_XML_CHARS_RE, '').replace(/[\\/?*[\]:]/g, ' ')) || 'Sheet1';
+  let cleaned = name
     .replace(INVALID_XML_CHARS_RE, '')
-    .replace(/[\\/?*[\]:]/g, ' ')
-    .trim();
-  return (cleaned || 'Sheet1').slice(0, 31);
+    .replace(/[\r\n\t]+/g, ' ')
+    .replace(/[\\/?*[\]:]/g, ' ');
+  cleaned = trimEdgeQuotesAndSpace(cleaned);
+  if (cleaned.length > 31) {
+    cleaned = trimEdgeQuotesAndSpace(cleaned.slice(0, 31));
+  }
+  if (!cleaned) {
+    cleaned = normalizedFallback.slice(0, 31);
+  }
+  if (cleaned.toLowerCase() === 'history') {
+    cleaned = `${cleaned} Sheet`.slice(0, 31);
+  }
+  return cleaned;
 }
 
 function formatCodeForColumn(col: TableColumn): string {
@@ -237,7 +260,7 @@ function buildCellXml(
     text = `'${text}`;
   }
   const styleAttr = bold ? ` s="${styles.boldTextStyleId}"` : '';
-  return `<c r="${ref}" t="inlineStr"${styleAttr}><is><t>${escapeXml(text)}</t></is></c>`;
+  return `<c r="${ref}" t="inlineStr"${styleAttr}><is>${formatInlineTextElement(text)}</is></c>`;
 }
 
 export interface ZipEntryInput {

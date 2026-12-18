@@ -1292,4 +1292,103 @@ test.describe('Pallattu Table T5 workflows', () => {
     expect(result.groupedDeepLoaded).toBe(true);
     expect(result.fetchedCount).toBeGreaterThan(2);
   });
+
+  test('T5.8: exports workbooks with normalized case-insensitive unique sheet names and valid OOXML XML in browser', async ({
+    page,
+  }) => {
+    const errors: string[] = [];
+    page.on('console', (msg) => {
+      if (msg.type() === 'error') errors.push(msg.text());
+    });
+    page.on('pageerror', (err) => errors.push(err.message));
+
+    await page.goto(ADAPTERS_HARNESS_URL);
+
+    const out = await page.evaluate(async () => {
+      const { Table } = await import('/packages/table/src/index.ts');
+      const { toMultiSheetXlsx } = await import('/packages/table/src/xlsx.ts');
+
+      const decodeZipEntries = (bytes: Uint8Array): Record<string, string> => {
+        const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+        const decoder = new TextDecoder();
+        let eocd = -1;
+        for (let i = bytes.length - 22; i >= 0; i--) {
+          if (view.getUint32(i, true) === 0x06054b50) {
+            eocd = i;
+            break;
+          }
+        }
+        const total = view.getUint16(eocd + 10, true);
+        let cd = view.getUint32(eocd + 16, true);
+        const files: Record<string, string> = {};
+        for (let i = 0; i < total; i++) {
+          const size = view.getUint32(cd + 24, true);
+          const nameLen = view.getUint16(cd + 28, true);
+          const extraLen = view.getUint16(cd + 30, true);
+          const commentLen = view.getUint16(cd + 32, true);
+          const localOff = view.getUint32(cd + 42, true);
+          const name = decoder.decode(bytes.subarray(cd + 46, cd + 46 + nameLen));
+          const localNameLen = view.getUint16(localOff + 26, true);
+          const localExtraLen = view.getUint16(localOff + 28, true);
+          const start = localOff + 30 + localNameLen + localExtraLen;
+          files[name] = decoder.decode(bytes.subarray(start, start + size));
+          cd += 46 + nameLen + extraLen + commentLen;
+        }
+        return files;
+      };
+
+      const cols = [
+        { key: 'id', label: 'ID' },
+        { key: 'text', label: 'Text' },
+      ];
+      const rows = [
+        { id: 1, text: 'Alpha & Beta' },
+        { id: 2, text: '=SUM(A1:A2)' },
+      ];
+      const workbookBytes = toMultiSheetXlsx([
+        { name: 'Report', columns: cols, rows },
+        { name: 'report', columns: cols, rows },
+        { name: "'EdgeName'", columns: cols, rows },
+        { name: '', columns: cols, rows },
+        { name: 'Extremely_Long_Worksheet_Tab_Name_Exceeding_Limit', columns: cols, rows },
+      ]);
+      const files = decodeZipEntries(workbookBytes);
+      const doc = new DOMParser().parseFromString(files['xl/workbook.xml']!, 'application/xml');
+      const parserErr = doc.querySelector('parsererror')?.textContent ?? null;
+      const sheetNames = Array.from(doc.querySelectorAll('sheet')).map((el) => el.getAttribute('name') ?? '');
+
+      const host = document.createElement('div');
+      host.style.height = '180px';
+      document.body.appendChild(host);
+      const tbl = new Table(host, { rows, rowKey: 'id', columns: cols });
+      const singleBytes = tbl.exportXlsx({ sheetName: "'Single Sheet'?" });
+      const singleFiles = decodeZipEntries(singleBytes);
+      const singleDoc = new DOMParser().parseFromString(singleFiles['xl/workbook.xml']!, 'application/xml');
+      const singleSheetName = singleDoc.querySelector('sheet')?.getAttribute('name') ?? '';
+      tbl.destroy();
+      host.remove();
+
+      return {
+        parserErr,
+        sheetNames,
+        singleSheetName,
+        hasRels: Boolean(files['xl/_rels/workbook.xml.rels']),
+        hasContentTypes: Boolean(files['[Content_Types].xml']),
+      };
+    });
+
+    expect(errors).toEqual([]);
+    expect(out.parserErr).toBeNull();
+    expect(out.hasRels).toBe(true);
+    expect(out.hasContentTypes).toBe(true);
+    expect(out.sheetNames).toEqual([
+      'Report',
+      'report (2)',
+      'EdgeName',
+      'Sheet4',
+      'Extremely_Long_Worksheet_Tab_Na',
+    ]);
+    expect(new Set(out.sheetNames.map((n) => n.toLowerCase())).size).toBe(5);
+    expect(out.singleSheetName).toBe('Single Sheet');
+  });
 });
