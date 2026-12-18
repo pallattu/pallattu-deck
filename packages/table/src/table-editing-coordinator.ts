@@ -374,6 +374,7 @@ export async function saveTableDrafts(rt: TableRuntime, hooks: TableCoordinatorH
     messages: rt.messages,
     getOptions: () => rt.options,
     setOptions: (next) => { rt.options = next; },
+    getColumns: () => rt.columns,
     getDataEpoch: () => rt.dataEpoch,
     isDestroyed: () => rt.destroyed,
     isSaving: () => rt.savingDrafts,

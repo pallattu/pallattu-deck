@@ -2024,4 +2024,89 @@ test.describe('Table review P1 regressions', () => {
     expect(result.textAfterRetryUndo).toBe('20');
     expect(errors).toEqual([]);
   });
+
+  test('TB17: honors valueGetter and valueSetter when saving drafts without writing stray properties', async ({
+    page,
+  }) => {
+    const errors: string[] = [];
+    page.on('console', (msg) => {
+      if (msg.type() === 'error') errors.push(msg.text());
+    });
+    page.on('pageerror', (err) => errors.push(err.message));
+
+    await page.goto(DEV_BASE);
+    await page.waitForSelector('.pd-root');
+
+    const result = await page.evaluate(async () => {
+      const { PallattuTable } = await import('/packages/table/src/index.ts');
+      const host = document.createElement('div');
+      host.id = 'tb17-host';
+      host.style.cssText = 'position:fixed;inset:0;height:360px;background:#fff;z-index:10000;';
+      document.body.appendChild(host);
+
+      const table = new PallattuTable(host, {
+        rows: [{ id: 'A', raw: 10 }],
+        rowKey: 'id',
+        editable: true,
+        editMode: 'batch',
+        searchable: false,
+        exportable: false,
+        columns: [
+          { key: 'id', label: 'ID', width: 80, editable: false },
+          {
+            key: 'doubled',
+            label: 'Doubled',
+            width: 120,
+            editable: true,
+            editor: 'number',
+            valueGetter: (r) => Number(r.raw) * 2,
+            valueSetter: (r, v) => ({ ...r, raw: Number(v) / 2 }),
+          },
+        ],
+      });
+
+      const cellText = () =>
+        host.querySelector('[data-pt-row-key="A"] [data-pt-col-key="doubled"]')?.textContent?.trim() ?? '';
+
+      table.setCellRange({ rowKey: 'A', columnKey: 'doubled' }, { rowKey: 'A', columnKey: 'doubled' });
+      await table.pasteTsv('50');
+      const draftOriginal = table.getDraftChanges()[0]?.originalValue;
+      const saveResult = await table.saveDrafts();
+      const rowAfterSave = table.getRows()[0]!;
+      const hasStrayProp = Object.prototype.hasOwnProperty.call(rowAfterSave, 'doubled');
+      const textAfterSave = cellText();
+
+      await table.undoEdit();
+      const rawAfterUndo = table.getRows()[0]?.raw;
+      const textAfterUndo = cellText();
+
+      await table.redoEdit();
+      const rawAfterRedo = table.getRows()[0]?.raw;
+      const textAfterRedo = cellText();
+
+      table.destroy();
+      return {
+        draftOriginal,
+        savedRowKeys: saveResult.savedRowKeys,
+        rawAfterSave: rowAfterSave.raw,
+        hasStrayProp,
+        textAfterSave,
+        rawAfterUndo,
+        textAfterUndo,
+        rawAfterRedo,
+        textAfterRedo,
+      };
+    });
+
+    expect(result.draftOriginal).toBe(20);
+    expect(result.savedRowKeys).toEqual(['A']);
+    expect(result.rawAfterSave).toBe(25);
+    expect(result.hasStrayProp).toBe(false);
+    expect(result.textAfterSave).toBe('50');
+    expect(result.rawAfterUndo).toBe(10);
+    expect(result.textAfterUndo).toBe('20');
+    expect(result.rawAfterRedo).toBe(25);
+    expect(result.textAfterRedo).toBe('50');
+    expect(errors).toEqual([]);
+  });
 });

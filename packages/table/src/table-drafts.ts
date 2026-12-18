@@ -1,5 +1,6 @@
 import { applyChangesToRows, type EditHistoryStack } from './edit-engine.js';
 import type { ResolvedTableMessages } from './messages.js';
+import { getTableCellValue } from './row-model.js';
 import type {
   TableCellChange,
   TableColumn,
@@ -20,7 +21,7 @@ export function stageDraftCellChange(
   if (!rowEntry || !col) return false;
   const cellKey = `${rowKey}::${col.key}`;
   const existing = draftChanges.get(cellKey);
-  const originalValue = existing ? existing.originalValue : rowEntry.row[col.key];
+  const originalValue = existing ? existing.originalValue : getTableCellValue(rowEntry.row, col);
   if (nextValue === originalValue) {
     draftChanges.delete(cellKey);
     draftRevisions?.delete(cellKey);
@@ -59,6 +60,7 @@ export async function commitDraftChanges(params: {
   messages: ResolvedTableMessages;
   getOptions: () => TableOptions;
   setOptions: (next: TableOptions) => void;
+  getColumns?: () => TableColumn[];
   getDataEpoch: () => number;
   isDestroyed: () => boolean;
   isSaving: () => boolean;
@@ -159,13 +161,16 @@ export async function commitDraftChanges(params: {
 
     const latestOpts = params.getOptions();
     if (acceptedChanges.length > 0) {
+      const cols = params.getColumns ? params.getColumns() : (latestOpts.columns ?? []);
+      const colByKey = new Map(cols.map((c) => [c.key, c]));
       params.setOptions({
         ...latestOpts,
         rows: applyChangesToRows(
           latestOpts.rows,
           latestOpts,
           acceptedChanges,
-          latestOpts.mutateRows ?? false
+          latestOpts.mutateRows ?? false,
+          colByKey
         ),
       });
       editHistory.push(acceptedChanges);

@@ -1145,4 +1145,66 @@ describe('@pallattu/table review P1 helpers', () => {
     expect(await undoTableEdit(rt, hooks)).toBe(true);
     expect(rt.options.rows[0]?.raw).toBe(10);
   });
+
+  it('TB17: stageDraftCellChange and commitDraftChanges honor valueGetter and valueSetter without stray properties', async () => {
+    const columns: TableColumn[] = [
+      { key: 'id', label: 'ID', editable: false },
+      {
+        key: 'doubled',
+        label: 'Doubled',
+        editable: true,
+        editor: 'number',
+        valueGetter: (r) => Number(r.raw) * 2,
+        valueSetter: (r, v) => ({ ...r, raw: Number(v) / 2 }),
+      },
+    ];
+    let opts: TableOptions = {
+      rows: [{ id: 'A', raw: 10 }],
+      rowKey: 'id',
+      editable: true,
+      editMode: 'batch',
+      columns,
+    };
+    const draftChanges = new Map<string, TableDraftCellChange>();
+    const editHistory = new EditHistoryStack();
+
+    expect(
+      stageDraftCellChange(draftChanges, { row: opts.rows[0]!, index: 0 }, columns[1], 'A', 50)
+    ).toBe(true);
+    expect(draftChanges.get('A::doubled')?.originalValue).toBe(20);
+    expect(draftChanges.get('A::doubled')?.draftValue).toBe(50);
+
+    const res = await commitDraftChanges({
+      allDrafts: Array.from(draftChanges.values()),
+      draftChanges,
+      editHistory,
+      messages: resolveTableMessages(),
+      getOptions: () => opts,
+      setOptions: (next) => {
+        opts = next;
+      },
+      getColumns: () => columns,
+      getDataEpoch: () => 1,
+      isDestroyed: () => false,
+      isSaving: () => false,
+      setSaving: () => {},
+      setStatusText: () => {},
+      findDataRowByKey: (rk) => {
+        const idx = opts.rows.findIndex((r) => String(r.id) === rk);
+        return idx >= 0 ? { row: opts.rows[idx]!, index: idx } : null;
+      },
+      recomputeRows: () => {},
+      renderDraftBar: () => {},
+      renderVisibleRows: () => {},
+      getDraftChangesSnapshot: () => Array.from(draftChanges.values()),
+    });
+
+    expect(res.savedRowKeys).toEqual(['A']);
+    expect(opts.rows[0]?.raw).toBe(25);
+    expect(Object.prototype.hasOwnProperty.call(opts.rows[0], 'doubled')).toBe(false);
+    const inverse = editHistory.undo()!;
+    expect(inverse).toHaveLength(1);
+    expect(inverse[0]?.previousValue).toBe(50);
+    expect(inverse[0]?.nextValue).toBe(20);
+  });
 });
