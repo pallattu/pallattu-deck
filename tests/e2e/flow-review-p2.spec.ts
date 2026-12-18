@@ -410,7 +410,7 @@ test.describe('Flow P2 Review Regressions (F17-F27)', () => {
     expect(result.droppedUnsnapped).toEqual(result.expectedDrop);
 
     // Keyboard Enter on palette item with snapToGrid: false at 1.5x zoom
-    const rectBtn = page.locator('.pfe-palette-item[data-palette-id="shape-diamond"]');
+    const rectBtn = page.locator('.pfe-palette-item[data-pfe-palette-id="shape-diamond"]');
     await rectBtn.focus();
     await page.keyboard.press('Enter');
 
