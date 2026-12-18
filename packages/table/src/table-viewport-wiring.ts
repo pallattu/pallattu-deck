@@ -52,6 +52,7 @@ export interface TableHeaderRenderDeps {
   columnFilterValues: Map<string, TableColumnFilter>;
   pivotActive: boolean;
   hasRemoteModel: boolean;
+  remoteInitialized?: boolean;
   hasSelectionEligibility: boolean;
   selectableTotalRows: number | null;
   groupBy: string | string[] | undefined;
@@ -283,6 +284,7 @@ export function renderTableHeaderSection(deps: TableHeaderRenderDeps): void {
     rowSelectionMode: deps.rowSelectionMode,
     isRowSelectable: deps.isRowSelectable,
     hasRemoteModel: deps.hasRemoteModel,
+    remoteInitialized: deps.remoteInitialized,
     hasSelectionEligibility: deps.hasSelectionEligibility,
     selectableTotalRows: deps.selectableTotalRows,
     excludedRowKeys: deps.excludedRowKeys,

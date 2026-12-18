@@ -661,6 +661,7 @@ export class RemoteRowModel {
     this.abortAll();
     this.cache.clear();
     this.failedBlocks.clear();
+    this.totalRows = 0;
     this.rootGroups = null;
     this.groupSubgroups.clear();
     this.groupSubgroupTotals.clear();

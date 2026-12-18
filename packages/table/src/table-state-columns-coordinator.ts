@@ -6,7 +6,11 @@ import { withTableLocale } from './format.js';
 import { normalizePivotConfig } from './pivot-panel.js';
 import { clampColumnWidth, resolveTableColumns } from './row-model.js';
 import { renderTablePinnedRecords } from './table-overlays.js';
-import { enforceTableSelectionRules, reconcileTableCellSelection } from './table-selection-find-coordinator.js';
+import {
+  clearTableAllMatchingSelectionState,
+  enforceTableSelectionRules,
+  reconcileTableCellSelection,
+} from './table-selection-find-coordinator.js';
 import {
   canMoveTableRows,
   findTableDataRowByKey,
@@ -149,15 +153,26 @@ export function setTableSorts(rt: TableRuntime, hooks: TableCoordinatorHooks, so
   hooks.emitStateChange();
 }
 
-export function setTableSearchQuery(rt: TableRuntime, hooks: TableCoordinatorHooks, query: string): void {
-  rt.searchQuery = query.trim().toLowerCase();
-  if (rt.searchInputEl && rt.searchInputEl.value !== query) rt.searchInputEl.value = query;
-  hooks.resetAllMatchingSelectionOnFilterChange();
+function applyFilterQueryChange(
+  rt: TableRuntime,
+  hooks: TableCoordinatorHooks,
+  options: { resetPage?: boolean; syncPanels?: boolean } = {}
+): void {
+  const hadAllMatching = clearTableAllMatchingSelectionState(rt);
+  if (options.resetPage) rt.currentPage = 0;
   rt.dom.scrollerEl.scrollTop = 0;
   hooks.recomputeRows();
   hooks.renderHeader();
   hooks.renderVisibleRows();
+  if (options.syncPanels) hooks.syncPanels();
+  if (hadAllMatching) hooks.emitSelectionChange();
   hooks.emitFilterChange();
+}
+
+export function setTableSearchQuery(rt: TableRuntime, hooks: TableCoordinatorHooks, query: string): void {
+  rt.searchQuery = query.trim().toLowerCase();
+  if (rt.searchInputEl && rt.searchInputEl.value !== query) rt.searchInputEl.value = query;
+  applyFilterQueryChange(rt, hooks);
 }
 
 export function setTableFilterExpression(
@@ -166,13 +181,7 @@ export function setTableFilterExpression(
   expression: TableFilterExpression | null
 ): void {
   rt.filterExpression = structuredClone(expression);
-  hooks.resetAllMatchingSelectionOnFilterChange();
-  rt.currentPage = 0;
-  rt.dom.scrollerEl.scrollTop = 0;
-  hooks.recomputeRows();
-  hooks.renderHeader();
-  hooks.renderVisibleRows();
-  hooks.emitFilterChange();
+  applyFilterQueryChange(rt, hooks, { resetPage: true });
 }
 
 export function setTableGroupBy(
@@ -196,14 +205,7 @@ export function clearAllTableFilters(rt: TableRuntime, hooks: TableCoordinatorHo
   rt.filterExpression = null;
   rt.searchQuery = '';
   if (rt.searchInputEl) rt.searchInputEl.value = '';
-  hooks.resetAllMatchingSelectionOnFilterChange();
-  rt.currentPage = 0;
-  rt.dom.scrollerEl.scrollTop = 0;
-  hooks.recomputeRows();
-  hooks.renderHeader();
-  hooks.renderVisibleRows();
-  hooks.syncPanels();
-  hooks.emitFilterChange();
+  applyFilterQueryChange(rt, hooks, { resetPage: true, syncPanels: true });
 }
 
 export function setTableColumnFilter(
@@ -217,13 +219,7 @@ export function setTableColumnFilter(
   } else {
     rt.columnFilterValues.set(key, filter);
   }
-  hooks.resetAllMatchingSelectionOnFilterChange();
-  rt.dom.scrollerEl.scrollTop = 0;
-  hooks.recomputeRows();
-  hooks.renderHeader();
-  hooks.renderVisibleRows();
-  hooks.syncPanels();
-  hooks.emitFilterChange();
+  applyFilterQueryChange(rt, hooks, { syncPanels: true });
 }
 
 export function setTableColumnOrder(rt: TableRuntime, hooks: TableCoordinatorHooks, order: string[]): void {

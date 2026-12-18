@@ -198,11 +198,16 @@ export function enforceTableSelectionRules(rt: TableRuntime): void {
   }
 }
 
-export function resetTableAllMatchingOnFilter(rt: TableRuntime, hooks: TableCoordinatorHooks): void {
-  if (rt.selectionMode !== 'allMatching') return;
+export function clearTableAllMatchingSelectionState(rt: TableRuntime): boolean {
+  if (rt.selectionMode !== 'allMatching') return false;
   rt.selectionMode = 'explicit';
   rt.selectedRowKeys.clear();
   rt.excludedRowKeys.clear();
+  return true;
+}
+
+export function resetTableAllMatchingOnFilter(rt: TableRuntime, hooks: TableCoordinatorHooks): void {
+  if (!clearTableAllMatchingSelectionState(rt)) return;
   hooks.emitSelectionChange();
 }
 
@@ -360,6 +365,7 @@ export function setTableSelectedRowKeys(rt: TableRuntime, hooks: TableCoordinato
 
 export function selectAllTableMatching(rt: TableRuntime, hooks: TableCoordinatorHooks): void {
   if (!rt.options.selectable || getTableRowSelectionMode(rt.options) === 'single') return;
+  if (rt.remoteModel && !rt.remoteModel.isInitialized()) return;
   rt.excludedRowKeys.clear();
   rt.selectedRowKeys.clear();
   if (hasUnsafeRemoteEligibility(rt) && rt.remoteModel) {

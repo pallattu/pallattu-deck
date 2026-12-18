@@ -34,6 +34,7 @@ import {
 } from './table-runtime.js';
 import { computeTableActiveColumnWindow } from './table-view-coordinator.js';
 import {
+  clearTableAllMatchingSelectionState,
   emitTableSelectionChange,
   enforceTableSelectionRules,
   isTableRowSelected,
@@ -46,6 +47,7 @@ import {
 import type { TableColumn, TableRow } from './types.js';
 
 export function getTableControlsBarDeps(rt: TableRuntime, hooks: TableCoordinatorHooks): TableControlsBarDeps {
+  let pendingSelectionResetEmit = false;
   return {
     rootEl: rt.dom.rootEl,
     controlsEl: rt.dom.controlsEl,
@@ -75,12 +77,20 @@ export function getTableControlsBarDeps(rt: TableRuntime, hooks: TableCoordinato
     setPivotLiveStatus: (msg) => { rt.pivotLiveStatus = msg; },
     isPivotActive: () => isTablePivotActive(rt),
     getSelectedCount: hooks.getSelectedCount,
-    onResetAllMatchingSelection: hooks.resetAllMatchingSelectionOnFilterChange,
+    onResetAllMatchingSelection: () => {
+      if (clearTableAllMatchingSelectionState(rt)) {
+        pendingSelectionResetEmit = true;
+      }
+    },
     onRecomputeAndRender: () => {
       hooks.recomputeRows();
       hooks.renderHeader();
       hooks.renderVisibleRows();
       hooks.syncPanels();
+      if (pendingSelectionResetEmit) {
+        pendingSelectionResetEmit = false;
+        hooks.emitSelectionChange();
+      }
     },
     onEmitFilterChange: hooks.emitFilterChange,
     onSetFindQuery: (q) => { hooks.setFindQuery(q); },
@@ -313,6 +323,7 @@ export function renderTableHeaderUi(rt: TableRuntime, hooks: TableCoordinatorHoo
     columnFilterValues: rt.columnFilterValues,
     pivotActive: isTablePivotActive(rt),
     hasRemoteModel: Boolean(rt.remoteModel),
+    remoteInitialized: rt.remoteModel ? rt.remoteModel.isInitialized() : true,
     hasSelectionEligibility: Boolean(rt.options.selectionEligibility),
     selectableTotalRows: rt.remoteModel ? rt.remoteModel.getSelectableTotalRows() : null,
     groupBy: rt.groupBy,
@@ -351,12 +362,13 @@ export function renderTableHeaderUi(rt: TableRuntime, hooks: TableCoordinatorHoo
     onColumnFilterUpdated: (colKey, value) => {
       if (value === '') rt.columnFilterValues.delete(colKey);
       else rt.columnFilterValues.set(colKey, value);
-      hooks.resetAllMatchingSelectionOnFilterChange();
+      const hadAllMatching = clearTableAllMatchingSelectionState(rt);
       rt.dom.scrollerEl.scrollTop = 0;
       hooks.recomputeRows();
       hooks.renderHeader();
       hooks.renderVisibleRows();
       hooks.syncPanels();
+      if (hadAllMatching) hooks.emitSelectionChange();
       hooks.emitFilterChange();
     },
   });

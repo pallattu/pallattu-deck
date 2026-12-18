@@ -37,6 +37,7 @@ export interface TableHeaderContext {
   rowSelectionMode?: TableRowSelectionMode;
   isRowSelectable?: (row: TableRow, index: number) => boolean;
   hasRemoteModel?: boolean;
+  remoteInitialized?: boolean;
   hasSelectionEligibility?: boolean;
   selectableTotalRows?: number | null;
   excludedRowKeys?: Set<string>;
@@ -248,7 +249,11 @@ export function renderTableHeader(ctx: TableHeaderContext): void {
       allChk.type = 'checkbox';
       allChk.setAttribute('aria-label', ctx.messages.selectAllRows);
       const totalCount = ctx.totalMatchingRows ?? ctx.processedRows.length;
-      if (ctx.selectionMode === 'allMatching') {
+      if (ctx.hasRemoteModel && ctx.remoteInitialized === false) {
+        allChk.disabled = true;
+        allChk.checked = false;
+        allChk.indeterminate = false;
+      } else if (ctx.selectionMode === 'allMatching') {
         if (ctx.hasRemoteModel && ctx.isRowSelectable && ctx.hasSelectionEligibility) {
           const excludedCount = ctx.excludedRowKeys?.size ?? 0;
           const selectableTotal = ctx.selectableTotalRows;

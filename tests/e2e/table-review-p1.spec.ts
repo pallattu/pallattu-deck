@@ -3479,4 +3479,157 @@ test.describe('Table review P1 regressions', () => {
     expect(result.textAfterLocalToRemote).not.toContain('Local Row 1');
     expect(errors).toEqual([]);
   });
+
+  test('TB31: failed remote query clears stale row counts, selection, and header checkbox until retry succeeds', async ({
+    page,
+  }) => {
+    const errors: string[] = [];
+    page.on('pageerror', (e) => errors.push(e.message));
+    page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
+
+    await page.goto(DEV_BASE);
+    await page.waitForSelector('.pd-root');
+
+    const result = await page.evaluate(async () => {
+      const { PallattuTable } = await import('/packages/table/src/index.ts');
+      const host = document.createElement('div');
+      host.style.cssText = 'position:fixed;inset:0;height:360px;background:#fff;z-index:10000;';
+      document.body.appendChild(host);
+
+      let mode: 'initial' | 'reject' | 'recovered' | 'empty' = 'initial';
+      const descriptors: Array<{ mode: string; totalMatchingRows: number; selectedCount: number }> = [];
+      const table = new PallattuTable(host, {
+        rows: [],
+        rowKey: 'id',
+        selectable: true,
+        searchable: true,
+        onSelectionDescriptorChange: (d) =>
+          descriptors.push({
+            mode: d.mode,
+            totalMatchingRows: d.totalMatchingRows,
+            selectedCount: d.selectedCount,
+          }),
+        columns: [
+          { key: 'id', label: 'ID', width: 90 },
+          { key: 'name', label: 'Name', width: 160 },
+        ],
+        remoteRowSource: {
+          blockSize: 10,
+          async getRows(req) {
+            if (mode === 'reject') throw new Error('Search backend unavailable');
+            if (mode === 'empty') return { rows: [], totalRows: 0 };
+            if (mode === 'recovered') {
+              return {
+                rows: Array.from({ length: Math.min(10, Math.max(0, 5 - req.startRow)) }, (_, i) => ({
+                  id: `REC-${req.startRow + i + 1}`,
+                  name: `Recovered ${req.startRow + i + 1}`,
+                })),
+                totalRows: 5,
+              };
+            }
+            const count = Math.max(0, Math.min(req.endRow, 30) - req.startRow);
+            return {
+              rows: Array.from({ length: count }, (_, i) => ({
+                id: `R-${req.startRow + i + 1}`,
+                name: `Item ${req.startRow + i + 1}`,
+              })),
+              totalRows: 30,
+            };
+          },
+        },
+      });
+
+      await new Promise((r) => setTimeout(r, 30));
+      table.selectAllMatching();
+      const beforeFailStats = table.getRemoteStats();
+      const beforeFailCountText = host.textContent ?? '';
+      const beforeFailSelected = table.getSelectedCount();
+
+      // Trigger search that rejects
+      mode = 'reject';
+      table.setSearchQuery('boom');
+      const statsWhileLoading = table.getRemoteStats();
+      await new Promise((r) => setTimeout(r, 30));
+
+      const statsAfterFail = table.getRemoteStats();
+      const countAfterFail = table.getSelectedCount();
+      const descAfterFail = table.getSelectionDescriptor();
+      const selectAllChk = host.querySelector<HTMLInputElement>('input[aria-label="Select all rows"]')!;
+      const chkDisabledAfterFail = selectAllChk.disabled;
+      const chkCheckedAfterFail = selectAllChk.checked;
+      const countElTextAfterFail = host.querySelector('[data-pt-count]')?.textContent ?? host.textContent ?? '';
+
+      // Calling selectAllMatching while failed must not fabricate 30 selected rows
+      table.selectAllMatching();
+      const selectedAfterNoopSelectAll = table.getSelectedCount();
+
+      // Retry succeeds with 5 matching rows
+      mode = 'recovered';
+      table.retryRemote();
+      await new Promise((r) => setTimeout(r, 30));
+      const statsAfterRetry = table.getRemoteStats();
+      table.selectAllMatching();
+      const descAfterRetrySelectAll = table.getSelectionDescriptor();
+
+      // Search with empty results -> 0 rows
+      mode = 'empty';
+      table.setSearchQuery('none');
+      await new Promise((r) => setTimeout(r, 30));
+      const statsAfterEmpty = table.getRemoteStats();
+      const descAfterEmpty = table.getSelectionDescriptor();
+
+      table.destroy();
+      host.remove();
+      return {
+        beforeFailStats,
+        beforeFailCountText,
+        beforeFailSelected,
+        statsWhileLoading,
+        statsAfterFail,
+        countAfterFail,
+        descAfterFail,
+        chkDisabledAfterFail,
+        chkCheckedAfterFail,
+        countElTextAfterFail,
+        selectedAfterNoopSelectAll,
+        statsAfterRetry,
+        descAfterRetrySelectAll,
+        statsAfterEmpty,
+        descAfterEmpty,
+        descriptors,
+      };
+    });
+
+    expect(result.beforeFailStats?.totalRows).toBe(30);
+    expect(result.beforeFailSelected).toBe(30);
+    expect(result.statsWhileLoading?.totalRows).toBe(0);
+    expect(result.statsAfterFail?.totalRows).toBe(0);
+    expect(result.statsAfterFail?.error).toContain('Search backend unavailable');
+    expect(result.countAfterFail).toBe(0);
+    expect(result.descAfterFail).toMatchObject({
+      mode: 'explicit',
+      totalMatchingRows: 0,
+      selectedCount: 0,
+    });
+    expect(result.chkDisabledAfterFail).toBe(true);
+    expect(result.chkCheckedAfterFail).toBe(false);
+    expect(result.countElTextAfterFail).not.toContain('30 selected');
+    expect(result.countElTextAfterFail).toContain('0 rows');
+    expect(result.selectedAfterNoopSelectAll).toBe(0);
+    // Ensure no descriptor emitted during the failed search carried 30 after reset
+    expect(result.descriptors.some((d) => d.mode === 'explicit' && d.totalMatchingRows === 30)).toBe(false);
+    expect(result.statsAfterRetry?.totalRows).toBe(5);
+    expect(result.descAfterRetrySelectAll).toMatchObject({
+      mode: 'allMatching',
+      totalMatchingRows: 5,
+      selectedCount: 5,
+    });
+    expect(result.statsAfterEmpty?.totalRows).toBe(0);
+    expect(result.descAfterEmpty).toMatchObject({
+      mode: 'explicit',
+      totalMatchingRows: 0,
+      selectedCount: 0,
+    });
+    expect(errors).toEqual([]);
+  });
 });

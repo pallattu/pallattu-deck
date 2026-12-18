@@ -2026,4 +2026,70 @@ describe('@pallattu/table review P1 helpers', () => {
     expect(modelError.getLastError()).toBeNull();
     expect(updates).toBe(0);
   });
+
+  it('TB31: RemoteRowModel resets totalRows, aggregates, and initialization on new query invalidation and failure', async () => {
+    let failQuery = false;
+    const model = new RemoteRowModel(
+      {
+        blockSize: 10,
+        async getRows(req) {
+          if (failQuery) throw new Error('query failed');
+          if (req.searchQuery === 'empty') {
+            return { rows: [], totalRows: 0 };
+          }
+          if (req.searchQuery === 'retry') {
+            return {
+              rows: [{ id: 'R-1' }, { id: 'R-2' }],
+              totalRows: 5,
+              aggregates: { amount: 50 },
+              selectableTotalRows: 4,
+            };
+          }
+          return {
+            rows: [{ id: '1' }, { id: '2' }],
+            totalRows: 30,
+            aggregates: { amount: 300 },
+            selectableTotalRows: 25,
+          };
+        },
+      },
+      () => {}
+    );
+
+    const baseQuery = { sorts: [], searchQuery: '', columnFilters: {}, filterExpression: null };
+    model.invalidateAndReset(baseQuery);
+    await new Promise((r) => setTimeout(r, 10));
+    expect(model.getTotalRows()).toBe(30);
+    expect(model.getSelectableTotalRows()).toBe(25);
+    expect(model.isInitialized()).toBe(true);
+
+    // Start new query that fails -> stale 30 total/aggregates/initialized must clear immediately and stay 0 on failure
+    failQuery = true;
+    model.invalidateAndReset({ ...baseQuery, searchQuery: 'retry' });
+    expect(model.getTotalRows()).toBe(0);
+    expect(model.getSelectableTotalRows()).toBeNull();
+    expect(model.getGrandAggregates()).toBeNull();
+    expect(model.isInitialized()).toBe(false);
+
+    await new Promise((r) => setTimeout(r, 10));
+    expect(model.getTotalRows()).toBe(0);
+    expect(model.getLastError()).toBe('query failed');
+    expect(model.isInitialized()).toBe(false);
+
+    // Retry succeeds -> updates to 5
+    failQuery = false;
+    model.retryFailed({ ...baseQuery, searchQuery: 'retry' });
+    await new Promise((r) => setTimeout(r, 10));
+    expect(model.getTotalRows()).toBe(5);
+    expect(model.getSelectableTotalRows()).toBe(4);
+    expect(model.getLastError()).toBeNull();
+    expect(model.isInitialized()).toBe(true);
+
+    // Empty result -> 0 totalRows, initialized
+    model.invalidateAndReset({ ...baseQuery, searchQuery: 'empty' });
+    await new Promise((r) => setTimeout(r, 10));
+    expect(model.getTotalRows()).toBe(0);
+    expect(model.isInitialized()).toBe(true);
+    model.destroy();
+  });
 });
