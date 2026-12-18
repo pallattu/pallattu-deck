@@ -1,22 +1,27 @@
 import type { ResolvedTableMessages } from './messages.js';
+import {
+  createNamedView,
+  deleteNamedView,
+  duplicateNamedView,
+  overwriteNamedView,
+  renameNamedView,
+  resolveDefaultNamedView,
+  sanitizeSavedViewColumns,
+  setDefaultNamedView,
+  type TableNamedView,
+  type TableViewStore,
+} from './saved-views.js';
 import { normalizeRestoredTableState, validateTableState } from './state-validation.js';
 import type { PallattuTable } from './table.js';
 import type { TableFilterExpression, TableState } from './types.js';
 
-export interface TableNamedView {
-  name: string;
-  state: TableState;
-}
+export type { TableNamedView, TableViewStore };
 
-export interface TableViewStore {
-  load(): TableNamedView[];
-  save(views: TableNamedView[]): void;
-}
-
-function button(label: string, action: () => void): HTMLButtonElement {
+function button(label: string, action: () => void, testAttr?: string): HTMLButtonElement {
   const control = document.createElement('button');
   control.type = 'button';
   control.textContent = label;
+  if (testAttr) control.setAttribute(testAttr, 'true');
   control.addEventListener('click', action);
   return control;
 }
@@ -24,7 +29,7 @@ function button(label: string, action: () => void): HTMLButtonElement {
 function select(label: string, choices: string[]): HTMLSelectElement {
   const control = document.createElement('select');
   control.setAttribute('aria-label', label);
-  control.replaceChildren(...choices.map(choice => new Option(choice, choice)));
+  control.replaceChildren(...choices.map((choice) => new Option(choice, choice)));
   return control;
 }
 
@@ -91,7 +96,7 @@ function groupEditor(fields: string[], initial: TableFilterExpression, messages:
     element,
     read() {
       if (!readers.size) throw new Error(messages.emptyFilter);
-      return { join: join.value === 'Any' ? 'or' : 'and', conditions: Array.from(readers.values(), read => read()) };
+      return { join: join.value === 'Any' ? 'or' : 'and', conditions: Array.from(readers.values(), (read) => read()) };
     },
   };
 }
@@ -128,23 +133,49 @@ export function mountTableAnalysisControls(host: HTMLElement, table: PallattuTab
     }), button(messages.cancel, () => dialog.close()));
     dialog.showModal();
   });
+
   const views = select(messages.savedViews, []);
   const name = document.createElement('input');
   name.placeholder = messages.viewName;
   name.setAttribute('aria-label', messages.viewName);
-  const refresh = (entries: TableNamedView[], selected: string) => {
-    views.replaceChildren(new Option(messages.chooseView, ''), ...entries.map(entry => new Option(entry.name, entry.name)));
+
+  let cachedEntries: TableNamedView[] = [];
+  const cloneList = (entries: readonly TableNamedView[]): TableNamedView[] =>
+    entries.map((entry) => ({
+      name: entry.name,
+      state: structuredClone(entry.state),
+      ...(entry.isDefault ? { isDefault: true } : {}),
+    }));
+
+  const refresh = (entries: readonly TableNamedView[], selected: string) => {
+    cachedEntries = cloneList(entries);
+    views.replaceChildren(
+      new Option(messages.chooseView, ''),
+      ...cachedEntries.map((entry) => {
+        const optionLabel = entry.isDefault
+          ? `${entry.name} (${messages.defaultViewSuffix})`
+          : entry.name;
+        return new Option(optionLabel, entry.name);
+      })
+    );
     views.value = selected;
   };
+
   function restore(state: TableState) {
-    const candidate =
-      state &&
-      typeof state === 'object' &&
-      !Array.isArray(state) &&
-      state.calculatedColumns === undefined &&
-      baseline.calculatedColumns?.length
-        ? { ...state, calculatedColumns: baseline.calculatedColumns }
+    const current = table.getState();
+    const availableKeys = new Set<string>(current.columnOrder);
+    const sanitized =
+      state && typeof state === 'object' && !Array.isArray(state)
+        ? sanitizeSavedViewColumns(state, availableKeys).state
         : state;
+    const candidate =
+      sanitized &&
+      typeof sanitized === 'object' &&
+      !Array.isArray(sanitized) &&
+      sanitized.calculatedColumns === undefined &&
+      baseline.calculatedColumns?.length
+        ? { ...sanitized, calculatedColumns: baseline.calculatedColumns }
+        : sanitized;
     if (typeof (table as Partial<PallattuTable>).restoreState === 'function') {
       const check = table.restoreState(candidate);
       if (!check.valid) {
@@ -152,7 +183,6 @@ export function mountTableAnalysisControls(host: HTMLElement, table: PallattuTab
       }
       return;
     }
-    const current = table.getState();
     const currentCalculatedKeys = new Set(current.calculatedColumns?.map((column) => column.key));
     const check = validateTableState(candidate, {
       mode: 'restore',
@@ -164,36 +194,183 @@ export function mountTableAnalysisControls(host: HTMLElement, table: PallattuTab
     }
     table.setState(normalizeRestoredTableState(candidate));
   }
+
   function run(action: () => void) {
-    try { action(); } catch (err) { notice.textContent = err instanceof Error ? err.message : String(err); }
+    try {
+      action();
+    } catch (err) {
+      notice.textContent = err instanceof Error ? err.message : String(err);
+    }
   }
-  function write(rename: boolean) {
-    const entries = store.load();
-    const next = name.value.trim();
-    if (!next) throw new Error(messages.missingViewName);
-    if (entries.some(entry => entry.name === next)) throw new Error(messages.duplicateViewName);
-    if (rename && !entries.some(entry => entry.name === views.value)) throw new Error(messages.chooseViewToRename);
-    const updated = rename
-      ? entries.map(entry => entry.name === views.value ? { ...entry, name: next } : entry)
-      : [...entries, { name: next, state: structuredClone(table.getState()) }];
-    store.save(updated);
-    refresh(updated, next);
-    notice.textContent = rename ? messages.viewRenamed(next) : messages.viewSaved(next);
+
+  function persistViews(
+    updated: TableNamedView[],
+    nextSelected: string,
+    successNotice: string,
+    onCommitted?: () => void
+  ) {
+    const previousEntries = cloneList(cachedEntries);
+    const previousSelected = views.value;
+    const previousName = name.value;
+    try {
+      const saveResult = store.save(cloneList(updated));
+      if (saveResult && typeof (saveResult as Promise<void>).then === 'function') {
+        void (saveResult as Promise<void>).then(
+          () => {
+            refresh(updated, nextSelected);
+            notice.textContent = successNotice;
+            onCommitted?.();
+          },
+          (err) => {
+            refresh(previousEntries, previousSelected);
+            name.value = previousName;
+            notice.textContent = messages.viewSaveFailed(
+              err instanceof Error ? err.message : String(err)
+            );
+          }
+        );
+        return;
+      }
+      refresh(updated, nextSelected);
+      notice.textContent = successNotice;
+      onCommitted?.();
+    } catch (err) {
+      refresh(previousEntries, previousSelected);
+      name.value = previousName;
+      notice.textContent = messages.viewSaveFailed(err instanceof Error ? err.message : String(err));
+    }
   }
-  panel.append(edit, views, button(messages.openView, () => run(() => {
-    const selected = store.load().find(entry => entry.name === views.value);
-    if (!selected) throw new Error(messages.chooseViewToOpen);
-    restore(selected.state);
-    name.value = selected.name;
-    notice.textContent = messages.viewOpened(selected.name);
-  })), name, button(messages.saveView, () => run(() => write(false))), button(messages.renameView, () => run(() => write(true))),
-  button(messages.resetView, () => run(() => {
-    restore(baseline);
-    views.value = '';
-    name.value = '';
-    notice.textContent = messages.viewReset;
-  })), notice, dialog);
+
+  const openBtn = button(messages.openView, () =>
+    run(() => {
+      const loaded = store.load();
+      refresh(loaded, views.value);
+      const selected = loaded.find((entry) => entry.name === views.value);
+      if (!selected) throw new Error(messages.chooseViewToOpen);
+      restore(selected.state);
+      name.value = selected.name;
+      notice.textContent = messages.viewOpened(selected.name);
+    })
+  );
+
+  const saveBtn = button(messages.saveView, () =>
+    run(() => {
+      const entries = store.load();
+      refresh(entries, views.value);
+      const next = name.value.trim();
+      const updated = createNamedView(entries, next, table.getState(), messages);
+      persistViews(updated, next, messages.viewSaved(next));
+    })
+  );
+
+  const overwriteBtn = button(
+    messages.overwriteView,
+    () =>
+      run(() => {
+        const entries = store.load();
+        refresh(entries, views.value);
+        const target = views.value;
+        const updated = overwriteNamedView(entries, target, table.getState(), messages);
+        persistViews(updated, target, messages.viewOverwritten(target));
+      }),
+    'data-pt-view-overwrite'
+  );
+
+  const renameBtn = button(messages.renameView, () =>
+    run(() => {
+      const entries = store.load();
+      refresh(entries, views.value);
+      const next = name.value.trim();
+      const updated = renameNamedView(entries, views.value, next, messages);
+      persistViews(updated, next, messages.viewRenamed(next));
+    })
+  );
+
+  const duplicateBtn = button(
+    messages.duplicateView,
+    () =>
+      run(() => {
+        const entries = store.load();
+        refresh(entries, views.value);
+        const result = duplicateNamedView(entries, views.value, name.value, messages);
+        persistViews(result.entries, result.createdName, messages.viewDuplicated(result.createdName), () => {
+          name.value = result.createdName;
+        });
+      }),
+    'data-pt-view-duplicate'
+  );
+
+  const deleteBtn = button(
+    messages.deleteView,
+    () =>
+      run(() => {
+        const entries = store.load();
+        refresh(entries, views.value);
+        const removedName = views.value;
+        const result = deleteNamedView(entries, removedName, messages);
+        persistViews(result.entries, result.nextSelectedName, messages.viewDeleted(removedName), () => {
+          name.value = result.nextSelectedName;
+          views.focus();
+        });
+      }),
+    'data-pt-view-delete'
+  );
+
+  const setDefaultBtn = button(
+    messages.setDefaultView,
+    () =>
+      run(() => {
+        const entries = store.load();
+        refresh(entries, views.value);
+        const target = views.value;
+        const updated = setDefaultNamedView(entries, target, messages);
+        persistViews(updated, target, messages.viewSetDefault(target));
+      }),
+    'data-pt-view-set-default'
+  );
+
+  const resetBtn = button(messages.resetView, () =>
+    run(() => {
+      restore(baseline);
+      views.value = '';
+      name.value = '';
+      notice.textContent = messages.viewReset;
+    })
+  );
+
+  panel.append(
+    edit,
+    views,
+    openBtn,
+    name,
+    saveBtn,
+    overwriteBtn,
+    renameBtn,
+    duplicateBtn,
+    deleteBtn,
+    setDefaultBtn,
+    resetBtn,
+    notice,
+    dialog
+  );
   host.append(panel);
-  run(() => refresh(store.load(), ''));
-  return () => { if (dialog.open) dialog.close(); panel.remove(); };
+
+  run(() => {
+    const initial = store.load();
+    const defaultView = resolveDefaultNamedView(initial);
+    refresh(initial, defaultView?.name ?? '');
+    if (defaultView) {
+      try {
+        restore(defaultView.state);
+        name.value = defaultView.name;
+      } catch (err) {
+        notice.textContent = err instanceof Error ? err.message : String(err);
+      }
+    }
+  });
+
+  return () => {
+    if (dialog.open) dialog.close();
+    panel.remove();
+  };
 }

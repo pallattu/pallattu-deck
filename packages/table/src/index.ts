@@ -1,5 +1,15 @@
 export { mountTableAnalysisControls, type TableNamedView, type TableViewStore } from './analysis-controls.js';
 export {
+  createNamedView,
+  deleteNamedView,
+  duplicateNamedView,
+  overwriteNamedView,
+  renameNamedView,
+  resolveDefaultNamedView,
+  sanitizeSavedViewColumns,
+  setDefaultNamedView,
+} from './saved-views.js';
+export {
   buildFillPreview,
   buildFillRangePreview,
   buildPastePreview,

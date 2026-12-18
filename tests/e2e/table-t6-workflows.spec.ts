@@ -1313,4 +1313,162 @@ test.describe('Pallattu Table T6 workflows', () => {
     await expect(batchToggle).toBeFocused();
     expect(errors).toEqual([]);
   });
+
+  test('T6.9: supports overwrite, duplicate, delete, set-default, host failure rollback, removed fields, name conflicts, and post-delete focus', async ({
+    page,
+  }) => {
+    const errors: string[] = [];
+    page.on('console', (msg) => {
+      if (msg.type() === 'error') errors.push(msg.text());
+    });
+    page.on('pageerror', (err) => errors.push(err.message));
+
+    await page.goto(ADAPTERS_HARNESS_URL);
+
+    await page.evaluate(async () => {
+      const { PallattuTable, mountTableAnalysisControls } = await import('/packages/table/src/index.ts');
+      const controlsHost = document.createElement('div');
+      controlsHost.id = 't69-controls';
+      const tableHost = document.createElement('div');
+      tableHost.id = 't69-table';
+      tableHost.style.cssText = 'height:240px;width:680px;';
+      document.body.append(controlsHost, tableHost);
+
+      const table = new PallattuTable(tableHost, {
+        rowKey: 'id',
+        rows: [
+          { id: '1', region: 'North', revenue: 100 },
+          { id: '2', region: 'South', revenue: 250 },
+        ],
+        columns: [
+          { key: 'id', label: 'ID', width: 70 },
+          { key: 'region', label: 'Region', width: 150 },
+          { key: 'revenue', label: 'Revenue', width: 130 },
+        ],
+      });
+
+      let storedViews: Array<{ name: string; state: ReturnType<typeof table.getState>; isDefault?: boolean }> = [];
+      let shouldFailSave = false;
+      const store = {
+        load: () => storedViews,
+        save: (next: typeof storedViews) => {
+          if (shouldFailSave) {
+            throw new Error('Disk quota exceeded');
+          }
+          storedViews = next;
+        },
+      };
+
+      const mount = () => mountTableAnalysisControls(controlsHost, table, store);
+      let cleanup = mount();
+
+      (window as unknown as {
+        __t69?: {
+          table: typeof table;
+          setFailSave: (fail: boolean) => void;
+          injectRemovedColumnView: () => void;
+          remountControls: () => void;
+          getStored: () => typeof storedViews;
+        };
+      }).__t69 = {
+        table,
+        setFailSave: (fail: boolean) => {
+          shouldFailSave = fail;
+        },
+        injectRemovedColumnView: () => {
+          const snap = table.getState();
+          snap.columnOrder = ['id', 'obsoleteCol', 'region', 'revenue'];
+          snap.sorts = [{ key: 'obsoleteCol', direction: 'desc' }, { key: 'revenue', direction: 'asc' }];
+          snap.searchQuery = 'South';
+          storedViews = [...storedViews, { name: 'StaleCols', state: snap }];
+          cleanup();
+          cleanup = mount();
+        },
+        remountControls: () => {
+          cleanup();
+          cleanup = mount();
+        },
+        getStored: () => storedViews,
+      };
+    });
+
+    const controls = page.locator('#t69-controls');
+    const select = controls.locator('select');
+    const nameInput = controls.locator('input[aria-label="View name"]');
+
+    // 1. Create initial view "NorthView"
+    await page.evaluate(() => {
+      const api = (window as unknown as { __t69: { table: { setSearchQuery: (q: string) => void } } }).__t69;
+      api.table.setSearchQuery('North');
+    });
+    await nameInput.fill('NorthView');
+    await controls.getByRole('button', { name: 'Save new view' }).click();
+    await expect(select).toHaveValue('NorthView');
+
+    // 2. Duplicate view cleanly and enforce name conflict rejection
+    await nameInput.fill('');
+    await controls.locator('[data-pt-view-duplicate="true"]').click();
+    await expect(select).toHaveValue('NorthView (Copy)');
+    await nameInput.fill('NorthView');
+    await controls.locator('[data-pt-view-duplicate="true"]').click();
+    await expect(controls.locator('[role="status"]')).toContainText('already exists');
+
+    // 3. Overwrite "NorthView" with updated state & Set default
+    await select.selectOption('NorthView');
+    await page.evaluate(() => {
+      const api = (window as unknown as { __t69: { table: { setSearchQuery: (q: string) => void } } }).__t69;
+      api.table.setSearchQuery('South');
+    });
+    await controls.locator('[data-pt-view-overwrite="true"]').click();
+    await controls.locator('[data-pt-view-set-default="true"]').click();
+    await expect(select.locator('option[value="NorthView"]')).toContainText('(Default)');
+
+    // 4. Remount applies default view automatically
+    await page.evaluate(() => {
+      const api = (window as unknown as { __t69: { table: { setSearchQuery: (q: string) => void }; remountControls: () => void } }).__t69;
+      api.table.setSearchQuery('');
+      api.remountControls();
+    });
+    const searchAfterDefaultMount = await page.evaluate(() => {
+      const api = (window as unknown as { __t69: { table: { getState: () => { searchQuery: string } } } }).__t69;
+      return api.table.getState().searchQuery;
+    });
+    expect(searchAfterDefaultMount).toBe('south');
+
+    // 5. Open view containing removed columns in columnOrder/sorts succeeds cleanly
+    await page.evaluate(() => {
+      const api = (window as unknown as { __t69: { injectRemovedColumnView: () => void } }).__t69;
+      api.injectRemovedColumnView();
+    });
+    await select.selectOption('StaleCols');
+    await controls.getByRole('button', { name: 'Open view' }).click();
+    const staleResult = await page.evaluate(() => {
+      const api = (window as unknown as { __t69: { table: { getState: () => { columnOrder: string[]; sorts: Array<{ key: string }> } } } }).__t69;
+      return api.table.getState();
+    });
+    expect(staleResult.columnOrder).not.toContain('obsoleteCol');
+    expect(staleResult.sorts.map((s) => s.key)).toEqual(['revenue']);
+
+    // 6. Failed host save rolls back dropdown selection/views and preserves active state
+    await page.evaluate(() => {
+      const api = (window as unknown as { __t69: { setFailSave: (f: boolean) => void } }).__t69;
+      api.setFailSave(true);
+    });
+    await select.selectOption('NorthView (Copy)');
+    await controls.locator('[data-pt-view-delete="true"]').click();
+    await expect(controls.locator('[role="status"]')).toContainText('Disk quota exceeded');
+    await expect(select.locator('option[value="NorthView (Copy)"]')).toHaveCount(1);
+
+    // 7. Successful keyboard delete removes view and places focus cleanly on the views <select>
+    await page.evaluate(() => {
+      const api = (window as unknown as { __t69: { setFailSave: (f: boolean) => void } }).__t69;
+      api.setFailSave(false);
+    });
+    const deleteBtn = controls.locator('[data-pt-view-delete="true"]');
+    await deleteBtn.focus();
+    await page.keyboard.press('Enter');
+    await expect(select.locator('option[value="NorthView (Copy)"]')).toHaveCount(0);
+    await expect(select).toBeFocused();
+    expect(errors).toEqual([]);
+  });
 });
