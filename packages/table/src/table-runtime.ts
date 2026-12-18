@@ -1,5 +1,6 @@
 import type { AsyncTransactionBatcher } from './async-transactions.js';
 import type { BulkPreviewDialogHandle } from './bulk-preview-dialog.js';
+import type { ColumnProfileDialogHandle } from './column-profile-dialog.js';
 import type { ConflictDialogHandle } from './conflict-dialog.js';
 import type { PivotDrillDialogHandle } from './pivot-drill-dialog.js';
 import { buildColumnGroupConfigMap, resolveVisibleColumnsForGroupState } from './column-groups.js';
@@ -145,6 +146,7 @@ export interface TableRuntime {
   pivotDrillDialog: PivotDrillDialogHandle | null;
   pivotDrillAbort: AbortController | null;
   pivotDrillSeq: number;
+  columnProfileDialog: ColumnProfileDialogHandle | null;
   filteredSourceRows: TableRow[];
   pivotLiveStatus: string;
   searchInputEl: HTMLInputElement | null;
@@ -422,6 +424,7 @@ export function createTableRuntimeState(
     pivotDrillDialog: null,
     pivotDrillAbort: null,
     pivotDrillSeq: 0,
+    columnProfileDialog: null,
     filteredSourceRows: [],
     pivotLiveStatus: '',
     searchInputEl: null,

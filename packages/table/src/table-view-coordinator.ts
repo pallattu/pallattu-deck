@@ -1,3 +1,9 @@
+import {
+  buildFilterFromProfileBin,
+  buildFilterFromProfileValue,
+  computeTableColumnProfile,
+} from './column-profile.js';
+import { openColumnProfileDialog } from './column-profile-dialog.js';
 import { prepareConditionalFormatContext } from './conditional-format.js';
 import {
   buildPivotDrillRequest,
@@ -65,6 +71,7 @@ import {
 import { computeColumnScrollLeft } from './table-viewport-wiring.js';
 import type {
   TableColumn,
+  TableColumnProfile,
   TableConditionalFormatRule,
   TablePivotDrillRequest,
   TablePivotDrillResult,
@@ -1258,4 +1265,74 @@ export async function retryTableRemoteExport(
   hooks: TableCoordinatorHooks
 ): Promise<TableRemoteExportJobState> {
   return requestTableRemoteExport(rt, hooks, rt.lastRemoteExportArgs ?? undefined);
+}
+
+export function closeTableColumnProfile(
+  rt: TableRuntime,
+  restoreFocus = true
+): void {
+  const dlg = rt.columnProfileDialog;
+  rt.columnProfileDialog = null;
+  dlg?.close(restoreFocus);
+}
+
+export function computeTableColumnProfileForKey(
+  rt: TableRuntime,
+  columnKey: string
+): TableColumnProfile | null {
+  const col = rt.columns.find((c) => c.key === columnKey);
+  if (!col) return null;
+  const hasRemote = Boolean(rt.remoteModel);
+  const rows = hasRemote
+    ? getTableRemoteLoadedEntries(rt).map((entry) => entry.row)
+    : rt.processedRows;
+  return computeTableColumnProfile({
+    column: col,
+    rows,
+    messages: rt.messages,
+    locale: rt.options.locale,
+    hasRemoteModel: hasRemote,
+    remoteTotalRows: rt.remoteModel ? rt.remoteModel.getTotalRows() : undefined,
+    isDerivedColumn: rt.calculatedColumns.some((c) => c.key === columnKey),
+  });
+}
+
+export function openTableColumnProfile(
+  rt: TableRuntime,
+  hooks: TableCoordinatorHooks,
+  columnKey: string,
+  openerEl?: HTMLElement | null
+): TableColumnProfile | null {
+  const profile = computeTableColumnProfileForKey(rt, columnKey);
+  if (!profile) return null;
+  closeTableColumnProfile(rt, false);
+  const restoreTarget =
+    openerEl ??
+    rt.dom.headerEl.querySelector<HTMLElement>(`[data-pt-header-menu-btn="${columnKey}"]`) ??
+    rt.dom.scrollerEl;
+  rt.columnProfileDialog = openColumnProfileDialog({
+    rootEl: rt.dom.rootEl,
+    profile,
+    messages: rt.messages,
+    locale: rt.options.locale,
+    restoreFocusTo: restoreTarget,
+    onApplyValueFilter: (entry) => {
+      const filter = buildFilterFromProfileValue(profile.kind, entry);
+      hooks.setColumnFilter(profile.columnKey, filter);
+      hooks.announceStatus?.(
+        rt.messages.profileAppliedFilterAnnouncement(profile.columnLabel, entry.label)
+      );
+    },
+    onApplyBinFilter: (bin) => {
+      const filter = buildFilterFromProfileBin(bin);
+      hooks.setColumnFilter(profile.columnKey, filter);
+      hooks.announceStatus?.(
+        rt.messages.profileAppliedFilterAnnouncement(profile.columnLabel, bin.label)
+      );
+    },
+    onClosed: () => {
+      rt.columnProfileDialog = null;
+    },
+  });
+  return profile;
 }

@@ -264,6 +264,7 @@ export function openTableHeaderMenuForColumn(
     onFitAllColumns: () => void;
     onSetGroupBy: (fields: string[]) => void;
     onOpenFilterPopover: (anchor: HTMLElement) => void;
+    onProfileColumn?: (anchor: HTMLElement) => void;
     onHideColumn: () => void;
     onClosed: () => void;
   }
@@ -307,6 +308,7 @@ export function openTableHeaderMenuForColumn(
         );
         deps.onOpenFilterPopover(btn ?? anchorEl);
       },
+      onProfileColumn: deps.onProfileColumn ? () => deps.onProfileColumn!(anchorEl) : undefined,
       onHideColumn: deps.onHideColumn,
       onClosed: deps.onClosed,
     },

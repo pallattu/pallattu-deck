@@ -34,7 +34,10 @@ import {
   type TableCoordinatorHooks,
   type TableRuntime,
 } from './table-runtime.js';
-import { computeTableActiveColumnWindow } from './table-view-coordinator.js';
+import {
+  computeTableActiveColumnWindow,
+  openTableColumnProfile,
+} from './table-view-coordinator.js';
 import {
   clearTableAllMatchingSelectionState,
   closeTableFindReplace,
@@ -282,6 +285,9 @@ export function openTableHeaderMenu(
     onFitAllColumns: hooks.fitColumnsToContent,
     onSetGroupBy: hooks.setGroupBy,
     onOpenFilterPopover: (target) => hooks.openFilterPopover(colKey, target),
+    onProfileColumn: (target) => {
+      openTableColumnProfile(rt, hooks, colKey, target);
+    },
     onHideColumn: () => hooks.setColumnVisibility(colKey, false),
     onClosed: () => { rt.headerMenuClose = null; },
   });

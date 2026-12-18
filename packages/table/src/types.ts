@@ -1104,3 +1104,55 @@ export interface TableReplaceApplyResult {
   applied: boolean;
   cancelled?: boolean;
 }
+
+export type TableColumnProfileKind = 'number' | 'date' | 'text' | 'boolean' | 'mixed';
+
+export interface TableColumnProfileFrequentValue {
+  value: unknown;
+  label: string;
+  count: number;
+  percent: number;
+  isMissing?: boolean;
+}
+
+export interface TableColumnProfileBin {
+  min: number;
+  max: number;
+  minInclusive: boolean;
+  maxInclusive: boolean;
+  label: string;
+  count: number;
+  kind: 'number' | 'date';
+}
+
+export interface TableColumnProfileNumericSummary {
+  min: number;
+  max: number;
+  mean: number;
+  median: number;
+  sum: number;
+}
+
+export interface TableColumnProfileDateSummary {
+  minMs: number;
+  maxMs: number;
+  minLabel: string;
+  maxLabel: string;
+}
+
+export interface TableColumnProfile {
+  columnKey: string;
+  columnLabel: string;
+  kind: TableColumnProfileKind;
+  totalRows: number;
+  nonMissingCount: number;
+  missingCount: number;
+  distinctCount: number;
+  isDerived: boolean;
+  isRemoteLoadedOnly: boolean;
+  remoteTotalRows?: number;
+  numeric?: TableColumnProfileNumericSummary;
+  date?: TableColumnProfileDateSummary;
+  frequentValues: TableColumnProfileFrequentValue[];
+  bins: TableColumnProfileBin[];
+}

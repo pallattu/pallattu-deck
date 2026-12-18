@@ -362,6 +362,28 @@ export const defaultTableMessages = {
   replaceInvalidLabel: 'Invalid',
   replaceReadyLabel: 'Ready',
   replaceScopeEmptySelection: 'Select cells or switch scope to preview replacements.',
+  profileColumn: 'Profile column',
+  profileDialogTitle: (columnLabel: string) => `Column profile: ${columnLabel}`,
+  profileRemoteLoadedOnlyNotice: (loadedCount: string, totalCount: string) =>
+    totalCount
+      ? `Remote statistics reflect the ${loadedCount} currently loaded rows out of ${totalCount} matching rows.`
+      : `Remote statistics reflect only the ${loadedCount} currently loaded rows.`,
+  profileDerivedBadge: 'Derived field',
+  profileTotalRowsLabel: 'Rows',
+  profileNonMissingLabel: 'Populated',
+  profileMissingLabel: 'Missing / blank',
+  profileDistinctLabel: 'Distinct values',
+  profileMinLabel: 'Min',
+  profileMaxLabel: 'Max',
+  profileMeanLabel: 'Mean',
+  profileMedianLabel: 'Median',
+  profileFrequentValuesHeading: 'Frequent values',
+  profileIntervalsHeading: 'Distribution intervals',
+  profileApplyFilterAction: 'Filter',
+  profileAppliedFilterAnnouncement: (columnLabel: string, filterLabel: string) =>
+    `Filtered ${columnLabel} by ${filterLabel}.`,
+  profileEmptyValueLabel: '(Blank)',
+  profileClose: 'Close',
 } as const;
 
 export type ResolvedTableMessages = { [Key in keyof typeof defaultTableMessages]: typeof defaultTableMessages[Key] extends string

@@ -21,6 +21,7 @@ export interface ColumnHeaderMenuParams {
   onFitAllColumns: () => void;
   onToggleGroup: () => void;
   onFilterColumn: () => void;
+  onProfileColumn?: () => void;
   onHideColumn: () => void;
   onClosed?: () => void;
 }
@@ -130,6 +131,9 @@ export function openColumnHeaderMenu(
     });
   }
   items.push({ id: 'filter-col', text: messages.filterColumn, action: params.onFilterColumn });
+  if (params.onProfileColumn) {
+    items.push({ id: 'profile-col', text: messages.profileColumn, action: params.onProfileColumn });
+  }
   items.push({
     id: 'hide-col',
     text: messages.hideColumn,
@@ -158,7 +162,7 @@ export function openColumnHeaderMenu(
     ].join(';');
     btn.addEventListener('click', (ev) => {
       ev.stopPropagation();
-      close(item.id === 'filter-col' ? false : true);
+      close(item.id === 'filter-col' || item.id === 'profile-col' ? false : true);
       item.action();
     });
     buttons.push(btn);

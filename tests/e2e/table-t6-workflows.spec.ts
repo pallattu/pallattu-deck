@@ -1042,4 +1042,129 @@ test.describe('Pallattu Table T6 workflows', () => {
     expect(snapshot).toEqual(['Omega Plan', 'alpha', 'Alpha Beta', 'Gamma']);
     expect(errors).toEqual([]);
   });
+
+  test('T6.7: profiles numeric, blank, date, and derived columns, applies filters from values and bins, and labels loaded-only remote stats', async ({
+    page,
+  }) => {
+    const errors: string[] = [];
+    page.on('console', (msg) => {
+      if (msg.type() === 'error') errors.push(msg.text());
+    });
+    page.on('pageerror', (err) => errors.push(err.message));
+
+    await page.goto(ADAPTERS_HARNESS_URL);
+
+    await page.evaluate(async () => {
+      const { Table } = await import('/packages/table/src/index.ts');
+
+      const localHost = document.createElement('div');
+      localHost.id = 't67-local';
+      localHost.style.cssText = 'height:300px;width:760px;margin-bottom:12px;';
+      document.body.appendChild(localHost);
+
+      const localTable = new Table(localHost, {
+        rowKey: 'id',
+        headerMenus: true,
+        rows: [
+          { id: '1', category: 'Core', spend: 100, joined: '2025-01-05' },
+          { id: '2', category: 'Core', spend: 200, joined: '2025-04-10' },
+          { id: '3', category: 'Edge', spend: 400, joined: '2025-08-22' },
+          { id: '4', category: '', spend: null, joined: null },
+        ],
+        columns: [
+          { key: 'id', label: 'ID', width: 60 },
+          { key: 'category', label: 'Category', width: 140 },
+          { key: 'spend', label: 'Spend', width: 110, editor: 'number' },
+          { key: 'joined', label: 'Joined', width: 140, filterType: 'date' },
+        ],
+        calculatedColumns: [{ key: 'fee', label: 'Fee (10%)', formula: 'spend * 0.1', width: 120 }],
+      });
+
+      const remoteHost = document.createElement('div');
+      remoteHost.id = 't67-remote';
+      remoteHost.style.cssText = 'height:240px;width:640px;';
+      document.body.appendChild(remoteHost);
+
+      const remoteTable = new Table(remoteHost, {
+        rowKey: 'id',
+        headerMenus: true,
+        rows: [],
+        columns: [
+          { key: 'id', label: 'ID', width: 70 },
+          { key: 'spend', label: 'Spend', width: 120, editor: 'number' },
+        ],
+        remoteRowSource: {
+          blockSize: 2,
+          getRows: async ({ startRow, endRow }) => ({
+            rows: [
+              { id: 'R1', spend: 50 },
+              { id: 'R2', spend: 150 },
+            ].slice(startRow, endRow),
+            totalRows: 200,
+          }),
+        },
+      });
+
+      (window as unknown as { __t67Local?: typeof localTable; __t67Remote?: typeof remoteTable }).__t67Local = localTable;
+      (window as unknown as { __t67Remote?: typeof remoteTable }).__t67Remote = remoteTable;
+    });
+
+    // 1. Open Column Profile from header menu on Category column -> inspect missing/distinct -> apply frequent value filter
+    const catMenuBtn = page.locator('#t67-local [data-pt-header-menu-btn="category"]');
+    await catMenuBtn.click();
+    await page.locator('[data-pt-header-menu="category"] [data-pt-header-menu-item="profile-col"]').click();
+
+    const dialog = page.locator('[data-pt-column-profile-dialog="true"]');
+    await expect(dialog).toBeVisible();
+    await expect(dialog.locator('[data-pt-profile-remote-notice="true"]')).toHaveCount(0);
+    await expect(dialog.locator('[data-pt-profile-stat="missing"]')).toContainText('1');
+    await expect(dialog.locator('[data-pt-profile-stat="distinct"]')).toContainText('2');
+
+    await dialog.locator('[data-pt-profile-filter-value="Core"]').click();
+    await expect(dialog).toHaveCount(0);
+    await expect(catMenuBtn).toBeFocused();
+    await expect(page.locator('#t67-local [data-pt-row-key]')).toHaveCount(2);
+
+    // Clear filters before checking derived + date + remote profiles
+    await page.locator('#t67-local [data-pt-filter-chips] button').last().click();
+    await expect(page.locator('#t67-local [data-pt-row-key]')).toHaveCount(4);
+
+    // 2. Profile derived column (Fee 10%) -> shows derived badge & numeric bounds (min 10, max 40), Escape closes cleanly
+    const derivedProfile = await page.evaluate(() => {
+      const t = (window as unknown as { __t67Local: { openColumnProfile: (k: string) => unknown } }).__t67Local;
+      return t.openColumnProfile('fee') as { isDerived: boolean; numeric?: { min: number; max: number } };
+    });
+    expect(derivedProfile.isDerived).toBe(true);
+    expect(derivedProfile.numeric?.min).toBe(10);
+    expect(derivedProfile.numeric?.max).toBe(40);
+    await expect(dialog).toBeVisible();
+    await expect(dialog.locator('[data-pt-profile-derived="true"]')).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(dialog).toHaveCount(0);
+
+    // 3. Open Date column profile and filter by interval bin
+    await page.evaluate(() => {
+      const t = (window as unknown as { __t67Local: { openColumnProfile: (k: string) => unknown } }).__t67Local;
+      t.openColumnProfile('joined');
+    });
+    await expect(dialog).toBeVisible();
+    await expect(dialog.locator('[data-pt-profile-stat="min"]')).toContainText('2025-01-05');
+    await expect(dialog.locator('[data-pt-profile-stat="max"]')).toContainText('2025-08-22');
+    await dialog.locator('[data-pt-profile-filter-bin]').first().click();
+    await expect(dialog).toHaveCount(0);
+    const filteredCount = await page.locator('#t67-local [data-pt-row-key]').count();
+    expect(filteredCount).toBeGreaterThanOrEqual(1);
+    expect(filteredCount).toBeLessThan(4);
+
+    // 4. Remote table column profile clearly labels loaded-only statistics
+    await expect(page.locator('#t67-remote [data-pt-row-key]')).toHaveCount(2);
+    await page.locator('#t67-remote [data-pt-header-menu-btn="spend"]').click();
+    await page.locator('[data-pt-header-menu="spend"] [data-pt-header-menu-item="profile-col"]').click();
+    await expect(dialog).toBeVisible();
+    await expect(dialog.locator('[data-pt-profile-remote-notice="true"]')).toContainText('2');
+    await expect(dialog.locator('[data-pt-profile-remote-notice="true"]')).toContainText('200');
+    await page.keyboard.press('Escape');
+    await expect(dialog).toHaveCount(0);
+    expect(errors).toEqual([]);
+  });
 });

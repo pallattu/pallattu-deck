@@ -164,8 +164,10 @@ import {
 import {
   buildTableDisplayRowsForPage,
   cancelTableRemoteExport,
+  closeTableColumnProfile,
   closeTablePivotDrill,
   collapseAllTableGroups,
+  computeTableColumnProfileForKey,
   drillIntoTablePivotCell,
   ensureTableColumnVisible,
   ensureTableRowVisible,
@@ -177,6 +179,7 @@ import {
   getTableRemoteQueryParams,
   getTableRemoteStats,
   handleTableScrollEvent,
+  openTableColumnProfile,
   rebuildTableDisplayRows,
   rebuildTableRowLayout,
   recomputeTableRows,
@@ -202,6 +205,7 @@ import type {
   TableCellRange,
   TableColumn,
   TableColumnFilter,
+  TableColumnProfile,
   TableConditionalFormatRule,
   TableConflictResolutionChoice,
   TableCsvExportOptions,
@@ -834,6 +838,7 @@ export class Table {
     closeTableContextMenu(this.rt);
     closeTablePopups(this.rt);
     cancelTableRemoteExport(this.rt, this.hooks, true);
+    closeTableColumnProfile(this.rt, false);
     closeTablePivotDrill(this.rt, false);
     if (this.rt.flashTimer !== null) {
       clearTimeout(this.rt.flashTimer);
@@ -986,6 +991,18 @@ export class Table {
   /** Applies all applicable replacements in scope as a single atomic undoable operation. */
   replaceAll(options?: Partial<TableReplaceOptions>): Promise<TableReplaceApplyResult> {
     return replaceTableAll(this.rt, this.hooks, options);
+  }
+  /** Computes statistics and frequent/interval distributions for a column over the current result set. */
+  profileColumn(columnKey: string): TableColumnProfile | null {
+    return computeTableColumnProfileForKey(this.rt, columnKey);
+  }
+  /** Opens the accessible Column Profile modal with one-click filter actions. */
+  openColumnProfile(columnKey: string): TableColumnProfile | null {
+    return openTableColumnProfile(this.rt, this.hooks, columnKey);
+  }
+  /** Closes the active Column Profile dialog and optionally restores focus. */
+  closeColumnProfile(restoreFocus = true): void {
+    closeTableColumnProfile(this.rt, restoreFocus);
   }
 
   private handleScroll = (): void => { handleTableScrollEvent(this.rt, this.hooks); };
