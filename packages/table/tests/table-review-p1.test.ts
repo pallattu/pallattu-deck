@@ -23,6 +23,7 @@ import {
   commitTableBulkRowEditChanges,
   commitTableCellChanges,
   commitTableRowEdit,
+  redoTableEdit,
   resetTableEditStateForDatasetReplacement,
   retryLastFailedTableEdit,
   undoTableEdit,
@@ -1056,5 +1057,92 @@ describe('@pallattu/table review P1 helpers', () => {
     expect(flushCalls).toBe(0);
     expect(rt.flashedCells.size).toBe(0);
     batcher.destroy();
+  });
+
+  it('TB16: commitTableCellChanges captures derived valueGetter values for rollback, retry, undo, and redo', async () => {
+    const columns: TableColumn[] = [
+      { key: 'id', label: 'ID', editable: false },
+      {
+        key: 'doubled',
+        label: 'Doubled',
+        editable: true,
+        editor: 'number',
+        valueGetter: (r) => Number(r.raw) * 2,
+        valueSetter: (r, v) => ({ ...r, raw: Number(v) / 2 }),
+      },
+    ];
+    let shouldReject = false;
+    const rt = {
+      destroyed: false,
+      dataEpoch: 1,
+      commitSeq: 0,
+      cellCommitTracks: new Map(),
+      draftChanges: new Map(),
+      draftRevisions: new Map(),
+      lastFailedBatch: null,
+      lastFailedBatchEpoch: null,
+      lastEditError: null,
+      editingCell: null,
+      editingInitialChar: undefined,
+      activeEditorSession: null,
+      rowEditSession: null,
+      flashedCells: new Map(),
+      flashTimer: null,
+      editHistory: new EditHistoryStack(),
+      columns,
+      messages: resolveTableMessages(),
+      options: {
+        rows: [{ id: 'A', raw: 10 }],
+        rowKey: 'id',
+        editable: true,
+        onBeforeEditCommit: async () => !shouldReject,
+      },
+    } as unknown as TableRuntime;
+
+    const hooks = {
+      resolveColumns: () => {},
+      syncColumnOrderWithColumns: () => {},
+      recomputeRows: () => {},
+      renderHeader: () => {},
+      renderVisibleRows: () => {},
+      renderDraftBar: () => {},
+      syncPanels: () => {},
+      renderEditBanner: () => {},
+      clearEditBanner: () => {},
+      updateSelectionSummary: () => {},
+    } as unknown as TableCoordinatorHooks;
+    hooks.commitCellChanges = (changes, recordHistory = true) =>
+      commitTableCellChanges(rt, hooks, changes, recordHistory);
+
+    const rowA = rt.options.rows[0]!;
+    const change = buildPasteChanges({
+      text: '50',
+      activeCell: { rowKey: 'A', columnKey: 'doubled' },
+      displayRows: [{ kind: 'data', row: rowA, dataIndex: 0 }],
+      visibleCols: columns,
+      options: rt.options,
+      messages: resolveTableMessages(),
+    }).changes;
+    expect(change).toHaveLength(1);
+
+    // 1. Accept paste -> raw = 25, undo -> raw = 10 (not NaN), redo -> raw = 25
+    expect(await hooks.commitCellChanges(change, true)).toBe(true);
+    expect(rt.options.rows[0]?.raw).toBe(25);
+    expect(await undoTableEdit(rt, hooks)).toBe(true);
+    expect(rt.options.rows[0]?.raw).toBe(10);
+    expect(await redoTableEdit(rt, hooks)).toBe(true);
+    expect(rt.options.rows[0]?.raw).toBe(25);
+    expect(await undoTableEdit(rt, hooks)).toBe(true);
+    expect(rt.options.rows[0]?.raw).toBe(10);
+
+    // 2. Reject paste -> rolls back to raw = 10, retry after host recovers -> raw = 25 -> undo -> raw = 10
+    shouldReject = true;
+    expect(await hooks.commitCellChanges(change, true)).toBe(false);
+    expect(rt.options.rows[0]?.raw).toBe(10);
+    shouldReject = false;
+    expect(await retryLastFailedTableEdit(rt, hooks)).toBe(true);
+    expect(rt.options.rows[0]?.raw).toBe(25);
+    expect(await undoTableEdit(rt, hooks)).toBe(true);
+    expect(rt.options.rows[0]?.raw).toBe(10);
   });
 });

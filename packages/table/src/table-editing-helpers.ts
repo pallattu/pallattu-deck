@@ -51,7 +51,10 @@ export function reconcileRejectedCommitBatch(
       cellCommitTracks.delete(key);
     }
     const currentEntry = findRow(ch.rowKey);
-    const currentVal = currentEntry ? currentEntry.row[ch.columnKey] : ch.nextValue;
+    const col = colByKey.get(ch.columnKey);
+    const currentVal = currentEntry
+      ? (col ? getTableCellValue(currentEntry.row, col) : currentEntry.row[ch.columnKey])
+      : ch.nextValue;
     if (currentVal !== desiredValue) {
       reconciliationChanges.push({
         ...ch,

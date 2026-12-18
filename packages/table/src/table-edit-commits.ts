@@ -1,7 +1,7 @@
 import { EditHistoryStack, applyChangesToRows } from './edit-engine.js';
 import type { ResolvedTableMessages } from './messages.js';
 import { createDefaultNewRow } from './row-editing.js';
-import { getTableRowKey } from './row-model.js';
+import { getTableCellValue, getTableRowKey } from './row-model.js';
 import {
   reconcileRejectedCommitBatch,
   resolveEffectiveTrackedValue,
@@ -172,13 +172,17 @@ export async function executeTableCellCommitBatch(
   const initialOptions = deps.getOptions();
   const mutate = Boolean(initialOptions.mutateRows);
   const tracks = deps.getCellCommitTracks();
+  const colByKey = new Map(deps.getColumns().map((c) => [c.key, c]));
 
   for (const ch of changes) {
     const key = `${ch.rowKey}\0${ch.columnKey}`;
     let track = tracks.get(key);
     if (!track) {
       const currentEntry = deps.findDataRowByKey(ch.rowKey);
-      const currentVal = currentEntry ? currentEntry.row[ch.columnKey] : ch.previousValue;
+      const col = colByKey.get(ch.columnKey);
+      const currentVal = currentEntry
+        ? (col ? getTableCellValue(currentEntry.row, col) : currentEntry.row[ch.columnKey])
+        : ch.previousValue;
       track = {
         acceptedValue: currentVal,
         acceptedCommitId: 0,
@@ -189,7 +193,6 @@ export async function executeTableCellCommitBatch(
     track.pending.push({ commitId, nextValue: ch.nextValue });
   }
 
-  const colByKey = new Map(deps.getColumns().map((c) => [c.key, c]));
   const nextRows = applyChangesToRows(initialOptions.rows, initialOptions, changes, mutate, colByKey);
 
   deps.setOptions({ ...initialOptions, rows: nextRows });
@@ -261,7 +264,10 @@ export async function executeTableCellCommitBatch(
       tracks.delete(key);
     }
     const currentEntry = deps.findDataRowByKey(ch.rowKey);
-    const currentVal = currentEntry ? currentEntry.row[ch.columnKey] : ch.nextValue;
+    const col = colByKey.get(ch.columnKey);
+    const currentVal = currentEntry
+      ? (col ? getTableCellValue(currentEntry.row, col) : currentEntry.row[ch.columnKey])
+      : ch.nextValue;
     if (currentVal !== desiredValue) {
       displayUpdates.push({
         ...ch,
