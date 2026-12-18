@@ -93,9 +93,18 @@ export function buildTableStateSnapshot(input: TableSnapshotInput): TableState {
 /** Reconciles an explicit columnOrder list with the active column definitions. */
 export function mergeColumnOrderKeys(columns: TableColumn[], order: string[]): string[] {
   const valid = new Set(columns.map((c) => c.key));
-  const next = order.filter((k) => valid.has(k));
+  const seen = new Set<string>();
+  const next: string[] = [];
+  for (const k of order) {
+    if (!valid.has(k) || seen.has(k)) continue;
+    seen.add(k);
+    next.push(k);
+  }
   for (const col of columns) {
-    if (!next.includes(col.key)) next.push(col.key);
+    if (!seen.has(col.key)) {
+      seen.add(col.key);
+      next.push(col.key);
+    }
   }
   return next;
 }

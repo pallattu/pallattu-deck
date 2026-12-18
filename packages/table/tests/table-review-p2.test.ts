@@ -39,7 +39,7 @@ import {
   setTableColumnFilter,
   setTableGroupBy,
 } from '../src/table-state-columns-coordinator.js';
-import { buildTableStateSnapshot } from '../src/table-state-helpers.js';
+import { buildTableStateSnapshot, mergeColumnOrderKeys } from '../src/table-state-helpers.js';
 import {
   buildTableDisplayRowsForPage,
   ensureTableColumnVisible,
@@ -1335,5 +1335,20 @@ describe('Table review P2 regressions', () => {
     const afterPatch = buildTableStateSnapshot(rt);
     expect(afterPatch.columnFilters.team).toEqual({ type: 'set', values: ['Gamma'] });
     expect(afterPatch.groupBy).toEqual(['id']);
+  });
+
+  it('TB55: deduplicates columnOrder entries and appends missing columns once', () => {
+    const cols = [
+      { key: 'id', label: 'ID' },
+      { key: 'name', label: 'Name' },
+      { key: 'v', label: 'Value' },
+      { key: 'extra', label: 'Extra' },
+    ];
+    const normalized = mergeColumnOrderKeys(cols, ['v', 'v', 'name', 'unknown', 'id', 'name']);
+    expect(normalized).toEqual(['v', 'name', 'id', 'extra']);
+
+    const orderedCols = normalized.map((key) => cols.find((c) => c.key === key)!);
+    const csv = toCsv([{ id: '1', name: 'Alpha', v: 42, extra: 'ok' }], orderedCols);
+    expect(csv.split(/\r?\n/)[0]).toBe('Value,Name,ID,Extra');
   });
 });

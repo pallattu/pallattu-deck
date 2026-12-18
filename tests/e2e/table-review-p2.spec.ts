@@ -1672,4 +1672,63 @@ test.describe('Table review P2 regressions', () => {
     expect(res.restoredState.groupBy).toEqual(['team']);
     expect(errors).toEqual([]);
   });
+
+  test('TB55: restores and sets columnOrder without duplicate entries in state, headers, or CSV export', async ({ page }) => {
+    const errors: string[] = [];
+    page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
+    page.on('pageerror', (e) => errors.push(e.message));
+
+    await page.goto(DEV_BASE);
+    await page.waitForSelector('.pd-root');
+
+    const res = await page.evaluate(async () => {
+      const { PallattuTable } = await import('/packages/table/src/index.ts');
+      const host = document.createElement('div');
+      host.id = 'tb55-host';
+      host.style.cssText = 'position:fixed;left:0;top:0;width:620px;height:240px;background:#fff;z-index:9999;';
+      document.body.appendChild(host);
+
+      const table = new PallattuTable(host, {
+        rowKey: 'id',
+        searchable: false,
+        exportable: false,
+        rows: [
+          { id: '1', name: 'Alpha', v: 10 },
+          { id: '2', name: 'Beta', v: 20 },
+        ],
+        columns: [
+          { key: 'id', label: 'ID', width: 90 },
+          { key: 'name', label: 'Name', width: 150 },
+          { key: 'v', label: 'Value', width: 120 },
+        ],
+      });
+
+      table.setState({ columnOrder: ['v', 'v', 'name', 'id', 'missing'] });
+      const afterRestoreOrder = table.getState().columnOrder;
+      const afterRestoreHeaders = Array.from(
+        host.querySelectorAll('[role="columnheader"][data-pt-header-col-key]')
+      ).map((el) => el.getAttribute('data-pt-header-col-key'));
+      const csvHeaderAfterRestore = table.exportCsv().split(/\r?\n/)[0];
+
+      table.setColumnOrder(['name', 'name', 'v']);
+      const afterApiOrder = table.getState().columnOrder;
+      const csvHeaderAfterApi = table.exportCsv().split(/\r?\n/)[0];
+
+      host.remove();
+      return {
+        afterRestoreOrder,
+        afterRestoreHeaders,
+        csvHeaderAfterRestore,
+        afterApiOrder,
+        csvHeaderAfterApi,
+      };
+    });
+
+    expect(res.afterRestoreOrder).toEqual(['v', 'name', 'id']);
+    expect(res.afterRestoreHeaders).toEqual(['v', 'name', 'id']);
+    expect(res.csvHeaderAfterRestore).toBe('Value,Name,ID');
+    expect(res.afterApiOrder).toEqual(['name', 'v', 'id']);
+    expect(res.csvHeaderAfterApi).toBe('Name,Value,ID');
+    expect(errors).toEqual([]);
+  });
 });
