@@ -43,6 +43,7 @@ export interface TableCellCommitDeps {
   setOptions: (next: TableOptions) => void;
   getColumns: () => TableColumn[];
   getMessages: () => ResolvedTableMessages;
+  hasRemoteModel?: () => boolean;
   isDestroyed: () => boolean;
   getDataEpoch: () => number;
   nextCommitSeq: () => number;
@@ -181,9 +182,17 @@ export async function executeTableCellCommitBatch(
   deps: TableCellCommitDeps
 ): Promise<boolean> {
   if (changes.length === 0 || deps.isDestroyed()) return true;
+  const initialOptions = deps.getOptions();
+  if (deps.hasRemoteModel?.()) {
+    const error = new Error(deps.getMessages().remoteEditingUnsupported);
+    deps.setLastFailedEdit(null, error.message);
+    deps.clearEditingCell();
+    deps.renderEditBanner();
+    initialOptions.onEditError?.(error, changes);
+    return false;
+  }
   const commitId = deps.nextCommitSeq();
   const epoch = deps.getDataEpoch();
-  const initialOptions = deps.getOptions();
   const mutate = Boolean(initialOptions.mutateRows);
   const tracks = deps.getCellCommitTracks();
   const colByKey = new Map(deps.getColumns().map((c) => [c.key, c]));

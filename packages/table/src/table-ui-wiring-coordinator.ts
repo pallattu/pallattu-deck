@@ -390,6 +390,7 @@ export function renderTableVisibleRowsUi(rt: TableRuntime, hooks: TableCoordinat
     isDestroyed: () => rt.destroyed,
     loading: rt.remoteModel?.isLoading() ?? false,
     loadFailed: Boolean(rt.remoteModel?.getLastError()),
+    hasRemoteModel: Boolean(rt.remoteModel),
     scrollerEl: rt.dom.scrollerEl,
     viewportEl: rt.dom.viewportEl,
     rowEditBarEl: rt.dom.rowEditBarEl,

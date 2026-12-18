@@ -339,6 +339,23 @@ export function discardTableDrafts(rt: TableRuntime, hooks: TableCoordinatorHook
   rt.options.onDraftsChange?.([]);
 }
 
+function reportRemoteEditUnsupported(
+  rt: TableRuntime,
+  hooks: TableCoordinatorHooks,
+  changes: TableCellChange[] = []
+): string {
+  const errMsg = rt.messages.remoteEditingUnsupported;
+  rt.lastFailedBatch = null;
+  rt.lastFailedBatchEpoch = null;
+  rt.lastEditError = errMsg;
+  destroyActiveCellEditor(rt);
+  rt.editingCell = null;
+  rt.editingInitialChar = undefined;
+  hooks.renderEditBanner();
+  rt.options.onEditError?.(new Error(errMsg), changes);
+  return errMsg;
+}
+
 export function stageTableDraftChange(
   rt: TableRuntime,
   hooks: TableCoordinatorHooks,
@@ -346,6 +363,10 @@ export function stageTableDraftChange(
   columnKey: string,
   nextValue: unknown
 ): void {
+  if (rt.remoteModel) {
+    reportRemoteEditUnsupported(rt, hooks);
+    return;
+  }
   const entry = findTableDataRowByKey(rt, rowKey);
   const col = rt.columns.find((c) => c.key === columnKey);
   if (!stageDraftCellChange(rt.draftChanges, entry, col, rowKey, nextValue, rt.draftRevisions, () => ++rt.draftRevisionSeq, rt.options, rt.messages)) return;
@@ -364,6 +385,10 @@ export function stageTableDraftChanges(
   changes: TableCellChange[]
 ): number {
   if (changes.length === 0) return 0;
+  if (rt.remoteModel) {
+    reportRemoteEditUnsupported(rt, hooks, changes);
+    return 0;
+  }
   const colByKey = new Map(rt.columns.map((c) => [c.key, c]));
   let stagedCount = 0;
   for (const ch of changes) {
@@ -386,6 +411,10 @@ export function stageTableDraftChanges(
 }
 
 export async function saveTableDrafts(rt: TableRuntime, hooks: TableCoordinatorHooks) {
+  if (rt.remoteModel) {
+    reportRemoteEditUnsupported(rt, hooks);
+    return { savedRowKeys: [], rejectedRows: {}, validationErrors: 0 };
+  }
   return commitDraftChanges({
     allDrafts: getTableDraftChanges(rt),
     draftChanges: rt.draftChanges,
@@ -444,7 +473,7 @@ export function startTableCellEdit(
   columnKey: string,
   initialChar?: string
 ): boolean {
-  if (isTablePivotActive(rt)) return false;
+  if (isTablePivotActive(rt) || rt.remoteModel) return false;
   if (rt.options.editMode === 'row') return hooks.startRowEdit(rowKey, columnKey);
   const col = rt.columns.find((c) => c.key === columnKey);
   const rowEntry = findTableDataRowByKey(rt, rowKey);
@@ -561,6 +590,9 @@ export async function commitTableBulkRowEditChanges(
   changes: TableCellChange[]
 ): Promise<{ applied: number; rejected: string[] }> {
   if (changes.length === 0 || rt.destroyed) return { applied: 0, rejected: [] };
+  if (rt.remoteModel) {
+    return { applied: 0, rejected: [reportRemoteEditUnsupported(rt, hooks, changes)] };
+  }
   const epoch = rt.dataEpoch;
   const colByKey = new Map(rt.columns.map((c) => [c.key, c]));
   const grouped = new Map<string, TableCellChange[]>();
@@ -698,6 +730,7 @@ export async function commitTableCellChanges(
     setOptions: (next) => { rt.options = next; },
     getColumns: () => rt.columns,
     getMessages: () => rt.messages,
+    hasRemoteModel: () => Boolean(rt.remoteModel),
     isDestroyed: () => rt.destroyed,
     getDataEpoch: () => rt.dataEpoch,
     nextCommitSeq: () => ++rt.commitSeq,

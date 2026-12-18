@@ -83,6 +83,7 @@ export const defaultTableMessages = {
   },
   saveRejected: 'Save rejected by host',
   editRejected: 'Save rejected by host.',
+  remoteEditingUnsupported: 'Editing is not supported for remote row sources.',
   rowKeyEditNotSupported: (rowKey: string) => `Row key "${rowKey}" cannot be changed during editing.`,
   duplicateRowKey: (rowKey: string) => `Row key "${rowKey}" already exists.`,
   missingEditTargets: (rowKeys: string[]) =>

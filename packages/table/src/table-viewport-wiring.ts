@@ -82,6 +82,7 @@ export interface TableBodyRenderDeps {
   isDestroyed: () => boolean;
   loading: boolean;
   loadFailed: boolean;
+  hasRemoteModel?: boolean;
   scrollerEl: HTMLElement;
   viewportEl: HTMLElement;
   rowEditBarEl: HTMLElement;
@@ -375,6 +376,7 @@ export function renderTableBodySection(deps: TableBodyRenderDeps): void {
     messages: deps.getMessages(),
     loading: deps.loading,
     loadFailed: deps.loadFailed,
+    hasRemoteModel: deps.hasRemoteModel,
     scrollerEl: deps.scrollerEl,
     viewportEl: deps.viewportEl,
     displayRows: deps.displayRows,

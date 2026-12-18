@@ -3632,4 +3632,113 @@ test.describe('Table review P1 regressions', () => {
     });
     expect(errors).toEqual([]);
   });
+
+  test('TB32: remote tables are explicitly read-only across paste, direct commit, inline edit, draft, fill, and clear', async ({
+    page,
+  }) => {
+    const errors: string[] = [];
+    page.on('pageerror', (e) => errors.push(e.message));
+    page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
+
+    await page.goto(DEV_BASE);
+    await page.waitForSelector('.pd-root');
+
+    const result = await page.evaluate(async () => {
+      const { PallattuTable } = await import('/packages/table/src/index.ts');
+      const host = document.createElement('div');
+      host.style.cssText = 'position:fixed;inset:0;height:360px;background:#fff;z-index:10000;';
+      document.body.appendChild(host);
+
+      let cellEdits = 0;
+      const editErrors: string[] = [];
+      const table = new PallattuTable(host, {
+        rows: [],
+        rowKey: 'id',
+        editable: true,
+        singleClickEdit: true,
+        onCellEdit: () => { cellEdits += 1; },
+        onEditError: (err) => { editErrors.push(err.message); },
+        columns: [
+          { key: 'id', label: 'ID', width: 90 },
+          { key: 'val', label: 'Value', width: 120, editable: true, editor: 'number' },
+        ],
+        remoteRowSource: {
+          blockSize: 10,
+          async getRows() {
+            return {
+              rows: [
+                { id: 'R-1', val: 12 },
+                { id: 'R-2', val: 24 },
+              ],
+              totalRows: 2,
+            };
+          },
+        },
+      });
+
+      await new Promise((r) => setTimeout(r, 30));
+      table.setCellRange(
+        { rowKey: 'R-1', columnKey: 'val' },
+        { rowKey: 'R-1', columnKey: 'val' }
+      );
+
+      // Click and dblclick must not open an inline editor or fill handle on remote rows
+      const valCell = host.querySelector<HTMLElement>('[data-pt-row-key="R-1"] [data-pt-col-key="val"]')!;
+      valCell.click();
+      valCell.dispatchEvent(new MouseEvent('dblclick', { bubbles: true }));
+      const editorOpenedOnClick =
+        host.querySelector('[data-pt-row-key="R-1"] [data-pt-col-key="val"] input, [data-pt-row-key="R-1"] [data-pt-col-key="val"] select, [data-pt-row-key="R-1"] [data-pt-col-key="val"] textarea') !== null ||
+        document.querySelector('[data-pt-editor-popup]') !== null;
+      const hasFillHandle = host.querySelector('[data-pt-fill-handle]') !== null;
+
+      // API edit entry points reject explicitly with 0 applied, no onCellEdit, and no undo
+      const started = table.startCellEdit('R-1', 'val');
+      const pasteRes = await table.pasteTsv('444');
+      const committed = await table.commitCellChanges([
+        { rowKey: 'R-1', columnKey: 'val', previousValue: 12, nextValue: 444, row: { id: 'R-1', val: 12 } },
+      ]);
+      const cleared = await table.clearSelectedCells();
+      table.setCellRange(
+        { rowKey: 'R-1', columnKey: 'val' },
+        { rowKey: 'R-2', columnKey: 'val' }
+      );
+      const filledDown = await table.fillDown();
+
+      const bannerText = host.querySelector('.pt-table-edit-banner')?.textContent ?? '';
+      const cellTextAfter = host.querySelector('[data-pt-row-key="R-1"] [data-pt-col-key="val"]')?.textContent ?? '';
+      const canUndo = table.canUndoEdit;
+
+      table.destroy();
+      host.remove();
+      return {
+        editorOpenedOnClick,
+        hasFillHandle,
+        started,
+        pasteRes,
+        committed,
+        cleared,
+        filledDown,
+        bannerText,
+        cellTextAfter,
+        canUndo,
+        cellEdits,
+        editErrors,
+      };
+    });
+
+    expect(result.editorOpenedOnClick).toBe(false);
+    expect(result.hasFillHandle).toBe(false);
+    expect(result.started).toBe(false);
+    expect(result.pasteRes.applied).toBe(0);
+    expect(result.pasteRes.rejected[0]).toMatch(/remote/i);
+    expect(result.committed).toBe(false);
+    expect(result.cleared).toBe(false);
+    expect(result.filledDown).toBe(false);
+    expect(result.bannerText).toMatch(/remote/i);
+    expect(result.cellTextAfter).toBe('12');
+    expect(result.canUndo).toBe(false);
+    expect(result.cellEdits).toBe(0);
+    expect(result.editErrors).toHaveLength(4);
+    expect(errors).toEqual([]);
+  });
 });

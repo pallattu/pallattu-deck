@@ -667,8 +667,22 @@ export function copyTableSelectionToTsv(
   );
 }
 
+function rejectRemoteEdit(rt: TableRuntime, hooks: TableCoordinatorHooks): string {
+  const errMsg = rt.messages.remoteEditingUnsupported;
+  rt.lastFailedBatch = null;
+  rt.lastFailedBatchEpoch = null;
+  rt.lastEditError = errMsg;
+  hooks.renderEditBanner();
+  rt.options.onEditError?.(new Error(errMsg), []);
+  return errMsg;
+}
+
 export async function clearTableSelectedCells(rt: TableRuntime, hooks: TableCoordinatorHooks): Promise<boolean> {
   if (isTablePivotActive(rt)) return false;
+  if (rt.remoteModel) {
+    rejectRemoteEdit(rt, hooks);
+    return false;
+  }
   const coords = hooks.getSelectedCellRange();
   if (coords.length === 0) return false;
   if (rt.options.editMode === 'batch') {
@@ -715,6 +729,7 @@ export async function pasteTableTsv(
   hooks: TableCoordinatorHooks,
   text: string
 ): Promise<{ applied: number; rejected: string[] }> {
+  if (rt.remoteModel) return { applied: 0, rejected: [rejectRemoteEdit(rt, hooks)] };
   if (!rt.activeCell) return { applied: 0, rejected: ['No active cell selected.'] };
   const built = buildPasteChanges({
     text,
@@ -776,6 +791,10 @@ function getEffectiveFillRanges(rt: TableRuntime): TableCellRange[] {
 }
 
 export async function fillTableDown(rt: TableRuntime, hooks: TableCoordinatorHooks): Promise<boolean> {
+  if (rt.remoteModel) {
+    rejectRemoteEdit(rt, hooks);
+    return false;
+  }
   const { changes, rejected } = buildMultiRangeFillResult({
     ranges: getEffectiveFillRanges(rt),
     direction: 'down',
@@ -791,6 +810,10 @@ export async function fillTableDown(rt: TableRuntime, hooks: TableCoordinatorHoo
 }
 
 export async function fillTableRight(rt: TableRuntime, hooks: TableCoordinatorHooks): Promise<boolean> {
+  if (rt.remoteModel) {
+    rejectRemoteEdit(rt, hooks);
+    return false;
+  }
   const { changes, rejected } = buildMultiRangeFillResult({
     ranges: getEffectiveFillRanges(rt),
     direction: 'right',
@@ -812,6 +835,10 @@ export async function fillTableRange(
   targetRange: TableCellRange
 ): Promise<boolean> {
   if (isTablePivotActive(rt)) return false;
+  if (rt.remoteModel) {
+    rejectRemoteEdit(rt, hooks);
+    return false;
+  }
   hooks.setCellRange(targetRange.start, targetRange.end);
   const changes = buildSmartFillChanges({
     sourceRange,
@@ -839,6 +866,10 @@ export async function smartFillTableSelection(
   direction: 'down' | 'right' = 'down'
 ): Promise<boolean> {
   if (isTablePivotActive(rt)) return false;
+  if (rt.remoteModel) {
+    rejectRemoteEdit(rt, hooks);
+    return false;
+  }
   const activeRange =
     rt.cellRanges[0] ?? (rt.activeCell ? { start: rt.activeCell, end: rt.activeCell } : null);
   if (!activeRange) return false;

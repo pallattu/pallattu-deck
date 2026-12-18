@@ -41,6 +41,11 @@ import {
   retryLastFailedTableEdit,
   undoTableEdit,
 } from '../src/table-editing-coordinator.js';
+import {
+  clearTableSelectedCells,
+  fillTableDown,
+  pasteTableTsv,
+} from '../src/table-selection-find-coordinator.js';
 import { applyTableStatePatch } from '../src/table-state-columns-coordinator.js';
 import type { TableCoordinatorHooks, TableRuntime } from '../src/table-runtime.js';
 import type { TableColumn, TableDraftCellChange, TableOptions, TableRow } from '../src/types.js';
@@ -2091,5 +2096,73 @@ describe('@pallattu/table review P1 helpers', () => {
     expect(model.getTotalRows()).toBe(0);
     expect(model.isInitialized()).toBe(true);
     model.destroy();
+  });
+
+  it('TB32: rejects paste, clear, fill, and direct commits cleanly on remote tables without false success or undo', async () => {
+    const messages = resolveTableMessages();
+    const editErrors: string[] = [];
+    let cellEditCalls = 0;
+    let beforeCommitCalls = 0;
+    let bannerRenderCount = 0;
+    const remoteRow: TableRow = { id: 'R-1', val: 12 };
+
+    const rt = {
+      options: {
+        rows: [],
+        rowKey: 'id',
+        editable: true,
+        onCellEdit: () => { cellEditCalls += 1; },
+        onBeforeEditCommit: () => { beforeCommitCalls += 1; return true; },
+        onEditError: (err: Error) => { editErrors.push(err.message); },
+      },
+      messages,
+      columns: [
+        { key: 'id', label: 'ID' },
+        { key: 'val', label: 'Val', editable: true, editor: 'number' },
+      ],
+      remoteModel: {},
+      activeCell: { rowKey: 'R-1', columnKey: 'val' },
+      rangeAnchor: { rowKey: 'R-1', columnKey: 'val' },
+      cellRanges: [{ start: { rowKey: 'R-1', columnKey: 'val' }, end: { rowKey: 'R-1', columnKey: 'val' } }],
+      displayRows: [{ kind: 'data', row: remoteRow, dataIndex: 0 }],
+      hiddenColumns: new Set<string>(),
+      collapsedColumnGroups: new Set<string>(),
+      pinnedColumns: new Map(),
+      columnOrder: ['id', 'val'],
+      draftChanges: new Map(),
+      editHistory: new EditHistoryStack(),
+      destroyed: false,
+      dataEpoch: 0,
+      commitSeq: 0,
+      cellCommitTracks: new Map(),
+      lastFailedBatch: null,
+      lastFailedBatchEpoch: null,
+      lastEditError: null,
+    } as unknown as TableRuntime;
+
+    const hooks = {
+      renderEditBanner: () => { bannerRenderCount += 1; },
+      clearEditBanner: () => {},
+      recomputeRows: () => {},
+      renderVisibleRows: () => {},
+      updateSelectionSummary: () => {},
+    } as unknown as TableCoordinatorHooks;
+
+    const pasteRes = await pasteTableTsv(rt, hooks, '444');
+    expect(pasteRes.applied).toBe(0);
+    expect(pasteRes.rejected).toEqual([messages.remoteEditingUnsupported]);
+
+    expect(await commitTableCellChanges(rt, hooks, [
+      { rowKey: 'R-1', columnKey: 'val', previousValue: 12, nextValue: 444, row: remoteRow },
+    ], true)).toBe(false);
+    expect(await clearTableSelectedCells(rt, hooks)).toBe(false);
+    expect(await fillTableDown(rt, hooks)).toBe(false);
+
+    expect(remoteRow.val).toBe(12);
+    expect(cellEditCalls).toBe(0);
+    expect(beforeCommitCalls).toBe(0);
+    expect(rt.editHistory.canUndo).toBe(false);
+    expect(bannerRenderCount).toBe(4);
+    expect(editErrors).toHaveLength(4);
   });
 });

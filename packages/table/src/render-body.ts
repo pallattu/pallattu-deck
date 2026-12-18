@@ -35,6 +35,7 @@ export interface TableViewportContext {
   messages: ResolvedTableMessages;
   loading: boolean;
   loadFailed: boolean;
+  hasRemoteModel?: boolean;
   scrollerEl: HTMLElement;
   viewportEl: HTMLElement;
   displayRows: DisplayRow[];
@@ -591,7 +592,7 @@ function renderTableViewportInner(ctx: TableViewportContext): void {
         ctx.editingCell?.rowKey === actionRowKey && ctx.editingCell?.columnKey === col.key;
       const isRowEditing =
         ctx.options.editMode === 'row' && ctx.rowEditSession?.rowKey === actionRowKey;
-      const canEdit = isColumnEditable(ctx.options, col, actionRow);
+      const canEdit = !ctx.hasRemoteModel && isColumnEditable(ctx.options, col, actionRow);
       const flashDir = ctx.flashedCells?.get(cellId);
 
       const cellBg = isInRange
