@@ -83,6 +83,7 @@ export interface TableBodyRenderDeps {
   loading: boolean;
   loadFailed: boolean;
   hasRemoteModel?: boolean;
+  isPivotActive?: boolean;
   scrollerEl: HTMLElement;
   viewportEl: HTMLElement;
   rowEditBarEl: HTMLElement;
@@ -377,6 +378,7 @@ export function renderTableBodySection(deps: TableBodyRenderDeps): void {
     loading: deps.loading,
     loadFailed: deps.loadFailed,
     hasRemoteModel: deps.hasRemoteModel,
+    isPivotActive: deps.isPivotActive,
     scrollerEl: deps.scrollerEl,
     viewportEl: deps.viewportEl,
     displayRows: deps.displayRows,

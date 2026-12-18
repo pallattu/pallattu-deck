@@ -11,7 +11,7 @@ import {
 } from './table-panel-popups.js';
 import {
   canMoveTableRows,
-  findTableDataRowByKey,
+  findTableDisplayDataRowByKey,
   formatTableCount,
   getTableColumnWidth,
   getTableDisplayRowKey,
@@ -126,10 +126,11 @@ export function syncTablePivotPanel(rt: TableRuntime, hooks: TableCoordinatorHoo
 }
 
 export function syncTablePanelsUi(rt: TableRuntime, hooks: TableCoordinatorHooks): void {
+  const summaryCols = isTablePivotActive(rt) && rt.pivotResult ? rt.pivotResult.columns : rt.columns;
   const selectionSummary = computeTableSelectionSummary(
     hooks.getSelectedCellRange(),
-    rt.columns,
-    (rk) => findTableDataRowByKey(rt, rk)
+    summaryCols,
+    (rk) => findTableDisplayDataRowByKey(rt, rk)
   );
   syncTableWorkspacePanels({
     options: rt.options,
@@ -391,6 +392,7 @@ export function renderTableVisibleRowsUi(rt: TableRuntime, hooks: TableCoordinat
     loading: rt.remoteModel?.isLoading() ?? false,
     loadFailed: Boolean(rt.remoteModel?.getLastError()),
     hasRemoteModel: Boolean(rt.remoteModel),
+    isPivotActive: isTablePivotActive(rt),
     scrollerEl: rt.dom.scrollerEl,
     viewportEl: rt.dom.viewportEl,
     rowEditBarEl: rt.dom.rowEditBarEl,
@@ -480,7 +482,7 @@ export function renderTableVisibleRowsUi(rt: TableRuntime, hooks: TableCoordinat
       rt.fillDragCleanup = fn;
     },
     openContextMenu: hooks.openContextMenu,
-    findDataRowByKey: (rowKey) => findTableDataRowByKey(rt, rowKey),
+    findDataRowByKey: (rowKey) => findTableDisplayDataRowByKey(rt, rowKey),
     findAdjacentEditableCell: (rowKey, columnKey, move) =>
       findAdjacentEditableTableCell(
         rowKey,

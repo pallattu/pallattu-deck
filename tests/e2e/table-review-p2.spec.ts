@@ -680,4 +680,105 @@ test.describe('Table review P2 regressions', () => {
     });
     expect(errors).toEqual([]);
   });
+
+  test('TB44: pivot cell selection, copy, summary, range data, and Find use pivot identities while staying read-only', async ({
+    page,
+  }) => {
+    const errors: string[] = [];
+    page.on('console', (msg) => {
+      if (msg.type() === 'error') errors.push(msg.text());
+    });
+    page.on('pageerror', (err) => errors.push(err.message));
+
+    await page.goto(DEV_BASE);
+    await page.waitForSelector('.pd-root');
+
+    await page.evaluate(async () => {
+      const { PallattuTable } = await import('/packages/table/src/index.ts');
+      const host = document.createElement('div');
+      host.id = 'tb44-host';
+      host.style.cssText = 'position:fixed;inset:0;width:680px;height:320px;background:#fff;z-index:10000;';
+      document.body.appendChild(host);
+
+      const table = new PallattuTable(host, {
+        rows: [
+          { id: 'r1', region: 'EMEA', amount: 10 },
+          { id: 'r2', region: 'EMEA', amount: 20 },
+          { id: 'r3', region: 'NA', amount: 30 },
+        ],
+        rowKey: 'id',
+        editable: true,
+        pivotable: true,
+        findable: true,
+        statusBar: true,
+        searchable: false,
+        exportable: false,
+        columns: [
+          { key: 'id', label: 'ID', width: 70 },
+          { key: 'region', label: 'Region', width: 140 },
+          { key: 'amount', label: 'Amount', width: 120, type: 'number', editable: true },
+        ],
+        pivot: {
+          enabled: true,
+          rowFields: ['region'],
+          columnFields: [],
+          values: [{ field: 'amount', aggFunc: 'avg' }],
+        },
+      });
+      (window as unknown as { __tb44?: unknown }).__tb44 = table;
+    });
+
+    const host = page.locator('#tb44-host');
+    const emeaCell = host.locator('[role="gridcell"]', { hasText: '15' }).first();
+    await expect(emeaCell).toBeVisible();
+    await emeaCell.click();
+
+    const selectionRes = await page.evaluate(async () => {
+      const t = (window as unknown as {
+        __tb44: {
+          copySelectionToTsv: () => string;
+          getSelectionSummary: () => { cellCount: number; numericCount: number; sum: number | null; avg: number | null };
+          getSelectedRangeData: () => { rows: Array<Record<string, unknown>> };
+          pasteTsv: (txt: string) => Promise<{ applied: number }>;
+          clearSelectedCells: () => Promise<boolean>;
+          fillDown: () => Promise<boolean>;
+        };
+      }).__tb44;
+      return {
+        tsv: t.copySelectionToTsv(),
+        summary: t.getSelectionSummary(),
+        rangeData: t.getSelectedRangeData(),
+        pasteRes: await t.pasteTsv('999'),
+        clearRes: await t.clearSelectedCells(),
+        fillRes: await t.fillDown(),
+      };
+    });
+
+    expect(selectionRes.tsv).toBe('15');
+    expect(selectionRes.summary.cellCount).toBe(1);
+    expect(selectionRes.summary.numericCount).toBe(1);
+    expect(selectionRes.summary.sum).toBe(15);
+    expect(selectionRes.summary.avg).toBe(15);
+    expect(Object.values(selectionRes.rangeData.rows[0]!)).toContain(15);
+    expect(selectionRes.pasteRes.applied).toBe(0);
+    expect(selectionRes.clearRes).toBe(false);
+    expect(selectionRes.fillRes).toBe(false);
+
+    // No fill handle or inline editor opens on pivot cells
+    expect(await host.locator('[data-pt-fill-handle]').count()).toBe(0);
+    await page.keyboard.press('F2');
+    expect(await host.locator('[data-pt-row-key] input').count()).toBe(0);
+
+    // Find highlights rendered pivot key cleanly
+    const findInput = host.locator('[data-pt-find-input="true"]');
+    await findInput.fill('15');
+    await expect(host.locator('[data-pt-find-status="true"]')).toHaveText('1 of 1');
+    await expect(host.locator('[data-pt-find-active="true"]')).toHaveText('15');
+
+    await page.evaluate(() => {
+      document.getElementById('tb44-host')?.remove();
+      delete (window as unknown as { __tb44?: unknown }).__tb44;
+    });
+    expect(errors).toEqual([]);
+  });
 });

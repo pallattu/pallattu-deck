@@ -36,6 +36,7 @@ export interface TableViewportContext {
   loading: boolean;
   loadFailed: boolean;
   hasRemoteModel?: boolean;
+  isPivotActive?: boolean;
   scrollerEl: HTMLElement;
   viewportEl: HTMLElement;
   displayRows: DisplayRow[];
@@ -271,13 +272,16 @@ function renderTableViewportInner(ctx: TableViewportContext): void {
 
   let focusEditorFn: (() => void) | null = null;
   let reusedEditorSession: ActiveCellEditorSession | null = null;
-  const fillHandleTarget = resolveFillHandleCorner(
-    ctx.cellRanges ?? [],
-    ctx.activeCell,
-    ctx.visibleCols,
-    ctx.displayRows,
-    ctx.options
-  );
+  const fillHandleTarget = ctx.isPivotActive
+    ? null
+    : resolveFillHandleCorner(
+        ctx.cellRanges ?? [],
+        ctx.activeCell,
+        ctx.visibleCols,
+        ctx.displayRows,
+        ctx.options,
+        ctx.getRowKey
+      );
   const fragment = document.createDocumentFragment();
 
   for (let i = startIndex; i < endIndex; i++) {
@@ -592,7 +596,7 @@ function renderTableViewportInner(ctx: TableViewportContext): void {
         ctx.editingCell?.rowKey === actionRowKey && ctx.editingCell?.columnKey === col.key;
       const isRowEditing =
         ctx.options.editMode === 'row' && ctx.rowEditSession?.rowKey === actionRowKey;
-      const canEdit = !ctx.hasRemoteModel && isColumnEditable(ctx.options, col, actionRow);
+      const canEdit = !ctx.hasRemoteModel && !ctx.isPivotActive && isColumnEditable(ctx.options, col, actionRow);
       const flashDir = ctx.flashedCells?.get(cellId);
 
       const cellBg = isInRange

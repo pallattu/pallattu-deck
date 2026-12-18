@@ -40,17 +40,19 @@ export function resolveFillHandleCorner(
   activeCell: TableCellCoords | null,
   visibleCols: TableColumn[],
   displayRows: DisplayRow[],
-  options: TableOptions
+  options: TableOptions,
+  resolveRowKey?: (row: TableRow, dataIndex: number) => string
 ): { cornerCell: TableCellCoords; sourceRange: TableCellRange } | null {
   const lastRange = ranges.length > 0 ? ranges[ranges.length - 1]! : activeCell ? { start: activeCell, end: activeCell } : null;
   if (!lastRange) return null;
 
+  const getKey = resolveRowKey ?? ((row: TableRow, dataIndex: number) => getTableRowKey(options, row, dataIndex));
   const colIndexByKey = new Map(visibleCols.map((c, idx) => [c.key, idx]));
   const rowIndexByKey = new Map<string, number>();
   const dataKeys: string[] = [];
   for (const entry of displayRows) {
     if (entry.kind === 'data') {
-      const rk = getTableRowKey(options, entry.row, entry.dataIndex);
+      const rk = getKey(entry.row, entry.dataIndex);
       rowIndexByKey.set(rk, dataKeys.length);
       dataKeys.push(rk);
     }
@@ -77,7 +79,8 @@ export function resolveSelectedCellRange(
   rangeAnchor: TableCellCoords | null,
   visibleCols: TableColumn[],
   displayRows: DisplayRow[],
-  options: TableOptions
+  options: TableOptions,
+  resolveRowKey?: (row: TableRow, dataIndex: number) => string
 ): TableCellCoords[] {
   const effectiveRanges: TableCellRange[] =
     ranges.length > 0
@@ -87,12 +90,13 @@ export function resolveSelectedCellRange(
         : [];
   if (effectiveRanges.length === 0) return [];
 
+  const getKey = resolveRowKey ?? ((row: TableRow, dataIndex: number) => getTableRowKey(options, row, dataIndex));
   const colIndexByKey = new Map(visibleCols.map((c, idx) => [c.key, idx]));
   const rowIndexByKey = new Map<string, number>();
   for (let i = 0; i < displayRows.length; i++) {
     const entry = displayRows[i]!;
     if (entry.kind === 'data') {
-      rowIndexByKey.set(getTableRowKey(options, entry.row, entry.dataIndex), i);
+      rowIndexByKey.set(getKey(entry.row, entry.dataIndex), i);
     }
   }
 
@@ -116,7 +120,7 @@ export function resolveSelectedCellRange(
     for (let r = rMin; r <= rMax; r++) {
       const entry = displayRows[r];
       if (!entry || entry.kind !== 'data') continue;
-      const rk = getTableRowKey(options, entry.row, entry.dataIndex);
+      const rk = getKey(entry.row, entry.dataIndex);
       for (let c = cMin; c <= cMax; c++) {
         const ck = visibleCols[c]!.key;
         const key = `${rk}::${ck}`;

@@ -13,6 +13,7 @@ import { collectClearedCellChanges } from './table-editing-helpers.js';
 import { computePaginatedTableFindMatches, computeTableFindMatches, syncTableFindStatusText } from './table-find.js';
 import {
   findTableDataRowByKey,
+  findTableDisplayDataRowByKey,
   formatTableCount,
   getTableDisplayRowKey,
   getTableRemoteLoadedEntries,
@@ -595,7 +596,7 @@ export function reconcileTableCellSelection(rt: TableRuntime, hooks?: TableCoord
   const visibleRowKeys = new Set<string>();
   for (const entry of rt.displayRows) {
     if (entry.kind === 'data') {
-      visibleRowKeys.add(getTableRowKey(rt.options, entry.row, entry.dataIndex));
+      visibleRowKeys.add(getTableDisplayRowKey(rt, entry.row, entry.dataIndex));
     }
   }
   const isCoordVisible = (c: TableCellCoords | null): boolean =>
@@ -632,12 +633,14 @@ export function getTableSelectedCellRange(rt: TableRuntime): TableCellCoords[] {
     rt.rangeAnchor,
     getTableVisibleColumns(rt),
     rt.displayRows,
-    rt.options
+    rt.options,
+    (row, idx) => getTableDisplayRowKey(rt, row, idx)
   );
 }
 
 export function getTableSelectionSummary(rt: TableRuntime, hooks: TableCoordinatorHooks): TableSelectionSummary {
-  return computeTableSelectionSummary(hooks.getSelectedCellRange(), rt.columns, (rk) => findTableDataRowByKey(rt, rk));
+  const cols = isTablePivotActive(rt) && rt.pivotResult ? rt.pivotResult.columns : rt.columns;
+  return computeTableSelectionSummary(hooks.getSelectedCellRange(), cols, (rk) => findTableDisplayDataRowByKey(rt, rk));
 }
 
 export function getTableSelectedRangeData(
@@ -665,7 +668,7 @@ export function getTableSelectedRangeData(
     coords,
     override,
     visibleCols: getTableVisibleColumns(rt),
-    processedRows: rt.processedRows,
+    processedRows: isTablePivotActive(rt) && rt.pivotResult ? rt.pivotResult.rows : rt.processedRows,
     options: rt.options,
     resolveRowKey,
   });
@@ -676,10 +679,11 @@ export function copyTableSelectionToTsv(
   hooks: TableCoordinatorHooks,
   includeHeaders = false
 ): string {
+  const cols = isTablePivotActive(rt) && rt.pivotResult ? rt.pivotResult.columns : rt.columns;
   return buildSelectionTsv(
     hooks.getSelectedCellRange(),
-    rt.columns,
-    (rk) => findTableDataRowByKey(rt, rk),
+    cols,
+    (rk) => findTableDisplayDataRowByKey(rt, rk),
     includeHeaders
   );
 }
@@ -746,6 +750,7 @@ export async function pasteTableTsv(
   hooks: TableCoordinatorHooks,
   text: string
 ): Promise<{ applied: number; rejected: string[] }> {
+  if (isTablePivotActive(rt)) return { applied: 0, rejected: [] };
   if (rt.remoteModel) return { applied: 0, rejected: [rejectRemoteEdit(rt, hooks)] };
   if (!rt.activeCell) return { applied: 0, rejected: ['No active cell selected.'] };
   const built = buildPasteChanges({
@@ -808,6 +813,7 @@ function getEffectiveFillRanges(rt: TableRuntime): TableCellRange[] {
 }
 
 export async function fillTableDown(rt: TableRuntime, hooks: TableCoordinatorHooks): Promise<boolean> {
+  if (isTablePivotActive(rt)) return false;
   if (rt.remoteModel) {
     rejectRemoteEdit(rt, hooks);
     return false;
@@ -827,6 +833,7 @@ export async function fillTableDown(rt: TableRuntime, hooks: TableCoordinatorHoo
 }
 
 export async function fillTableRight(rt: TableRuntime, hooks: TableCoordinatorHooks): Promise<boolean> {
+  if (isTablePivotActive(rt)) return false;
   if (rt.remoteModel) {
     rejectRemoteEdit(rt, hooks);
     return false;

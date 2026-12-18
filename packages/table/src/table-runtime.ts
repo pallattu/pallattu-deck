@@ -545,6 +545,17 @@ export function findTableDataRowByKey(rt: TableRuntime, rowKey: string): { row: 
   return null;
 }
 
+export function findTableDisplayDataRowByKey(rt: TableRuntime, rowKey: string): { row: TableRow; index: number } | null {
+  if (isTablePivotActive(rt) && rt.pivotResult) {
+    for (let i = 0; i < rt.pivotResult.rows.length; i++) {
+      const row = rt.pivotResult.rows[i]!;
+      if (getTableDisplayRowKey(rt, row, i) === rowKey) return { row, index: i };
+    }
+    return null;
+  }
+  return findTableDataRowByKey(rt, rowKey);
+}
+
 export function destroyActiveCellEditor(rt: TableRuntime): void {
   const session = rt.activeEditorSession;
   if (!session) return;

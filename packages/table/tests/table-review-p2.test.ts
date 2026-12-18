@@ -5,7 +5,19 @@ import { startTableCellEdit, startTableRowEdit } from '../src/table-editing-coor
 import { computePaginatedTableFindMatches, formatTableFindAnnouncement } from '../src/table-find.js';
 import { handleTableKeyDown, handleTablePaste, type TableKeyboardContext } from '../src/table-keyboard.js';
 import type { TableCoordinatorHooks, TableRuntime } from '../src/table-runtime.js';
-import { goToTableFindMatch, recomputeTableFindMatches } from '../src/table-selection-find-coordinator.js';
+import {
+  clearTableSelectedCells,
+  copyTableSelectionToTsv,
+  fillTableDown,
+  fillTableRight,
+  getTableSelectedCellRange,
+  getTableSelectedRangeData,
+  getTableSelectionSummary,
+  goToTableFindMatch,
+  pasteTableTsv,
+  reconcileTableCellSelection,
+  recomputeTableFindMatches,
+} from '../src/table-selection-find-coordinator.js';
 import {
   buildTableDisplayRowsForPage,
   ensureTableColumnVisible,
@@ -505,5 +517,98 @@ describe('Table review P2 regressions', () => {
     rt.findQuery = 'gamma';
     recomputeTableFindMatches(rt, hooks, false);
     expect(rt.findMatches).toEqual([]);
+  });
+
+  it('TB44: pivot mode cell selection, summary, copy, range data, and Find use pivot keys and stay read-only', async () => {
+    const baseCols = [
+      { key: 'id', label: 'ID' },
+      { key: 'region', label: 'Region' },
+      { key: 'val', label: 'Value', type: 'number' as const, editable: true },
+    ];
+    const pivotCols = [
+      { key: 'region', label: 'Region', pinned: 'left' as const },
+      { key: 'val__avg', label: 'Avg(Value)', type: 'number' as const },
+    ];
+    const pivotRow1 = { [PIVOT_KEY_FIELD]: 'pivot:s:EMEA', region: 'EMEA', val__avg: 15 };
+    const pivotRow2 = { [PIVOT_KEY_FIELD]: 'pivot:s:NA', region: 'NA', val__avg: 25 };
+
+    const rt = {
+      options: {
+        rows: [{ id: 'r1', region: 'EMEA', val: 15 }],
+        rowKey: 'id',
+        columns: baseCols,
+        editable: true,
+      },
+      columns: baseCols,
+      columnOrder: ['id', 'region', 'val'],
+      hiddenColumns: new Set<string>(),
+      collapsedColumnGroups: new Set<string>(),
+      pinnedColumns: new Map(),
+      processedRows: [{ id: 'r1', region: 'EMEA', val: 15 }],
+      displayRows: [
+        { kind: 'data', row: pivotRow1, dataIndex: 0 },
+        { kind: 'data', row: pivotRow2, dataIndex: 1 },
+      ],
+      cellRanges: [
+        {
+          start: { rowKey: 'pivot:s:EMEA', columnKey: 'val__avg' },
+          end: { rowKey: 'pivot:s:NA', columnKey: 'val__avg' },
+        },
+      ],
+      activeCell: { rowKey: 'pivot:s:EMEA', columnKey: 'val__avg' },
+      rangeAnchor: { rowKey: 'pivot:s:EMEA', columnKey: 'val__avg' },
+      draftChanges: new Map(),
+      findQuery: '15',
+      findMatches: [],
+      findIndex: -1,
+      findDirty: true,
+      pivotConfig: { enabled: true, rowFields: ['region'], columnFields: [], values: [{ field: 'val', aggFunc: 'avg' }] },
+      pivotResult: {
+        columns: pivotCols,
+        rows: [pivotRow1, pivotRow2],
+        grandTotals: { val__avg: 20 },
+        dataRowCount: 2,
+      },
+      remoteModel: null,
+    } as unknown as TableRuntime;
+
+    const hooks = {
+      getSelectedCellRange: () => getTableSelectedCellRange(rt),
+      getPaginationInfo: () => ({ enabled: false, page: 0, pageSize: 25, totalRows: 1, totalPages: 1 }),
+      updateSelectionSummary: () => {},
+      updateFindStatus: () => {},
+    } as unknown as TableCoordinatorHooks;
+
+    // Selection reconciliation keeps valid pivot key coordinates
+    reconcileTableCellSelection(rt, hooks);
+    expect(rt.cellRanges).toHaveLength(1);
+    expect(rt.activeCell).toEqual({ rowKey: 'pivot:s:EMEA', columnKey: 'val__avg' });
+
+    expect(getTableSelectedCellRange(rt)).toEqual([
+      { rowKey: 'pivot:s:EMEA', columnKey: 'val__avg' },
+      { rowKey: 'pivot:s:NA', columnKey: 'val__avg' },
+    ]);
+
+    const summary = getTableSelectionSummary(rt, hooks);
+    expect(summary.cellCount).toBe(2);
+    expect(summary.numericCount).toBe(2);
+    expect(summary.sum).toBe(40);
+    expect(summary.avg).toBe(20);
+
+    expect(copyTableSelectionToTsv(rt, hooks)).toBe('15\n25');
+    expect(getTableSelectedRangeData(rt, hooks).rows).toEqual([
+      { region: 'EMEA', val__avg: 15 },
+      { region: 'NA', val__avg: 25 },
+    ]);
+
+    recomputeTableFindMatches(rt, hooks, false);
+    expect(rt.findMatches).toEqual([{ rowKey: 'pivot:s:EMEA', columnKey: 'val__avg', displayIndex: 0 }]);
+
+    // Write operations remain strictly blocked in pivot mode
+    expect(startTableCellEdit(rt, hooks, 'pivot:s:EMEA', 'val__avg')).toBe(false);
+    expect(await clearTableSelectedCells(rt, hooks)).toBe(false);
+    expect(await pasteTableTsv(rt, hooks, '99')).toEqual({ applied: 0, rejected: [] });
+    expect(await fillTableDown(rt, hooks)).toBe(false);
+    expect(await fillTableRight(rt, hooks)).toBe(false);
   });
 });
