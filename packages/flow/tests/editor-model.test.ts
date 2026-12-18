@@ -11,7 +11,8 @@ import {
   mergeParsedDslWithVisualState,
   registerPallattuFlowEditorElement,
 } from '../src/entries/editor.js';
-import { FlowDslError } from '../src/dsl.js';
+import { FlowDslError, parseFlowDsl } from '../src/dsl.js';
+import { validateFlowGraph } from '../src/validate.js';
 import type { FlowEdge, FlowGraphConfig, FlowNode } from '../src/types.js';
 
 describe('@pallattu/flow/editor pure model & SSR safety', () => {
@@ -136,5 +137,105 @@ describe('@pallattu/flow/editor pure model & SSR safety', () => {
     expect(typeof createFlowEditor).toBe('function');
     expect(typeof PallattuFlowEditorElement).toBe('function');
     expect(() => registerPallattuFlowEditorElement()).not.toThrow();
+  });
+
+  it('allocates unique edge IDs when shifting edges in DSL (F01)', () => {
+    const initial = parseFlowDsl('flow LR\na --> b\nb --> c').config;
+    const edited = parseFlowDsl('flow LR\nb --> c\nc --> d').config;
+    const merged = mergeParsedDslWithVisualState(edited, initial);
+
+    expect(merged.edges).toHaveLength(2);
+    const ids = merged.edges.map((e) => e.id);
+    expect(new Set(ids).size).toBe(2);
+    expect(merged.edges[0]).toMatchObject({ sourceNodeId: 'b', targetNodeId: 'c', id: 'e2' });
+    expect(merged.edges[1]).toMatchObject({ sourceNodeId: 'c', targetNodeId: 'd' });
+    expect(merged.edges[1]!.id).not.toBe('e2');
+    expect(validateFlowGraph(merged).valid).toBe(true);
+  });
+
+  it('preserves routing, host data, custom ports, and parallel links across DSL merges (F02)', () => {
+    const previous: FlowGraphConfig = {
+      schemaVersion: 1,
+      direction: 'LR',
+      nodes: [
+        {
+          id: 'a',
+          label: 'Alpha',
+          x: 40,
+          y: 80,
+          ports: [
+            { id: 'out-1', direction: 'out', side: 'right' },
+            { id: 'out-2', direction: 'out', side: 'bottom' },
+          ],
+          data: { owner: 'platform', nested: { tier: 1 } },
+        },
+        {
+          id: 'b',
+          label: 'Beta',
+          x: 320,
+          y: 80,
+          ports: [
+            { id: 'in-1', direction: 'in', side: 'left' },
+            { id: 'in-2', direction: 'in', side: 'top' },
+          ],
+          data: { critical: true },
+        },
+      ],
+      edges: [
+        {
+          id: 'e1',
+          sourceNodeId: 'a',
+          sourcePortId: 'out-1',
+          targetNodeId: 'b',
+          targetPortId: 'in-1',
+          label: 'primary',
+          routing: 'orthogonal',
+          data: { latencyMs: 12 },
+        },
+        {
+          id: 'e2',
+          sourceNodeId: 'a',
+          sourcePortId: 'out-2',
+          targetNodeId: 'b',
+          targetPortId: 'in-2',
+          label: 'secondary',
+          routing: 'straight',
+          data: { backup: true },
+        },
+      ],
+    };
+
+    const parsed = parseFlowDsl('flow LR\na -->|primary-edited| b\na -->|secondary| b').config;
+    const merged = mergeParsedDslWithVisualState(parsed, previous);
+
+    expect(merged.nodes[0]?.data).toEqual({ owner: 'platform', nested: { tier: 1 } });
+    expect(merged.nodes[1]?.data).toEqual({ critical: true });
+    expect(merged.edges).toHaveLength(2);
+
+    const editedPrimary = merged.edges.find((e) => e.label === 'primary-edited')!;
+    const unchangedSecondary = merged.edges.find((e) => e.label === 'secondary')!;
+
+    expect(editedPrimary.id).toBe('e1');
+    expect(editedPrimary.routing).toBe('orthogonal');
+    expect(editedPrimary.sourcePortId).toBe('out-1');
+    expect(editedPrimary.targetPortId).toBe('in-1');
+    expect(editedPrimary.data).toEqual({ latencyMs: 12 });
+
+    expect(unchangedSecondary.id).toBe('e2');
+    expect(unchangedSecondary.routing).toBe('straight');
+    expect(unchangedSecondary.sourcePortId).toBe('out-2');
+    expect(unchangedSecondary.targetPortId).toBe('in-2');
+    expect(unchangedSecondary.data).toEqual({ backup: true });
+  });
+
+  it('respects snapToGrid: false when creating nodes from palette items (F21)', () => {
+    const rectItem = DEFAULT_FLOW_PALETTE_ITEMS.find((i) => i.id === 'shape-rect')!;
+    const unsnapped = createNodeFromPaletteItem(rectItem, [], { x: 23, y: 39 }, 16, false);
+    expect(unsnapped.x).toBe(23);
+    expect(unsnapped.y).toBe(39);
+
+    const snapped = createNodeFromPaletteItem(rectItem, [], { x: 23, y: 39 }, 16, true);
+    expect(snapped.x).toBe(16);
+    expect(snapped.y).toBe(32);
   });
 });

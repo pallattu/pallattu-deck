@@ -93,6 +93,7 @@ export interface FlowEditorMessages {
   multiSelectionSummary: string;
   deleteSelection: string;
   insertedPaletteNode: string;
+  paletteDisabledSpecialized: string;
 }
 
 export const defaultFlowEditorMessages: FlowEditorMessages = {
@@ -118,6 +119,7 @@ export const defaultFlowEditorMessages: FlowEditorMessages = {
   multiSelectionSummary: '{nodes} nodes and {edges} connections selected.',
   deleteSelection: 'Delete selection',
   insertedPaletteNode: 'Inserted {label}',
+  paletteDisabledSpecialized: 'Shape insertion is unavailable for {kind} diagrams. Edit this diagram in the DSL pane.',
 };
 
 export interface PallattuFlowEditorOptions extends Omit<PallattuFlowOptions, 'messages' | 'nodes' | 'edges'> {
@@ -269,7 +271,8 @@ export function createNodeFromPaletteItem(
   item: FlowPaletteItem,
   existingNodes: readonly FlowNode[],
   position: FlowPoint,
-  gridSize = 16
+  gridSize = 16,
+  snapToGrid = true
 ): FlowNode {
   const prefix = item.idPrefix.replace(/[^a-zA-Z0-9_]/g, '_') || 'node';
   const existingIds = new Set(existingNodes.map((n) => n.id));
@@ -280,15 +283,16 @@ export function createNodeFromPaletteItem(
     id = `${prefix}_${counter}`;
   }
 
-  let x = snapValue(position.x, gridSize);
-  let y = snapValue(position.y, gridSize);
+  const place = (value: number): number => (snapToGrid ? snapValue(value, gridSize) : Math.round(value));
+  let x = place(position.x);
+  let y = place(position.y);
   let attempts = 0;
   while (
     attempts < 20 &&
     existingNodes.some((n) => Math.abs(n.x - x) < 12 && Math.abs(n.y - y) < 12)
   ) {
-    x = snapValue(x + 24, gridSize);
-    y = snapValue(y + 24, gridSize);
+    x = place(x + 24);
+    y = place(y + 24);
     attempts += 1;
   }
 
@@ -315,6 +319,23 @@ export function createNodeFromPaletteItem(
   return node;
 }
 
+function cloneDataValue(value: unknown): unknown {
+  if (value === null || typeof value !== 'object') return value;
+  if (value instanceof Date) return new Date(value.getTime());
+  if (Array.isArray(value)) return value.map((item) => cloneDataValue(item));
+  const out: Record<string, unknown> = {};
+  for (const key of Object.keys(value as Record<string, unknown>)) {
+    if (key === '__proto__' || key === 'constructor' || key === 'prototype') continue;
+    out[key] = cloneDataValue((value as Record<string, unknown>)[key]);
+  }
+  return out;
+}
+
+function cloneNodeData(data: Record<string, unknown> | undefined): Record<string, unknown> | undefined {
+  if (!data) return undefined;
+  return cloneDataValue(data) as Record<string, unknown>;
+}
+
 /**
  * Merges a parsed DSL graph with previous visual coordinates, colors, icons, and stereotypes
  * so text edits preserve manual layout and styling that the text syntax omits.
@@ -337,6 +358,7 @@ export function mergeParsedDslWithVisualState(
   const mergedNodes: FlowNode[] = parsedConfig.nodes.map((node) => {
     const prev = prevNodes.get(node.id);
     if (!prev) return { ...node };
+    const preservedData = node.data === undefined ? cloneNodeData(prev.data) : undefined;
     return {
       ...node,
       x: Number.isFinite(prev.x) ? prev.x : node.x,
@@ -349,15 +371,75 @@ export function mergeParsedDslWithVisualState(
       ...(prev.subtitle && !node.subtitle ? { subtitle: prev.subtitle } : {}),
       ...(prev.ports && !node.ports ? { ports: prev.ports.map((p) => ({ ...p })) } : {}),
       ...(prev.locked !== undefined && node.locked === undefined ? { locked: prev.locked } : {}),
+      ...(preservedData !== undefined ? { data: preservedData } : {}),
     };
   });
 
-  const mergedEdges: FlowEdge[] = parsedConfig.edges.map((edge) => {
-    const key = `${edge.sourceNodeId}->${edge.targetNodeId}`;
-    const candidates = prevEdgesByPair.get(key) ?? [];
-    const match = candidates.find((c) => !usedEdgeIds.has(c.id));
+  // Pass 1: Match parsed edges to previous edges in the same (source, target) bucket and reserve IDs.
+  const matchedPrevByIndex = new Array<FlowEdge | undefined>(parsedConfig.edges.length);
+
+  // 1a: Exact port+label or exact label match first so unchanged parallel links claim their own edge.
+  for (let i = 0; i < parsedConfig.edges.length; i++) {
+    const edge = parsedConfig.edges[i]!;
+    const candidates = prevEdgesByPair.get(`${edge.sourceNodeId}->${edge.targetNodeId}`) ?? [];
+    const exactMatch =
+      candidates.find(
+        (c) =>
+          !usedEdgeIds.has(c.id) &&
+          edge.sourcePortId !== undefined &&
+          edge.targetPortId !== undefined &&
+          c.sourcePortId === edge.sourcePortId &&
+          c.targetPortId === edge.targetPortId &&
+          (edge.label ?? '') === (c.label ?? '')
+      ) ??
+      (edge.label !== undefined
+        ? candidates.find((c) => !usedEdgeIds.has(c.id) && c.label === edge.label)
+        : undefined);
+    if (exactMatch) {
+      usedEdgeIds.add(exactMatch.id);
+      matchedPrevByIndex[i] = exactMatch;
+    }
+  }
+
+  // 1b: Fallback match by edge style/markers or first remaining candidate in the pair bucket.
+  for (let i = 0; i < parsedConfig.edges.length; i++) {
+    if (matchedPrevByIndex[i]) continue;
+    const edge = parsedConfig.edges[i]!;
+    const candidates = prevEdgesByPair.get(`${edge.sourceNodeId}->${edge.targetNodeId}`) ?? [];
+    const fallbackMatch =
+      candidates.find(
+        (c) =>
+          !usedEdgeIds.has(c.id) &&
+          (c.lineStyle ?? 'solid') === (edge.lineStyle ?? 'solid') &&
+          (c.markerStart ?? 'none') === (edge.markerStart ?? 'none') &&
+          (c.markerEnd ?? 'arrow') === (edge.markerEnd ?? 'arrow')
+      ) ?? candidates.find((c) => !usedEdgeIds.has(c.id));
+    if (fallbackMatch) {
+      usedEdgeIds.add(fallbackMatch.id);
+      matchedPrevByIndex[i] = fallbackMatch;
+    }
+  }
+
+  // Pass 2: Build merged edges and allocate collision-free IDs for newly added edges.
+  let nextEdgeCounter = 1;
+  const allocateEdgeId = (preferred: string): string => {
+    if (preferred && !usedEdgeIds.has(preferred)) {
+      usedEdgeIds.add(preferred);
+      return preferred;
+    }
+    while (usedEdgeIds.has(`e${nextEdgeCounter}`)) {
+      nextEdgeCounter += 1;
+    }
+    const id = `e${nextEdgeCounter}`;
+    usedEdgeIds.add(id);
+    nextEdgeCounter += 1;
+    return id;
+  };
+
+  const mergedEdges: FlowEdge[] = parsedConfig.edges.map((edge, idx) => {
+    const match = matchedPrevByIndex[idx];
     if (match) {
-      usedEdgeIds.add(match.id);
+      const preservedData = edge.data === undefined ? cloneNodeData(match.data) : undefined;
       return {
         ...edge,
         id: match.id,
@@ -367,10 +449,13 @@ export function mergeParsedDslWithVisualState(
         ...(match.animated !== undefined && edge.animated === undefined ? { animated: match.animated } : {}),
         ...(match.sourceLabel && !edge.sourceLabel ? { sourceLabel: match.sourceLabel } : {}),
         ...(match.targetLabel && !edge.targetLabel ? { targetLabel: match.targetLabel } : {}),
+        ...(preservedData !== undefined ? { data: preservedData } : {}),
       };
     }
-    usedEdgeIds.add(edge.id);
-    return { ...edge };
+    return {
+      ...edge,
+      id: allocateEdgeId(edge.id),
+    };
   });
 
   const mergedGroups = parsedConfig.groups?.map((g) => {

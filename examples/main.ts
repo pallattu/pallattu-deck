@@ -33,6 +33,11 @@ import { PallattuTable, mountTableAnalysisControls, matchesColumnFilter, type Ta
 import { DOC_PAGES } from './docs-content.js';
 import { DocsController, initQuickSearch, type SearchEntry } from './docs-ui.js';
 import { attachDemoCodeDrawers } from './demo-code.js';
+import {
+  initInlineComponentDocs,
+  UI_DOC_TO_EXAMPLE_MAP,
+  type ComponentViewMode,
+} from './inline-component-docs.js';
 import { initNavDropdowns } from './nav-menus.js';
 import { initStartHere, type StartHereController } from './start-here.js';
 
@@ -4232,6 +4237,21 @@ const backToGalleryBtn = document.getElementById('btn-back-to-gallery');
 const exampleFocusCrumb = document.getElementById('example-focus-crumb');
 let activeFocusParentTab: string | null = null;
 
+const inlineComponentDocs = initInlineComponentDocs({
+  onOpenDoc: (docId) => activateDoc(docId),
+  onOpenExample: (tab, targetId, label) => activateExamplePage(tab, targetId, label),
+  onFrameworkChange: (_fw, installCmd) => {
+    uiInstallCommand = installCmd;
+    if (activeProduct === 'ui') {
+      activeInstallCommand = installCmd;
+      if (installPillCmdEl) {
+        installPillCmdEl.textContent = installCmd;
+      }
+    }
+  },
+});
+let uiInstallCommand = inlineComponentDocs.getFrameworkInstallCommand();
+
 function clearExampleFocus(): void {
   document.body.classList.remove('example-focus-mode');
   document.querySelectorAll('.demo-card.focused-example').forEach((c) => {
@@ -4239,6 +4259,7 @@ function clearExampleFocus(): void {
   });
   jumpButtons.forEach((b) => b.classList.remove('active'));
   activeFocusParentTab = null;
+  inlineComponentDocs.resetAllToDemos();
 }
 
 const STUDIO_TEMPLATES_META: Record<string, { title: string; description: string }> = {
@@ -4335,7 +4356,8 @@ function syncSidebarOverviewHighlight(): void {
 function setActiveProduct(product: SiteProduct): void {
   activeProduct = product;
   document.body.dataset.product = product;
-  activeInstallCommand = PRODUCT_INSTALL_COMMANDS[product];
+  activeInstallCommand =
+    product === 'ui' ? uiInstallCommand : PRODUCT_INSTALL_COMMANDS[product];
   if (installPillCmdEl) {
     installPillCmdEl.textContent = activeInstallCommand;
   }
@@ -4435,7 +4457,12 @@ function activateTab(target: string, updateHash = true): void {
   });
 }
 
-function activateExamplePage(tab: string, targetId: string, label?: string): void {
+function activateExamplePage(
+  tab: string,
+  targetId: string,
+  label?: string,
+  options?: { view?: ComponentViewMode; docId?: string; sectionId?: string }
+): void {
   const product = tab as SiteProduct;
   document.body.classList.remove('docs-mode', 'studio-subpage-mode');
   clearExampleFocus();
@@ -4491,14 +4518,30 @@ function activateExamplePage(tab: string, targetId: string, label?: string): voi
                           ? 'Export'
                           : 'Layout';
     if (backToGalleryBtn) {
-      backToGalleryBtn.textContent = `← All ${sectionName} Examples`;
+      backToGalleryBtn.textContent =
+        product === 'ui' ? '← All UI Kit Components' : `← All ${sectionName} Examples`;
     }
     if (exampleFocusCrumb) {
       const heading = label || card.querySelector('h2')?.textContent || targetId;
       exampleFocusCrumb.textContent = `${sectionName} / ${heading}`;
     }
+
+    const view = options?.view ?? 'overview';
+    if (card.hasAttribute('data-inline-docs')) {
+      inlineComponentDocs.ensureCardDocsRendered(targetId);
+      inlineComponentDocs.setCardView(targetId, view, {
+        docId: options?.docId,
+        sectionId: options?.sectionId,
+        syncHash: false,
+      });
+    }
+
     if (!window.location.hash.startsWith('#deck=')) {
-      window.history.replaceState(null, '', `#example/${targetId}`);
+      const nextHash =
+        card.hasAttribute('data-inline-docs') && view !== 'overview'
+          ? `#example/${targetId}/${view}`
+          : `#example/${targetId}`;
+      window.history.replaceState(null, '', nextHash);
     }
   }
   window.scrollTo({ top: 0 });
@@ -4518,6 +4561,19 @@ backToGalleryBtn?.addEventListener('click', () => {
 });
 
 function activateDoc(docId: string, sectionId?: string): void {
+  const inlineExampleId = UI_DOC_TO_EXAMPLE_MAP[docId];
+  if (inlineExampleId) {
+    const matchingBtn = Array.from(jumpButtons).find(
+      (b) => b.dataset.scrollTarget === inlineExampleId
+    );
+    activateExamplePage('ui', inlineExampleId, matchingBtn?.textContent?.trim(), {
+      view: 'api',
+      docId,
+      sectionId,
+    });
+    return;
+  }
+
   const mappedProduct = getProductForDoc(docId);
   clearExampleFocus();
   document.body.classList.remove('studio-subpage-mode');
@@ -4571,7 +4627,22 @@ function syncDocFromHash(): void {
     activateStudioTemplatePage('explain-number');
     deck.openSavedQuestion(hash);
   } else if (hash.startsWith('#example/')) {
-    const targetId = hash.slice('#example/'.length);
+    const raw = hash.slice('#example/'.length);
+    let targetId = raw;
+    let view: ComponentViewMode = 'overview';
+    if (raw.endsWith('/demos')) {
+      targetId = raw.slice(0, -'/demos'.length);
+      view = 'demos';
+    } else if (raw.endsWith('/api')) {
+      targetId = raw.slice(0, -'/api'.length);
+      view = 'api';
+    } else if (raw.endsWith('/docs')) {
+      targetId = raw.slice(0, -'/docs'.length);
+      view = 'api';
+    } else if (raw.endsWith('/accessibility')) {
+      targetId = raw.slice(0, -'/accessibility'.length);
+      view = 'accessibility';
+    }
     const matchingBtn = Array.from(jumpButtons).find(
       (b) => b.dataset.scrollTarget === targetId
     );
@@ -4579,7 +4650,8 @@ function syncDocFromHash(): void {
       activateExamplePage(
         matchingBtn.dataset.tabJump,
         targetId,
-        matchingBtn.textContent?.trim()
+        matchingBtn.textContent?.trim(),
+        { view }
       );
     }
   } else if (
@@ -5287,12 +5359,52 @@ if (qsDialog && qsInput && qsList) {
       onSelect: () => activateExamplePage('forms', 'standalone-forms-wc', '<pallattu-form> Element'),
     },
     {
-      id: 'demo-ui-primitives',
-      title: 'Design Tokens & Display Primitives (@pallattu/ui)',
-      subtitle: 'Live --pd-* token bridge with WCAG 2.2 AA StatStrip, Badges, Callouts, CardGrid, and EmptyState',
+      id: 'demo-ui-tokens',
+      title: 'Design Tokens & Theme Bridge (@pallattu/ui/tokens)',
+      subtitle: 'Live WCAG 2.2 AA --pd-* palette bridge and createThemeCss() scoped stylesheet emitter',
       kind: 'Demo',
-      keywords: 'ui tokens primitives badge callout statstrip cardgrid emptystate createThemeCss mapHostPaletteToTokens',
-      onSelect: () => activateExamplePage('ui', 'standalone-ui-primitives', 'Tokens & Primitives'),
+      keywords: 'ui tokens theme bridge createThemeCss mapHostPaletteToTokens injectUiStyles',
+      onSelect: () => activateExamplePage('ui', 'standalone-ui-tokens', 'Design Tokens'),
+    },
+    {
+      id: 'demo-ui-stat-strip',
+      title: 'KPI Stat Strip (@pallattu/ui/primitives)',
+      subtitle: 'Responsive metric tiles with non-color trend icons and screen-reader delta text',
+      kind: 'Demo',
+      keywords: 'ui stat strip kpi metric renderStatStripHtml',
+      onSelect: () => activateExamplePage('ui', 'standalone-ui-stat-strip', 'Stat Strip'),
+    },
+    {
+      id: 'demo-ui-badge',
+      title: 'Semantic Badges (@pallattu/ui/primitives)',
+      subtitle: 'Subtle, solid, and outline status pills with optional dots and icons',
+      kind: 'Demo',
+      keywords: 'ui badge pill tag status renderBadgeHtml',
+      onSelect: () => activateExamplePage('ui', 'standalone-ui-badge', 'Badges'),
+    },
+    {
+      id: 'demo-ui-callout',
+      title: 'Status Callouts (@pallattu/ui/primitives)',
+      subtitle: 'Role-aware info, success, warning, and danger callout boxes with safe actions',
+      kind: 'Demo',
+      keywords: 'ui callout alert notice renderCalloutHtml',
+      onSelect: () => activateExamplePage('ui', 'standalone-ui-callout', 'Callouts'),
+    },
+    {
+      id: 'demo-ui-card-grid',
+      title: 'Responsive Card Grid (@pallattu/ui/primitives)',
+      subtitle: 'Structured cards with badges, description metadata, safe links, and actions',
+      kind: 'Demo',
+      keywords: 'ui card grid renderCardGridHtml renderCardHtml',
+      onSelect: () => activateExamplePage('ui', 'standalone-ui-card-grid', 'Card Grid'),
+    },
+    {
+      id: 'demo-ui-empty-state',
+      title: 'Empty State (@pallattu/ui/primitives)',
+      subtitle: 'Zero-data placeholder with accessible icon, CTA button, and secondary link',
+      kind: 'Demo',
+      keywords: 'ui empty state placeholder renderEmptyStateHtml',
+      onSelect: () => activateExamplePage('ui', 'standalone-ui-empty-state', 'Empty State'),
     },
     {
       id: 'demo-ui-tabs',
@@ -5407,44 +5519,100 @@ if (qsDialog && qsInput && qsList) {
       onSelect: () => activateExamplePage('ui', 'standalone-ui-tree', 'Tree Explorer'),
     },
     {
-      id: 'demo-ui-feedback',
-      title: 'Skeleton, Progress & Avatars (@pallattu/ui/primitives)',
-      subtitle: 'Reduced-motion loading skeletons, linear/circular progress rings, avatars, and overflow stacks',
+      id: 'demo-ui-skeleton',
+      title: 'Loading Skeleton (@pallattu/ui/primitives)',
+      subtitle: 'Reduced-motion text and card loading placeholders with aria-busy semantics',
       kind: 'Demo',
-      keywords: 'ui skeleton progress avatar group renderSkeletonHtml renderProgressHtml renderAvatarHtml renderAvatarGroupHtml',
-      onSelect: () => activateExamplePage('ui', 'standalone-ui-feedback', 'Skeleton, Progress & Avatars'),
+      keywords: 'ui skeleton loader shimmer renderSkeletonHtml',
+      onSelect: () => activateExamplePage('ui', 'standalone-ui-skeleton', 'Skeleton'),
     },
     {
-      id: 'demo-ui-display',
-      title: 'Switch, Description List & Code Snippet (@pallattu/ui/primitives)',
-      subtitle: 'Native checkbox switches, multi-column metadata lists, and copyable syntax code snippets',
+      id: 'demo-ui-progress',
+      title: 'Progress Indicators (@pallattu/ui/primitives)',
+      subtitle: 'Linear, indeterminate, and circular SVG progress bars with ARIA status attributes',
       kind: 'Demo',
-      keywords: 'ui switch toggle description list code snippet copy PallattuSwitch PallattuCodeSnippet renderDescriptionListHtml',
-      onSelect: () => activateExamplePage('ui', 'standalone-ui-display', 'Switch, Details & Code Snippet'),
+      keywords: 'ui progress bar circular meter renderProgressHtml',
+      onSelect: () => activateExamplePage('ui', 'standalone-ui-progress', 'Progress'),
+    },
+    {
+      id: 'demo-ui-avatar',
+      title: 'Avatar & Overflow Stack (@pallattu/ui/primitives)',
+      subtitle: 'Initials and image avatars with status presence rings and +N overflow groups',
+      kind: 'Demo',
+      keywords: 'ui avatar group stack presence renderAvatarHtml renderAvatarGroupHtml',
+      onSelect: () => activateExamplePage('ui', 'standalone-ui-avatar', 'Avatar'),
+    },
+    {
+      id: 'demo-ui-switch',
+      title: 'Accessible Toggle Switch (@pallattu/ui/primitives)',
+      subtitle: 'Native checkbox switch control (PallattuSwitch) with helper description and <pallattu-switch>',
+      kind: 'Demo',
+      keywords: 'ui switch toggle checkbox PallattuSwitch pallattu-switch renderSwitchHtml',
+      onSelect: () => activateExamplePage('ui', 'standalone-ui-switch', 'Switch'),
+    },
+    {
+      id: 'demo-ui-description-list',
+      title: 'Description List (@pallattu/ui/primitives)',
+      subtitle: 'Multi-column semantic <dl> key-value lists with striped rows and monospace values',
+      kind: 'Demo',
+      keywords: 'ui description list dl dt dd metadata renderDescriptionListHtml',
+      onSelect: () => activateExamplePage('ui', 'standalone-ui-description-list', 'Description List'),
+    },
+    {
+      id: 'demo-ui-code-snippet',
+      title: 'Copyable Code Snippet (@pallattu/ui/primitives)',
+      subtitle: 'Inline and block monospace snippets with clipboard copy button and status announcement',
+      kind: 'Demo',
+      keywords: 'ui code snippet copy pre PallattuCodeSnippet pallattu-code-snippet renderCodeSnippetHtml',
+      onSelect: () => activateExamplePage('ui', 'standalone-ui-code-snippet', 'Code Snippet'),
     },
     {
       id: 'demo-ui-popover',
-      title: 'Popover, Tooltip & Toggletip (@pallattu/ui/popover)',
-      subtitle: 'Viewport-clamped top-layer popovers, hover tooltips, and click/Enter accessible toggletips',
+      title: 'Anchored Popover (@pallattu/ui/popover)',
+      subtitle: 'Viewport-clamped top-layer interactive popover and <pallattu-popover>',
       kind: 'Demo',
-      keywords: 'ui popover tooltip toggletip hint PallattuPopover PallattuTooltip pallattu-popover pallattu-tooltip',
-      onSelect: () => activateExamplePage('ui', 'standalone-ui-popover', 'Popover & Tooltip'),
+      keywords: 'ui popover anchor top-layer PallattuPopover pallattu-popover',
+      onSelect: () => activateExamplePage('ui', 'standalone-ui-popover', 'Popover'),
+    },
+    {
+      id: 'demo-ui-tooltip',
+      title: 'Tooltip & Toggletip (@pallattu/ui/popover)',
+      subtitle: 'Hover/focus popover="hint" tooltips and click/Enter interactive toggletips',
+      kind: 'Demo',
+      keywords: 'ui tooltip toggletip hint PallattuTooltip pallattu-tooltip',
+      onSelect: () => activateExamplePage('ui', 'standalone-ui-tooltip', 'Tooltip'),
     },
     {
       id: 'demo-ui-segmented',
-      title: 'Segmented Control & Filter Chips (@pallattu/ui/segmented)',
-      subtitle: 'Single/multi segmented button groups and selectable dismissible filter chips with Clear all',
+      title: 'Segmented Control (@pallattu/ui/segmented)',
+      subtitle: 'Single/multi segmented toggle bar with RTL Arrow navigation and <pallattu-segmented>',
       kind: 'Demo',
-      keywords: 'ui segmented control filter chips tags PallattuSegmented PallattuChipGroup pallattu-segmented pallattu-chip-group',
-      onSelect: () => activateExamplePage('ui', 'standalone-ui-segmented', 'Segmented & Filter Chips'),
+      keywords: 'ui segmented control toggle PallattuSegmented pallattu-segmented',
+      onSelect: () => activateExamplePage('ui', 'standalone-ui-segmented', 'Segmented Control'),
     },
     {
-      id: 'demo-ui-navigation',
-      title: 'Breadcrumbs & Pagination (@pallattu/ui/navigation)',
-      subtitle: 'Auto-collapsing breadcrumb trails and page-size-aware pagination with SSR links',
+      id: 'demo-ui-chips',
+      title: 'Filter Chips (@pallattu/ui/segmented)',
+      subtitle: 'Selectable and dismissible filter chip bar with Clear All and <pallattu-chip-group>',
       kind: 'Demo',
-      keywords: 'ui breadcrumbs pagination pager pageSize PallattuBreadcrumbs PallattuPagination pallattu-breadcrumbs pallattu-pagination',
-      onSelect: () => activateExamplePage('ui', 'standalone-ui-navigation', 'Breadcrumbs & Pagination'),
+      keywords: 'ui filter chips tags PallattuChipGroup pallattu-chip-group',
+      onSelect: () => activateExamplePage('ui', 'standalone-ui-chips', 'Filter Chips'),
+    },
+    {
+      id: 'demo-ui-breadcrumbs',
+      title: 'Collapsible Breadcrumbs (@pallattu/ui/navigation)',
+      subtitle: 'Auto-collapsing semantic breadcrumb trail with overflow expansion and <pallattu-breadcrumbs>',
+      kind: 'Demo',
+      keywords: 'ui breadcrumbs trail nav PallattuBreadcrumbs pallattu-breadcrumbs',
+      onSelect: () => activateExamplePage('ui', 'standalone-ui-breadcrumbs', 'Breadcrumbs'),
+    },
+    {
+      id: 'demo-ui-pagination',
+      title: 'Accessible Pagination (@pallattu/ui/navigation)',
+      subtitle: 'Page-size-aware pagination bar with aria-current="page" and <pallattu-pagination>',
+      kind: 'Demo',
+      keywords: 'ui pagination pager pageSize PallattuPagination pallattu-pagination',
+      onSelect: () => activateExamplePage('ui', 'standalone-ui-pagination', 'Pagination'),
     },
     {
       id: 'demo-ui-slider',
@@ -5471,12 +5639,28 @@ if (qsDialog && qsInput && qsList) {
       onSelect: () => activateExamplePage('ui', 'standalone-ui-app-shell', 'Responsive App Shell'),
     },
     {
-      id: 'demo-ui-banners',
-      title: 'Banner, Keyboard Shortcuts & Dividers (@pallattu/ui/primitives)',
-      subtitle: 'Dismissible top announcement banners, native kbd keycaps, and labeled dividers',
+      id: 'demo-ui-banner',
+      title: 'Announcement Banner (@pallattu/ui/primitives)',
+      subtitle: 'Dismissible top announcement banners with restore action and <pallattu-banner>',
       kind: 'Demo',
-      keywords: 'ui banner kbd keyboard divider separator PallattuBanner pallattu-banner renderBannerHtml renderKbdHtml',
-      onSelect: () => activateExamplePage('ui', 'standalone-ui-banners', 'Banner, Kbd & Dividers'),
+      keywords: 'ui banner alert notice dismiss PallattuBanner pallattu-banner renderBannerHtml',
+      onSelect: () => activateExamplePage('ui', 'standalone-ui-banner', 'Banner'),
+    },
+    {
+      id: 'demo-ui-kbd',
+      title: 'Keyboard Shortcut Keycaps (@pallattu/ui/primitives)',
+      subtitle: 'Native semantic <kbd> key combinations across sizes with crisp borders',
+      kind: 'Demo',
+      keywords: 'ui kbd keyboard shortcut keycap renderKbdHtml',
+      onSelect: () => activateExamplePage('ui', 'standalone-ui-kbd', 'Keyboard Shortcut'),
+    },
+    {
+      id: 'demo-ui-divider',
+      title: 'Horizontal & Vertical Divider (@pallattu/ui/primitives)',
+      subtitle: 'ARIA separator lines supporting labeled horizontal sections and inline vertical bars',
+      kind: 'Demo',
+      keywords: 'ui divider separator rule renderDividerHtml',
+      onSelect: () => activateExamplePage('ui', 'standalone-ui-divider', 'Divider'),
     },
     {
       id: 'demo-ui-carousel',

@@ -9,8 +9,21 @@ import {
   PallattuTableView,
 } from '../src/index.js';
 import {
+  PallattuAvatarGroupView,
+  PallattuAvatarView,
+  PallattuBadgeView,
   PallattuCalendarView,
+  PallattuCalloutView,
+  PallattuCardGridView,
+  PallattuCardView,
+  PallattuDescriptionListView,
+  PallattuDividerView,
+  PallattuEmptyStateView,
   PallattuKanbanView,
+  PallattuKbdView,
+  PallattuProgressView,
+  PallattuSkeletonView,
+  PallattuStatStripView,
   PallattuTabsView,
   PallattuTreeView,
 } from '../src/ui.js';
@@ -111,5 +124,26 @@ describe('@pallattu/vue SSR rendering', () => {
       }),
     );
     expect(treeHtml).toContain('ssr-vue-tree');
+
+    const primitiveSamples = [
+      ['ssr-vue-badge', h(PallattuBadgeView, { options: { label: 'Live', tone: 'success' }, className: 'ssr-vue-badge' })],
+      ['ssr-vue-callout', h(PallattuCalloutView, { options: { title: 'Note', body: 'Saved' }, className: 'ssr-vue-callout' })],
+      ['ssr-vue-stat-strip', h(PallattuStatStripView, { options: { items: [{ label: 'Users', value: '42' }] }, className: 'ssr-vue-stat-strip' })],
+      ['ssr-vue-card', h(PallattuCardView, { options: { title: 'Card' }, className: 'ssr-vue-card' })],
+      ['ssr-vue-card-grid', h(PallattuCardGridView, { options: { cards: [{ title: 'Orders' }] }, className: 'ssr-vue-card-grid' })],
+      ['ssr-vue-empty-state', h(PallattuEmptyStateView, { options: { title: 'Empty' }, className: 'ssr-vue-empty-state' })],
+      ['ssr-vue-skeleton', h(PallattuSkeletonView, { options: { variant: 'text' }, className: 'ssr-vue-skeleton' })],
+      ['ssr-vue-progress', h(PallattuProgressView, { options: { label: 'Sync', value: 50 }, className: 'ssr-vue-progress' })],
+      ['ssr-vue-avatar', h(PallattuAvatarView, { options: { name: 'Ada' }, className: 'ssr-vue-avatar' })],
+      ['ssr-vue-avatar-group', h(PallattuAvatarGroupView, { options: { avatars: [{ name: 'Ada' }] }, className: 'ssr-vue-avatar-group' })],
+      ['ssr-vue-dl', h(PallattuDescriptionListView, { options: { items: [{ term: 'Env', description: 'prod' }] }, className: 'ssr-vue-dl' })],
+      ['ssr-vue-kbd', h(PallattuKbdView, { options: { keys: ['Cmd', 'K'] }, className: 'ssr-vue-kbd' })],
+      ['ssr-vue-divider', h(PallattuDividerView, { options: { label: 'OR' }, className: 'ssr-vue-divider' })],
+    ] as const;
+
+    for (const [cls, vnode] of primitiveSamples) {
+      const html = await renderToString(createSSRApp({ render: () => vnode }));
+      expect(html).toContain(cls);
+    }
   });
 });

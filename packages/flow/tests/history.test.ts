@@ -34,6 +34,48 @@ describe('FlowHistoryStack', () => {
     history.discardLast();
     expect(history.size().past).toBe(1);
   });
+
+  it('preserves direction and diagramKind across undo and redo snapshots (F07)', () => {
+    const history = new FlowHistoryStack(10);
+    history.push({
+      nodes: [{ id: 'a', label: 'A', x: 0, y: 0 }],
+      edges: [],
+      groups: [],
+      direction: 'LR',
+      diagramKind: 'flow',
+    });
+
+    const undone = history.undo({
+      nodes: [],
+      edges: [],
+      groups: [],
+      direction: 'TB',
+      diagramKind: 'timeline',
+      timeline: {
+        sections: [{ id: 's1', title: 'S1', periods: [{ id: 'p1', label: '2026', events: ['Launch'] }] }],
+      },
+    });
+    expect(undone?.direction).toBe('LR');
+    expect(undone?.diagramKind).toBe('flow');
+
+    const redone = history.redo(undone!);
+    expect(redone?.direction).toBe('TB');
+    expect(redone?.diagramKind).toBe('timeline');
+  });
+
+  it('preserves redo stack when a tentative drag is discarded on cancel (F20)', () => {
+    const history = new FlowHistoryStack(10);
+    history.push(snap(10));
+    const undone = history.undo(snap(20))!;
+    expect(undone.nodes[0]?.x).toBe(10);
+    expect(history.canRedo()).toBe(true);
+
+    // Tentative push during interrupted drag followed by discardLast restores redo stack
+    history.pushTentative(undone);
+    history.discardLast();
+    expect(history.canRedo()).toBe(true);
+    expect(history.redo(undone)?.nodes[0]?.x).toBe(20);
+  });
 });
 
 describe('computeAlignmentGuides', () => {

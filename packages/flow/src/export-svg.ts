@@ -41,6 +41,7 @@ export interface BuildFlowSvgOptions {
   theme?: FlowTheme;
   padding?: number;
   title?: string;
+  idPrefix?: string;
   renderers?: readonly FlowSpecialRendererEntry[];
 }
 
@@ -85,6 +86,7 @@ export function buildFlowSvgMarkup(
         theme,
         padding: options.padding,
         title: options.title,
+        idPrefix: options.idPrefix,
       });
     }
     const kind = detectSpecialDiagramKind(graph) ?? 'special';
@@ -94,7 +96,7 @@ export function buildFlowSvgMarkup(
   }
   const padding = Math.max(16, options.padding ?? 32);
   const groups = graph.groups ?? [];
-  const layoutOpts = { layoutMode: graph.layoutMode, direction };
+  const layoutOpts = { layoutMode: graph.layoutMode, direction, edges: graph.edges };
 
   const bounds = computeGraphBounds(graph.nodes, groups, DEFAULT_NODE_WIDTH, DEFAULT_NODE_HEIGHT, layoutOpts);
   const minX = bounds.x - padding;
@@ -141,11 +143,12 @@ export function buildFlowSvgMarkup(
     if (edge.markerEnd && edge.markerEnd !== 'none') usedMarkers.push(edge.markerEnd);
   }
 
+  const markerPrefix = options.idPrefix ? `${options.idPrefix}marker-` : 'pf-marker-';
   const parts: string[] = [];
   parts.push(
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${minX} ${minY} ${width} ${height}" width="${width}" height="${height}" role="img" aria-label="${escapeXml(options.title ?? 'Flow graph')}">`
   );
-  parts.push(`<defs>${buildEdgeMarkerSvgDefs('pf-marker-', colors.edge, colors.bg, usedMarkers)}</defs>`);
+  parts.push(`<defs>${buildEdgeMarkerSvgDefs(markerPrefix, colors.edge, colors.bg, usedMarkers)}</defs>`);
   parts.push(`<rect x="${minX}" y="${minY}" width="${width}" height="${height}" fill="${colors.bg}"/>`);
 
   const groupBounds = computeGroupBounds(graph.nodes, groups, DEFAULT_NODE_WIDTH, DEFAULT_NODE_HEIGHT, layoutOpts);
@@ -189,11 +192,11 @@ export function buildFlowSvgMarkup(
     const dash = strokeDashArrayForLineStyle(edge?.lineStyle);
     const strokeWidth = edge?.strokeWidth === 'thick' ? 3.5 : 2;
     const markerStart = edge?.markerStart && edge.markerStart !== 'none'
-      ? ` marker-start="url(#pf-marker-${escapeXml(edge.markerStart)})"`
+      ? ` marker-start="url(#${escapeXml(markerPrefix)}${escapeXml(edge.markerStart)})"`
       : '';
     const markerEndKind = edge?.markerEnd ?? 'arrow';
     const markerEnd = markerEndKind !== 'none'
-      ? ` marker-end="url(#pf-marker-${escapeXml(markerEndKind)})"`
+      ? ` marker-end="url(#${escapeXml(markerPrefix)}${escapeXml(markerEndKind)})"`
       : '';
     const dashAttr = dash ? ` stroke-dasharray="${dash}"` : '';
 
@@ -202,9 +205,23 @@ export function buildFlowSvgMarkup(
         `<path d="${routed.svgPath}" fill="none" stroke="${colors.edge}" stroke-width="${strokeWidth}"${dashAttr}${markerStart}${markerEnd}/>`
     );
     if (edge?.label) {
-      parts.push(
-        `<text x="${routed.labelPosition.x}" y="${routed.labelPosition.y - 6}" fill="${colors.text}" text-anchor="middle" font-family="system-ui, sans-serif" font-size="11">${escapeXml(edge.label)}</text>`
-      );
+      const lines = edge.label.split(/\r?\n/);
+      if (lines.length === 1) {
+        parts.push(
+          `<text x="${routed.labelPosition.x}" y="${routed.labelPosition.y - 6}" fill="${colors.text}" text-anchor="middle" font-family="system-ui, sans-serif" font-size="11">${escapeXml(edge.label)}</text>`
+        );
+      } else {
+        const startY = routed.labelPosition.y - 6 - (lines.length - 1) * 14;
+        const tspans = lines
+          .map(
+            (line, idx) =>
+              `<tspan x="${routed.labelPosition.x}"${idx === 0 ? '' : ' dy="14"'}>${escapeXml(line)}</tspan>`
+          )
+          .join('');
+        parts.push(
+          `<text x="${routed.labelPosition.x}" y="${startY}" fill="${colors.text}" text-anchor="middle" font-family="system-ui, sans-serif" font-size="11">${tspans}</text>`
+        );
+      }
     }
     if (edge?.sourceLabel && routed.sourceLabelPosition) {
       parts.push(
@@ -469,7 +486,8 @@ export function buildFlowSvgMarkup(
         port.id,
         defaultSide(direction, port.direction),
         DEFAULT_NODE_WIDTH,
-        DEFAULT_NODE_HEIGHT
+        DEFAULT_NODE_HEIGHT,
+        direction
       );
       if (node.type === 'uml_component' || isCompositeNode) {
         parts.push(

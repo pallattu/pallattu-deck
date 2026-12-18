@@ -23,22 +23,48 @@ function defaultSidesForDirection(direction: FlowLayoutDirection): {
   return { outSide: 'right', inSide: 'left' };
 }
 
+function oppositeSide(side: FlowPortSide): FlowPortSide {
+  if (side === 'left') return 'right';
+  if (side === 'right') return 'left';
+  if (side === 'top') return 'bottom';
+  return 'top';
+}
+
+function resolvePortSide(
+  port: NonNullable<FlowNode['ports']>[number],
+  fallbackSide: FlowPortSide,
+  targetPortDirection: 'in' | 'out',
+  direction?: FlowLayoutDirection
+): FlowPortSide {
+  if (port.side) return port.side;
+  if (direction) {
+    const sides = defaultSidesForDirection(direction);
+    return port.direction === 'out' ? sides.outSide : sides.inSide;
+  }
+  return port.direction === targetPortDirection ? fallbackSide : oppositeSide(fallbackSide);
+}
+
 export function resolvePortAnchor(
   node: FlowNode,
   portId: string | undefined,
   fallbackSide: FlowPortSide,
   defaultWidth = DEFAULT_FLOW_NODE_WIDTH,
-  defaultHeight = DEFAULT_FLOW_NODE_HEIGHT
+  defaultHeight = DEFAULT_FLOW_NODE_HEIGHT,
+  direction?: FlowLayoutDirection
 ): FlowPortAnchor {
   const { width, height } = resolveNodeSize(node, defaultWidth, defaultHeight);
   const ports = node.ports ?? [];
   const targetPort = portId ? ports.find((p) => p.id === portId) : undefined;
-  const side: FlowPortSide = targetPort?.side ?? fallbackSide;
+  const side: FlowPortSide = targetPort
+    ? resolvePortSide(targetPort, fallbackSide, targetPort.direction, direction)
+    : fallbackSide;
 
   let slotIndex = 0;
   let slotCount = 1;
   if (targetPort) {
-    const sameSidePorts = ports.filter((p) => (p.side ?? fallbackSide) === side && p.direction === targetPort.direction);
+    const sameSidePorts = ports.filter(
+      (p) => resolvePortSide(p, fallbackSide, targetPort.direction, direction) === side
+    );
     const idx = sameSidePorts.findIndex((p) => p.id === targetPort.id);
     if (idx >= 0) {
       slotIndex = idx;
@@ -214,8 +240,8 @@ export function routeAllFlowEdges(
     const tgtNode = nodeMap.get(edge.targetNodeId);
     if (!srcNode || !tgtNode) continue;
 
-    const sourceAnchor = resolvePortAnchor(srcNode, edge.sourcePortId, outSide, defaultWidth, defaultHeight);
-    const targetAnchor = resolvePortAnchor(tgtNode, edge.targetPortId, inSide, defaultWidth, defaultHeight);
+    const sourceAnchor = resolvePortAnchor(srcNode, edge.sourcePortId, outSide, defaultWidth, defaultHeight, direction);
+    const targetAnchor = resolvePortAnchor(tgtNode, edge.targetPortId, inSide, defaultWidth, defaultHeight, direction);
     routed.push(routeFlowEdge(edge, sourceAnchor, targetAnchor, options.stubPx));
   }
   return routed;

@@ -166,15 +166,78 @@ function stripLineComment(line: string): string {
   return line;
 }
 
+function unescapeDslString(raw: string): string {
+  let out = '';
+  for (let i = 0; i < raw.length; i++) {
+    const ch = raw[i]!;
+    if (ch === '\\' && i + 1 < raw.length) {
+      const next = raw[i + 1]!;
+      if (next === '\\') {
+        out += '\\';
+        i += 1;
+        continue;
+      }
+      if (next === '"') {
+        out += '"';
+        i += 1;
+        continue;
+      }
+      if (next === '|') {
+        out += '|';
+        i += 1;
+        continue;
+      }
+      if (next === 'n') {
+        out += '\n';
+        i += 1;
+        continue;
+      }
+      if (next === 'r') {
+        out += '\r';
+        i += 1;
+        continue;
+      }
+    }
+    out += ch;
+  }
+  return out;
+}
+
 function unquoteText(raw: string): string {
   const trimmed = raw.trim();
   if (trimmed.length >= 2 && trimmed.startsWith('"') && trimmed.endsWith('"')) {
-    return trimmed
-      .slice(1, -1)
-      .replace(/\\"/g, '"')
-      .replace(/\\\\/g, '\\');
+    return unescapeDslString(trimmed.slice(1, -1));
   }
-  return trimmed;
+  return unescapeDslString(trimmed);
+}
+
+function splitUnescapedPipe(raw: string): { left: string; right: string } | null {
+  const trimmed = raw.trim();
+  const inner =
+    trimmed.length >= 2 && trimmed.startsWith('"') && trimmed.endsWith('"')
+      ? trimmed.slice(1, -1)
+      : trimmed;
+  let escaped = false;
+  for (let i = 0; i < inner.length; i++) {
+    const ch = inner[i]!;
+    if (escaped) {
+      escaped = false;
+      continue;
+    }
+    if (ch === '\\') {
+      escaped = true;
+      continue;
+    }
+    if (ch === '|') {
+      const left = unescapeDslString(inner.slice(0, i).trim());
+      const right = unescapeDslString(inner.slice(i + 1).trim());
+      if (left && right) {
+        return { left, right };
+      }
+      return null;
+    }
+  }
+  return null;
 }
 
 function slugifyId(label: string, fallbackPrefix: string, existing: ReadonlySet<string>): string {
@@ -203,7 +266,7 @@ function scanUntilDelimiter(
   startIdx: number,
   closing: string,
   lineNum: number
-): { content: string; nextIndex: number } {
+): { content: string; rawText: string; nextIndex: number } {
   let inQuotes = false;
   let escaped = false;
   for (let i = startIdx; i < str.length; i++) {
@@ -221,8 +284,10 @@ function scanUntilDelimiter(
       continue;
     }
     if (!inQuotes && str.startsWith(closing, i)) {
+      const rawText = str.slice(startIdx, i);
       return {
-        content: unquoteText(str.slice(startIdx, i)),
+        content: unquoteText(rawText),
+        rawText,
         nextIndex: i + closing.length,
       };
     }
@@ -279,16 +344,10 @@ function parseNodeToken(
       const scanned = scanUntilDelimiter(str, cursor + delim.open.length, delim.close, lineNum);
       shape = delim.shape;
       const rawContent = scanned.content || nodeId;
-      const barIdx = rawContent.indexOf('|');
-      if (barIdx > 0 && barIdx < rawContent.length - 1) {
-        const left = rawContent.slice(0, barIdx).trim();
-        const right = rawContent.slice(barIdx + 1).trim();
-        if (left && right) {
-          label = left;
-          subtitle = right;
-        } else {
-          label = rawContent;
-        }
+      const splitPipe = splitUnescapedPipe(scanned.rawText);
+      if (splitPipe) {
+        label = splitPipe.left;
+        subtitle = splitPipe.right;
       } else {
         label = rawContent;
       }
@@ -1958,22 +2017,12 @@ export function parseFlowDsl(
         );
       }
       const nextNode = upsertNode(tgtToken);
-      const edgeKey = `${prevNode.id}->${nextNode.id}`;
-      if (edgeKeys.has(edgeKey)) {
-        throw new FlowDslError(
-          `Duplicate edge from "${prevNode.id}" to "${nextNode.id}".`,
-          lineNum,
-          currentOp.nextIndex + 1,
-          'DUPLICATE_EDGE'
-        );
-      }
-      edgeKeys.add(edgeKey);
 
       const edge: FlowEdge = {
         id: `e${edges.length + 1}`,
         sourceNodeId: prevNode.id,
         targetNodeId: nextNode.id,
-        routing: options.defaultRouting ?? 'bezier',
+        ...(options.defaultRouting ? { routing: options.defaultRouting } : {}),
         lineStyle: currentOp.lineStyle,
         strokeWidth: currentOp.strokeWidth,
         markerStart: currentOp.markerStart,

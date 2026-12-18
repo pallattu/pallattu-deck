@@ -186,6 +186,8 @@ function buildPalettePreviewSvg(doc: Document, item: FlowPaletteItem): SVGSVGEle
 export interface FlowEditorPaletteOptions {
   getItems: () => readonly FlowPaletteItem[];
   getMessages: () => FlowEditorMessages;
+  getDisabled?: () => boolean;
+  getDisabledReason?: () => string | null;
   onInsertItem: (item: FlowPaletteItem) => void;
 }
 
@@ -217,6 +219,16 @@ export function createFlowEditorPalette(
     heading.textContent = msgs.paletteLabel;
     aside.appendChild(heading);
 
+    const disabled = Boolean(opts.getDisabled?.());
+    const disabledReason = disabled ? opts.getDisabledReason?.() : null;
+    if (disabled && disabledReason) {
+      const note = doc.createElement('p');
+      note.className = 'pfe-hint';
+      note.setAttribute('data-pfe-palette-disabled-reason', 'true');
+      note.textContent = disabledReason;
+      aside.appendChild(note);
+    }
+
     const items = opts.getItems();
     for (const category of CATEGORY_ORDER) {
       const catItems = items.filter((it) => it.category === category);
@@ -235,7 +247,11 @@ export function createFlowEditorPalette(
         const btn = doc.createElement('button');
         btn.type = 'button';
         btn.className = 'pfe-palette-item';
-        btn.draggable = true;
+        btn.draggable = !disabled;
+        btn.disabled = disabled;
+        if (disabled) {
+          btn.setAttribute('aria-disabled', 'true');
+        }
         btn.setAttribute('data-pfe-palette-id', item.id);
         btn.setAttribute('aria-label', `Insert ${item.label}`);
         btn.appendChild(buildPalettePreviewSvg(doc, item));
@@ -245,9 +261,14 @@ export function createFlowEditorPalette(
         btn.appendChild(labelSpan);
 
         btn.addEventListener('click', () => {
+          if (opts.getDisabled?.()) return;
           opts.onInsertItem(item);
         });
         btn.addEventListener('dragstart', (e) => {
+          if (opts.getDisabled?.()) {
+            e.preventDefault();
+            return;
+          }
           if (e.dataTransfer) {
             e.dataTransfer.setData('application/x-pallattu-flow-palette', item.id);
             e.dataTransfer.setData('text/plain', item.id);

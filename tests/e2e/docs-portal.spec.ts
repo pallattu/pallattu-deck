@@ -506,7 +506,7 @@ test.describe('Docs Portal, Interactive Theme Builder, and Quick Search', () => 
     await selectProduct(page, 'ui');
     await expect(page.locator('[data-hero-product="ui"]')).toBeVisible();
     await expect(page.locator('#install-pill-cmd')).toHaveText('npm i @pallattu/ui');
-    await expect(page.locator('#standalone-ui-primitives .pui-stat-strip')).toBeVisible();
+    await expect(page.locator('#standalone-ui-stat-strip .pui-stat-strip')).toBeVisible();
     await expect(page.locator('#ui-tabs-mount .pui-tabs')).toBeVisible();
     await expect(page.locator('#ui-accordion-mount .pui-accordion')).toBeVisible();
     await expect(page.locator('#ui-stepper-mount .pui-stepper')).toBeVisible();
@@ -521,7 +521,7 @@ test.describe('Docs Portal, Interactive Theme Builder, and Quick Search', () => 
     await expect(page.locator('#ui-date-picker-mount .pui-dp')).toBeVisible();
     await expect(page.locator('#ui-combobox-mount .pui-cb')).toBeVisible();
     await expect(page.locator('#ui-tree-mount .pui-tree')).toBeVisible();
-    await expect(page.locator('#standalone-ui-feedback .pui-progress').first()).toBeVisible();
+    await expect(page.locator('#standalone-ui-progress .pui-progress').first()).toBeVisible();
     await expect(page.locator('#ui-switch-mount .pui-switch')).toBeVisible();
     await expect(page.locator('#ui-popover-mount [data-pui-popover-trigger]')).toBeVisible();
     await expect(page.locator('#ui-segmented-mount .pui-segmented')).toBeVisible();
@@ -544,21 +544,29 @@ test.describe('Docs Portal, Interactive Theme Builder, and Quick Search', () => 
     await page.locator('[data-sidebar-product="ui"] [data-doc="ui-web-component"]').click();
     await expect(page.locator('#docs-content-root h2')).toHaveText('UI Kit Web Component (<pallattu-tabs>)');
 
-    // 18. Quick Search jumps to UI Inputs API docs, UI Popover API docs & UI Carousel API docs
+    // 18. Quick Search jumps to unified UI Kit component pages with API Docs active
     await page.locator('#btn-quick-search').click();
     await page.locator('#quick-search-input').fill('UI Date Picker, Combobox & Tree');
     await page.locator('#quick-search-input').press('Enter');
-    await expect(page.locator('#docs-content-root h2')).toHaveText('UI Date Picker, Combobox & Tree (@pallattu/ui/date-picker, /combobox, /tree)');
+    const dpCard = page.locator('#standalone-ui-date-picker').locator('xpath=ancestor::div[contains(@class, "demo-card")]');
+    await expect(dpCard).toHaveClass(/focused-example/);
+    await expect(dpCard.locator('[data-component-tab="api"]')).toHaveAttribute('aria-selected', 'true');
+    await expect(dpCard.locator('.component-api-pane .inline-docs-title')).toHaveText('UI Date Picker, Combobox & Tree (@pallattu/ui/date-picker, /combobox, /tree)');
+    await expect(dpCard.locator('.component-api-pane .docs-table tbody tr').first()).toBeVisible();
 
     await page.locator('#btn-quick-search').click();
     await page.locator('#quick-search-input').fill('UI Popover & Tooltip');
     await page.locator('#quick-search-input').press('Enter');
-    await expect(page.locator('#docs-content-root h2')).toHaveText('UI Popover & Tooltip (@pallattu/ui/popover)');
+    const popCard = page.locator('#standalone-ui-popover').locator('xpath=ancestor::div[contains(@class, "demo-card")]');
+    await expect(popCard).toHaveClass(/focused-example/);
+    await expect(popCard.locator('.component-api-pane .inline-docs-title')).toHaveText('UI Popover & Tooltip (@pallattu/ui/popover)');
 
     await page.locator('#btn-quick-search').click();
     await page.locator('#quick-search-input').fill('UI Accessible Carousel');
     await page.locator('#quick-search-input').press('Enter');
-    await expect(page.locator('#docs-content-root h2')).toHaveText('UI Accessible Carousel (@pallattu/ui/carousel)');
+    const carCard = page.locator('#standalone-ui-carousel').locator('xpath=ancestor::div[contains(@class, "demo-card")]');
+    await expect(carCard).toHaveClass(/focused-example/);
+    await expect(carCard.locator('.component-api-pane .inline-docs-title')).toHaveText('UI Accessible Carousel (@pallattu/ui/carousel)');
 
     expect(errors).toEqual([]);
   });
@@ -670,6 +678,149 @@ test.describe('Docs Portal, Interactive Theme Builder, and Quick Search', () => 
     // Dark theme toggle causes zero errors
     await page.locator('#btn-toggle-theme').click();
     await expect(page.locator('body')).toHaveClass(/dark/);
+    expect(errors).toEqual([]);
+  });
+
+  test('UI Kit sidebar removes duplicate Documentation section and embeds Overview, Demos, API Docs, and Accessibility tabs', async ({
+    page,
+  }) => {
+    const errors: string[] = [];
+    page.on('pageerror', (err) => errors.push(err.message));
+
+    await page.goto(DEV_BASE);
+    await page.waitForSelector('.pd-root');
+    // Clear any saved framework preference for deterministic isolation
+    await page.evaluate(() => localStorage.removeItem('pallattu-ui-framework'));
+    await selectProduct(page, 'ui');
+
+    // No separate per-component Documentation API list; 45 individual component items + Accessibility + 5 Framework adapters
+    await expect(page.locator('[data-sidebar-product="ui"] [data-doc$="-api"]')).toHaveCount(0);
+    await expect(page.locator('[data-sidebar-product="ui"] [data-tab-jump="ui"]')).toHaveCount(45);
+    await expect(page.locator('[data-sidebar-product="ui"] [data-doc^="ui-"]')).toHaveCount(6);
+
+    // Gallery defaults cards to Demos
+    const carouselCard = page.locator('#standalone-ui-carousel').locator('xpath=ancestor::div[contains(@class, "demo-card")]');
+    await expect(carouselCard.locator('[data-component-tab="demos"]')).toHaveAttribute('aria-selected', 'true');
+    await expect(carouselCard.locator('#ui-carousel-mount .pui-carousel')).toBeVisible();
+
+    // Open Accessible Carousel from sidebar -> opens Overview tab cleanly with 4 tabs & TypeScript selected
+    await page.locator('[data-sidebar-product="ui"] [data-scroll-target="standalone-ui-carousel"]').click();
+    expect(page.url()).toContain('#example/standalone-ui-carousel');
+    await expect(carouselCard).toHaveClass(/focused-example/);
+    await expect(carouselCard.locator('[role="tab"]')).toHaveCount(4);
+    await expect(carouselCard.locator('[data-component-tab="overview"]')).toHaveAttribute('aria-selected', 'true');
+    await expect(page.locator('#install-pill-cmd')).toHaveText('npm i @pallattu/ui');
+    await expect(carouselCard.locator('.inline-fw-quickstart pre')).toContainText('@pallattu/ui/carousel');
+    await expect(carouselCard.locator('.component-demo-pane')).toBeHidden();
+
+    // Switch Overview framework pill to React -> updates Quick Start & top install pill
+    await carouselCard.locator('.component-overview-pane [data-fw-target="react"]').click();
+    await expect(carouselCard.locator('.component-overview-pane [data-fw-target="react"]')).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('#install-pill-cmd')).toHaveText('npm i @pallattu/react @pallattu/ui');
+    await expect(carouselCard.locator('.inline-fw-quickstart pre')).toContainText('PallattuCarouselView');
+    await expect(carouselCard.locator('.inline-fw-quickstart pre')).toContainText('@pallattu/react/ui');
+
+    // Navigating to another component (Star Rating) preserves React automatically
+    await page.locator('[data-sidebar-product="ui"] [data-scroll-target="standalone-ui-rating"]').click();
+    const ratingCard = page.locator('#standalone-ui-rating').locator('xpath=ancestor::div[contains(@class, "demo-card")]');
+    await expect(ratingCard.locator('.component-overview-pane [data-fw-target="react"]')).toHaveAttribute('aria-pressed', 'true');
+    await expect(ratingCard.locator('.inline-fw-quickstart pre')).toContainText('PallattuRatingView');
+
+    // Switch Star Rating to API Docs and cycle Vue, Angular, Svelte, Web Component
+    await ratingCard.locator('[data-component-tab="api"]').click();
+    await ratingCard.locator('.component-api-pane [data-fw-target="vue"]').click();
+    await expect(page.locator('#install-pill-cmd')).toHaveText('npm i @pallattu/vue @pallattu/ui');
+    await expect(ratingCard.locator('.inline-fw-import')).toContainText('@pallattu/vue/ui');
+    await expect(ratingCard.locator('.inline-fw-api-section .docs-table')).toContainText(':options');
+    await expect(ratingCard.locator('.component-api-pane .inline-docs-title')).toBeVisible();
+
+    await ratingCard.locator('.component-api-pane [data-fw-target="angular"]').click();
+    await expect(ratingCard.locator('.inline-fw-api-section .docs-table')).toContainText('<pallattu-rating-view>');
+
+    await ratingCard.locator('.component-api-pane [data-fw-target="svelte"]').click();
+    await expect(ratingCard.locator('.inline-fw-api-section .docs-table')).toContainText('use:pallattuRating');
+
+    await ratingCard.locator('.component-api-pane [data-fw-target="web-component"]').click();
+    await expect(ratingCard.locator('.inline-fw-api-section h4')).toContainText('<pallattu-rating>');
+
+    // Reload preserves selected framework (Web Component) from localStorage
+    await page.goto(`${DEV_BASE}#example/standalone-ui-carousel`);
+    await expect(carouselCard.locator('.component-overview-pane [data-fw-target="web-component"]')).toHaveAttribute('aria-pressed', 'true');
+    await expect(carouselCard.locator('.inline-fw-quickstart pre')).toContainText('registerPallattuCarouselElement');
+
+    // Try Interactive Demo button switches to Demos tab, ArrowRight switches to API Docs & Accessibility
+    await carouselCard.locator('.inline-try-demo-btn').click();
+    expect(page.url()).toContain('#example/standalone-ui-carousel/demos');
+    const demosTab = carouselCard.locator('[data-component-tab="demos"]');
+    await expect(demosTab).toHaveAttribute('aria-selected', 'true');
+    await expect(carouselCard.locator('#ui-carousel-mount .pui-carousel')).toBeVisible();
+
+    await demosTab.focus();
+    await page.keyboard.press('ArrowRight');
+    expect(page.url()).toContain('#example/standalone-ui-carousel/api');
+    await expect(carouselCard.locator('[data-component-tab="api"]')).toHaveAttribute('aria-selected', 'true');
+
+    await page.keyboard.press('ArrowRight');
+    expect(page.url()).toContain('#example/standalone-ui-carousel/accessibility');
+    await expect(carouselCard.locator('[data-component-tab="accessibility"]')).toHaveAttribute('aria-selected', 'true');
+    await expect(carouselCard.locator('.inline-a11y-badges .docs-pill')).toHaveCount(4);
+    await expect(carouselCard.locator('.inline-a11y-kbd').first()).toBeVisible();
+
+    // Back button returns to gallery with cards back on Demos
+    await page.locator('#btn-back-to-gallery').click();
+    await expect(carouselCard).not.toHaveClass(/focused-example/);
+    await expect(carouselCard.locator('[data-component-tab="demos"]')).toHaveAttribute('aria-selected', 'true');
+    await expect(carouselCard.locator('#ui-carousel-mount .pui-carousel')).toBeVisible();
+
+    // Re-open Carousel and click React -> dynamic setup guide, plus open newly split Tooltip and Filter Chips directly
+    await page.locator('[data-sidebar-product="ui"] [data-scroll-target="standalone-ui-tooltip"]').click();
+    const tooltipCard = page.locator('#standalone-ui-tooltip').locator('xpath=ancestor::div[contains(@class, "demo-card")]');
+    await tooltipCard.locator('.component-overview-pane [data-fw-target="react"]').click();
+    await expect(tooltipCard.locator('.inline-fw-quickstart pre')).toContainText('PallattuTooltipView');
+
+    await page.locator('[data-sidebar-product="ui"] [data-scroll-target="standalone-ui-chips"]').click();
+    const chipsCard = page.locator('#standalone-ui-chips').locator('xpath=ancestor::div[contains(@class, "demo-card")]');
+    await expect(chipsCard.locator('.inline-fw-quickstart pre')).toContainText('PallattuChipGroupView');
+
+    // Display primitives (such as Badge) render real React component tags without dangerouslySetInnerHTML
+    await page.locator('[data-sidebar-product="ui"] [data-scroll-target="standalone-ui-badge"]').click();
+    const badgeCard = page.locator('#standalone-ui-badge').locator('xpath=ancestor::div[contains(@class, "demo-card")]');
+    await expect(badgeCard.locator('.inline-fw-quickstart pre')).toContainText('<PallattuBadgeView');
+    await expect(badgeCard.locator('.inline-fw-quickstart pre')).toContainText('@pallattu/react/ui');
+    await expect(badgeCard.locator('.inline-fw-quickstart pre')).not.toContainText('dangerouslySetInnerHTML');
+
+    // Design Tokens quick start populates cleanly across frameworks
+    await page.locator('[data-sidebar-product="ui"] [data-scroll-target="standalone-ui-tokens"]').click();
+    const tokensCard = page.locator('#standalone-ui-tokens').locator('xpath=ancestor::div[contains(@class, "demo-card")]');
+    await expect(tokensCard.locator('.inline-fw-quickstart pre')).toContainText('createThemeCss');
+    await expect(tokensCard.locator('.inline-fw-quickstart pre')).toContainText('injectUiStyles');
+
+    await page.locator('[data-sidebar-product="ui"] [data-scroll-target="standalone-ui-carousel"]').click();
+    await carouselCard.locator('.component-overview-pane .inline-fw-setup-btn').click();
+    await expect(page.locator('#docs-content-root h2')).toHaveText('UI Kit in React');
+
+    // Accessibility link in top UI Kit sidebar opens dedicated Accessibility guide page
+    await page.locator('[data-sidebar-product="ui"] [data-doc="ui-accessibility"]').click();
+    await expect(page.locator('#docs-content-root h2')).toHaveText('UI Kit Accessibility (WCAG 2.2 AA)');
+    await expect(page.locator('body')).toHaveAttribute('data-product', 'ui');
+    await expect(page.locator('[data-sidebar-product="ui"] [data-doc="ui-accessibility"]')).toHaveClass(/active/);
+    expect(page.url()).toContain('#docs/ui-accessibility');
+
+    // Reset saved framework back to TypeScript cleanly
+    await page.evaluate(() => localStorage.removeItem('pallattu-ui-framework'));
+
+    // Direct deep link #docs/ui-popover-api opens unified Popover page on API Docs tab
+    await page.goto(`${DEV_BASE}#docs/ui-popover-api`);
+    const popoverCard = page.locator('#standalone-ui-popover').locator('xpath=ancestor::div[contains(@class, "demo-card")]');
+    await expect(popoverCard).toHaveClass(/focused-example/);
+    await expect(popoverCard.locator('[data-component-tab="api"]')).toHaveAttribute('aria-selected', 'true');
+    await expect(popoverCard.locator('.component-api-pane .inline-docs-title')).toHaveText('UI Popover & Tooltip (@pallattu/ui/popover)');
+
+    // Dark theme works cleanly with zero errors
+    await page.locator('#btn-toggle-theme').click();
+    await expect(page.locator('body')).toHaveClass(/dark/);
+    await expect(popoverCard.locator('.component-api-pane .inline-docs-title')).toBeVisible();
+
     expect(errors).toEqual([]);
   });
 });

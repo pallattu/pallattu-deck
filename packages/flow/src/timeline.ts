@@ -45,6 +45,7 @@ export interface BuildTimelineSvgOptions {
   theme?: FlowTheme;
   padding?: number;
   title?: string;
+  idPrefix?: string;
 }
 
 const DEFAULT_SECTION_PALETTE = [
@@ -207,13 +208,14 @@ export function buildTimelineSvgMarkup(
           border: '#cbd5e1',
         };
 
+  const markerId = options.idPrefix ? `${options.idPrefix}tl-arrow` : 'pf-tl-arrow';
   const parts: string[] = [];
   const ariaTitle = options.title ?? layout.title ?? 'Timeline roadmap diagram';
   parts.push(
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${minX} ${minY} ${width} ${height}" width="${width}" height="${height}" role="img" aria-label="${escapeXml(ariaTitle)}">`
   );
   parts.push(
-    `<defs><marker id="pf-tl-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="${colors.axis}"/></marker></defs>`
+    `<defs><marker id="${escapeXml(markerId)}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="${colors.axis}"/></marker></defs>`
   );
   parts.push(`<rect x="${minX}" y="${minY}" width="${width}" height="${height}" fill="${colors.bg}"/>`);
 
@@ -224,7 +226,7 @@ export function buildTimelineSvgMarkup(
   }
 
   parts.push(
-    `<line x1="${layout.axisX1}" y1="${layout.axisY}" x2="${layout.axisX2}" y2="${layout.axisY}" stroke="${colors.axis}" stroke-width="2.5" marker-end="url(#pf-tl-arrow)"/>`
+    `<line x1="${layout.axisX1}" y1="${layout.axisY}" x2="${layout.axisX2}" y2="${layout.axisY}" stroke="${colors.axis}" stroke-width="2.5" marker-end="url(#${escapeXml(markerId)})"/>`
   );
 
   for (const sec of layout.sections) {

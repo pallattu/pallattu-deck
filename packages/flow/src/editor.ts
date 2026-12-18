@@ -17,7 +17,8 @@ import {
 import { createFlowEditorPalette, type FlowEditorPaletteHandle } from './editor-palette.js';
 import { ensureFlowEditorStyles } from './editor-styles.js';
 import { PallattuFlowCore } from './flow-core.js';
-import type { FlowCoreConfig } from './flow-registry.js';
+import { hasSpecialDiagram, type FlowCoreConfig } from './flow-registry.js';
+import { cloneFlowConfig } from './serialize.js';
 import type {
   FlowAutoLayoutOptions,
   FlowEdge,
@@ -26,7 +27,15 @@ import type {
   FlowPoint,
 } from './types.js';
 import { ensureFlowStyles } from './ui-styles.js';
-import type { PallattuFlowState } from './ui-types.js';
+import type { FlowViewport, PallattuFlowState } from './ui-types.js';
+
+export interface FlowEditorDocumentSnapshot {
+  lastValidConfig: FlowGraphConfig;
+  kind: FlowDiagramKind;
+  dslText: string;
+  dslError: FlowDslSyncError | null;
+  viewport: FlowViewport;
+}
 
 export class PallattuFlowEditor {
   private readonly container: HTMLElement;
@@ -59,7 +68,7 @@ export class PallattuFlowEditor {
   private destroyed = false;
 
   private readonly onRootKeyDown = (e: KeyboardEvent): void => {
-    if (this.destroyed) return;
+    if (this.destroyed || e.defaultPrevented) return;
     const target = e.target as HTMLElement | null;
     const tag = target?.tagName?.toUpperCase();
     if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || target?.isContentEditable) {
@@ -103,6 +112,15 @@ export class PallattuFlowEditor {
     let initialEdges = options.edges ?? [];
     let initialGroups = options.groups ?? [];
     let initialDirection = options.direction;
+    let initialLayoutMode = options.layoutMode;
+    let initialSequence = options.sequence;
+    let initialGitGraph = options.gitGraph;
+    let initialTimeline = options.timeline;
+    let initialJourney = options.journey;
+    let initialPacket = options.packet;
+    let initialQuadrant = options.quadrant;
+    let initialTiming = options.timing;
+    let initialDiagramKind = options.diagramKind;
     let initialError: FlowDslSyncError | null = null;
 
     if (options.initialDsl !== undefined && options.dslAdapter) {
@@ -113,15 +131,41 @@ export class PallattuFlowEditor {
           defaultRouting: options.defaultRouting,
         });
         this.activeDslKind = parsed.kind;
+        initialDiagramKind = parsed.kind;
         initialNodes = parsed.config.nodes;
         initialEdges = parsed.config.edges;
         initialGroups = parsed.config.groups ?? [];
         initialDirection = parsed.config.direction ?? initialDirection;
+        initialLayoutMode = parsed.config.layoutMode ?? initialLayoutMode;
+        initialSequence = parsed.config.sequence;
+        initialGitGraph = parsed.config.gitGraph;
+        initialTimeline = parsed.config.timeline;
+        initialJourney = parsed.config.journey;
+        initialPacket = parsed.config.packet;
+        initialQuadrant = parsed.config.quadrant;
+        initialTiming = parsed.config.timing;
         this.lastDslText = options.initialDsl;
       } catch (err) {
         initialError = extractDslError(err);
         this.lastDslText = options.initialDsl;
       }
+    } else if (initialDiagramKind) {
+      this.activeDslKind = initialDiagramKind as FlowDiagramKind;
+    } else {
+      this.activeDslKind = this.inferKindFromFields({
+        layoutMode: initialLayoutMode,
+        sequence: initialSequence,
+        gitGraph: initialGitGraph,
+        timeline: initialTimeline,
+        journey: initialJourney,
+        packet: initialPacket,
+        quadrant: initialQuadrant,
+        timing: initialTiming,
+      });
+    }
+
+    if (initialDirection) {
+      this.options = { ...this.options, direction: initialDirection };
     }
 
     this.lastValidConfig = {
@@ -130,6 +174,14 @@ export class PallattuFlowEditor {
       nodes: initialNodes,
       edges: initialEdges,
       groups: initialGroups,
+      ...(initialLayoutMode ? { layoutMode: initialLayoutMode } : {}),
+      ...(initialSequence ? { sequence: initialSequence } : {}),
+      ...(initialGitGraph ? { gitGraph: initialGitGraph } : {}),
+      ...(initialTimeline ? { timeline: initialTimeline } : {}),
+      ...(initialJourney ? { journey: initialJourney } : {}),
+      ...(initialPacket ? { packet: initialPacket } : {}),
+      ...(initialQuadrant ? { quadrant: initialQuadrant } : {}),
+      ...(initialTiming ? { timing: initialTiming } : {}),
     };
 
     const msgs = this.getEditorMessages();
@@ -151,6 +203,11 @@ export class PallattuFlowEditor {
     this.palette = createFlowEditorPalette(doc, {
       getItems: () => this.options.paletteItems ?? DEFAULT_FLOW_PALETTE_ITEMS,
       getMessages: () => this.getEditorMessages(),
+      getDisabled: () => !this.isEditable() || this.isSpecializedDiagram(),
+      getDisabledReason: () =>
+        this.isSpecializedDiagram()
+          ? this.getEditorMessages().paletteDisabledSpecialized.replace('{kind}', this.activeDslKind)
+          : null,
       onInsertItem: (item) => {
         this.insertPaletteItem(item);
       },
@@ -165,13 +222,6 @@ export class PallattuFlowEditor {
     this.attachCanvasDropHandlers();
     center.appendChild(this.canvasHost);
 
-    const userOnChange = options.onChange;
-    const userOnSelect = options.onSelect;
-    const userOnConnect = options.onConnect;
-    const userOnViewportChange = options.onViewportChange;
-    const userOnFullscreenChange = options.onFullscreenChange;
-    const userOnError = options.onError;
-
     this.flow = new PallattuFlowCore(
       this.canvasHost,
       {
@@ -180,26 +230,35 @@ export class PallattuFlowEditor {
         edges: initialEdges,
         groups: initialGroups,
         direction: initialDirection ?? options.direction,
+        layoutMode: initialLayoutMode,
+        diagramKind: this.activeDslKind,
+        sequence: initialSequence,
+        gitGraph: initialGitGraph,
+        timeline: initialTimeline,
+        journey: initialJourney,
+        packet: initialPacket,
+        quadrant: initialQuadrant,
+        timing: initialTiming,
         showToolbar: options.showToolbar ?? (options.showEditorToolbar === false),
         onChange: (ev) => {
           this.handleCanvasChange();
-          userOnChange?.(ev);
+          this.options.onChange?.(ev);
         },
         onSelect: (ev) => {
           this.inspector.refresh();
-          userOnSelect?.(ev);
+          this.options.onSelect?.(ev);
         },
         onConnect: (ev) => {
-          userOnConnect?.(ev);
+          this.options.onConnect?.(ev);
         },
         onViewportChange: (vp) => {
-          userOnViewportChange?.(vp);
+          this.options.onViewportChange?.(vp);
         },
         onFullscreenChange: (fs) => {
-          userOnFullscreenChange?.(fs);
+          this.options.onFullscreenChange?.(fs);
         },
         onError: (err) => {
-          userOnError?.(err);
+          this.options.onError?.(err);
         },
       },
       config
@@ -246,8 +305,10 @@ export class PallattuFlowEditor {
       },
       onSetDirection: (direction) => {
         this.options = { ...this.options, direction };
-        this.flow.update({ direction });
-        this.syncCanvasToDsl();
+        this.flow.applyGraphSnapshot(
+          { direction, diagramKind: this.activeDslKind },
+          { recordHistory: true, action: 'edit', preserveSelection: true }
+        );
         this.inspector.refresh();
       },
       onSetSnapToGrid: (snapToGrid) => {
@@ -270,9 +331,40 @@ export class PallattuFlowEditor {
     this.root.append(this.body, this.liveRegion);
     this.container.replaceChildren(this.root);
 
+    this.palette.refresh();
     this.syncPanelVisibility();
     this.syncToolbarState();
     this.updateLastValidSnapshot();
+  }
+
+  private inferKindFromFields(fields: {
+    layoutMode?: FlowGraphConfig['layoutMode'];
+    sequence?: FlowGraphConfig['sequence'];
+    gitGraph?: FlowGraphConfig['gitGraph'];
+    timeline?: FlowGraphConfig['timeline'];
+    journey?: FlowGraphConfig['journey'];
+    packet?: FlowGraphConfig['packet'];
+    quadrant?: FlowGraphConfig['quadrant'];
+    timing?: FlowGraphConfig['timing'];
+  }): FlowDiagramKind {
+    if (fields.sequence) return 'sequence';
+    if (fields.gitGraph) return 'gitgraph';
+    if (fields.timeline) return 'timeline';
+    if (fields.journey) return 'journey';
+    if (fields.packet) return 'packet';
+    if (fields.quadrant) return 'quadrant';
+    if (fields.timing) return 'timing';
+    if (fields.layoutMode === 'swimlane') return 'swimlane';
+    return 'flow';
+  }
+
+  private isSpecializedDiagram(): boolean {
+    if (!this.flow) return false;
+    return hasSpecialDiagram(this.flow.getState());
+  }
+
+  private hasUnsavedDslDraft(): boolean {
+    return this.lastDslError !== null || Boolean(this.dslPane?.hasPendingEdit());
   }
 
   private getEditorMessages(): FlowEditorMessages {
@@ -373,7 +465,7 @@ export class PallattuFlowEditor {
 
   private attachCanvasDropHandlers(): void {
     this.canvasHost.addEventListener('dragover', (e) => {
-      if (!this.isEditable()) return;
+      if (!this.isEditable() || this.isSpecializedDiagram()) return;
       e.preventDefault();
       if (e.dataTransfer) {
         e.dataTransfer.dropEffect = 'copy';
@@ -390,7 +482,7 @@ export class PallattuFlowEditor {
 
     this.canvasHost.addEventListener('drop', (e) => {
       this.canvasHost.removeAttribute('data-drop-active');
-      if (!this.isEditable()) return;
+      if (!this.isEditable() || this.isSpecializedDiagram()) return;
       const itemId =
         e.dataTransfer?.getData('application/x-pallattu-flow-palette') ||
         e.dataTransfer?.getData('text/plain');
@@ -443,10 +535,13 @@ export class PallattuFlowEditor {
     };
   }
 
-  private syncCanvasToDsl(): void {
+  private syncCanvasToDsl(force = false): void {
     this.updateLastValidSnapshot();
     const adapter = this.options.dslAdapter;
     if (!adapter || !this.dslPane) return;
+    if (!force && this.hasUnsavedDslDraft()) {
+      return;
+    }
 
     const nextText = this.serializeCurrentGraph(adapter);
     this.lastDslText = nextText;
@@ -458,10 +553,14 @@ export class PallattuFlowEditor {
   }
 
   private handleCanvasChange(): void {
+    const state = this.flow.getState();
+    this.options = { ...this.options, direction: state.direction };
+    this.activeDslKind = (state.diagramKind as FlowDiagramKind | undefined) ?? this.inferKindFromFields(state);
     this.syncToolbarState();
+    this.palette.refresh();
     this.inspector.refresh();
     if (!this.suppressCanvasToDsl) {
-      this.syncCanvasToDsl();
+      this.syncCanvasToDsl(false);
     }
   }
 
@@ -498,7 +597,7 @@ export class PallattuFlowEditor {
   }
 
   insertPaletteItem(itemOrId: FlowPaletteItem | string, worldPosition?: FlowPoint): FlowNode | null {
-    if (this.destroyed || !this.isEditable()) return null;
+    if (this.destroyed || !this.isEditable() || this.isSpecializedDiagram()) return null;
     const items = this.options.paletteItems ?? DEFAULT_FLOW_PALETTE_ITEMS;
     const item = typeof itemOrId === 'string' ? items.find((it) => it.id === itemOrId) : itemOrId;
     if (!item) return null;
@@ -509,7 +608,8 @@ export class PallattuFlowEditor {
       item,
       state.nodes,
       targetPos,
-      this.options.gridSize ?? 16
+      this.options.gridSize ?? 16,
+      this.options.snapToGrid ?? true
     );
     const created = this.flow.addNode(nodeDraft, {
       select: true,
@@ -526,13 +626,18 @@ export class PallattuFlowEditor {
     if (!adapter) return false;
 
     this.lastDslText = text;
+    this.dslPane?.setText(text);
     try {
       const parsed = adapter.parse(text, {
         autoLayout: true,
         defaultDirection: this.options.direction,
-        defaultRouting: this.options.defaultRouting,
       });
       const merged = mergeParsedDslWithVisualState(parsed.config, this.lastValidConfig);
+      if (this.options.defaultRouting) {
+        merged.edges = merged.edges.map((e) =>
+          e.routing ? e : { ...e, routing: this.options.defaultRouting }
+        );
+      }
       this.activeDslKind = parsed.kind;
       this.options = {
         ...this.options,
@@ -546,6 +651,7 @@ export class PallattuFlowEditor {
             edges: merged.edges,
             groups: merged.groups ?? [],
             direction: merged.direction,
+            diagramKind: parsed.kind,
             layoutMode: merged.layoutMode,
             sequence: merged.sequence,
             gitGraph: merged.gitGraph,
@@ -563,7 +669,9 @@ export class PallattuFlowEditor {
 
       this.lastDslError = null;
       this.updateLastValidSnapshot();
+      this.dslPane?.markSynced(text);
       this.dslPane?.setError(null);
+      this.palette.refresh();
       this.inspector.refresh();
       this.syncToolbarState();
       this.options.onDslError?.(null);
@@ -575,6 +683,7 @@ export class PallattuFlowEditor {
       this.lastDslError = dslError;
       this.dslPane?.setError(dslError);
       this.options.onDslError?.(dslError);
+      this.options.onDslChange?.(this.getDslState());
       return false;
     }
   }
@@ -612,6 +721,26 @@ export class PallattuFlowEditor {
       error: this.lastDslError,
       lastValidConfig: this.lastValidConfig,
     };
+  }
+
+  captureDocumentSnapshot(): FlowEditorDocumentSnapshot {
+    return {
+      lastValidConfig: cloneFlowConfig(this.lastValidConfig),
+      kind: this.activeDslKind,
+      dslText: this.getDslText(),
+      dslError: this.lastDslError ? { ...this.lastDslError } : null,
+      viewport: { ...this.flow.getState().viewport },
+    };
+  }
+
+  restoreDslDraft(dslText: string, dslError: FlowDslSyncError | null): void {
+    if (this.destroyed) return;
+    this.lastDslText = dslText;
+    this.lastDslError = dslError ? { ...dslError } : null;
+    this.dslPane?.setText(dslText);
+    this.dslPane?.setError(this.lastDslError);
+    this.options.onDslError?.(this.lastDslError);
+    this.options.onDslChange?.(this.getDslState());
   }
 
   addNode(
@@ -677,7 +806,12 @@ export class PallattuFlowEditor {
 
   update(nextOptions: Partial<PallattuFlowEditorOptions>): void {
     if (this.destroyed) return;
-    this.options = { ...this.options, ...nextOptions };
+    const prevAdapter = this.options.dslAdapter;
+    this.options = {
+      ...this.options,
+      ...nextOptions,
+      dslAdapter: nextOptions.dslAdapter ?? prevAdapter,
+    };
     if (nextOptions.theme) {
       this.root.setAttribute('data-theme', nextOptions.theme);
     }
@@ -688,14 +822,48 @@ export class PallattuFlowEditor {
     if (nextOptions.showInspector !== undefined) this.showInspector = nextOptions.showInspector;
     if (nextOptions.showDsl !== undefined) this.showDsl = nextOptions.showDsl;
 
-    const { dslAdapter: _a, initialDsl: _i, editorMessages: _em, onDslChange: _dc, onDslError: _de, ...flowOpts } =
-      nextOptions;
+    const {
+      dslAdapter: _a,
+      initialDsl: _i,
+      editorMessages: _em,
+      onDslChange: _dc,
+      onDslError: _de,
+      showPalette: _sp,
+      showInspector: _si,
+      showDsl: _sd,
+      showEditorToolbar: _st,
+      dslSyncDebounceMs: _ds,
+      paletteItems: _pi,
+      onChange: _oc,
+      onSelect: _os,
+      onConnect: _ocn,
+      onViewportChange: _ov,
+      onFullscreenChange: _of,
+      onError: _oe,
+      ...flowOpts
+    } = nextOptions;
     this.flow.update(flowOpts);
+
     if (nextOptions.initialDsl !== undefined && this.options.dslAdapter) {
       this.dslPane?.setText(nextOptions.initialDsl);
       this.applyDslText(nextOptions.initialDsl);
-    } else if (nextOptions.nodes || nextOptions.edges || nextOptions.groups || nextOptions.direction) {
-      this.syncCanvasToDsl();
+    } else if (
+      nextOptions.nodes ||
+      nextOptions.edges ||
+      nextOptions.groups ||
+      nextOptions.direction ||
+      'sequence' in nextOptions ||
+      'gitGraph' in nextOptions ||
+      'timeline' in nextOptions ||
+      'journey' in nextOptions ||
+      'packet' in nextOptions ||
+      'quadrant' in nextOptions ||
+      'timing' in nextOptions ||
+      'layoutMode' in nextOptions
+    ) {
+      const state = this.flow.getState();
+      this.activeDslKind = (state.diagramKind as FlowDiagramKind | undefined) ?? this.inferKindFromFields(state);
+      this.syncCanvasToDsl(true);
     }
     this.palette.refresh();
     this.inspector.refresh();

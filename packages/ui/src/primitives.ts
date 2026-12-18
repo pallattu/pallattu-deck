@@ -4,7 +4,9 @@ import { injectUiStyles } from './tokens.js';
 import type {
   UiActionSpec,
   UiAvatarGroupSpec,
+  UiAvatarSize,
   UiAvatarSpec,
+  UiAvatarStatus,
   UiBadgeSpec,
   UiBannerSpec,
   UiCalloutSpec,
@@ -12,14 +14,18 @@ import type {
   UiCardSpec,
   UiCodeSnippetSpec,
   UiDescriptionListSpec,
+  UiDirection,
   UiDividerSpec,
+  UiEmptyStateIconName,
   UiEmptyStateSpec,
   UiIconName,
   UiKbdSpec,
   UiProgressSpec,
   UiSkeletonSpec,
+  UiSkeletonVariant,
   UiStatStripSpec,
   UiSwitchSpec,
+  UiTheme,
   UiTone,
 } from './types.js';
 
@@ -1084,4 +1090,546 @@ export class PallattuBannerElement extends (typeof HTMLElement !== 'undefined' ?
 export function registerPallattuBannerElement(tagName = 'pallattu-banner'): void {
   if (typeof customElements === 'undefined' || customElements.get(tagName)) return;
   customElements.define(tagName, PallattuBannerElement);
+}
+
+const PrimitiveHtmlElementBase: typeof HTMLElement =
+  typeof HTMLElement !== 'undefined' ? HTMLElement : (class {} as typeof HTMLElement);
+
+function readBoolAttr(el: HTMLElement, name: string): boolean | undefined {
+  if (!el.hasAttribute(name)) return undefined;
+  return el.getAttribute(name) !== 'false';
+}
+
+function readNumAttr(el: HTMLElement, name: string): number | undefined {
+  const raw = el.getAttribute(name);
+  if (raw === null || raw === '') return undefined;
+  const num = Number(raw);
+  return Number.isFinite(num) ? num : undefined;
+}
+
+function readThemeAttr(el: HTMLElement): UiTheme | undefined {
+  const val = el.getAttribute('theme');
+  return val === 'light' || val === 'dark' ? val : undefined;
+}
+
+function readDirAttr(el: HTMLElement): UiDirection | undefined {
+  const val = el.getAttribute('dir');
+  return val === 'ltr' || val === 'rtl' ? val : undefined;
+}
+
+function registerElementIfSupported(tagName: string, ctor: CustomElementConstructor): void {
+  if (typeof customElements === 'undefined' || customElements.get(tagName)) return;
+  customElements.define(tagName, ctor);
+}
+
+class BasePrimitiveController<TOptions extends object> {
+  protected container: HTMLElement;
+  protected options: TOptions;
+  private renderHtml: (spec: TOptions) => string;
+
+  constructor(
+    container: HTMLElement | string,
+    options: TOptions,
+    renderHtml: (spec: TOptions) => string,
+    componentName: string,
+  ) {
+    const el = typeof container === 'string' ? document.querySelector<HTMLElement>(container) : container;
+    if (!el) throw new Error(`${componentName}: container element not found.`);
+    this.container = el;
+    this.options = { ...options };
+    this.renderHtml = renderHtml;
+    this.render();
+  }
+
+  protected render(): void {
+    if (typeof document !== 'undefined') injectUiStyles(this.container.getRootNode() as Document | ShadowRoot);
+    this.container.innerHTML = this.renderHtml(this.options);
+  }
+
+  update(nextOptions: Partial<TOptions>): void {
+    this.options = { ...this.options, ...nextOptions };
+    this.render();
+  }
+
+  destroy(): void {
+    this.container.innerHTML = '';
+  }
+}
+
+export interface PallattuPrimitiveElement<TOptions> extends HTMLElement {
+  options: TOptions | null;
+}
+
+export interface PallattuPrimitiveElementConstructor<TOptions> {
+  readonly observedAttributes: string[];
+  new (): PallattuPrimitiveElement<TOptions>;
+}
+
+function createPrimitiveElementClass<TOptions extends object>(config: {
+  observedAttributes: string[];
+  createController: (host: HTMLElement, options: TOptions) => BasePrimitiveController<TOptions>;
+  resolveOptions: (el: HTMLElement, propOpts: TOptions | null, configOpts: Partial<TOptions> | null) => TOptions;
+}): PallattuPrimitiveElementConstructor<TOptions> {
+  return class extends PrimitiveHtmlElementBase {
+    static get observedAttributes(): string[] {
+      return config.observedAttributes;
+    }
+    private _ctrl: BasePrimitiveController<TOptions> | null = null;
+    private _opts: TOptions | null = null;
+
+    set options(next: TOptions | null) {
+      this._opts = next;
+      if (next && this._ctrl) this._ctrl.update(next);
+      else if (next && this.isConnected) this.mount();
+    }
+
+    get options(): TOptions | null {
+      return this._opts;
+    }
+
+    connectedCallback(): void {
+      this.mount();
+    }
+
+    disconnectedCallback(): void {
+      this._ctrl?.destroy();
+      this._ctrl = null;
+    }
+
+    attributeChangedCallback(): void {
+      if (this.isConnected) this.mount();
+    }
+
+    private mount(): void {
+      const rawCfg = this.getAttribute('config');
+      const cfg = rawCfg ? parseUiSpec<Partial<TOptions>>(rawCfg) : null;
+      const opts = config.resolveOptions(this, this._opts, cfg);
+      if (this._ctrl) this._ctrl.update(opts);
+      else this._ctrl = config.createController(this, opts);
+    }
+  } as unknown as PallattuPrimitiveElementConstructor<TOptions>;
+}
+
+export type PallattuBadgeOptions = UiBadgeSpec;
+export class PallattuBadge extends BasePrimitiveController<PallattuBadgeOptions> {
+  constructor(container: HTMLElement | string, options: PallattuBadgeOptions) {
+    super(container, options, renderBadgeHtml, 'PallattuBadge');
+  }
+}
+export const PallattuBadgeElement = createPrimitiveElementClass<PallattuBadgeOptions>({
+  observedAttributes: ['label', 'tone', 'variant', 'size', 'dot', 'aria-label', 'config'],
+  createController: (host, opts) => new PallattuBadge(host, opts),
+  resolveOptions: (el, propOpts, cfg) => {
+    const tone = el.getAttribute('tone');
+    const variant = el.getAttribute('variant');
+    const size = el.getAttribute('size');
+    const dot = readBoolAttr(el, 'dot');
+    const ariaLabel = el.getAttribute('aria-label');
+    return {
+      ...(cfg ?? {}),
+      ...(propOpts ?? {}),
+      label: propOpts?.label ?? cfg?.label ?? el.getAttribute('label') ?? '',
+      ...(tone ? { tone: tone as UiTone } : {}),
+      ...(variant === 'subtle' || variant === 'solid' || variant === 'outline' ? { variant } : {}),
+      ...(size === 'sm' || size === 'md' ? { size } : {}),
+      ...(dot !== undefined ? { dot } : {}),
+      ...(ariaLabel ? { ariaLabel } : {}),
+    };
+  },
+});
+export function registerPallattuBadgeElement(tagName = 'pallattu-badge'): void {
+  registerElementIfSupported(tagName, PallattuBadgeElement);
+}
+
+export type PallattuCalloutOptions = UiCalloutSpec;
+export class PallattuCallout extends BasePrimitiveController<PallattuCalloutOptions> {
+  constructor(container: HTMLElement | string, options: PallattuCalloutOptions) {
+    super(container, options, renderCalloutHtml, 'PallattuCallout');
+  }
+}
+export const PallattuCalloutElement = createPrimitiveElementClass<PallattuCalloutOptions>({
+  observedAttributes: ['title', 'body', 'tone', 'role', 'theme', 'dir', 'config'],
+  createController: (host, opts) => new PallattuCallout(host, opts),
+  resolveOptions: (el, propOpts, cfg) => {
+    const title = el.getAttribute('title');
+    const tone = el.getAttribute('tone');
+    const role = el.getAttribute('role');
+    const theme = readThemeAttr(el);
+    const dir = readDirAttr(el);
+    return {
+      ...(cfg ?? {}),
+      ...(propOpts ?? {}),
+      body: propOpts?.body ?? cfg?.body ?? el.getAttribute('body') ?? '',
+      ...(title ? { title } : {}),
+      ...(tone ? { tone: tone as UiTone } : {}),
+      ...(role === 'status' || role === 'alert' || role === 'note' ? { role } : {}),
+      ...(theme ? { theme } : {}),
+      ...(dir ? { dir } : {}),
+    };
+  },
+});
+export function registerPallattuCalloutElement(tagName = 'pallattu-callout'): void {
+  registerElementIfSupported(tagName, PallattuCalloutElement);
+}
+
+export type PallattuStatStripOptions = UiStatStripSpec;
+export class PallattuStatStrip extends BasePrimitiveController<PallattuStatStripOptions> {
+  constructor(container: HTMLElement | string, options: PallattuStatStripOptions) {
+    super(container, options, renderStatStripHtml, 'PallattuStatStrip');
+  }
+}
+export const PallattuStatStripElement = createPrimitiveElementClass<PallattuStatStripOptions>({
+  observedAttributes: ['columns', 'aria-label', 'theme', 'dir', 'config'],
+  createController: (host, opts) => new PallattuStatStrip(host, opts),
+  resolveOptions: (el, propOpts, cfg) => {
+    const columns = readNumAttr(el, 'columns');
+    const ariaLabel = el.getAttribute('aria-label');
+    const theme = readThemeAttr(el);
+    const dir = readDirAttr(el);
+    return {
+      ...(cfg ?? {}),
+      ...(propOpts ?? {}),
+      items: propOpts?.items ?? cfg?.items ?? [],
+      ...(columns !== undefined ? { columns } : {}),
+      ...(ariaLabel ? { ariaLabel } : {}),
+      ...(theme ? { theme } : {}),
+      ...(dir ? { dir } : {}),
+    };
+  },
+});
+export function registerPallattuStatStripElement(tagName = 'pallattu-stat-strip'): void {
+  registerElementIfSupported(tagName, PallattuStatStripElement);
+}
+
+export type PallattuCardOptions = UiCardSpec;
+export class PallattuCard extends BasePrimitiveController<PallattuCardOptions> {
+  constructor(container: HTMLElement | string, options: PallattuCardOptions) {
+    super(container, options, renderCardHtml, 'PallattuCard');
+  }
+}
+export const PallattuCardElement = createPrimitiveElementClass<PallattuCardOptions>({
+  observedAttributes: ['title', 'subtitle', 'body', 'href', 'tone', 'config'],
+  createController: (host, opts) => new PallattuCard(host, opts),
+  resolveOptions: (el, propOpts, cfg) => {
+    const subtitle = el.getAttribute('subtitle');
+    const body = el.getAttribute('body');
+    const href = el.getAttribute('href');
+    const tone = el.getAttribute('tone');
+    return {
+      ...(cfg ?? {}),
+      ...(propOpts ?? {}),
+      title: propOpts?.title ?? cfg?.title ?? el.getAttribute('title') ?? '',
+      ...(subtitle ? { subtitle } : {}),
+      ...(body ? { body } : {}),
+      ...(href ? { href } : {}),
+      ...(tone ? { tone: tone as UiTone } : {}),
+    };
+  },
+});
+export function registerPallattuCardElement(tagName = 'pallattu-card'): void {
+  registerElementIfSupported(tagName, PallattuCardElement);
+}
+
+export type PallattuCardGridOptions = UiCardGridSpec;
+export class PallattuCardGrid extends BasePrimitiveController<PallattuCardGridOptions> {
+  constructor(container: HTMLElement | string, options: PallattuCardGridOptions) {
+    super(container, options, renderCardGridHtml, 'PallattuCardGrid');
+  }
+}
+export const PallattuCardGridElement = createPrimitiveElementClass<PallattuCardGridOptions>({
+  observedAttributes: ['columns', 'min-column-width', 'aria-label', 'theme', 'dir', 'config'],
+  createController: (host, opts) => new PallattuCardGrid(host, opts),
+  resolveOptions: (el, propOpts, cfg) => {
+    const columns = readNumAttr(el, 'columns');
+    const minColumnWidth = readNumAttr(el, 'min-column-width');
+    const ariaLabel = el.getAttribute('aria-label');
+    const theme = readThemeAttr(el);
+    const dir = readDirAttr(el);
+    return {
+      ...(cfg ?? {}),
+      ...(propOpts ?? {}),
+      cards: propOpts?.cards ?? cfg?.cards ?? [],
+      ...(columns !== undefined ? { columns } : {}),
+      ...(minColumnWidth !== undefined ? { minColumnWidth } : {}),
+      ...(ariaLabel ? { ariaLabel } : {}),
+      ...(theme ? { theme } : {}),
+      ...(dir ? { dir } : {}),
+    };
+  },
+});
+export function registerPallattuCardGridElement(tagName = 'pallattu-card-grid'): void {
+  registerElementIfSupported(tagName, PallattuCardGridElement);
+}
+
+export type PallattuEmptyStateOptions = UiEmptyStateSpec;
+export class PallattuEmptyState extends BasePrimitiveController<PallattuEmptyStateOptions> {
+  constructor(container: HTMLElement | string, options: PallattuEmptyStateOptions) {
+    super(container, options, renderEmptyStateHtml, 'PallattuEmptyState');
+  }
+}
+export const PallattuEmptyStateElement = createPrimitiveElementClass<PallattuEmptyStateOptions>({
+  observedAttributes: ['title', 'description', 'icon', 'theme', 'dir', 'config'],
+  createController: (host, opts) => new PallattuEmptyState(host, opts),
+  resolveOptions: (el, propOpts, cfg) => {
+    const description = el.getAttribute('description');
+    const icon = el.getAttribute('icon');
+    const theme = readThemeAttr(el);
+    const dir = readDirAttr(el);
+    return {
+      ...(cfg ?? {}),
+      ...(propOpts ?? {}),
+      title: propOpts?.title ?? cfg?.title ?? el.getAttribute('title') ?? '',
+      ...(description ? { description } : {}),
+      ...(icon ? { icon: icon as UiEmptyStateIconName } : {}),
+      ...(theme ? { theme } : {}),
+      ...(dir ? { dir } : {}),
+    };
+  },
+});
+export function registerPallattuEmptyStateElement(tagName = 'pallattu-empty-state'): void {
+  registerElementIfSupported(tagName, PallattuEmptyStateElement);
+}
+
+export type PallattuSkeletonOptions = UiSkeletonSpec;
+export class PallattuSkeleton extends BasePrimitiveController<PallattuSkeletonOptions> {
+  constructor(container: HTMLElement | string, options: PallattuSkeletonOptions = {}) {
+    super(container, options, renderSkeletonHtml, 'PallattuSkeleton');
+  }
+}
+export const PallattuSkeletonElement = createPrimitiveElementClass<PallattuSkeletonOptions>({
+  observedAttributes: ['variant', 'lines', 'rows', 'columns', 'aria-label', 'theme', 'dir', 'config'],
+  createController: (host, opts) => new PallattuSkeleton(host, opts),
+  resolveOptions: (el, propOpts, cfg) => {
+    const variant = el.getAttribute('variant');
+    const lines = readNumAttr(el, 'lines');
+    const rows = readNumAttr(el, 'rows');
+    const columns = readNumAttr(el, 'columns');
+    const ariaLabel = el.getAttribute('aria-label');
+    const theme = readThemeAttr(el);
+    const dir = readDirAttr(el);
+    return {
+      ...(cfg ?? {}),
+      ...(propOpts ?? {}),
+      ...(variant === 'text' || variant === 'card' || variant === 'chart' || variant === 'table-row'
+        ? { variant: variant as UiSkeletonVariant }
+        : {}),
+      ...(lines !== undefined ? { lines } : {}),
+      ...(rows !== undefined ? { rows } : {}),
+      ...(columns !== undefined ? { columns } : {}),
+      ...(ariaLabel ? { ariaLabel } : {}),
+      ...(theme ? { theme } : {}),
+      ...(dir ? { dir } : {}),
+    };
+  },
+});
+export function registerPallattuSkeletonElement(tagName = 'pallattu-skeleton'): void {
+  registerElementIfSupported(tagName, PallattuSkeletonElement);
+}
+
+export type PallattuProgressOptions = UiProgressSpec;
+export class PallattuProgress extends BasePrimitiveController<PallattuProgressOptions> {
+  constructor(container: HTMLElement | string, options: PallattuProgressOptions = {}) {
+    super(container, options, renderProgressHtml, 'PallattuProgress');
+  }
+}
+export const PallattuProgressElement = createPrimitiveElementClass<PallattuProgressOptions>({
+  observedAttributes: ['label', 'value', 'max', 'indeterminate', 'variant', 'tone', 'show-value', 'aria-label', 'theme', 'dir', 'config'],
+  createController: (host, opts) => new PallattuProgress(host, opts),
+  resolveOptions: (el, propOpts, cfg) => {
+    const label = el.getAttribute('label');
+    const value = readNumAttr(el, 'value');
+    const max = readNumAttr(el, 'max');
+    const indeterminate = readBoolAttr(el, 'indeterminate');
+    const variant = el.getAttribute('variant');
+    const tone = el.getAttribute('tone');
+    const showValue = readBoolAttr(el, 'show-value');
+    const ariaLabel = el.getAttribute('aria-label');
+    const theme = readThemeAttr(el);
+    const dir = readDirAttr(el);
+    return {
+      ...(cfg ?? {}),
+      ...(propOpts ?? {}),
+      ...(label ? { label } : {}),
+      ...(value !== undefined ? { value } : {}),
+      ...(max !== undefined ? { max } : {}),
+      ...(indeterminate !== undefined ? { indeterminate } : {}),
+      ...(variant === 'linear' || variant === 'circular' ? { variant } : {}),
+      ...(tone ? { tone: tone as UiTone } : {}),
+      ...(showValue !== undefined ? { showValue } : {}),
+      ...(ariaLabel ? { ariaLabel } : {}),
+      ...(theme ? { theme } : {}),
+      ...(dir ? { dir } : {}),
+    };
+  },
+});
+export function registerPallattuProgressElement(tagName = 'pallattu-progress'): void {
+  registerElementIfSupported(tagName, PallattuProgressElement);
+}
+
+export type PallattuAvatarOptions = UiAvatarSpec;
+export class PallattuAvatar extends BasePrimitiveController<PallattuAvatarOptions> {
+  constructor(container: HTMLElement | string, options: PallattuAvatarOptions) {
+    super(container, options, renderAvatarHtml, 'PallattuAvatar');
+  }
+}
+export const PallattuAvatarElement = createPrimitiveElementClass<PallattuAvatarOptions>({
+  observedAttributes: ['name', 'src', 'alt', 'size', 'status', 'tone', 'theme', 'dir', 'config'],
+  createController: (host, opts) => new PallattuAvatar(host, opts),
+  resolveOptions: (el, propOpts, cfg) => {
+    const src = el.getAttribute('src');
+    const alt = el.getAttribute('alt');
+    const size = el.getAttribute('size');
+    const status = el.getAttribute('status');
+    const tone = el.getAttribute('tone');
+    const theme = readThemeAttr(el);
+    const dir = readDirAttr(el);
+    return {
+      ...(cfg ?? {}),
+      ...(propOpts ?? {}),
+      name: propOpts?.name ?? cfg?.name ?? el.getAttribute('name') ?? '',
+      ...(src ? { src } : {}),
+      ...(alt ? { alt } : {}),
+      ...(size === 'sm' || size === 'md' || size === 'lg' ? { size: size as UiAvatarSize } : {}),
+      ...(status === 'online' || status === 'away' || status === 'busy' || status === 'offline'
+        ? { status: status as UiAvatarStatus }
+        : {}),
+      ...(tone ? { tone: tone as UiTone } : {}),
+      ...(theme ? { theme } : {}),
+      ...(dir ? { dir } : {}),
+    };
+  },
+});
+export function registerPallattuAvatarElement(tagName = 'pallattu-avatar'): void {
+  registerElementIfSupported(tagName, PallattuAvatarElement);
+}
+
+export type PallattuAvatarGroupOptions = UiAvatarGroupSpec;
+export class PallattuAvatarGroup extends BasePrimitiveController<PallattuAvatarGroupOptions> {
+  constructor(container: HTMLElement | string, options: PallattuAvatarGroupOptions) {
+    super(container, options, renderAvatarGroupHtml, 'PallattuAvatarGroup');
+  }
+}
+export const PallattuAvatarGroupElement = createPrimitiveElementClass<PallattuAvatarGroupOptions>({
+  observedAttributes: ['max', 'size', 'aria-label', 'theme', 'dir', 'config'],
+  createController: (host, opts) => new PallattuAvatarGroup(host, opts),
+  resolveOptions: (el, propOpts, cfg) => {
+    const max = readNumAttr(el, 'max');
+    const size = el.getAttribute('size');
+    const ariaLabel = el.getAttribute('aria-label');
+    const theme = readThemeAttr(el);
+    const dir = readDirAttr(el);
+    return {
+      ...(cfg ?? {}),
+      ...(propOpts ?? {}),
+      avatars: propOpts?.avatars ?? cfg?.avatars ?? [],
+      ...(max !== undefined ? { max } : {}),
+      ...(size === 'sm' || size === 'md' || size === 'lg' ? { size: size as UiAvatarSize } : {}),
+      ...(ariaLabel ? { ariaLabel } : {}),
+      ...(theme ? { theme } : {}),
+      ...(dir ? { dir } : {}),
+    };
+  },
+});
+export function registerPallattuAvatarGroupElement(tagName = 'pallattu-avatar-group'): void {
+  registerElementIfSupported(tagName, PallattuAvatarGroupElement);
+}
+
+export type PallattuDescriptionListOptions = UiDescriptionListSpec;
+export class PallattuDescriptionList extends BasePrimitiveController<PallattuDescriptionListOptions> {
+  constructor(container: HTMLElement | string, options: PallattuDescriptionListOptions) {
+    super(container, options, renderDescriptionListHtml, 'PallattuDescriptionList');
+  }
+}
+export const PallattuDescriptionListElement = createPrimitiveElementClass<PallattuDescriptionListOptions>({
+  observedAttributes: ['columns', 'striped', 'compact', 'aria-label', 'theme', 'dir', 'config'],
+  createController: (host, opts) => new PallattuDescriptionList(host, opts),
+  resolveOptions: (el, propOpts, cfg) => {
+    const columns = readNumAttr(el, 'columns');
+    const striped = readBoolAttr(el, 'striped');
+    const compact = readBoolAttr(el, 'compact');
+    const ariaLabel = el.getAttribute('aria-label');
+    const theme = readThemeAttr(el);
+    const dir = readDirAttr(el);
+    return {
+      ...(cfg ?? {}),
+      ...(propOpts ?? {}),
+      items: propOpts?.items ?? cfg?.items ?? [],
+      ...(columns === 1 || columns === 2 || columns === 3 ? { columns } : {}),
+      ...(striped !== undefined ? { striped } : {}),
+      ...(compact !== undefined ? { compact } : {}),
+      ...(ariaLabel ? { ariaLabel } : {}),
+      ...(theme ? { theme } : {}),
+      ...(dir ? { dir } : {}),
+    };
+  },
+});
+export function registerPallattuDescriptionListElement(tagName = 'pallattu-description-list'): void {
+  registerElementIfSupported(tagName, PallattuDescriptionListElement);
+}
+
+export type PallattuKbdOptions = UiKbdSpec;
+export class PallattuKbd extends BasePrimitiveController<PallattuKbdOptions> {
+  constructor(container: HTMLElement | string, options: PallattuKbdOptions) {
+    super(container, options, renderKbdHtml, 'PallattuKbd');
+  }
+}
+export const PallattuKbdElement = createPrimitiveElementClass<PallattuKbdOptions>({
+  observedAttributes: ['keys', 'separator', 'size', 'theme', 'dir', 'config'],
+  createController: (host, opts) => new PallattuKbd(host, opts),
+  resolveOptions: (el, propOpts, cfg) => {
+    const keysAttr = el.getAttribute('keys');
+    let parsedKeys: string[] | undefined;
+    if (keysAttr) {
+      const jsonKeys = parseUiSpec<string[]>(keysAttr);
+      parsedKeys = Array.isArray(jsonKeys)
+        ? jsonKeys.map(String)
+        : keysAttr.split(',').map((k) => k.trim()).filter(Boolean);
+    }
+    const separator = el.getAttribute('separator');
+    const size = el.getAttribute('size');
+    const theme = readThemeAttr(el);
+    const dir = readDirAttr(el);
+    return {
+      ...(cfg ?? {}),
+      ...(propOpts ?? {}),
+      keys: propOpts?.keys ?? cfg?.keys ?? parsedKeys ?? [],
+      ...(separator !== null ? { separator } : {}),
+      ...(size === 'sm' || size === 'md' ? { size } : {}),
+      ...(theme ? { theme } : {}),
+      ...(dir ? { dir } : {}),
+    };
+  },
+});
+export function registerPallattuKbdElement(tagName = 'pallattu-kbd'): void {
+  registerElementIfSupported(tagName, PallattuKbdElement);
+}
+
+export type PallattuDividerOptions = UiDividerSpec;
+export class PallattuDivider extends BasePrimitiveController<PallattuDividerOptions> {
+  constructor(container: HTMLElement | string, options: PallattuDividerOptions = {}) {
+    super(container, options, renderDividerHtml, 'PallattuDivider');
+  }
+}
+export const PallattuDividerElement = createPrimitiveElementClass<PallattuDividerOptions>({
+  observedAttributes: ['label', 'orientation', 'align', 'theme', 'dir', 'config'],
+  createController: (host, opts) => new PallattuDivider(host, opts),
+  resolveOptions: (el, propOpts, cfg) => {
+    const label = el.getAttribute('label');
+    const orientation = el.getAttribute('orientation');
+    const align = el.getAttribute('align');
+    const theme = readThemeAttr(el);
+    const dir = readDirAttr(el);
+    return {
+      ...(cfg ?? {}),
+      ...(propOpts ?? {}),
+      ...(label ? { label } : {}),
+      ...(orientation === 'horizontal' || orientation === 'vertical' ? { orientation } : {}),
+      ...(align === 'start' || align === 'center' || align === 'end' ? { align } : {}),
+      ...(theme ? { theme } : {}),
+      ...(dir ? { dir } : {}),
+    };
+  },
+});
+export function registerPallattuDividerElement(tagName = 'pallattu-divider'): void {
+  registerElementIfSupported(tagName, PallattuDividerElement);
 }

@@ -1135,7 +1135,8 @@ export function renderFlowCanvas(dom: FlowDomHandles, ctx: FlowRenderContext): v
         port.id,
         defaultSide(ctx.direction, port.direction),
         DEFAULT_NODE_WIDTH,
-        DEFAULT_NODE_HEIGHT
+        DEFAULT_NODE_HEIGHT,
+        ctx.direction
       );
       const portBtn = doc.createElement('button');
       portBtn.type = 'button';

@@ -115,6 +115,9 @@ const FLOW_CSS = `
   min-height: 0;
   box-shadow: 0 24px 64px rgba(15, 23, 42, 0.35), 0 0 0 100vmax rgba(15, 23, 42, 0.55);
 }
+.pf-root [hidden] {
+  display: none !important;
+}
 .pf-root *, .pf-root *::before, .pf-root *::after {
   box-sizing: border-box;
 }

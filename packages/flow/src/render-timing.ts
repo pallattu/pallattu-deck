@@ -247,5 +247,6 @@ export const timingFlowRenderer: FlowSpecialRendererEntry = {
       theme: options.theme,
       padding: options.padding,
       title: options.title,
+      idPrefix: options.idPrefix,
     }),
 };

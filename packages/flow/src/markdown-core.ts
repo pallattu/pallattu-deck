@@ -49,6 +49,7 @@ export interface RenderFlowBlockOptions extends ParseFlowBlockOptions {
   direction?: FlowLayoutDirection;
   padding?: number;
   title?: string;
+  idPrefix?: string;
 }
 
 export interface RenderFlowBlockHtmlOptions extends RenderFlowBlockOptions {
@@ -315,6 +316,7 @@ export function renderFlowBlockToSvg(
     ...(direction ? { direction } : {}),
     ...(options.padding !== undefined ? { padding: options.padding } : {}),
     ...(title ? { title } : {}),
+    ...(options.idPrefix ? { idPrefix: options.idPrefix } : {}),
   });
 }
 

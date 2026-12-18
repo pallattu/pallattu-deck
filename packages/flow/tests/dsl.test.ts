@@ -227,4 +227,38 @@ describe('@pallattu/flow/dsl parser and serializer', () => {
       expect(dslErr.code).toBe('UNCLOSED_BLOCK');
     }
   });
+
+  it('round-trips literal pipes, newlines, quotes, backslashes, and real subtitles (F11)', () => {
+    const config = {
+      schemaVersion: 1 as const,
+      direction: 'LR' as const,
+      nodes: [
+        { id: 'pipeOnly', label: 'A | B', x: 0, y: 0, shape: 'rect' as const },
+        { id: 'withSub', label: 'API', subtitle: 'v2', x: 0, y: 0, shape: 'rounded' as const },
+        { id: 'bothPipe', label: 'A | B', subtitle: 'C | D', x: 0, y: 0, shape: 'rounded' as const },
+        { id: 'multiLine', label: 'Line 1\nLine 2', x: 0, y: 0, shape: 'rect' as const },
+        { id: 'quoted', label: 'Say "hi" \\ path\\file', x: 0, y: 0, shape: 'rect' as const },
+      ],
+      edges: [
+        {
+          id: 'e1',
+          sourceNodeId: 'pipeOnly',
+          targetNodeId: 'withSub',
+          label: 'X | Y\n"quoted"\\ok',
+        },
+      ],
+    };
+
+    const dsl = serializeFlowDsl(config);
+    const reparsed = parseFlowDsl(dsl);
+    const byId = new Map(reparsed.config.nodes.map((n) => [n.id, n]));
+
+    expect(byId.get('pipeOnly')?.label).toBe('A | B');
+    expect(byId.get('pipeOnly')?.subtitle).toBeUndefined();
+    expect(byId.get('withSub')).toMatchObject({ label: 'API', subtitle: 'v2' });
+    expect(byId.get('bothPipe')).toMatchObject({ label: 'A | B', subtitle: 'C | D' });
+    expect(byId.get('multiLine')?.label).toBe('Line 1\nLine 2');
+    expect(byId.get('quoted')?.label).toBe('Say "hi" \\ path\\file');
+    expect(reparsed.config.edges[0]?.label).toBe('X | Y\n"quoted"\\ok');
+  });
 });

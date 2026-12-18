@@ -2127,3 +2127,304 @@ dialog.qs-modal::backdrop {
   line-height: 1.5;
   color: var(--text-muted);
 }
+
+/* Unified Component View (Overview / Demos / API Docs / Accessibility) */
+.demo-card[data-inline-docs] {
+  min-width: 0;
+  max-width: 100%;
+}
+.component-overview-pane,
+.component-demo-pane,
+.component-api-pane,
+.component-a11y-pane,
+.inline-docs-article {
+  min-width: 0;
+  max-width: 100%;
+}
+.component-view-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  border-bottom: 1px solid var(--border);
+  margin-top: -2px;
+}
+.component-tabs {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  overflow-x: auto;
+  flex-wrap: nowrap;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+@media (max-width: 640px) {
+  .component-view-bar {
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .component-tab {
+    padding: 8px 9px 10px;
+    font-size: 12.5px;
+  }
+}
+.component-tab {
+  position: relative;
+  flex: none;
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 13px;
+  font-weight: 600;
+  padding: 8px 12px 10px;
+  border-radius: 6px 6px 0 0;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.component-tab:hover {
+  color: var(--text);
+  background: var(--bg-subtle);
+}
+.component-tab:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+.component-tab[aria-selected="true"] {
+  color: var(--accent);
+}
+body.dark .component-tab[aria-selected="true"] {
+  color: var(--accent-hover);
+}
+.component-tab[aria-selected="true"]::after {
+  content: "";
+  position: absolute;
+  inset: auto 8px 0;
+  border-block-end: 3px solid currentColor;
+}
+.component-open-focus-btn {
+  flex-shrink: 0;
+  margin-bottom: 6px;
+  font-size: 12px;
+  padding: 4px 10px;
+}
+body.example-focus-mode .component-open-focus-btn {
+  display: none;
+}
+body.example-focus-mode .demo-card.focused-example[data-inline-docs] {
+  padding: 22px 24px;
+}
+body.example-focus-mode .demo-card.focused-example[data-inline-docs] > .demo-card-header h2 {
+  font-size: 19px;
+}
+.component-pane-inner {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding-top: 6px;
+  min-width: 0;
+  max-width: 100%;
+}
+.inline-overview-hero {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: var(--bg-subtle);
+  border: 1px solid var(--border);
+}
+.inline-overview-copy {
+  flex: 1 1 320px;
+  min-width: 0;
+}
+.inline-try-demo-btn {
+  flex-shrink: 0;
+}
+.inline-a11y-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.inline-a11y-list {
+  margin: 0;
+  padding-left: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 13.5px;
+  line-height: 1.55;
+  color: var(--text-muted);
+}
+.inline-a11y-kbd {
+  display: inline-block;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 11.5px;
+  font-weight: 600;
+  padding: 2px 6px;
+  border-radius: 5px;
+  background: var(--bg-subtle);
+  color: var(--text);
+  border: 1px solid var(--border-strong);
+  white-space: nowrap;
+}
+.component-a11y-pane .docs-section {
+  margin-bottom: 0;
+}
+.component-a11y-pane .docs-section h4 {
+  margin: 0 0 8px;
+  font-size: 14.5px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+.inline-docs-article + .inline-docs-article {
+  padding-top: 18px;
+  border-top: 1px solid var(--border);
+}
+.inline-docs-header {
+  margin-bottom: 16px;
+}
+.inline-docs-title {
+  margin: 0 0 6px;
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+.inline-docs-summary {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.55;
+  color: var(--text-muted);
+}
+.inline-docs-article .docs-section {
+  margin-bottom: 20px;
+}
+.inline-docs-article .docs-section:last-child {
+  margin-bottom: 0;
+}
+.inline-docs-article .docs-section h4 {
+  margin: 0 0 8px;
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+.inline-docs-frameworks,
+.inline-fw-setup-bar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border);
+}
+.inline-docs-fw-label {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-muted);
+  margin-right: 4px;
+}
+.inline-fw-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--bg-subtle);
+}
+.inline-fw-pills {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.inline-fw-btn {
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 12px;
+  font-weight: 600;
+  padding: 5px 10px;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: background-color 0.14s ease, color 0.14s ease, border-color 0.14s ease;
+}
+.inline-fw-btn:hover {
+  color: var(--text);
+  background: var(--bg-elevated);
+}
+.inline-fw-btn:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+.inline-fw-btn[aria-pressed="true"] {
+  background: var(--bg-elevated);
+  border-color: var(--border-strong);
+  color: var(--accent);
+  box-shadow: var(--shadow-sm);
+}
+body.dark .inline-fw-btn[aria-pressed="true"] {
+  color: var(--accent-hover);
+}
+.inline-fw-install {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 4px 3px 9px;
+  border-radius: 8px;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border);
+  max-width: 100%;
+  min-width: 0;
+}
+.inline-fw-install code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 11.5px;
+  color: var(--text);
+  overflow-x: auto;
+  white-space: nowrap;
+}
+.inline-fw-copy-btn {
+  padding: 3px 8px;
+  font-size: 11px;
+}
+.inline-fw-quickstart,
+.inline-fw-api-section {
+  margin-bottom: 0;
+}
+.inline-fw-quickstart h4,
+.inline-fw-api-section h4 {
+  margin: 0 0 8px;
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+.inline-fw-import {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 7px 10px;
+  margin-bottom: 10px;
+  border-radius: 8px;
+  background: var(--bg-subtle);
+  border: 1px solid var(--border);
+  min-width: 0;
+  max-width: 100%;
+}
+.inline-fw-import code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 12px;
+  color: var(--text);
+  overflow-x: auto;
+  white-space: nowrap;
+}
+.inline-fw-companion {
+  margin: 0 0 10px;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--text-muted);
+}

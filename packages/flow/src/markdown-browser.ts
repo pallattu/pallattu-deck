@@ -68,6 +68,8 @@ export interface RenderFlowBlocksResult {
   destroy: () => void;
 }
 
+let markdownSvgIdCounter = 0;
+
 function resolveDocumentTheme(
   root: ParentNode | null | undefined,
   themeOption: FlowTheme | 'auto' | undefined
@@ -216,6 +218,8 @@ export function renderFlowBlocks(
     const heightAttr = readBlockAttr(el, target, 'data-pf-height');
     const format = parseFormatAttr(el, target);
 
+    let currentInstance: PallattuFlow | null = null;
+    let currentRestore: (() => void) | null = null;
     try {
       const parsed = parseFlowBlock(source, {
         ...(format ? { format } : {}),
@@ -236,6 +240,7 @@ export function renderFlowBlocks(
         wrapper.style.height = resolveCssHeight(heightAttr ?? options.height);
 
         const restore = replaceElementWithRestore(target, wrapper);
+        currentRestore = restore;
         const flowOptions: PallattuFlowOptions = {
           editable: false,
           showMinimap: true,
@@ -256,6 +261,7 @@ export function renderFlowBlocks(
           theme,
         };
         const instance = new PallattuFlow(wrapper, flowOptions);
+        currentInstance = instance;
         instance.fitView();
 
         rendered.push({
@@ -270,8 +276,10 @@ export function renderFlowBlocks(
           },
         });
       } else {
+        const idPrefix = `pf-md-${++markdownSvgIdCounter}-`;
         const svgMarkup = buildFlowSvgMarkup(parsed.config, {
           theme,
+          idPrefix,
           ...(direction ?? parsed.config.direction
             ? { direction: direction ?? parsed.config.direction }
             : {}),
@@ -305,6 +313,10 @@ export function renderFlowBlocks(
         });
       }
     } catch (err) {
+      currentInstance?.destroy();
+      currentInstance = null;
+      currentRestore?.();
+      currentRestore = null;
       const error = err instanceof Error ? err : new Error(String(err));
       if (options.onError === 'throw') {
         for (const handle of rendered) {

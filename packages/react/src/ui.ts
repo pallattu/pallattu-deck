@@ -11,9 +11,15 @@ import {
 import {
   PallattuAccordion,
   PallattuAppShell,
+  PallattuAvatar,
+  PallattuAvatarGroup,
+  PallattuBadge,
   PallattuBanner,
   PallattuBreadcrumbs,
   PallattuCalendar,
+  PallattuCallout,
+  PallattuCard,
+  PallattuCardGrid,
   PallattuCarousel,
   PallattuChipGroup,
   PallattuCodeSnippet,
@@ -22,17 +28,24 @@ import {
   PallattuCommand,
   PallattuContextMenu,
   PallattuDatePicker,
+  PallattuDescriptionList,
   PallattuDialog,
+  PallattuDivider,
+  PallattuEmptyState,
   PallattuFileUpload,
   PallattuKanban,
+  PallattuKbd,
   PallattuMenu,
   PallattuOtpInput,
   PallattuPagination,
   PallattuPopover,
+  PallattuProgress,
   PallattuRating,
   PallattuSegmented,
+  PallattuSkeleton,
   PallattuSlider,
   PallattuSplitPane,
+  PallattuStatStrip,
   PallattuStepper,
   PallattuSwitch,
   PallattuTabs,
@@ -44,9 +57,15 @@ import {
   PallattuTree,
   type PallattuAccordionOptions,
   type PallattuAppShellOptions,
+  type PallattuAvatarGroupOptions,
+  type PallattuAvatarOptions,
+  type PallattuBadgeOptions,
   type PallattuBannerOptions,
   type PallattuBreadcrumbsOptions,
   type PallattuCalendarOptions,
+  type PallattuCalloutOptions,
+  type PallattuCardGridOptions,
+  type PallattuCardOptions,
   type PallattuCarouselOptions,
   type PallattuChipGroupOptions,
   type PallattuCodeSnippetOptions,
@@ -55,17 +74,24 @@ import {
   type PallattuCommandOptions,
   type PallattuContextMenuOptions,
   type PallattuDatePickerOptions,
+  type PallattuDescriptionListOptions,
   type PallattuDialogOptions,
+  type PallattuDividerOptions,
+  type PallattuEmptyStateOptions,
   type PallattuFileUploadOptions,
   type PallattuKanbanOptions,
+  type PallattuKbdOptions,
   type PallattuMenuOptions,
   type PallattuOtpInputOptions,
   type PallattuPaginationOptions,
   type PallattuPopoverOptions,
+  type PallattuProgressOptions,
   type PallattuRatingOptions,
   type PallattuSegmentedOptions,
+  type PallattuSkeletonOptions,
   type PallattuSliderOptions,
   type PallattuSplitPaneOptions,
+  type PallattuStatStripOptions,
   type PallattuStepperOptions,
   type PallattuSwitchOptions,
   type PallattuTabsOptions,
@@ -169,6 +195,19 @@ export type PallattuRatingViewProps = ReactUiViewProps<PallattuRatingOptions>;
 export type PallattuOtpInputViewProps = ReactUiViewProps<PallattuOtpInputOptions>;
 export type PallattuColorPickerViewProps = ReactUiViewProps<PallattuColorPickerOptions>;
 export type PallattuTransferViewProps = ReactUiViewProps<PallattuTransferOptions>;
+export type PallattuBadgeViewProps = ReactUiViewProps<PallattuBadgeOptions>;
+export type PallattuCalloutViewProps = ReactUiViewProps<PallattuCalloutOptions>;
+export type PallattuStatStripViewProps = ReactUiViewProps<PallattuStatStripOptions>;
+export type PallattuCardViewProps = ReactUiViewProps<PallattuCardOptions>;
+export type PallattuCardGridViewProps = ReactUiViewProps<PallattuCardGridOptions>;
+export type PallattuEmptyStateViewProps = ReactUiViewProps<PallattuEmptyStateOptions>;
+export type PallattuSkeletonViewProps = ReactUiViewProps<PallattuSkeletonOptions>;
+export type PallattuProgressViewProps = ReactUiViewProps<PallattuProgressOptions>;
+export type PallattuAvatarViewProps = ReactUiViewProps<PallattuAvatarOptions>;
+export type PallattuAvatarGroupViewProps = ReactUiViewProps<PallattuAvatarGroupOptions>;
+export type PallattuDescriptionListViewProps = ReactUiViewProps<PallattuDescriptionListOptions>;
+export type PallattuKbdViewProps = ReactUiViewProps<PallattuKbdOptions>;
+export type PallattuDividerViewProps = ReactUiViewProps<PallattuDividerOptions>;
 
 export const PallattuTabsView = createReactUiView<PallattuTabs, PallattuTabsOptions>(PallattuTabs, 'PallattuTabsView');
 export const PallattuAccordionView = createReactUiView<PallattuAccordion, PallattuAccordionOptions>(PallattuAccordion, 'PallattuAccordionView');
@@ -203,3 +242,16 @@ export const PallattuRatingView = createReactUiView<PallattuRating, PallattuRati
 export const PallattuOtpInputView = createReactUiView<PallattuOtpInput, PallattuOtpInputOptions>(PallattuOtpInput, 'PallattuOtpInputView');
 export const PallattuColorPickerView = createReactUiView<PallattuColorPicker, PallattuColorPickerOptions>(PallattuColorPicker, 'PallattuColorPickerView');
 export const PallattuTransferView = createReactUiView<PallattuTransfer, PallattuTransferOptions>(PallattuTransfer, 'PallattuTransferView');
+export const PallattuBadgeView = createReactUiView<PallattuBadge, PallattuBadgeOptions>(PallattuBadge, 'PallattuBadgeView');
+export const PallattuCalloutView = createReactUiView<PallattuCallout, PallattuCalloutOptions>(PallattuCallout, 'PallattuCalloutView');
+export const PallattuStatStripView = createReactUiView<PallattuStatStrip, PallattuStatStripOptions>(PallattuStatStrip, 'PallattuStatStripView');
+export const PallattuCardView = createReactUiView<PallattuCard, PallattuCardOptions>(PallattuCard, 'PallattuCardView');
+export const PallattuCardGridView = createReactUiView<PallattuCardGrid, PallattuCardGridOptions>(PallattuCardGrid, 'PallattuCardGridView');
+export const PallattuEmptyStateView = createReactUiView<PallattuEmptyState, PallattuEmptyStateOptions>(PallattuEmptyState, 'PallattuEmptyStateView');
+export const PallattuSkeletonView = createReactUiView<PallattuSkeleton, PallattuSkeletonOptions>(PallattuSkeleton, 'PallattuSkeletonView');
+export const PallattuProgressView = createReactUiView<PallattuProgress, PallattuProgressOptions>(PallattuProgress, 'PallattuProgressView');
+export const PallattuAvatarView = createReactUiView<PallattuAvatar, PallattuAvatarOptions>(PallattuAvatar, 'PallattuAvatarView');
+export const PallattuAvatarGroupView = createReactUiView<PallattuAvatarGroup, PallattuAvatarGroupOptions>(PallattuAvatarGroup, 'PallattuAvatarGroupView');
+export const PallattuDescriptionListView = createReactUiView<PallattuDescriptionList, PallattuDescriptionListOptions>(PallattuDescriptionList, 'PallattuDescriptionListView');
+export const PallattuKbdView = createReactUiView<PallattuKbd, PallattuKbdOptions>(PallattuKbd, 'PallattuKbdView');
+export const PallattuDividerView = createReactUiView<PallattuDivider, PallattuDividerOptions>(PallattuDivider, 'PallattuDividerView');

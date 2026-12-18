@@ -2,6 +2,147 @@ import type { DocPage } from './docs-types.js';
 
 export const UI_API_PAGES: DocPage[] = [
   {
+    id: 'ui-accessibility',
+    title: 'UI Kit Accessibility (WCAG 2.2 AA)',
+    category: 'UI Kit',
+    parentTitle: 'Pallattu UI Kit',
+    summary:
+      'WCAG 2.2 Level AA engineering standards across @pallattu/ui covering semantic markup, keyboard navigation, focus restoration, live announcements, contrast tokens, reduced motion, RTL direction, and host responsibilities.',
+    highlights: [
+      'WCAG 2.2 Level AA target',
+      'Keyboard & single-pointer parity',
+      'Forced-colors & reduced motion',
+      'RTL & ARIA live regions',
+    ],
+    keywords: [
+      'ui',
+      'accessibility',
+      'a11y',
+      'wcag',
+      'keyboard',
+      'aria',
+      'screen reader',
+      'contrast',
+      'focus',
+      'reduced motion',
+      'rtl',
+    ],
+    sections: [
+      {
+        id: 'ui-a11y-standards',
+        heading: 'Conformance Target & Architecture',
+        paragraphs: [
+          'Every component in @pallattu/ui targets WCAG 2.2 Level AA. Controls prefer native HTML elements (such as button, input, dialog, and dl) and apply ARIA widget roles, states, and live regions only where native semantics fall short.',
+          'Popup overlays restore focus to their trigger on close, stateful controllers preserve focus during re-renders, and async or validation changes emit polite announcements. Each individual component page in the UI Kit also exposes a component-specific Accessibility tab alongside Overview, Demos, and API Docs.',
+        ],
+      },
+      {
+        id: 'ui-a11y-keyboard',
+        heading: 'Keyboard & Pointer Interaction Patterns',
+        table: {
+          headers: ['Component Family', 'Primary Keys', 'Behavior & Focus Guarantees'],
+          rows: [
+            [
+              'Primitives & Display (Badge, Callout, Stat Strip, Card Grid, Empty State, Skeleton, Progress, Avatar, Switch, Description List, Code Snippet, Banner, Kbd, Divider)',
+              'Tab, Enter, Space',
+              'Native links, buttons, and role="switch" controls keep visible focus rings; non-interactive visuals use semantic landmarks, progressbar attributes, or aria-hidden decorative icons.',
+            ],
+            [
+              'Navigation & Layout (Tabs, Accordion, Stepper, Breadcrumbs, Pagination, App Shell, Split-Pane, Carousel)',
+              'Arrow keys, Home, End, Enter, Space, Tab',
+              'Roving tabindex and aria-selected/aria-expanded state sync; Split-Pane separator exposes role="separator" with keyboard resize steps and single-pointer buttons; Carousel supports pause/previous/next controls.',
+            ],
+            [
+              'Overlays & Menus (Dialog, Action Menu, Context Menu, Popover, Tooltip, Toast, Command Palette)',
+              'Esc, ArrowUp/Down, Home, End, Enter',
+              'Top-layer / modal focus containment, Esc dismissal that restores trigger focus, aria-activedescendant command filtering, and non-stealing polite/assertive toast live regions.',
+            ],
+            [
+              'Inputs & Selection (Date Picker, Combobox, Segmented Control, Filter Chips, Range Slider, File Upload, Toolbar, Star Rating, SMS OTP, Color Picker, Dual-List Transfer)',
+              'Arrow keys, Home, End, PageUp/PageDown, Tab, Backspace',
+              'Combobox listbox navigation with filterable announcement counts, native input[type="range"] slider parity, multi-slot OTP backspace/paste handling, and labelled list-transfer buttons.',
+            ],
+            [
+              'Data & Workflows (Kanban Board, Calendar, Timeline, Tree Explorer)',
+              'Arrow keys, Space, Enter, Esc',
+              'Kanban exposes single-pointer and keyboard card move controls alongside drag-and-drop; Calendar supports month/week grid navigation; Tree handles expand/collapse and parent/child traversal.',
+            ],
+          ],
+        },
+      },
+      {
+        id: 'ui-a11y-contrast-motion',
+        heading: 'Contrast, Forced Colors, Motion & RTL',
+        paragraphs: [
+          'The supplied light and dark themes in @pallattu/ui/tokens maintain at least 4.5:1 text contrast on surface tokens and at least 3:1 contrast for borders and focus indicators. High-contrast focus outlines remain visible in forced-colors mode.',
+          'Transitions honor prefers-reduced-motion: reduce, and layout primitives read dir="ltr" or dir="rtl" (with logical CSS properties where spacing or chevrons mirror across reading directions).',
+        ],
+      },
+      {
+        id: 'ui-a11y-host',
+        heading: 'Host Application Responsibilities',
+        table: {
+          headers: ['Responsibility', 'What the Host Supplies'],
+          rows: [
+            [
+              'Accessible Names & Descriptions',
+              'Provide clear label, ariaLabel, or visible heading text for regions, icon-only triggers, toolbars, and progress meters.',
+            ],
+            [
+              'Custom Brand Contrast',
+              'When overriding palette tokens via mapHostPaletteToTokens(), verify >= 4.5:1 contrast between foreground/surface pairs and accent/accentText.',
+            ],
+            [
+              'Page Landmarks & Heading Hierarchy',
+              'Place @pallattu/ui widgets inside logical page landmarks (main, nav, aside) with sequential h1-h6 levels.',
+            ],
+            [
+              'Screen Reader & Keyboard QA',
+              'Verify critical end-to-end tasks by keyboard alone and with a screen reader whenever custom slots, templates, or renderers are introduced.',
+            ],
+          ],
+        },
+      },
+      {
+        id: 'ui-a11y-usage',
+        heading: 'Accessible Setup Example',
+        paragraphs: [
+          'Pair sanitized theme tokens with explicit accessible labels and direction attributes when mounting standalone @pallattu/ui components:',
+        ],
+        code: {
+          label: 'TypeScript',
+          language: 'ts',
+          content: `import { createThemeCss, injectUiStyles, mapHostPaletteToTokens } from '@pallattu/ui/tokens';
+import { PallattuBanner, PallattuProgress } from '@pallattu/ui/primitives';
+
+const brand = mapHostPaletteToTokens({
+  accent: '#1d4ed8',
+  accentText: '#ffffff',
+  radius: 10,
+});
+
+injectUiStyles();
+createThemeCss({ light: brand, includePrimitivesCss: true });
+
+new PallattuBanner('#alert-host', {
+  title: 'Export ready',
+  message: 'Quarterly report passed accessibility checks.',
+  tone: 'success',
+  dismissible: true,
+  dir: 'ltr',
+});
+
+new PallattuProgress('#sync-host', {
+  label: 'Dataset validation',
+  value: 80,
+  max: 100,
+  showValue: true,
+});`,
+        },
+      },
+    ],
+  },
+  {
     id: 'ui-tokens-api',
     title: 'UI Tokens & Theme Bridge (@pallattu/ui/tokens)',
     category: 'API Reference',
@@ -54,30 +195,30 @@ const css = createThemeCss({
       {
         id: 'ui-tokens-api-table',
         heading: 'Tokens API Reference',
-        apiTable: [
+        apiRows: [
           {
             name: 'UI_TOKENS_LIGHT / UI_TOKENS_DARK',
-            signature: 'Readonly<UiThemeTokens>',
+            type: 'Readonly<UiThemeTokens>',
             description: 'Default light and dark palettes where every foreground/surface pair clears >= 4.5:1 WCAG 2.2 AA contrast.',
           },
           {
             name: 'mapHostPaletteToTokens(palette, baseTheme?)',
-            signature: '(palette: UiHostPaletteInput, baseTheme?: UiTheme) => Partial<UiThemeTokens>',
+            type: '(palette: UiHostPaletteInput, baseTheme?: UiTheme) => Partial<UiThemeTokens>',
             description: 'Converts a host palette object into sanitized token overrides and proportional sm/md/lg border radii.',
           },
           {
             name: 'createThemeCss(options?)',
-            signature: '(options?: { selector?, darkSelector?, light?, dark?, includePrimitivesCss? }) => string',
+            type: '(options?: { selector?, darkSelector?, light?, dark?, includePrimitivesCss? }) => string',
             description: 'Generates :root and [data-theme="dark"] CSS variables with selector and property-value sanitization.',
           },
           {
             name: 'injectUiStyles(target?)',
-            signature: '(target?: Document | ShadowRoot) => HTMLStyleElement | null',
+            type: '(target?: Document | ShadowRoot) => HTMLStyleElement | null',
             description: 'Injects the @pallattu/ui stylesheet once per document or ShadowRoot. Returns null safely during Node SSR.',
           },
           {
             name: 'sanitizeCssValue(value)',
-            signature: '(value: unknown) => string | null',
+            type: '(value: unknown) => string | null',
             description: 'Rejects semicolons, braces, angle brackets, url(), expression(), and @import in untrusted theme strings.',
           },
         ],
@@ -166,65 +307,65 @@ const html =
       {
         id: 'ui-primitives-api-table',
         heading: 'Primitives & Safety Helpers',
-        apiTable: [
+        apiRows: [
           {
             name: 'renderBadgeHtml(spec) / renderCalloutHtml(spec)',
-            signature: '(spec: UiBadgeSpec | UiCalloutSpec) => string',
+            type: '(spec: UiBadgeSpec | UiCalloutSpec) => string',
             description: 'Renders semantic badges (subtle/solid/outline + optional dot/icon) and ARIA role-aware callout banners.',
           },
           {
             name: 'renderStatStripHtml(spec)',
-            signature: '(spec: UiStatStripSpec) => string',
+            type: '(spec: UiStatStripSpec) => string',
             description: 'Renders responsive KPI cards with non-color trend icons, screen-reader direction text, and optional links.',
           },
           {
             name: 'renderCardGridHtml(spec) / renderCardHtml(spec)',
-            signature: '(spec: UiCardGridSpec | UiCardSpec) => string',
+            type: '(spec: UiCardGridSpec | UiCardSpec) => string',
             description: 'Renders structured cards with badges, <dl> metadata, and actions, falling back to EmptyState when empty.',
           },
           {
             name: 'renderEmptyStateHtml(spec) / renderActionHtml(action)',
-            signature: '(spec: UiEmptyStateSpec | UiActionSpec) => string',
+            type: '(spec: UiEmptyStateSpec | UiActionSpec) => string',
             description: 'Renders accessible empty states and progressive actions (<a> link, <form> submit button, or <button>).',
           },
           {
             name: 'validate*Spec(spec) / parseUiSpec(json)',
-            signature: '(spec) => UiValidationResult',
+            type: '(spec) => UiValidationResult',
             description: 'Validates required fields, safe URLs, and enum values, and parses JSON while rejecting prototype-pollution keys.',
           },
           {
             name: 'renderSkeletonHtml(spec) / renderProgressHtml(spec)',
-            signature: '(spec: UiSkeletonSpec | UiProgressSpec) => string',
+            type: '(spec: UiSkeletonSpec | UiProgressSpec) => string',
             description: 'Renders reduced-motion loading skeletons (text/card/chart/table-row) and accessible linear/circular SVG progress bars.',
           },
           {
             name: 'renderAvatarHtml(spec) / renderAvatarGroupHtml(spec)',
-            signature: '(spec: UiAvatarSpec | UiAvatarGroupSpec) => string',
+            type: '(spec: UiAvatarSpec | UiAvatarGroupSpec) => string',
             description: 'Renders image or initials avatars with online/away/busy/offline indicators and overflow +N stacks.',
           },
           {
             name: 'renderDescriptionListHtml(spec)',
-            signature: '(spec: UiDescriptionListSpec) => string',
+            type: '(spec: UiDescriptionListSpec) => string',
             description: 'Renders responsive 1-to-3 column semantic <dl> key-value grids with optional striped and monospace values.',
           },
           {
             name: 'renderSwitchHtml / enhanceSwitch / PallattuSwitch / <pallattu-switch>',
-            signature: '(spec: UiSwitchSpec) => string | PallattuSwitch',
+            type: '(spec: UiSwitchSpec) => string | PallattuSwitch',
             description: 'Native <input type="checkbox" switch> toggle with optional helper description and progressive enhancement.',
           },
           {
             name: 'renderCodeSnippetHtml / enhanceCodeSnippet / PallattuCodeSnippet / <pallattu-code-snippet>',
-            signature: '(spec: UiCodeSnippetSpec) => string | PallattuCodeSnippet',
+            type: '(spec: UiCodeSnippetSpec) => string | PallattuCodeSnippet',
             description: 'Accessible monospace inline or block code snippet with clipboard copy button and status announcement.',
           },
           {
             name: 'renderKbdHtml / renderDividerHtml',
-            signature: '(spec: UiKbdSpec | UiDividerSpec) => string',
+            type: '(spec: UiKbdSpec | UiDividerSpec) => string',
             description: 'Renders native <kbd> shortcut key combinations and horizontal/vertical ARIA separators with optional labels.',
           },
           {
             name: 'renderBannerHtml / enhanceBanner / PallattuBanner / <pallattu-banner>',
-            signature: '(spec: UiBannerSpec) => string | PallattuBanner',
+            type: '(spec: UiBannerSpec) => string | PallattuBanner',
             description: 'Full-width status or alert banner with optional action, sticky positioning, and accessible dismiss control.',
           },
         ],
@@ -319,20 +460,20 @@ const stepper = new PallattuStepper(document.getElementById('step-host')!, {
       {
         id: 'ui-navigation-api-table',
         heading: 'Controllers, SSR Helpers & Custom Elements',
-        apiTable: [
+        apiRows: [
           {
             name: 'renderTabsHtml / enhanceTabs / PallattuTabs',
-            signature: '@pallattu/ui/tabs',
+            type: '@pallattu/ui/tabs',
             description: 'Accessible tablist with hidden="until-found" find-in-page sync, RTL ArrowLeft/ArrowRight, Home/End, and <pallattu-tabs>.',
           },
           {
             name: 'renderAccordionHtml / enhanceAccordion / PallattuAccordion',
-            signature: '@pallattu/ui/accordion',
+            type: '@pallattu/ui/accordion',
             description: 'Native <details>/<summary> accordion with optional exclusive mode, Expand/Collapse All button sync, and <pallattu-accordion>.',
           },
           {
             name: 'renderStepperHtml / enhanceStepper / PallattuStepper',
-            signature: '@pallattu/ui/stepper',
+            type: '@pallattu/ui/stepper',
             description: 'Horizontal or vertical workflow progress tracker with aria-current="step", non-color status icons, and <pallattu-stepper>.',
           },
         ],
@@ -429,20 +570,20 @@ toasts.show({
       {
         id: 'ui-overlays-api-table',
         heading: 'Overlays API Reference',
-        apiTable: [
+        apiRows: [
           {
             name: 'renderDialogHtml / enhanceDialog / PallattuDialog',
-            signature: '@pallattu/ui/dialog',
+            type: '@pallattu/ui/dialog',
             description: 'Native <dialog> modal and drawer-start/drawer-end panels with closedby light-dismiss fallback, returnValue reset, and <pallattu-dialog>.',
           },
           {
             name: 'renderMenuHtml / enhanceMenu / PallattuMenu',
-            signature: '@pallattu/ui/menu',
+            type: '@pallattu/ui/menu',
             description: 'Popover action menu using commandfor/command="toggle-popover", focusgroup="menu nomemory", checkboxes/radios, and <pallattu-menu>.',
           },
           {
             name: 'renderToastRegionHtml / PallattuToastRegion / <pallattu-toast>',
-            signature: '@pallattu/ui/toast',
+            type: '@pallattu/ui/toast',
             description: 'Non-light-dismissing popover="manual" region with ariaNotify + live-region fallback, hover/focus pause, and focus-safe dismissal.',
           },
         ],
@@ -500,25 +641,25 @@ const board = new PallattuKanban(document.getElementById('kanban-host')!, {
       {
         id: 'ui-kanban-api-table',
         heading: 'Kanban API & Pure State Helpers',
-        apiTable: [
+        apiRows: [
           {
             name: 'PallattuKanban / <pallattu-kanban>',
-            signature: 'new PallattuKanban(el, options)',
+            type: 'new PallattuKanban(el, options)',
             description: 'Interactive controller and SSR-safe Custom Element supporting moveCard(), toggleColumn(), undo(), redo(), update(), and destroy().',
           },
           {
             name: 'renderKanbanHtml(spec)',
-            signature: '(spec: UiKanbanSpec) => string',
+            type: '(spec: UiKanbanSpec) => string',
             description: 'Generates SSR-ready board HTML with polite live region, WIP count badges, drag handles, and optional POST moveFormAction forms.',
           },
           {
             name: 'createKanbanState / moveKanbanCard / canMoveKanbanCard',
-            signature: '@pallattu/ui/kanban',
+            type: '@pallattu/ui/kanban',
             description: 'Pure zero-DOM state helpers enforcing wipLimit, allowedTransitions, and intra-column index ordering.',
           },
           {
             name: 'validateKanbanSpec / KanbanHistoryStack',
-            signature: '@pallattu/ui/kanban',
+            type: '@pallattu/ui/kanban',
             description: 'Validates unique column/card IDs, column references, and safe URLs; manages bounded undo/redo snapshots.',
           },
         ],
@@ -573,25 +714,25 @@ const cal = new PallattuCalendar(document.getElementById('cal-host')!, {
       {
         id: 'ui-calendar-api-table',
         heading: 'Calendar API & Pure UTC Helpers',
-        apiTable: [
+        apiRows: [
           {
             name: 'PallattuCalendar / <pallattu-calendar>',
-            signature: 'new PallattuCalendar(el, options)',
+            type: 'new PallattuCalendar(el, options)',
             description: 'Interactive controller and SSR-safe Custom Element exposing setView(), navigate(), goToToday(), selectDate(), rescheduleEvent(), shiftEvent(), and destroy().',
           },
           {
             name: 'renderCalendarHtml / renderCalendarAgendaHtml',
-            signature: '@pallattu/ui/calendar',
+            type: '@pallattu/ui/calendar',
             description: 'Generates SSR-ready ARIA grid markup for month view and accessible semantic cards for week, day, and agenda views.',
           },
           {
             name: 'addCalendarDays / addCalendarMonths / buildMonthGrid / getEventsForDate',
-            signature: '@pallattu/ui/calendar',
+            type: '@pallattu/ui/calendar',
             description: 'Zero-DOM UTC calendar date math and month/week/agenda layout builders with leap-year month-end clamping.',
           },
           {
             name: 'rescheduleCalendarEvent / validateCalendarSpec',
-            signature: '@pallattu/ui/calendar',
+            type: '@pallattu/ui/calendar',
             description: 'Immutably shifts events while preserving multi-day span durations and validates calendar specs against invalid dates or unsafe links.',
           },
         ],
@@ -653,20 +794,20 @@ new PallattuSplitPane('#split-host', {
       {
         id: 'ui-workbench-api-table',
         heading: 'Workbench APIs & Pure Helpers',
-        apiTable: [
+        apiRows: [
           {
             name: 'renderTimelineHtml / PallattuTimeline / <pallattu-timeline>',
-            signature: '@pallattu/ui/timeline',
+            type: '@pallattu/ui/timeline',
             description: 'Category-filterable, date-grouped activity timeline with filterTimelineItems(), groupTimelineByDate(), and validateTimelineSpec().',
           },
           {
             name: 'renderCommandHtml / PallattuCommand / <pallattu-command>',
-            signature: '@pallattu/ui/command',
+            type: '@pallattu/ui/command',
             description: 'Native <dialog> combobox command palette with scoreCommandMatch(), filterCommandItems(), IME-safe Enter, and optional Cmd/Ctrl+K.',
           },
           {
             name: 'renderSplitPaneHtml / PallattuSplitPane / <pallattu-split-pane>',
-            signature: '@pallattu/ui/split-pane',
+            type: '@pallattu/ui/split-pane',
             description: 'ARIA separator split-pane supporting pointer drag, keyboard Arrow/Home/End/Enter, clampSplitRatio(), and localStorage ratio persistence.',
           },
         ],
@@ -728,20 +869,20 @@ new PallattuTree('#tree-host', {
       {
         id: 'ui-inputs-api-table',
         heading: 'Standalone Input APIs & Helpers',
-        apiTable: [
+        apiRows: [
           {
             name: 'renderDatePickerHtml / PallattuDatePicker / <pallattu-date-picker>',
-            signature: '@pallattu/ui/date-picker',
+            type: '@pallattu/ui/date-picker',
             description: 'Single/range UTC picker with resolveDatePreset(), normalizeDateRange(), isDateInBounds(), and keyboard grid navigation.',
           },
           {
             name: 'renderComboboxHtml / PallattuCombobox / <pallattu-combobox>',
-            signature: '@pallattu/ui/combobox',
+            type: '@pallattu/ui/combobox',
             description: 'Virtualized listbox & chip multi-select with computeVirtualWindow(), filterComboboxOptions(), and AbortController loadOptions.',
           },
           {
             name: 'renderTreeHtml / PallattuTree / <pallattu-tree>',
-            signature: '@pallattu/ui/tree',
+            type: '@pallattu/ui/tree',
             description: 'Virtualized WAI-ARIA TreeView with flattenVisibleTree(), collectBranchIds(), typeahead, and RTL-aware Arrow navigation.',
           },
         ],
@@ -797,20 +938,20 @@ new PallattuTooltip('#tip-host', {
       {
         id: 'ui-popover-api-table',
         heading: 'Popover & Tooltip API Reference',
-        apiTable: [
+        apiRows: [
           {
             name: 'renderPopoverHtml / enhancePopover / PallattuPopover / <pallattu-popover>',
-            signature: '@pallattu/ui/popover',
+            type: '@pallattu/ui/popover',
             description: 'Anchored popover with @supports (position-area) enhancement, JS viewport clamping fallback, Escape/outside-click dismiss, and focus return.',
           },
           {
             name: 'renderTooltipHtml / enhanceTooltip / PallattuTooltip / <pallattu-tooltip>',
-            signature: '@pallattu/ui/popover',
+            type: '@pallattu/ui/popover',
             description: 'Hover/focus tooltip using native popover="hint" (or beforetoggle fallback) plus toggletip click/Enter mode.',
           },
           {
             name: 'validatePopoverSpec / validateTooltipSpec',
-            signature: '(spec) => UiValidationResult',
+            type: '(spec) => UiValidationResult',
             description: 'Validates required triggerLabel, body/content strings, placement, and theme values.',
           },
         ],
@@ -873,20 +1014,20 @@ new PallattuChipGroup('#chips-host', {
       {
         id: 'ui-segmented-api-table',
         heading: 'Segmented & ChipGroup API Reference',
-        apiTable: [
+        apiRows: [
           {
             name: 'renderSegmentedHtml / enhanceSegmented / PallattuSegmented / <pallattu-segmented>',
-            signature: '@pallattu/ui/segmented',
+            type: '@pallattu/ui/segmented',
             description: 'Radio-group (single) or toggle-group (multiple) segmented control with roving ArrowLeft/ArrowRight navigation and badges.',
           },
           {
             name: 'renderChipGroupHtml / PallattuChipGroup / <pallattu-chip-group>',
-            signature: '@pallattu/ui/segmented',
+            type: '@pallattu/ui/segmented',
             description: 'Filter chip bar supporting selection toggles, individual removal, and Clear all callbacks.',
           },
           {
             name: 'validateSegmentedSpec / validateChipGroupSpec',
-            signature: '(spec) => UiValidationResult',
+            type: '(spec) => UiValidationResult',
             description: 'Validates unique IDs, selection values, and chip tones.',
           },
         ],
@@ -946,20 +1087,20 @@ new PallattuPagination('#pg-host', {
       {
         id: 'ui-nav-pagination-api-table',
         heading: 'Navigation API Reference',
-        apiTable: [
+        apiRows: [
           {
             name: 'renderBreadcrumbsHtml / PallattuBreadcrumbs / <pallattu-breadcrumbs>',
-            signature: '@pallattu/ui/navigation',
+            type: '@pallattu/ui/navigation',
             description: 'Semantic <nav aria-label><ol> breadcrumb bar with safeHref links, aria-current="page", and overflow expansion.',
           },
           {
             name: 'renderPaginationHtml / PallattuPagination / <pallattu-pagination>',
-            signature: '@pallattu/ui/navigation',
+            type: '@pallattu/ui/navigation',
             description: 'Accessible pagination nav with Previous/Next/First/Last controls, SSR hrefTemplate support, and page-size <select>.',
           },
           {
             name: 'computeTotalPages / computePaginationRange / validate*Spec',
-            signature: '@pallattu/ui/navigation',
+            type: '@pallattu/ui/navigation',
             description: 'Pure zero-DOM pagination window computation with siblingCount and ellipsis markers.',
           },
         ],
@@ -1023,20 +1164,20 @@ new PallattuFileUpload('#upload-host', {
       {
         id: 'ui-slider-upload-api-table',
         heading: 'Slider & File Upload API Reference',
-        apiTable: [
+        apiRows: [
           {
             name: 'renderSliderHtml / PallattuSlider / <pallattu-slider>',
-            signature: '@pallattu/ui/slider',
+            type: '@pallattu/ui/slider',
             description: 'Native single or dual-thumb range input slider with live formatted readouts, optional tick marks, and custom formatValue.',
           },
           {
             name: 'renderFileUploadHtml / PallattuFileUpload / <pallattu-file-upload>',
-            signature: '@pallattu/ui/file-upload',
+            type: '@pallattu/ui/file-upload',
             description: 'Drag-and-drop & file picker queue with per-file progress bars, remove/cancel/retry buttons, and AbortController upload hook.',
           },
           {
             name: 'matchesAcceptPattern / validateUploadCandidate / formatBytes',
-            signature: '@pallattu/ui/file-upload',
+            type: '@pallattu/ui/file-upload',
             description: 'Pure validation and formatting helpers for MIME types, extensions, and byte sizes.',
           },
         ],
@@ -1097,15 +1238,15 @@ const shell = new PallattuAppShell('#shell-host', {
       {
         id: 'ui-app-shell-api-table',
         heading: 'App Shell API Reference',
-        apiTable: [
+        apiRows: [
           {
             name: 'renderAppShellHtml / PallattuAppShell / <pallattu-app-shell>',
-            signature: '@pallattu/ui/app-shell',
+            type: '@pallattu/ui/app-shell',
             description: 'Responsive application layout shell exposing setCollapsed(), setMobileOpen(), setActiveNavId(), update(), and destroy().',
           },
           {
             name: 'validateAppShellSpec(spec)',
-            signature: '(spec: UiAppShellSpec) => UiValidationResult',
+            type: '(spec: UiAppShellSpec) => UiValidationResult',
             description: 'Validates brandTitle, navGroups, safe hrefs, and icon/theme enums.',
           },
         ],
@@ -1145,15 +1286,15 @@ const carousel = new PallattuCarousel('#carousel-host', {
       {
         id: 'ui-carousel-api-table',
         heading: 'Carousel API Reference',
-        apiTable: [
+        apiRows: [
           {
             name: 'renderCarouselHtml / enhanceCarousel / PallattuCarousel / <pallattu-carousel>',
-            signature: '@pallattu/ui/carousel',
+            type: '@pallattu/ui/carousel',
             description: 'Scroll-snap carousel exposing goTo(), next(), previous(), getActiveIndex(), update(), and destroy().',
           },
           {
             name: 'resolveCarouselStepIndex / validateCarouselSpec',
-            signature: '@pallattu/ui/carousel',
+            type: '@pallattu/ui/carousel',
             description: 'Pure step index calculator with looping support and spec validator.',
           },
         ],
@@ -1202,15 +1343,15 @@ new PallattuContextMenu('#ctx-host', {
       {
         id: 'ui-toolbar-context-api-table',
         heading: 'Toolbar & ContextMenu API Reference',
-        apiTable: [
+        apiRows: [
           {
             name: 'renderToolbarHtml / enhanceToolbar / PallattuToolbar / <pallattu-toolbar>',
-            signature: '@pallattu/ui/toolbar',
+            type: '@pallattu/ui/toolbar',
             description: 'Horizontal or vertical ARIA toolbar with grouped controls, exclusive radio-like toggle groups, and roving-tabindex fallback.',
           },
           {
             name: 'renderContextMenuHtml / enhanceContextMenu / PallattuContextMenu / <pallattu-context-menu>',
-            signature: '@pallattu/ui/context-menu',
+            type: '@pallattu/ui/context-menu',
             description: 'Top-layer popover menu supporting pointerup cursor coordinates, visible button trigger, Shift+F10, and checkbox/radio items.',
           },
         ],
@@ -1256,15 +1397,15 @@ new PallattuOtpInput('#otp-host', {
       {
         id: 'ui-rating-otp-api-table',
         heading: 'Rating & OTP API Reference',
-        apiTable: [
+        apiRows: [
           {
             name: 'renderRatingHtml / enhanceRating / PallattuRating / <pallattu-rating>',
-            signature: '@pallattu/ui/rating',
+            type: '@pallattu/ui/rating',
             description: 'Read-only <meter> and interactive <input type="range"> star rating with pointer preview and RTL/forced-colors CSS.',
           },
           {
             name: 'renderOtpInputHtml / enhanceOtpInput / PallattuOtpInput / <pallattu-otp-input>',
-            signature: '@pallattu/ui/otp',
+            type: '@pallattu/ui/otp',
             description: 'Single-field OTP verification form with normalizeOtpValue() stripping and AbortController-guarded WebOTP listener.',
           },
         ],
@@ -1301,15 +1442,15 @@ new PallattuColorPicker('#color-host', {
       {
         id: 'ui-color-picker-api-table',
         heading: 'ColorPicker API Reference',
-        apiTable: [
+        apiRows: [
           {
             name: 'renderColorPickerHtml / enhanceColorPicker / PallattuColorPicker / <pallattu-color-picker>',
-            signature: '@pallattu/ui/color-picker',
+            type: '@pallattu/ui/color-picker',
             description: 'Swatch radiogroup + hex input + native color input controller exposing getValue(), setValue(), update(), and destroy().',
           },
           {
             name: 'normalizeHexColor / computeColorContrastRatio / validateColorPickerSpec',
-            signature: '@pallattu/ui/color-picker',
+            type: '@pallattu/ui/color-picker',
             description: 'Pure 3/6-digit hex normalization, WCAG relative luminance contrast calculator, and spec validator.',
           },
         ],
@@ -1351,15 +1492,15 @@ new PallattuTransfer('#transfer-host', {
       {
         id: 'ui-transfer-api-table',
         heading: 'Transfer API Reference',
-        apiTable: [
+        apiRows: [
           {
             name: 'renderTransferHtml / PallattuTransfer / <pallattu-transfer>',
-            signature: '@pallattu/ui/transfer',
+            type: '@pallattu/ui/transfer',
             description: 'Responsive dual-listbox exposing getSelectedIds(), setSelectedIds(), update(), and destroy().',
           },
           {
             name: 'moveTransferItems / validateTransferSpec',
-            signature: '@pallattu/ui/transfer',
+            type: '@pallattu/ui/transfer',
             description: 'Pure order-preserving item move helper (ignoring disabled items) and spec validator.',
           },
         ],

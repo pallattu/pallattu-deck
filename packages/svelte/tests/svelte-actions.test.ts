@@ -139,6 +139,22 @@ vi.mock('@pallattu/ui', () => ({
   PallattuOtpInput: class {},
   PallattuColorPicker: class {},
   PallattuTransfer: class {},
+  PallattuBadge: class {
+    update = mockSpies.uiTabsUpdate;
+    destroy = mockSpies.uiTabsDestroy;
+  },
+  PallattuCallout: class {},
+  PallattuStatStrip: class {},
+  PallattuCard: class {},
+  PallattuCardGrid: class {},
+  PallattuEmptyState: class {},
+  PallattuSkeleton: class {},
+  PallattuProgress: class {},
+  PallattuAvatar: class {},
+  PallattuAvatarGroup: class {},
+  PallattuDescriptionList: class {},
+  PallattuKbd: class {},
+  PallattuDivider: class {},
 }));
 
 import {
@@ -149,7 +165,7 @@ import {
   pallattuSchedule,
   pallattuTable,
 } from '../src/index.js';
-import { pallattuTabs } from '../src/ui.js';
+import { pallattuBadge, pallattuKbd, pallattuTabs } from '../src/ui.js';
 
 describe('@pallattu/svelte actions', () => {
   const originalDocument = globalThis.document;
@@ -295,5 +311,15 @@ describe('@pallattu/svelte actions', () => {
     uiAction.destroy?.();
     expect(mockSpies.uiTabsDestroy).toHaveBeenCalledTimes(1);
     expect(onUi).toHaveBeenLastCalledWith(null);
+
+    Reflect.deleteProperty(globalThis, 'document');
+    expect(pallattuKbd({} as HTMLElement, { keys: ['Cmd', 'K'] })).toEqual({});
+
+    globalThis.document = {} as Document;
+    const badgeAction = pallattuBadge(node, { label: 'Live', tone: 'success' });
+    badgeAction.update?.({ label: 'Updated', tone: 'info' });
+    badgeAction.destroy?.();
+    expect(mockSpies.uiTabsUpdate).toHaveBeenCalledTimes(2);
+    expect(mockSpies.uiTabsDestroy).toHaveBeenCalledTimes(2);
   });
 });

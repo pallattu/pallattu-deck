@@ -84,6 +84,52 @@ describe('flow serialization, cloning, and SSR safety', () => {
     expect(svg).toContain('Store');
   });
 
+  it('rejects malformed sequence participant labels during JSON import (F12)', () => {
+    try {
+      parseFlowConfig(
+        JSON.stringify({
+          schemaVersion: 1,
+          nodes: [],
+          edges: [],
+          sequence: {
+            participants: [{ id: 'a' }],
+            messages: [],
+          },
+        })
+      );
+      throw new Error('Expected FlowConfigError for missing sequence participant label');
+    } catch (err) {
+      expect(err).toBeInstanceOf(FlowConfigError);
+      expect((err as FlowConfigError).issues.some((i) => i.path === 'sequence.participants[0].label')).toBe(true);
+    }
+  });
+
+  it('rejects invalid direction, routing, port side, and negative group width on import and save (F23)', () => {
+    const invalidCfg = {
+      schemaVersion: 1,
+      direction: 'NORTH',
+      groups: [{ id: 'g1', label: 'Group', width: -50 }],
+      nodes: [
+        { id: 'a', label: 'A', x: 0, y: 0, ports: [{ id: 'p1', direction: 'out', side: 'middle' }] },
+        { id: 'b', label: 'B', x: 200, y: 0 },
+      ],
+      edges: [{ id: 'e1', sourceNodeId: 'a', targetNodeId: 'b', routing: 'arc' }],
+    };
+    try {
+      parseFlowConfig(JSON.stringify(invalidCfg));
+      throw new Error('Expected FlowConfigError for invalid geometry and enums');
+    } catch (err) {
+      expect(err).toBeInstanceOf(FlowConfigError);
+      const paths = new Set((err as FlowConfigError).issues.map((i) => i.path));
+      expect(paths.has('direction')).toBe(true);
+      expect(paths.has('groups[0].width')).toBe(true);
+      expect(paths.has('nodes[0].ports[0].side')).toBe(true);
+      expect(paths.has('edges[0].routing')).toBe(true);
+    }
+
+    expect(() => serializeFlowConfig(invalidCfg as unknown as FlowGraphConfig)).toThrow(FlowConfigError);
+  });
+
   it('is safe to import in a Node SSR environment without DOM globals', async () => {
     const mod = await import('../src/index.js');
     expect(typeof mod.autoLayoutFlowGraph).toBe('function');

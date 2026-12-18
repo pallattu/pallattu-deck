@@ -72,4 +72,25 @@ describe('flow port anchors and edge routing', () => {
     );
     expect(direct.labelPosition.x).toBeCloseTo(125, 4);
   });
+
+  it('allocates distinct anchors for opposite-direction ports sharing the same side (F15)', () => {
+    const node: FlowNode = {
+      id: 'top-both',
+      label: 'Shared Side',
+      x: 0,
+      y: 0,
+      width: 180,
+      height: 64,
+      ports: [
+        { id: 'in-top', direction: 'in', side: 'top' },
+        { id: 'out-top', direction: 'out', side: 'top' },
+      ],
+    };
+    const inAnchor = resolvePortAnchor(node, 'in-top', 'top', 180, 64, 'LR');
+    const outAnchor = resolvePortAnchor(node, 'out-top', 'top', 180, 64, 'LR');
+
+    expect(inAnchor).toEqual({ nodeId: 'top-both', portId: 'in-top', side: 'top', x: 60, y: 0 });
+    expect(outAnchor).toEqual({ nodeId: 'top-both', portId: 'out-top', side: 'top', x: 120, y: 0 });
+    expect(inAnchor.x).not.toBe(outAnchor.x);
+  });
 });

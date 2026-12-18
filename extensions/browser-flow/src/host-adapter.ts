@@ -171,6 +171,39 @@ function mountSvgContent(doc: Document, container: HTMLElement, svgMarkup: strin
   container.innerHTML = svgMarkup;
 }
 
+let browserFlowSvgIdCounter = 0;
+
+interface TrackedBrowserFlowEntry {
+  hostElement: HTMLElement;
+  figure: HTMLElement;
+  svgHost: HTMLElement;
+  language: string;
+  source: string;
+  idPrefix: string;
+  showSource: boolean;
+  diagramBtn: HTMLButtonElement;
+  sourceBtn: HTMLButtonElement;
+}
+
+function extractHostContainerSource(container: HTMLElement): string {
+  const code = container.querySelector?.('code');
+  if (code) return code.textContent ?? '';
+  const pre = container.tagName === 'PRE' ? container : container.querySelector?.('pre');
+  if (pre) return pre.textContent ?? '';
+  return container.textContent ?? '';
+}
+
+function isInsideExtDiagram(node: Node | null): boolean {
+  let cur: Node | null = node;
+  while (cur) {
+    if (isElementLike(cur) && cur.classList?.contains('pf-ext-diagram')) {
+      return true;
+    }
+    cur = cur.parentNode;
+  }
+  return false;
+}
+
 export function renderHostMarkdownFlows(
   root: ParentNode,
   options: BrowserFlowRenderOptions = {}
@@ -189,18 +222,9 @@ export function renderHostMarkdownFlows(
 
   const matches = findHostFlowBlocks(root, languages);
   const errors: Array<{ source: string; message: string }> = [];
-  const entries: Array<{
-    hostElement: HTMLElement;
-    figure: HTMLElement;
-    svgHost: HTMLElement;
-    language: string;
-    source: string;
-    showSource: boolean;
-    diagramBtn: HTMLButtonElement;
-    sourceBtn: HTMLButtonElement;
-  }> = [];
+  const entries: TrackedBrowserFlowEntry[] = [];
 
-  const renderEntry = (entry: (typeof entries)[number]): void => {
+  const renderEntry = (entry: TrackedBrowserFlowEntry): void => {
     entry.figure.dataset.pfExtTheme = activeTheme;
     if (entry.showSource) {
       entry.svgHost.hidden = true;
@@ -221,6 +245,7 @@ export function renderHostMarkdownFlows(
       const svg = renderFlowBlockToSvg(entry.source, {
         theme: activeTheme,
         padding,
+        idPrefix: entry.idPrefix,
         format: entry.language === 'pallattu-flow-json' ? 'json' : 'auto',
       });
       mountSvgContent(doc, entry.svgHost, svg);
@@ -235,7 +260,7 @@ export function renderHostMarkdownFlows(
     }
   };
 
-  for (const match of matches) {
+  const mountMatch = (match: HostFlowBlockMatch): void => {
     const figure = doc.createElement('figure');
     figure.className = 'pf-ext-diagram';
     figure.dataset.pfExtTheme = activeTheme;
@@ -273,12 +298,13 @@ export function renderHostMarkdownFlows(
     figure.appendChild(bar);
     figure.appendChild(svgHost);
 
-    const entry: (typeof entries)[number] = {
+    const entry: TrackedBrowserFlowEntry = {
       hostElement: match.hostElement,
       figure,
       svgHost,
       language: match.language,
       source: match.source,
+      idPrefix: `pf-ext-${++browserFlowSvgIdCounter}-`,
       showSource: false,
       diagramBtn,
       sourceBtn,
@@ -297,6 +323,10 @@ export function renderHostMarkdownFlows(
     match.hostElement.parentElement?.insertBefore(figure, match.hostElement.nextSibling);
     renderEntry(entry);
     entries.push(entry);
+  };
+
+  for (const match of matches) {
+    mountMatch(match);
   }
 
   return {
@@ -328,14 +358,151 @@ export function observeHostMarkdownFlows(
   doc: Document,
   options: BrowserFlowRenderOptions = {}
 ): { disconnect: () => void; refresh: () => void } {
-  const handles: BrowserFlowRenderResult[] = [];
+  const languages = options.languages ?? BROWSER_FLOW_LANGUAGES;
+  const padding = options.padding ?? 28;
+  const root: ParentNode = doc.body ?? doc;
+  let activeTheme: 'light' | 'dark' =
+    options.theme === 'light' || options.theme === 'dark'
+      ? options.theme
+      : detectHostTheme(doc);
+  const entries: TrackedBrowserFlowEntry[] = [];
   let timer: ReturnType<typeof setTimeout> | null = null;
+  let disconnected = false;
+
+  const renderEntry = (entry: TrackedBrowserFlowEntry): void => {
+    entry.figure.dataset.pfExtTheme = activeTheme;
+    if (entry.showSource) {
+      entry.svgHost.hidden = true;
+      entry.hostElement.hidden = false;
+      entry.hostElement.classList.remove('pf-ext-source-hidden');
+      entry.diagramBtn.setAttribute('aria-pressed', 'false');
+      entry.sourceBtn.setAttribute('aria-pressed', 'true');
+      return;
+    }
+
+    entry.hostElement.hidden = true;
+    entry.hostElement.classList.add('pf-ext-source-hidden');
+    entry.svgHost.hidden = false;
+    entry.diagramBtn.setAttribute('aria-pressed', 'true');
+    entry.sourceBtn.setAttribute('aria-pressed', 'false');
+
+    try {
+      const svg = renderFlowBlockToSvg(entry.source, {
+        theme: activeTheme,
+        padding,
+        idPrefix: entry.idPrefix,
+        format: entry.language === 'pallattu-flow-json' ? 'json' : 'auto',
+      });
+      mountSvgContent(doc, entry.svgHost, svg);
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err);
+      const errBox = doc.createElement('div');
+      errBox.className = 'pf-ext-error';
+      errBox.setAttribute('role', 'alert');
+      errBox.textContent = `Pallattu Flow render error: ${msg}`;
+      entry.svgHost.replaceChildren(errBox);
+    }
+  };
+
+  const disposeEntry = (entry: TrackedBrowserFlowEntry): void => {
+    entry.hostElement.hidden = false;
+    entry.hostElement.classList.remove('pf-ext-source-hidden');
+    entry.hostElement.removeAttribute(FLOW_EXT_RENDERED_ATTR);
+    entry.figure.remove();
+  };
 
   const refresh = (): void => {
-    const root = doc.body ?? doc;
-    const res = renderHostMarkdownFlows(root, options);
-    if (res.renderedCount > 0) {
-      handles.push(res);
+    if (disconnected) return;
+
+    // 1. Dispose detached or emptied entries and refresh entries whose source text changed.
+    for (let i = entries.length - 1; i >= 0; i--) {
+      const entry = entries[i]!;
+      if (!entry.hostElement.isConnected) {
+        disposeEntry(entry);
+        entries.splice(i, 1);
+        continue;
+      }
+      const nextSource = extractHostContainerSource(entry.hostElement).replace(/\r\n/g, '\n').trimEnd();
+      if (!nextSource.trim()) {
+        disposeEntry(entry);
+        entries.splice(i, 1);
+        continue;
+      }
+      if (nextSource !== entry.source) {
+        entry.source = nextSource;
+        renderEntry(entry);
+      }
+    }
+
+    // 2. Mount newly discovered unrendered blocks.
+    const existingHosts = new Set(entries.map((e) => e.hostElement));
+    const matches = findHostFlowBlocks(root, languages);
+    for (const match of matches) {
+      if (existingHosts.has(match.hostElement)) continue;
+
+      const figure = doc.createElement('figure');
+      figure.className = 'pf-ext-diagram';
+      figure.dataset.pfExtTheme = activeTheme;
+
+      const bar = doc.createElement('div');
+      bar.className = 'pf-ext-bar';
+
+      const title = doc.createElement('span');
+      title.className = 'pf-ext-title';
+      title.textContent = `Pallattu Flow (${match.language})`;
+      bar.appendChild(title);
+
+      const actions = doc.createElement('div');
+      actions.className = 'pf-ext-actions';
+
+      const diagramBtn = doc.createElement('button');
+      diagramBtn.type = 'button';
+      diagramBtn.className = 'pf-ext-btn';
+      diagramBtn.textContent = 'Diagram';
+      diagramBtn.setAttribute('aria-pressed', 'true');
+
+      const sourceBtn = doc.createElement('button');
+      sourceBtn.type = 'button';
+      sourceBtn.className = 'pf-ext-btn';
+      sourceBtn.textContent = 'Source';
+      sourceBtn.setAttribute('aria-pressed', 'false');
+
+      actions.appendChild(diagramBtn);
+      actions.appendChild(sourceBtn);
+      bar.appendChild(actions);
+
+      const svgHost = doc.createElement('div');
+      svgHost.className = 'pf-ext-svg';
+
+      figure.appendChild(bar);
+      figure.appendChild(svgHost);
+
+      const entry: TrackedBrowserFlowEntry = {
+        hostElement: match.hostElement,
+        figure,
+        svgHost,
+        language: match.language,
+        source: match.source,
+        idPrefix: `pf-ext-${++browserFlowSvgIdCounter}-`,
+        showSource: false,
+        diagramBtn,
+        sourceBtn,
+      };
+
+      diagramBtn.addEventListener('click', () => {
+        entry.showSource = false;
+        renderEntry(entry);
+      });
+      sourceBtn.addEventListener('click', () => {
+        entry.showSource = true;
+        renderEntry(entry);
+      });
+
+      match.hostElement.setAttribute(FLOW_EXT_RENDERED_ATTR, 'true');
+      match.hostElement.parentElement?.insertBefore(figure, match.hostElement.nextSibling);
+      renderEntry(entry);
+      entries.push(entry);
+      existingHosts.add(match.hostElement);
     }
   };
 
@@ -345,33 +512,53 @@ export function observeHostMarkdownFlows(
   let themeObserver: MutationObserver | null = null;
 
   const syncTheme = (): void => {
-    const theme = detectHostTheme(doc);
-    for (const handle of handles) {
-      handle.setTheme(theme);
+    if (disconnected) return;
+    if (options.theme === 'light' || options.theme === 'dark') {
+      return;
+    }
+    const nextTheme = detectHostTheme(doc);
+    if (nextTheme === activeTheme) return;
+    activeTheme = nextTheme;
+    for (const entry of entries) {
+      renderEntry(entry);
     }
   };
 
   if (typeof MutationObserver !== 'undefined' && doc.body) {
     bodyObserver = new MutationObserver((mutations) => {
-      const hasAddedElements = mutations.some((m) => m.addedNodes.length > 0);
-      if (!hasAddedElements) return;
+      if (disconnected) return;
+      const relevant = mutations.some((m) => {
+        if (m.type === 'characterData') {
+          return !isInsideExtDiagram(m.target);
+        }
+        if (m.addedNodes.length > 0 || m.removedNodes.length > 0) {
+          return !isInsideExtDiagram(m.target);
+        }
+        return false;
+      });
+      if (!relevant) return;
       if (timer !== null) clearTimeout(timer);
       timer = setTimeout(() => {
         timer = null;
         refresh();
       }, 40);
     });
-    bodyObserver.observe(doc.body, { childList: true, subtree: true });
+    bodyObserver.observe(doc.body, { childList: true, subtree: true, characterData: true });
 
+    themeObserver = new MutationObserver(() => {
+      syncTheme();
+    });
+    const themeFilter = ['data-color-mode', 'data-dark-theme', 'data-theme', 'class'];
     if (doc.documentElement) {
-      themeObserver = new MutationObserver(() => {
-        syncTheme();
-      });
       themeObserver.observe(doc.documentElement, {
         attributes: true,
-        attributeFilter: ['data-color-mode', 'data-dark-theme', 'data-theme', 'class'],
+        attributeFilter: themeFilter,
       });
     }
+    themeObserver.observe(doc.body, {
+      attributes: true,
+      attributeFilter: themeFilter,
+    });
   }
 
   const mql = doc.defaultView?.matchMedia?.('(prefers-color-scheme: dark)');
@@ -381,6 +568,8 @@ export function observeHostMarkdownFlows(
   return {
     refresh,
     disconnect(): void {
+      if (disconnected) return;
+      disconnected = true;
       if (timer !== null) {
         clearTimeout(timer);
         timer = null;
@@ -388,10 +577,10 @@ export function observeHostMarkdownFlows(
       bodyObserver?.disconnect();
       themeObserver?.disconnect();
       mql?.removeEventListener?.('change', onSchemeChange);
-      for (const handle of handles) {
-        handle.destroy();
+      for (const entry of entries) {
+        disposeEntry(entry);
       }
-      handles.length = 0;
+      entries.length = 0;
     },
   };
 }

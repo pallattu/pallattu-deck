@@ -33,6 +33,7 @@ export interface FlowSpecialSvgBuildOptions {
   theme?: FlowTheme;
   padding?: number;
   title?: string;
+  idPrefix?: string;
 }
 
 export interface FlowSpecialRendererEntry {

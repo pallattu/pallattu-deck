@@ -67,6 +67,7 @@ export class PallattuFlowCore {
   private quadrant: FlowQuadrantDiagram | undefined;
   private timing: FlowTimingDiagram | undefined;
   private layoutMode: FlowLayoutMode | undefined;
+  private diagramKind: string | undefined;
   private minimapVisible: boolean;
   private fullscreen = false;
   private viewport: FlowViewport;
@@ -100,6 +101,7 @@ export class PallattuFlowCore {
     this.options = { ...options };
     this.instanceRenderers = config?.renderers;
     this.minimapVisible = options.showMinimap ?? true;
+    this.diagramKind = options.diagramKind;
 
     const snap = cloneFlowSnapshot({
       nodes: options.nodes,
@@ -113,6 +115,8 @@ export class PallattuFlowCore {
       quadrant: options.quadrant,
       timing: options.timing,
       layoutMode: options.layoutMode,
+      direction: options.direction,
+      diagramKind: options.diagramKind,
     });
     this.nodes = snap.nodes;
     this.edges = snap.edges;
@@ -125,6 +129,7 @@ export class PallattuFlowCore {
     this.quadrant = snap.quadrant;
     this.timing = snap.timing;
     this.layoutMode = snap.layoutMode;
+    this.diagramKind = snap.diagramKind ?? options.diagramKind;
     this.viewport = {
       x: options.viewport?.x ?? 24,
       y: options.viewport?.y ?? 24,
@@ -166,10 +171,12 @@ export class PallattuFlowCore {
       setViewport: (vp) => this.setViewport(vp),
       setSelection: (nodeIds, edgeIds) => this.applySelection(nodeIds, edgeIds),
       beginDragHistory: () => {
-        this.history.push(this.captureSnapshot());
+        if (this.destroyed) return;
+        this.history.pushTentative(this.captureSnapshot());
         this.pendingHistoryBeforeDrag = true;
       },
       cancelPendingHistory: () => {
+        if (this.destroyed) return;
         if (this.pendingHistoryBeforeDrag) {
           this.history.discardLast();
           this.pendingHistoryBeforeDrag = false;
@@ -220,6 +227,8 @@ export class PallattuFlowCore {
       edges: this.edges,
       groups: this.groups,
       layoutMode: this.layoutMode,
+      direction: this.getDirection(),
+      diagramKind: this.diagramKind,
       sequence: this.sequence,
       gitGraph: this.gitGraph,
       timeline: this.timeline,
@@ -292,6 +301,7 @@ export class PallattuFlowCore {
   }
 
   private applySelection(nodeIds: string[], edgeIds: string[]): void {
+    if (this.destroyed) return;
     const nodeSet = new Set(this.nodes.map((n) => n.id));
     const edgeSet = new Set(this.edges.map((e) => e.id));
     this.selectedNodeIds = new Set(nodeIds.filter((id) => nodeSet.has(id)));
@@ -315,7 +325,7 @@ export class PallattuFlowCore {
     commit: boolean,
     action: 'move' | 'keyboard'
   ): void {
-    if (updates.size === 0) return;
+    if (this.destroyed || updates.size === 0) return;
     this.nodes = this.nodes.map((n) => {
       const pt = updates.get(n.id);
       return pt ? { ...n, x: pt.x, y: pt.y } : n;
@@ -323,6 +333,7 @@ export class PallattuFlowCore {
     this.render();
     if (commit) {
       this.pendingHistoryBeforeDrag = false;
+      this.history.commitTentative();
       this.emitChange(action, [...updates.keys()]);
       this.announce(this.getMessages().movedNodes.replace('{count}', String(updates.size)));
     }
@@ -334,6 +345,7 @@ export class PallattuFlowCore {
     targetNodeId: string,
     targetPortId: string | undefined
   ): void {
+    if (this.destroyed) return;
     const compat = canConnectPorts(
       this.nodes,
       this.edges,
@@ -383,8 +395,32 @@ export class PallattuFlowCore {
     );
   }
 
+  private isFocusInsideRoot(): boolean {
+    if (this.destroyed) return false;
+    const rootNode =
+      typeof this.dom.root.getRootNode === 'function'
+        ? this.dom.root.getRootNode()
+        : this.dom.root.ownerDocument;
+    const active =
+      rootNode && 'activeElement' in rootNode
+        ? (rootNode as Document | ShadowRoot).activeElement
+        : this.dom.root.ownerDocument.activeElement;
+    return Boolean(active && this.dom.root.contains(active));
+  }
+
+  private restoreFocusIfLost(wasInsideRoot: boolean): void {
+    if (this.destroyed || !wasInsideRoot || this.isFocusInsideRoot()) return;
+    const fallbackTarget =
+      this.dom.nodesLayer.querySelector<HTMLElement>('.pf-node') ??
+      this.dom.edgesSvg.querySelector<SVGElement>('.pf-edge-group') ??
+      this.dom.viewport;
+    if (typeof fallbackTarget.focus === 'function') {
+      fallbackTarget.focus({ preventScroll: true });
+    }
+  }
+
   deleteSelection(): void {
-    if (!this.isEditable()) return;
+    if (this.destroyed || !this.isEditable()) return;
     if (this.selectedNodeIds.size === 0 && this.selectedEdgeIds.size === 0) return;
 
     const unlockedRemovedNodes = new Set<string>();
@@ -398,7 +434,16 @@ export class PallattuFlowCore {
       }
     }
 
-    const affected = [...unlockedRemovedNodes, ...this.selectedEdgeIds];
+    const removedEdgeIds = new Set(
+      this.edges.filter((e) => this.selectedEdgeIds.has(e.id)).map((e) => e.id)
+    );
+    if (unlockedRemovedNodes.size === 0 && removedEdgeIds.size === 0) {
+      this.selectedNodeIds.clear();
+      this.selectedEdgeIds.clear();
+      return;
+    }
+
+    const affected = [...unlockedRemovedNodes, ...removedEdgeIds];
     this.history.push(this.captureSnapshot());
     this.nodes = this.nodes.filter((n) => !unlockedRemovedNodes.has(n.id));
     this.edges = this.edges.filter(
@@ -413,23 +458,7 @@ export class PallattuFlowCore {
     this.options.onSelect?.({ nodeIds: [], edgeIds: [] });
     this.emitChange('delete', affected);
     this.announce(this.getMessages().deletedSelection);
-    const rootNode =
-      typeof this.dom.root.getRootNode === 'function'
-        ? this.dom.root.getRootNode()
-        : this.dom.root.ownerDocument;
-    const active =
-      rootNode && 'activeElement' in rootNode
-        ? (rootNode as Document | ShadowRoot).activeElement
-        : this.dom.root.ownerDocument.activeElement;
-    if (!active || !this.dom.root.contains(active)) {
-      const fallbackTarget =
-        this.dom.nodesLayer.querySelector<HTMLElement>('.pf-node') ??
-        this.dom.edgesSvg.querySelector<SVGElement>('.pf-edge-group') ??
-        this.dom.viewport;
-      if (typeof fallbackTarget.focus === 'function') {
-        fallbackTarget.focus({ preventScroll: true });
-      }
-    }
+    this.restoreFocusIfLost(true);
   }
 
   private snapCoord(value: number): number {
@@ -641,6 +670,8 @@ export class PallattuFlowCore {
       edges: snapshot.edges ?? this.edges,
       groups: snapshot.groups ?? this.groups,
       layoutMode: 'layoutMode' in snapshot ? snapshot.layoutMode : this.layoutMode,
+      direction: snapshot.direction ?? this.getDirection(),
+      diagramKind: 'diagramKind' in snapshot ? snapshot.diagramKind : this.diagramKind,
       sequence: 'sequence' in snapshot ? snapshot.sequence : this.sequence,
       gitGraph: 'gitGraph' in snapshot ? snapshot.gitGraph : this.gitGraph,
       timeline: 'timeline' in snapshot ? snapshot.timeline : this.timeline,
@@ -654,6 +685,7 @@ export class PallattuFlowCore {
     this.edges = cloned.edges;
     this.groups = cloned.groups;
     this.layoutMode = cloned.layoutMode;
+    this.diagramKind = cloned.diagramKind;
     this.sequence = cloned.sequence;
     this.gitGraph = cloned.gitGraph;
     this.timeline = cloned.timeline;
@@ -692,12 +724,15 @@ export class PallattuFlowCore {
 
   update(nextOptions: Partial<PallattuFlowOptions>): void {
     if (this.destroyed) return;
+    const wasFocusedInside = this.isFocusInsideRoot();
     const prevNodes = this.options.nodes;
     const prevEdges = this.options.edges;
     const prevGroups = this.options.groups;
+    const prevZoom = this.viewport.zoom;
 
     this.options = { ...this.options, ...nextOptions };
 
+    let selectionChanged = false;
     if (
       (nextOptions.nodes && nextOptions.nodes !== prevNodes) ||
       (nextOptions.edges && nextOptions.edges !== prevEdges) ||
@@ -709,7 +744,8 @@ export class PallattuFlowCore {
       'packet' in nextOptions ||
       'quadrant' in nextOptions ||
       'timing' in nextOptions ||
-      'layoutMode' in nextOptions
+      'layoutMode' in nextOptions ||
+      'diagramKind' in nextOptions
     ) {
       const snap = cloneFlowSnapshot({
         nodes: nextOptions.nodes ?? this.nodes,
@@ -723,6 +759,8 @@ export class PallattuFlowCore {
         quadrant: 'quadrant' in nextOptions ? nextOptions.quadrant : this.quadrant,
         timing: 'timing' in nextOptions ? nextOptions.timing : this.timing,
         layoutMode: 'layoutMode' in nextOptions ? nextOptions.layoutMode : this.layoutMode,
+        direction: nextOptions.direction ?? this.getDirection(),
+        diagramKind: 'diagramKind' in nextOptions ? nextOptions.diagramKind : this.diagramKind,
       });
       this.nodes = snap.nodes;
       this.edges = snap.edges;
@@ -735,7 +773,18 @@ export class PallattuFlowCore {
       this.quadrant = snap.quadrant;
       this.timing = snap.timing;
       this.layoutMode = snap.layoutMode;
+      this.diagramKind = snap.diagramKind;
       this.history.clear();
+
+      const prevSelectedNodes = [...this.selectedNodeIds];
+      const prevSelectedEdges = [...this.selectedEdgeIds];
+      const nodeSet = new Set(this.nodes.map((n) => n.id));
+      const edgeSet = new Set(this.edges.map((e) => e.id));
+      this.selectedNodeIds = new Set(prevSelectedNodes.filter((id) => nodeSet.has(id)));
+      this.selectedEdgeIds = new Set(prevSelectedEdges.filter((id) => edgeSet.has(id)));
+      selectionChanged =
+        prevSelectedNodes.length !== this.selectedNodeIds.size ||
+        prevSelectedEdges.length !== this.selectedEdgeIds.size;
     }
 
     if (nextOptions.viewport) {
@@ -746,11 +795,27 @@ export class PallattuFlowCore {
       };
     }
 
+    const clampedZoom = this.clampZoom(this.viewport.zoom);
+    const zoomClamped = clampedZoom !== this.viewport.zoom;
+    if (zoomClamped) {
+      this.viewport = { ...this.viewport, zoom: clampedZoom };
+    }
+
     if ('showMinimap' in nextOptions) {
       this.minimapVisible = nextOptions.showMinimap ?? true;
     }
 
     this.render();
+    this.restoreFocusIfLost(wasFocusedInside);
+    if (selectionChanged) {
+      this.options.onSelect?.({
+        nodeIds: [...this.selectedNodeIds],
+        edgeIds: [...this.selectedEdgeIds],
+      });
+    }
+    if (zoomClamped || (nextOptions.viewport && this.viewport.zoom !== prevZoom)) {
+      this.options.onViewportChange?.({ ...this.viewport });
+    }
   }
 
   getState(): PallattuFlowState {
@@ -779,6 +844,8 @@ export class PallattuFlowCore {
       ...(snap.quadrant ? { quadrant: snap.quadrant } : {}),
       ...(snap.timing ? { timing: snap.timing } : {}),
       ...(snap.layoutMode ? { layoutMode: snap.layoutMode } : {}),
+      direction: this.getDirection(),
+      ...(this.diagramKind ? { diagramKind: this.diagramKind } : {}),
       viewport: { ...this.viewport },
       showMinimap: this.minimapVisible,
       fullscreen: this.fullscreen,
@@ -878,6 +945,7 @@ export class PallattuFlowCore {
       : computeGraphBounds(this.nodes, this.groups, DEFAULT_NODE_WIDTH, DEFAULT_NODE_HEIGHT, {
           layoutMode: this.layoutMode,
           direction: this.getDirection(),
+          edges: this.edges,
         });
     const rect = this.dom.viewport.getBoundingClientRect();
     const viewW = Math.max(240, rect.width);
@@ -916,19 +984,23 @@ export class PallattuFlowCore {
   }
 
   selectNodes(ids: string[]): void {
+    if (this.destroyed) return;
     this.applySelection(ids, []);
   }
 
   selectEdges(ids: string[]): void {
+    if (this.destroyed) return;
     this.applySelection([], ids);
   }
 
   clearSelection(): void {
+    if (this.destroyed) return;
     this.applySelection([], []);
   }
 
   undo(): boolean {
     if (this.destroyed || !this.isEditable()) return false;
+    const wasFocusedInside = this.isFocusInsideRoot();
     const prev = this.history.undo(this.captureSnapshot());
     if (!prev) return false;
     const hadSelection = this.selectedNodeIds.size > 0 || this.selectedEdgeIds.size > 0;
@@ -936,6 +1008,10 @@ export class PallattuFlowCore {
     this.edges = prev.edges;
     this.groups = prev.groups;
     this.layoutMode = prev.layoutMode;
+    this.diagramKind = prev.diagramKind;
+    if (prev.direction) {
+      this.options = { ...this.options, direction: prev.direction };
+    }
     this.sequence = prev.sequence;
     this.gitGraph = prev.gitGraph;
     this.timeline = prev.timeline;
@@ -946,6 +1022,7 @@ export class PallattuFlowCore {
     this.selectedNodeIds.clear();
     this.selectedEdgeIds.clear();
     this.render();
+    this.restoreFocusIfLost(wasFocusedInside);
     if (hadSelection) {
       this.options.onSelect?.({ nodeIds: [], edgeIds: [] });
     }
@@ -956,6 +1033,7 @@ export class PallattuFlowCore {
 
   redo(): boolean {
     if (this.destroyed || !this.isEditable()) return false;
+    const wasFocusedInside = this.isFocusInsideRoot();
     const next = this.history.redo(this.captureSnapshot());
     if (!next) return false;
     const hadSelection = this.selectedNodeIds.size > 0 || this.selectedEdgeIds.size > 0;
@@ -963,6 +1041,10 @@ export class PallattuFlowCore {
     this.edges = next.edges;
     this.groups = next.groups;
     this.layoutMode = next.layoutMode;
+    this.diagramKind = next.diagramKind;
+    if (next.direction) {
+      this.options = { ...this.options, direction: next.direction };
+    }
     this.sequence = next.sequence;
     this.gitGraph = next.gitGraph;
     this.timeline = next.timeline;
@@ -973,6 +1055,7 @@ export class PallattuFlowCore {
     this.selectedNodeIds.clear();
     this.selectedEdgeIds.clear();
     this.render();
+    this.restoreFocusIfLost(wasFocusedInside);
     if (hadSelection) {
       this.options.onSelect?.({ nodeIds: [], edgeIds: [] });
     }
@@ -1088,6 +1171,14 @@ export class PallattuFlowCore {
   destroy(): void {
     if (this.destroyed) return;
     this.destroyed = true;
+    this.selectedNodeIds.clear();
+    this.selectedEdgeIds.clear();
+    this.guides = [];
+    this.draftEdge = null;
+    this.marqueeRect = null;
+    this.portCandidates.clear();
+    this.pendingPortKey = null;
+    this.pendingHistoryBeforeDrag = false;
     this.dom.root.ownerDocument.removeEventListener('keydown', this.onDocEscape);
     this.detachInteractions();
     this.resizeObserver?.disconnect();

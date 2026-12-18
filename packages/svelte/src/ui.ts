@@ -1,9 +1,15 @@
 import {
   PallattuAccordion,
   PallattuAppShell,
+  PallattuAvatar,
+  PallattuAvatarGroup,
+  PallattuBadge,
   PallattuBanner,
   PallattuBreadcrumbs,
   PallattuCalendar,
+  PallattuCallout,
+  PallattuCard,
+  PallattuCardGrid,
   PallattuCarousel,
   PallattuChipGroup,
   PallattuCodeSnippet,
@@ -12,17 +18,24 @@ import {
   PallattuCommand,
   PallattuContextMenu,
   PallattuDatePicker,
+  PallattuDescriptionList,
   PallattuDialog,
+  PallattuDivider,
+  PallattuEmptyState,
   PallattuFileUpload,
   PallattuKanban,
+  PallattuKbd,
   PallattuMenu,
   PallattuOtpInput,
   PallattuPagination,
   PallattuPopover,
+  PallattuProgress,
   PallattuRating,
   PallattuSegmented,
+  PallattuSkeleton,
   PallattuSlider,
   PallattuSplitPane,
+  PallattuStatStrip,
   PallattuStepper,
   PallattuSwitch,
   PallattuTabs,
@@ -34,9 +47,15 @@ import {
   PallattuTree,
   type PallattuAccordionOptions,
   type PallattuAppShellOptions,
+  type PallattuAvatarGroupOptions,
+  type PallattuAvatarOptions,
+  type PallattuBadgeOptions,
   type PallattuBannerOptions,
   type PallattuBreadcrumbsOptions,
   type PallattuCalendarOptions,
+  type PallattuCalloutOptions,
+  type PallattuCardGridOptions,
+  type PallattuCardOptions,
   type PallattuCarouselOptions,
   type PallattuChipGroupOptions,
   type PallattuCodeSnippetOptions,
@@ -45,17 +64,24 @@ import {
   type PallattuCommandOptions,
   type PallattuContextMenuOptions,
   type PallattuDatePickerOptions,
+  type PallattuDescriptionListOptions,
   type PallattuDialogOptions,
+  type PallattuDividerOptions,
+  type PallattuEmptyStateOptions,
   type PallattuFileUploadOptions,
   type PallattuKanbanOptions,
+  type PallattuKbdOptions,
   type PallattuMenuOptions,
   type PallattuOtpInputOptions,
   type PallattuPaginationOptions,
   type PallattuPopoverOptions,
+  type PallattuProgressOptions,
   type PallattuRatingOptions,
   type PallattuSegmentedOptions,
+  type PallattuSkeletonOptions,
   type PallattuSliderOptions,
   type PallattuSplitPaneOptions,
+  type PallattuStatStripOptions,
   type PallattuStepperOptions,
   type PallattuSwitchOptions,
   type PallattuTabsOptions,
@@ -143,6 +169,19 @@ export type PallattuRatingActionParams = SvelteUiActionParams<PallattuRating, Pa
 export type PallattuOtpInputActionParams = SvelteUiActionParams<PallattuOtpInput, PallattuOtpInputOptions>;
 export type PallattuColorPickerActionParams = SvelteUiActionParams<PallattuColorPicker, PallattuColorPickerOptions>;
 export type PallattuTransferActionParams = SvelteUiActionParams<PallattuTransfer, PallattuTransferOptions>;
+export type PallattuBadgeActionParams = SvelteUiActionParams<PallattuBadge, PallattuBadgeOptions>;
+export type PallattuCalloutActionParams = SvelteUiActionParams<PallattuCallout, PallattuCalloutOptions>;
+export type PallattuStatStripActionParams = SvelteUiActionParams<PallattuStatStrip, PallattuStatStripOptions>;
+export type PallattuCardActionParams = SvelteUiActionParams<PallattuCard, PallattuCardOptions>;
+export type PallattuCardGridActionParams = SvelteUiActionParams<PallattuCardGrid, PallattuCardGridOptions>;
+export type PallattuEmptyStateActionParams = SvelteUiActionParams<PallattuEmptyState, PallattuEmptyStateOptions>;
+export type PallattuSkeletonActionParams = SvelteUiActionParams<PallattuSkeleton, PallattuSkeletonOptions>;
+export type PallattuProgressActionParams = SvelteUiActionParams<PallattuProgress, PallattuProgressOptions>;
+export type PallattuAvatarActionParams = SvelteUiActionParams<PallattuAvatar, PallattuAvatarOptions>;
+export type PallattuAvatarGroupActionParams = SvelteUiActionParams<PallattuAvatarGroup, PallattuAvatarGroupOptions>;
+export type PallattuDescriptionListActionParams = SvelteUiActionParams<PallattuDescriptionList, PallattuDescriptionListOptions>;
+export type PallattuKbdActionParams = SvelteUiActionParams<PallattuKbd, PallattuKbdOptions>;
+export type PallattuDividerActionParams = SvelteUiActionParams<PallattuDivider, PallattuDividerOptions>;
 
 export const pallattuTabs = createSvelteUiAction<PallattuTabs, PallattuTabsOptions>(PallattuTabs);
 export const pallattuAccordion = createSvelteUiAction<PallattuAccordion, PallattuAccordionOptions>(PallattuAccordion);
@@ -177,3 +216,16 @@ export const pallattuRating = createSvelteUiAction<PallattuRating, PallattuRatin
 export const pallattuOtpInput = createSvelteUiAction<PallattuOtpInput, PallattuOtpInputOptions>(PallattuOtpInput);
 export const pallattuColorPicker = createSvelteUiAction<PallattuColorPicker, PallattuColorPickerOptions>(PallattuColorPicker);
 export const pallattuTransfer = createSvelteUiAction<PallattuTransfer, PallattuTransferOptions>(PallattuTransfer);
+export const pallattuBadge = createSvelteUiAction<PallattuBadge, PallattuBadgeOptions>(PallattuBadge);
+export const pallattuCallout = createSvelteUiAction<PallattuCallout, PallattuCalloutOptions>(PallattuCallout);
+export const pallattuStatStrip = createSvelteUiAction<PallattuStatStrip, PallattuStatStripOptions>(PallattuStatStrip);
+export const pallattuCard = createSvelteUiAction<PallattuCard, PallattuCardOptions>(PallattuCard);
+export const pallattuCardGrid = createSvelteUiAction<PallattuCardGrid, PallattuCardGridOptions>(PallattuCardGrid);
+export const pallattuEmptyState = createSvelteUiAction<PallattuEmptyState, PallattuEmptyStateOptions>(PallattuEmptyState);
+export const pallattuSkeleton = createSvelteUiAction<PallattuSkeleton, PallattuSkeletonOptions>(PallattuSkeleton);
+export const pallattuProgress = createSvelteUiAction<PallattuProgress, PallattuProgressOptions>(PallattuProgress);
+export const pallattuAvatar = createSvelteUiAction<PallattuAvatar, PallattuAvatarOptions>(PallattuAvatar);
+export const pallattuAvatarGroup = createSvelteUiAction<PallattuAvatarGroup, PallattuAvatarGroupOptions>(PallattuAvatarGroup);
+export const pallattuDescriptionList = createSvelteUiAction<PallattuDescriptionList, PallattuDescriptionListOptions>(PallattuDescriptionList);
+export const pallattuKbd = createSvelteUiAction<PallattuKbd, PallattuKbdOptions>(PallattuKbd);
+export const pallattuDivider = createSvelteUiAction<PallattuDivider, PallattuDividerOptions>(PallattuDivider);

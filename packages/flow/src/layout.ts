@@ -1,3 +1,4 @@
+import { routeAllFlowEdges } from './routing.js';
 import {
   DEFAULT_FLOW_NODE_HEIGHT,
   DEFAULT_FLOW_NODE_WIDTH,
@@ -34,21 +35,28 @@ function breakCyclesDfs(
   const state = new Map<string, number>();
   const backEdgeIds = new Set<string>();
 
-  const dfs = (id: string): void => {
-    state.set(id, 1);
-    for (const edge of outgoing.get(id) ?? []) {
-      const nextState = state.get(edge.targetNodeId) ?? 0;
-      if (nextState === 1) {
-        backEdgeIds.add(edge.id);
-      } else if (nextState === 0) {
-        dfs(edge.targetNodeId);
+  for (const node of nodes) {
+    if ((state.get(node.id) ?? 0) !== 0) continue;
+    const frames: Array<{ id: string; nextIdx: number }> = [{ id: node.id, nextIdx: 0 }];
+    state.set(node.id, 1);
+
+    while (frames.length > 0) {
+      const frame = frames[frames.length - 1]!;
+      const outEdges = outgoing.get(frame.id) ?? [];
+      if (frame.nextIdx < outEdges.length) {
+        const edge = outEdges[frame.nextIdx++]!;
+        const nextState = state.get(edge.targetNodeId) ?? 0;
+        if (nextState === 1) {
+          backEdgeIds.add(edge.id);
+        } else if (nextState === 0) {
+          state.set(edge.targetNodeId, 1);
+          frames.push({ id: edge.targetNodeId, nextIdx: 0 });
+        }
+      } else {
+        frames.pop();
+        state.set(frame.id, 2);
       }
     }
-    state.set(id, 2);
-  };
-
-  for (const node of nodes) {
-    if ((state.get(node.id) ?? 0) === 0) dfs(node.id);
   }
 
   const acyclicEdges: Array<{ id: string; from: string; to: string }> = [];
@@ -204,24 +212,17 @@ function buildGroupAncestors(groups: readonly FlowGroup[]): Map<string, Set<stri
   const byId = new Map(groups.map((g) => [g.id, g]));
   const memo = new Map<string, Set<string>>();
 
-  const visit = (id: string, stack = new Set<string>()): Set<string> => {
-    const cached = memo.get(id);
-    if (cached) return cached;
+  for (const g of groups) {
     const out = new Set<string>();
-    const grp = byId.get(id);
-    if (grp?.parentGroupId && grp.parentGroupId !== id && byId.has(grp.parentGroupId) && !stack.has(grp.parentGroupId)) {
-      out.add(grp.parentGroupId);
-      stack.add(id);
-      for (const anc of visit(grp.parentGroupId, stack)) {
-        out.add(anc);
-      }
-      stack.delete(id);
+    const seen = new Set<string>([g.id]);
+    let cur = byId.get(g.id)?.parentGroupId;
+    while (cur && byId.has(cur) && !seen.has(cur)) {
+      out.add(cur);
+      seen.add(cur);
+      cur = byId.get(cur)?.parentGroupId;
     }
-    memo.set(id, out);
-    return out;
-  };
-
-  for (const g of groups) visit(g.id);
+    memo.set(g.id, out);
+  }
   return memo;
 }
 
@@ -238,20 +239,21 @@ function collectSubtreeNodeIds(
     }
   }
   const memo = new Map<string, string[]>();
-  const collect = (groupId: string, seen = new Set<string>()): string[] => {
-    const cached = memo.get(groupId);
-    if (cached) return cached;
-    if (seen.has(groupId)) return [];
-    seen.add(groupId);
-    const out = [...(directNodeIdsByGroup.get(groupId) ?? [])];
-    for (const childId of childrenByParent.get(groupId) ?? []) {
-      out.push(...collect(childId, seen));
+  for (const g of groups) {
+    const out: string[] = [];
+    const seen = new Set<string>();
+    const queue: string[] = [g.id];
+    while (queue.length > 0) {
+      const gid = queue.pop()!;
+      if (seen.has(gid)) continue;
+      seen.add(gid);
+      out.push(...(directNodeIdsByGroup.get(gid) ?? []));
+      for (const childId of childrenByParent.get(gid) ?? []) {
+        if (!seen.has(childId)) queue.push(childId);
+      }
     }
-    seen.delete(groupId);
-    memo.set(groupId, out);
-    return out;
-  };
-  for (const g of groups) collect(g.id);
+    memo.set(g.id, out);
+  }
   return memo;
 }
 
@@ -440,12 +442,62 @@ export function computeGroupBounds(
     .filter((gb): gb is FlowGroupBounds => Boolean(gb));
 }
 
+export function estimateEdgeLabelBox(
+  text: string,
+  x: number,
+  y: number,
+  fontSize: number,
+  verticalAnchor: 'above' | 'center'
+): FlowRect {
+  const lines = text.split(/\r?\n/);
+  let maxLineWidth = 0;
+  for (const line of lines) {
+    let w = 0;
+    for (let i = 0; i < line.length; i++) {
+      const ch = line[i]!;
+      if (ch === 'W' || ch === 'M' || ch === 'm' || ch === 'w' || ch === '@') {
+        w += fontSize * 0.96;
+      } else if (
+        ch === 'i' ||
+        ch === 'l' ||
+        ch === 'I' ||
+        ch === '.' ||
+        ch === ',' ||
+        ch === ':' ||
+        ch === ' '
+      ) {
+        w += fontSize * 0.36;
+      } else if (ch >= 'A' && ch <= 'Z') {
+        w += fontSize * 0.74;
+      } else {
+        w += fontSize * 0.62;
+      }
+    }
+    if (w > maxLineWidth) maxLineWidth = w;
+  }
+  const padX = 16;
+  const lineH = fontSize * 1.3;
+  const totalH = Math.max(lineH, lines.length * lineH) + 6;
+  const width = maxLineWidth + padX * 2;
+  const topY = verticalAnchor === 'above' ? y - 6 - totalH + 4 : y - totalH / 2;
+  return {
+    x: x - width / 2,
+    y: topY,
+    width,
+    height: totalH,
+  };
+}
+
 export function computeGraphBounds(
   nodes: readonly FlowNode[],
   groups: readonly FlowGroup[] = [],
   defaultWidth = DEFAULT_NODE_WIDTH,
   defaultHeight = DEFAULT_NODE_HEIGHT,
-  layoutOptions?: { layoutMode?: FlowLayoutMode; direction?: FlowLayoutDirection }
+  layoutOptions?: {
+    layoutMode?: FlowLayoutMode;
+    direction?: FlowLayoutDirection;
+    edges?: readonly FlowEdge[];
+  }
 ): FlowRect {
   if (nodes.length === 0) return { x: 0, y: 0, width: 0, height: 0 };
 
@@ -454,19 +506,62 @@ export function computeGraphBounds(
   let maxX = Number.NEGATIVE_INFINITY;
   let maxY = Number.NEGATIVE_INFINITY;
 
+  const includeRect = (r: FlowRect): void => {
+    if (r.x < minX) minX = r.x;
+    if (r.y < minY) minY = r.y;
+    if (r.x + r.width > maxX) maxX = r.x + r.width;
+    if (r.y + r.height > maxY) maxY = r.y + r.height;
+  };
+
   for (const node of nodes) {
     const { width: w, height: h } = resolveNodeSize(node, defaultWidth, defaultHeight);
-    if (node.x < minX) minX = node.x;
-    if (node.y < minY) minY = node.y;
-    if (node.x + w > maxX) maxX = node.x + w;
-    if (node.y + h > maxY) maxY = node.y + h;
+    includeRect({ x: node.x, y: node.y, width: w, height: h });
   }
 
   for (const gb of computeGroupBounds(nodes, groups, defaultWidth, defaultHeight, layoutOptions)) {
-    if (gb.x < minX) minX = gb.x;
-    if (gb.y < minY) minY = gb.y;
-    if (gb.x + gb.width > maxX) maxX = gb.x + gb.width;
-    if (gb.y + gb.height > maxY) maxY = gb.y + gb.height;
+    includeRect(gb);
+  }
+
+  if (layoutOptions?.edges && layoutOptions.edges.length > 0) {
+    const routedEdges = routeAllFlowEdges(nodes, layoutOptions.edges, {
+      direction: layoutOptions.direction,
+      defaultWidth,
+      defaultHeight,
+    });
+    const edgeMap = new Map(layoutOptions.edges.map((e) => [e.id, e]));
+    for (const routed of routedEdges) {
+      for (const pt of routed.points) {
+        includeRect({ x: pt.x - 6, y: pt.y - 6, width: 12, height: 12 });
+      }
+      const edge = edgeMap.get(routed.edgeId);
+      if (edge?.label) {
+        includeRect(
+          estimateEdgeLabelBox(edge.label, routed.labelPosition.x, routed.labelPosition.y, 11, 'above')
+        );
+      }
+      if (edge?.sourceLabel && routed.sourceLabelPosition) {
+        includeRect(
+          estimateEdgeLabelBox(
+            edge.sourceLabel,
+            routed.sourceLabelPosition.x,
+            routed.sourceLabelPosition.y,
+            10.5,
+            'center'
+          )
+        );
+      }
+      if (edge?.targetLabel && routed.targetLabelPosition) {
+        includeRect(
+          estimateEdgeLabelBox(
+            edge.targetLabel,
+            routed.targetLabelPosition.x,
+            routed.targetLabelPosition.y,
+            10.5,
+            'center'
+          )
+        );
+      }
+    }
   }
 
   return { x: minX, y: minY, width: maxX - minX, height: maxY - minY };
@@ -634,7 +729,10 @@ export function autoLayoutFlowGraph(
     }
     return total;
   });
-  const maxMinorSpan = Math.max(0, ...layerMinorSpans);
+  let maxMinorSpan = 0;
+  for (const span of layerMinorSpans) {
+    if (span > maxMinorSpan) maxMinorSpan = span;
+  }
 
   const orderedLayers = reversedAxis ? [...layers].reverse() : layers;
   const orderedBreadths = reversedAxis ? [...rankBreadths].reverse() : rankBreadths;

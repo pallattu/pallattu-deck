@@ -75,6 +75,7 @@ export interface BuildTimingSvgOptions {
   theme?: FlowTheme;
   padding?: number;
   title?: string;
+  idPrefix?: string;
 }
 
 const TIMING_PALETTE = ['#2563eb', '#0d9488', '#7c3aed', '#d97706', '#0284c7'];
@@ -332,12 +333,13 @@ export function buildTimingSvgMarkup(
   const vbW = layout.bounds.width + pad * 2;
   const vbH = layout.bounds.height + pad * 2;
 
+  const markerId = options.idPrefix ? `${options.idPrefix}timing-arrow` : 'pf-timing-arrow';
   const parts: string[] = [];
   parts.push(
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${vbX} ${vbY} ${vbW} ${vbH}" width="${vbW}" height="${vbH}" role="img" aria-label="${escapeXml(options.title ?? timing.title ?? 'Timing diagram')}">`
   );
   parts.push(
-    `<defs><marker id="pf-timing-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="${msgStroke}"/></marker></defs>`
+    `<defs><marker id="${escapeXml(markerId)}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="${msgStroke}"/></marker></defs>`
   );
   parts.push(`<rect x="${vbX}" y="${vbY}" width="${vbW}" height="${vbH}" fill="${bg}"/>`);
 
@@ -416,7 +418,7 @@ export function buildTimingSvgMarkup(
   for (const m of layout.messages) {
     parts.push(`<g data-timing-message="${escapeXml(m.id)}">`);
     parts.push(
-      `<line x1="${m.x1}" y1="${m.y1}" x2="${m.x2}" y2="${m.y2}" stroke="${msgStroke}" stroke-width="1.75" marker-end="url(#pf-timing-arrow)"/>`
+      `<line x1="${m.x1}" y1="${m.y1}" x2="${m.x2}" y2="${m.y2}" stroke="${msgStroke}" stroke-width="1.75" marker-end="url(#${escapeXml(markerId)})"/>`
     );
     if (m.label) {
       const pillW = Math.max(28, m.label.length * 6.5 + 12);

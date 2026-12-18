@@ -85,4 +85,54 @@ describe('flow hierarchical layout and bounds', () => {
     });
     expect(computeGraphBounds([], groups)).toEqual({ x: 0, y: 0, width: 0, height: 0 });
   });
+
+  it('auto-layouts 10,000-node acyclic and cyclic chains without stack overflow (F24)', () => {
+    const count = 10_000;
+    const deepNodes: FlowNode[] = [];
+    const deepEdges: FlowEdge[] = [];
+    for (let i = 0; i < count; i++) {
+      deepNodes.push({ id: `n${i}`, label: `Node ${i}`, x: 0, y: 0 });
+      if (i > 0) {
+        deepEdges.push({ id: `e${i}`, sourceNodeId: `n${i - 1}`, targetNodeId: `n${i}` });
+      }
+    }
+
+    const acyclic = autoLayoutFlowGraph(deepNodes, deepEdges, { direction: 'LR' });
+    expect(acyclic.nodes).toHaveLength(count);
+    expect(acyclic.layers).toHaveLength(count);
+    expect(acyclic.reversedEdgeIds).toEqual([]);
+
+    const cyclic = autoLayoutFlowGraph(
+      deepNodes,
+      [...deepEdges, { id: 'back', sourceNodeId: `n${count - 1}`, targetNodeId: 'n0' }],
+      { direction: 'LR' }
+    );
+    expect(cyclic.nodes).toHaveLength(count);
+    expect(cyclic.reversedEdgeIds).toEqual(['back']);
+  });
+
+  it('expands graph bounds to contain long edge labels and endpoint labels (F25)', () => {
+    const nodes: FlowNode[] = [
+      { id: 'a', label: 'A', x: 100, y: 100, width: 120, height: 60 },
+      { id: 'b', label: 'B', x: 320, y: 100, width: 120, height: 60 },
+    ];
+    const edges: FlowEdge[] = [
+      {
+        id: 'e1',
+        sourceNodeId: 'a',
+        targetNodeId: 'b',
+        label: 'W'.repeat(80),
+        sourceLabel: '0..*',
+        targetLabel: '1..*',
+      },
+    ];
+    const nodeOnly = computeGraphBounds(nodes, []);
+    const withEdges = computeGraphBounds(nodes, [], DEFAULT_NODE_WIDTH, DEFAULT_NODE_HEIGHT, {
+      direction: 'LR',
+      edges,
+    });
+    expect(withEdges.x).toBeLessThan(nodeOnly.x);
+    expect(withEdges.x + withEdges.width).toBeGreaterThan(nodeOnly.x + nodeOnly.width);
+    expect(withEdges.width).toBeGreaterThan(800);
+  });
 });

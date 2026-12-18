@@ -1,5 +1,6 @@
 import type { DeckDensity, DeckThemeTokens } from '@pallattu/deck';
 import { DOC_PAGES, type DocPage } from './docs-content.js';
+import type { DocSection } from './docs-types.js';
 import { mountThemeBuilder } from './theme-builder.js';
 
 export interface SearchEntry {
@@ -61,200 +62,19 @@ export class DocsController {
     const crumbTrail = page.parentTitle
       ? `<span>Docs</span><span>/</span><span>${escapeHtml(page.parentTitle)}</span><span>/</span><strong>${escapeHtml(page.title)}</strong>`
       : `<span>Docs</span><span>/</span><span>${escapeHtml(page.category)}</span><span>/</span><strong>${escapeHtml(page.title)}</strong>`;
-    const highlightsHtml =
-      page.highlights && page.highlights.length > 0
-        ? `<div class="docs-highlights">${page.highlights
-            .map((item) => `<span class="docs-pill">${escapeHtml(item)}</span>`)
-            .join('')}</div>`
-        : '';
-    const takeawaysHtml =
-      page.takeaways && page.takeaways.length > 0
-        ? `<ul class="docs-takeaways" aria-label="Key takeaways">${page.takeaways
-            .map((note) => `<li>${escapeHtml(note)}</li>`)
-            .join('')}</ul>`
-        : '';
+    const metaHtml = renderDocHeaderMeta(page);
     header.innerHTML = `
       <div class="docs-breadcrumb">
         ${crumbTrail}
       </div>
       <h2>${escapeHtml(page.title)}</h2>
       <p class="docs-summary">${escapeHtml(page.summary)}</p>
-      ${highlightsHtml}
-      ${takeawaysHtml}
+      ${metaHtml}
     `;
     article.appendChild(header);
 
-    let pendingThemeBuilderHost: HTMLElement | null = null;
-
-    for (const sec of page.sections) {
-      const sectionEl = document.createElement('section');
-      sectionEl.className = 'docs-section';
-      sectionEl.id = `doc-sec-${sec.id}`;
-
-      const h3 = document.createElement('h3');
-      h3.textContent = sec.heading;
-      sectionEl.appendChild(h3);
-
-      for (const pText of sec.paragraphs ?? []) {
-        const p = document.createElement('p');
-        p.textContent = pText;
-        sectionEl.appendChild(p);
-      }
-
-      if (sec.mountThemeBuilder) {
-        const builderHost = document.createElement('div');
-        builderHost.id = 'docs-theme-builder-host';
-        sectionEl.appendChild(builderHost);
-        pendingThemeBuilderHost = builderHost;
-      }
-
-      if (sec.codeTabs && sec.codeTabs.length > 0) {
-        const tabs = sec.codeTabs;
-        let activeTabIndex = 0;
-
-        const codeWrap = document.createElement('div');
-        codeWrap.className = 'docs-code-block';
-
-        const bar = document.createElement('div');
-        bar.className = 'docs-code-bar';
-
-        const tabStrip = document.createElement('div');
-        tabStrip.className = 'docs-code-tabs';
-        tabStrip.setAttribute('role', 'tablist');
-
-        const pre = document.createElement('pre');
-        const code = document.createElement('code');
-        code.textContent = tabs[0]!.content;
-        pre.appendChild(code);
-
-        const tabButtons: HTMLButtonElement[] = [];
-        tabs.forEach((tab, tabIdx) => {
-          const tabBtn = document.createElement('button');
-          tabBtn.type = 'button';
-          tabBtn.className = `docs-code-tab${tabIdx === 0 ? ' active' : ''}`;
-          tabBtn.setAttribute('role', 'tab');
-          tabBtn.setAttribute('aria-selected', String(tabIdx === 0));
-          tabBtn.textContent = tab.label;
-          tabBtn.addEventListener('click', () => {
-            activeTabIndex = tabIdx;
-            code.textContent = tab.content;
-            tabButtons.forEach((b, bi) => {
-              b.classList.toggle('active', bi === tabIdx);
-              b.setAttribute('aria-selected', String(bi === tabIdx));
-            });
-          });
-          tabButtons.push(tabBtn);
-          tabStrip.appendChild(tabBtn);
-        });
-
-        const copyBtn = document.createElement('button');
-        copyBtn.type = 'button';
-        copyBtn.className = 'demo-btn';
-        copyBtn.textContent = 'Copy';
-        copyBtn.addEventListener('click', async () => {
-          const snippet = tabs[activeTabIndex]?.content ?? '';
-          try {
-            await navigator.clipboard.writeText(snippet);
-          } catch {
-            // Clipboard may be unavailable in non-HTTPS contexts
-          }
-          copyBtn.textContent = 'Copied!';
-          setTimeout(() => {
-            copyBtn.textContent = 'Copy';
-          }, 1400);
-        });
-
-        bar.append(tabStrip, copyBtn);
-        codeWrap.append(bar, pre);
-        sectionEl.appendChild(codeWrap);
-      } else if (sec.code) {
-        const codeWrap = document.createElement('div');
-        codeWrap.className = 'docs-code-block';
-
-        const bar = document.createElement('div');
-        bar.className = 'docs-code-bar';
-        const label = document.createElement('span');
-        label.textContent = sec.code.label;
-        const copyBtn = document.createElement('button');
-        copyBtn.type = 'button';
-        copyBtn.className = 'demo-btn';
-        copyBtn.textContent = 'Copy';
-        const snippet = sec.code.content;
-        copyBtn.addEventListener('click', async () => {
-          try {
-            await navigator.clipboard.writeText(snippet);
-          } catch {
-            // Clipboard may be unavailable in non-HTTPS contexts
-          }
-          copyBtn.textContent = 'Copied!';
-          setTimeout(() => {
-            copyBtn.textContent = 'Copy';
-          }, 1400);
-        });
-        bar.append(label, copyBtn);
-
-        const pre = document.createElement('pre');
-        const code = document.createElement('code');
-        code.textContent = sec.code.content;
-        pre.appendChild(code);
-
-        codeWrap.append(bar, pre);
-        sectionEl.appendChild(codeWrap);
-      }
-
-      if (sec.apiRows && sec.apiRows.length > 0) {
-        const tableWrap = document.createElement('div');
-        tableWrap.className = 'docs-table-wrap';
-        const table = document.createElement('table');
-        table.className = 'docs-table';
-        table.innerHTML = `
-          <thead>
-            <tr>
-              <th>Property / Method</th>
-              <th>Type</th>
-              <th>Description</th>
-            </tr>
-          </thead>
-          <tbody>
-            ${sec.apiRows
-              .map(
-                (r) => `<tr>
-              <td><code>${escapeHtml(r.name)}</code></td>
-              <td><code class="docs-type">${escapeHtml(r.type)}</code></td>
-              <td>${escapeHtml(r.description)}</td>
-            </tr>`
-              )
-              .join('')}
-          </tbody>
-        `;
-        tableWrap.appendChild(table);
-        sectionEl.appendChild(tableWrap);
-      }
-
-      if (sec.table) {
-        const tableWrap = document.createElement('div');
-        tableWrap.className = 'docs-table-wrap';
-        const table = document.createElement('table');
-        table.className = 'docs-table';
-        table.innerHTML = `
-          <thead>
-            <tr>${sec.table.headers.map((h) => `<th>${escapeHtml(h)}</th>`).join('')}</tr>
-          </thead>
-          <tbody>
-            ${sec.table.rows
-              .map(
-                (row) =>
-                  `<tr>${row.map((cell, ci) => `<td>${ci === 0 ? `<code>${escapeHtml(cell)}</code>` : renderCellWithLinks(cell)}</td>`).join('')}</tr>`
-              )
-              .join('')}
-          </tbody>
-        `;
-        tableWrap.appendChild(table);
-        sectionEl.appendChild(tableWrap);
-      }
-
-      article.appendChild(sectionEl);
-    }
+    const { fragment, pendingThemeBuilderHost } = renderDocSections(page);
+    article.appendChild(fragment);
 
     // Prev / Next footer
     const footer = document.createElement('nav');
@@ -432,6 +252,209 @@ export function initQuickSearch(options: {
       dialog.close();
     }
   });
+}
+
+export function renderDocHeaderMeta(page: DocPage): string {
+  const highlightsHtml =
+    page.highlights && page.highlights.length > 0
+      ? `<div class="docs-highlights">${page.highlights
+          .map((item) => `<span class="docs-pill">${escapeHtml(item)}</span>`)
+          .join('')}</div>`
+      : '';
+  const takeawaysHtml =
+    page.takeaways && page.takeaways.length > 0
+      ? `<ul class="docs-takeaways" aria-label="Key takeaways">${page.takeaways
+          .map((note) => `<li>${escapeHtml(note)}</li>`)
+          .join('')}</ul>`
+      : '';
+  return `${highlightsHtml}${takeawaysHtml}`;
+}
+
+export function renderDocSections(
+  page: DocPage,
+  options?: {
+    headingTag?: 'h3' | 'h4';
+    idPrefix?: string;
+    sectionFilter?: (section: DocSection) => boolean;
+  }
+): { fragment: DocumentFragment; pendingThemeBuilderHost: HTMLElement | null } {
+  const headingTag = options?.headingTag ?? 'h3';
+  const idPrefix = options?.idPrefix ?? 'doc-sec-';
+  const fragment = document.createDocumentFragment();
+  let pendingThemeBuilderHost: HTMLElement | null = null;
+
+  for (const sec of page.sections) {
+    if (options?.sectionFilter && !options.sectionFilter(sec)) continue;
+    const sectionEl = document.createElement('section');
+    sectionEl.className = 'docs-section';
+    sectionEl.id = `${idPrefix}${sec.id}`;
+
+    const headingEl = document.createElement(headingTag);
+    headingEl.textContent = sec.heading;
+    sectionEl.appendChild(headingEl);
+
+    for (const pText of sec.paragraphs ?? []) {
+      const p = document.createElement('p');
+      p.textContent = pText;
+      sectionEl.appendChild(p);
+    }
+
+    if (sec.mountThemeBuilder) {
+      const builderHost = document.createElement('div');
+      builderHost.id = 'docs-theme-builder-host';
+      sectionEl.appendChild(builderHost);
+      pendingThemeBuilderHost = builderHost;
+    }
+
+    if (sec.codeTabs && sec.codeTabs.length > 0) {
+      const tabs = sec.codeTabs;
+      let activeTabIndex = 0;
+
+      const codeWrap = document.createElement('div');
+      codeWrap.className = 'docs-code-block';
+
+      const bar = document.createElement('div');
+      bar.className = 'docs-code-bar';
+
+      const tabStrip = document.createElement('div');
+      tabStrip.className = 'docs-code-tabs';
+      tabStrip.setAttribute('role', 'tablist');
+
+      const pre = document.createElement('pre');
+      const code = document.createElement('code');
+      code.textContent = tabs[0]!.content;
+      pre.appendChild(code);
+
+      const tabButtons: HTMLButtonElement[] = [];
+      tabs.forEach((tab, tabIdx) => {
+        const tabBtn = document.createElement('button');
+        tabBtn.type = 'button';
+        tabBtn.className = `docs-code-tab${tabIdx === 0 ? ' active' : ''}`;
+        tabBtn.setAttribute('role', 'tab');
+        tabBtn.setAttribute('aria-selected', String(tabIdx === 0));
+        tabBtn.textContent = tab.label;
+        tabBtn.addEventListener('click', () => {
+          activeTabIndex = tabIdx;
+          code.textContent = tab.content;
+          tabButtons.forEach((b, bi) => {
+            b.classList.toggle('active', bi === tabIdx);
+            b.setAttribute('aria-selected', String(bi === tabIdx));
+          });
+        });
+        tabButtons.push(tabBtn);
+        tabStrip.appendChild(tabBtn);
+      });
+
+      const copyBtn = document.createElement('button');
+      copyBtn.type = 'button';
+      copyBtn.className = 'demo-btn';
+      copyBtn.textContent = 'Copy';
+      copyBtn.addEventListener('click', async () => {
+        const snippet = tabs[activeTabIndex]?.content ?? '';
+        try {
+          await navigator.clipboard.writeText(snippet);
+        } catch {
+          // Clipboard may be unavailable in non-HTTPS contexts
+        }
+        copyBtn.textContent = 'Copied!';
+        setTimeout(() => {
+          copyBtn.textContent = 'Copy';
+        }, 1400);
+      });
+
+      bar.append(tabStrip, copyBtn);
+      codeWrap.append(bar, pre);
+      sectionEl.appendChild(codeWrap);
+    } else if (sec.code) {
+      const codeWrap = document.createElement('div');
+      codeWrap.className = 'docs-code-block';
+
+      const bar = document.createElement('div');
+      bar.className = 'docs-code-bar';
+      const label = document.createElement('span');
+      label.textContent = sec.code.label;
+      const copyBtn = document.createElement('button');
+      copyBtn.type = 'button';
+      copyBtn.className = 'demo-btn';
+      copyBtn.textContent = 'Copy';
+      const snippet = sec.code.content;
+      copyBtn.addEventListener('click', async () => {
+        try {
+          await navigator.clipboard.writeText(snippet);
+        } catch {
+          // Clipboard may be unavailable in non-HTTPS contexts
+        }
+        copyBtn.textContent = 'Copied!';
+        setTimeout(() => {
+          copyBtn.textContent = 'Copy';
+        }, 1400);
+      });
+      bar.append(label, copyBtn);
+
+      const pre = document.createElement('pre');
+      const code = document.createElement('code');
+      code.textContent = sec.code.content;
+      pre.appendChild(code);
+
+      codeWrap.append(bar, pre);
+      sectionEl.appendChild(codeWrap);
+    }
+
+    if (sec.apiRows && sec.apiRows.length > 0) {
+      const tableWrap = document.createElement('div');
+      tableWrap.className = 'docs-table-wrap';
+      const table = document.createElement('table');
+      table.className = 'docs-table';
+      table.innerHTML = `
+        <thead>
+          <tr>
+            <th>Property / Method</th>
+            <th>Type</th>
+            <th>Description</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${sec.apiRows
+            .map(
+              (r) => `<tr>
+            <td><code>${escapeHtml(r.name)}</code></td>
+            <td><code class="docs-type">${escapeHtml(r.type)}</code></td>
+            <td>${escapeHtml(r.description)}</td>
+          </tr>`
+            )
+            .join('')}
+        </tbody>
+      `;
+      tableWrap.appendChild(table);
+      sectionEl.appendChild(tableWrap);
+    }
+
+    if (sec.table) {
+      const tableWrap = document.createElement('div');
+      tableWrap.className = 'docs-table-wrap';
+      const table = document.createElement('table');
+      table.className = 'docs-table';
+      table.innerHTML = `
+        <thead>
+          <tr>${sec.table.headers.map((h) => `<th>${escapeHtml(h)}</th>`).join('')}</tr>
+        </thead>
+        <tbody>
+          ${sec.table.rows
+            .map(
+              (row) =>
+                `<tr>${row.map((cell, ci) => `<td>${ci === 0 ? `<code>${escapeHtml(cell)}</code>` : renderCellWithLinks(cell)}</td>`).join('')}</tr>`
+            )
+            .join('')}
+        </tbody>
+      `;
+      tableWrap.appendChild(table);
+      sectionEl.appendChild(tableWrap);
+    }
+
+    fragment.appendChild(sectionEl);
+  }
+
+  return { fragment, pendingThemeBuilderHost };
 }
 
 function escapeHtml(text: string): string {

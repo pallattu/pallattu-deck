@@ -91,6 +91,37 @@ web -> api: POST /session</code></pre>
     });
     await expect(figures.nth(0)).toHaveAttribute('data-pf-ext-theme', 'dark');
 
+    // F28: Replace source text of rendered block (preserving Diagram/Source choice) and remove source block
+    await sourceBtn.click();
+    await expect(sourceBtn).toHaveAttribute('aria-pressed', 'true');
+    await page.evaluate(() => {
+      const code = document.querySelector('.highlight-source-pallattu-flow code')!;
+      code.textContent = 'flow LR\nupdated(Updated Gateway) --> db[(Users DB)]';
+    });
+    await expect(figures).toHaveCount(3);
+    // Source view preserved while updated figure renders when switched back to Diagram
+    await expect(sourceBtn).toHaveAttribute('aria-pressed', 'true');
+    await diagramBtn.click();
+    await expect(figures.nth(0)).toContainText('Updated Gateway');
+
+    // Removing the dynamic pre element disposes its rendered figure without leaving stale diagrams
+    await page.evaluate(() => {
+      document.querySelector('pre[lang="pallattu-flow-json"]')?.remove();
+    });
+    await expect(figures).toHaveCount(2);
+
+    // F29: Body-level data-theme changes when no root theme override exists
+    await page.evaluate(() => {
+      document.documentElement.removeAttribute('data-color-mode');
+      document.body.setAttribute('data-theme', 'dark');
+    });
+    await expect(figures.nth(0)).toHaveAttribute('data-pf-ext-theme', 'dark');
+
+    await page.evaluate(() => {
+      document.body.removeAttribute('data-theme');
+    });
+    await expect(figures.nth(0)).toHaveAttribute('data-pf-ext-theme', 'light');
+
     expect(consoleErrors).toEqual([]);
     expect(pageErrors).toEqual([]);
   });

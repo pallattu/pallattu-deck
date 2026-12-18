@@ -19,8 +19,21 @@ import { GeoMapChartView } from '../src/charts/geo.js';
 import { KpiCardView } from '../src/charts/kpi.js';
 import { SankeyChartView } from '../src/charts/sankey.js';
 import {
+  PallattuAvatarGroupView,
+  PallattuAvatarView,
+  PallattuBadgeView,
   PallattuCalendarView,
+  PallattuCalloutView,
+  PallattuCardGridView,
+  PallattuCardView,
   PallattuComboboxView,
+  PallattuDescriptionListView,
+  PallattuDividerView,
+  PallattuEmptyStateView,
+  PallattuKbdView,
+  PallattuProgressView,
+  PallattuSkeletonView,
+  PallattuStatStripView,
   PallattuTabsView,
   PallattuToastView,
   PallattuTreeView,
@@ -123,6 +136,19 @@ describe('@pallattu/react SSR rendering', () => {
       ['ssr-ui-toast', createElement(PallattuToastView, { className: 'ssr-ui-toast' })],
       ['ssr-ui-combo', createElement(PallattuComboboxView, { options: [], className: 'ssr-ui-combo' })],
       ['ssr-ui-tree', createElement(PallattuTreeView, { nodes: [], className: 'ssr-ui-tree' })],
+      ['ssr-ui-badge', createElement(PallattuBadgeView, { label: 'Live', tone: 'success', className: 'ssr-ui-badge' })],
+      ['ssr-ui-callout', createElement(PallattuCalloutView, { title: 'Note', body: 'Saved', className: 'ssr-ui-callout' })],
+      ['ssr-ui-stat-strip', createElement(PallattuStatStripView, { items: [{ label: 'Users', value: '42' }], className: 'ssr-ui-stat-strip' })],
+      ['ssr-ui-card', createElement(PallattuCardView, { title: 'Workspace', className: 'ssr-ui-card' })],
+      ['ssr-ui-card-grid', createElement(PallattuCardGridView, { cards: [{ title: 'Orders' }], className: 'ssr-ui-card-grid' })],
+      ['ssr-ui-empty-state', createElement(PallattuEmptyStateView, { title: 'Empty', className: 'ssr-ui-empty-state' })],
+      ['ssr-ui-skeleton', createElement(PallattuSkeletonView, { variant: 'text', className: 'ssr-ui-skeleton' })],
+      ['ssr-ui-progress', createElement(PallattuProgressView, { label: 'Sync', value: 50, className: 'ssr-ui-progress' })],
+      ['ssr-ui-avatar', createElement(PallattuAvatarView, { name: 'Ada Lovelace', className: 'ssr-ui-avatar' })],
+      ['ssr-ui-avatar-group', createElement(PallattuAvatarGroupView, { avatars: [{ name: 'Ada Lovelace' }], className: 'ssr-ui-avatar-group' })],
+      ['ssr-ui-desc-list', createElement(PallattuDescriptionListView, { items: [{ term: 'Env', description: 'prod' }], className: 'ssr-ui-desc-list' })],
+      ['ssr-ui-kbd', createElement(PallattuKbdView, { keys: ['Cmd', 'K'], className: 'ssr-ui-kbd' })],
+      ['ssr-ui-divider', createElement(PallattuDividerView, { label: 'OR', className: 'ssr-ui-divider' })],
     ] as const;
 
     for (const [cls, el] of samples) {

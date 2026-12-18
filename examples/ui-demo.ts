@@ -167,11 +167,11 @@ const PALETTES: Record<string, { label: string; light: Partial<UiThemeTokens>; d
 
 export function initStandaloneUi(): void {
   if (initialized) return;
-  const primitivesHost = document.getElementById('standalone-ui-primitives');
+  const tokensHost = document.getElementById('standalone-ui-tokens');
   const tabsHost = document.getElementById('standalone-ui-tabs');
   const accordionHost = document.getElementById('standalone-ui-accordion');
   const stepperHost = document.getElementById('standalone-ui-stepper');
-  if (!primitivesHost || !tabsHost || !accordionHost || !stepperHost) return;
+  if (!tokensHost || !tabsHost || !accordionHost || !stepperHost) return;
   initialized = true;
 
   injectUiStyles(document);
@@ -179,47 +179,8 @@ export function initStandaloneUi(): void {
   registerPallattuAccordionElement();
   registerPallattuStepperElement();
 
-  // 1. Primitives & Token Bridge Demo
-  const gridSpec: UiCardGridSpec = {
-    columns: 2,
-    ariaLabel: 'Equipment inventory cards',
-    cards: [
-      {
-        id: 'asset-104',
-        title: 'Thermal Camera #104',
-        subtitle: 'Field Kit · North Hub',
-        href: '#example/standalone-ui-primitives',
-        tone: 'success',
-        badge: { label: 'Ready', tone: 'success', icon: 'check' },
-        body: 'Calibrated and inspected for outdoor deployment.',
-        meta: [
-          { label: 'Custodian', value: 'Nadia Patel' },
-          { label: 'Next Check', value: 'Jan 18' },
-        ],
-        actions: [
-          { label: 'Assign', variant: 'primary', dataAction: 'assign-104' },
-          { label: 'Inspect', variant: 'secondary', href: '#example/standalone-ui-primitives' },
-        ],
-      },
-      {
-        id: 'asset-209',
-        title: 'Gateway Sensor #209',
-        subtitle: 'Telemetry Unit · West Hub',
-        tone: 'warning',
-        badge: { label: 'Calibration Due', tone: 'warning', icon: 'warning' },
-        body: 'Battery replacement scheduled before next site rotation.',
-        meta: [
-          { label: 'Custodian', value: 'Marco Silva' },
-          { label: 'Priority', value: 'High', tone: 'warning' },
-        ],
-        actions: [
-          { label: 'Schedule Check', variant: 'secondary', dataAction: 'check-209' },
-        ],
-      },
-    ],
-  };
-
-  primitivesHost.innerHTML = `
+  // 1a. Design Tokens & Theme Bridge Demo
+  tokensHost.innerHTML = `
     <style id="ui-demo-token-override"></style>
     <div id="ui-primitives-scope" style="display:flex;flex-direction:column;gap:14px;">
       <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
@@ -227,59 +188,25 @@ export function initStandaloneUi(): void {
         <button type="button" class="demo-btn" data-ui-palette="blue">Default Blue</button>
         <button type="button" class="demo-btn" data-ui-palette="indigo">Indigo (14px radius)</button>
         <button type="button" class="demo-btn" data-ui-palette="emerald">Emerald (6px radius)</button>
-        <span id="ui-primitives-status" style="font-size:12px;color:var(--text-muted);margin-left:auto;">Click any card action or switch tokens.</span>
+        <span id="ui-primitives-status" style="font-size:12px;color:var(--text-muted);margin-left:auto;">Switch palette tokens live.</span>
       </div>
-      <div id="ui-primitives-stats"></div>
-      <div id="ui-primitives-badges" style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;"></div>
-      <div id="ui-primitives-callouts" style="display:flex;flex-direction:column;gap:8px;"></div>
-      <div id="ui-primitives-cards"></div>
-      <div id="ui-primitives-empty"></div>
+      <div id="ui-tokens-preview" style="display:flex;flex-direction:column;gap:10px;"></div>
     </div>
   `;
 
   const overrideStyleEl = document.getElementById('ui-demo-token-override') as HTMLStyleElement;
   const primStatusEl = document.getElementById('ui-primitives-status')!;
 
-  document.getElementById('ui-primitives-stats')!.innerHTML = renderStatStripHtml({
-    ariaLabel: 'Fleet KPI strip',
-    columns: 3,
-    items: [
-      { label: 'Available Units', value: '48', delta: '+6 this week', deltaDirection: 'up', tone: 'success' },
-      { label: 'Pending Inspection', value: '5', delta: '2 overdue', deltaDirection: 'down', tone: 'warning' },
-      { label: 'Uptime SLA', value: '99.8%', delta: 'Steady', deltaDirection: 'flat', tone: 'info' },
-    ],
-  });
-
-  document.getElementById('ui-primitives-badges')!.innerHTML = [
-    renderBadgeHtml({ label: 'Neutral', tone: 'neutral', dot: true }),
-    renderBadgeHtml({ label: 'Accent', tone: 'accent', variant: 'solid' }),
-    renderBadgeHtml({ label: 'Synced', tone: 'info', icon: 'info' }),
-    renderBadgeHtml({ label: 'Approved', tone: 'success', icon: 'check' }),
-    renderBadgeHtml({ label: 'Warning', tone: 'warning', icon: 'warning', variant: 'outline' }),
-    renderBadgeHtml({ label: 'Blocked', tone: 'danger', icon: 'error' }),
-  ].join('');
-
-  document.getElementById('ui-primitives-callouts')!.innerHTML =
+  document.getElementById('ui-tokens-preview')!.innerHTML =
+    `<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">` +
+    renderBadgeHtml({ label: 'Accent Token', tone: 'accent', variant: 'solid' }) +
+    renderBadgeHtml({ label: 'Contrast AA', tone: 'success', icon: 'check' }) +
+    `</div>` +
     renderCalloutHtml({
       title: 'Token Bridge Active',
-      body: 'Every primitive renders from pure JSON specs into escaped SSR HTML with >= 4.5:1 WCAG 2.2 AA contrast.',
+      body: 'Palette overrides scope clean CSS custom properties for surfaces, borders, accent ink, focus rings, and border radii.',
       tone: 'info',
-    }) +
-    renderCalloutHtml({
-      title: 'Validation Notice',
-      body: 'Two telemetry sensors need calibration before Friday dispatch.',
-      tone: 'warning',
-      action: { label: 'Acknowledge', variant: 'secondary', dataAction: 'ack-warning' },
     });
-
-  document.getElementById('ui-primitives-cards')!.innerHTML = renderCardGridHtml(gridSpec);
-  document.getElementById('ui-primitives-empty')!.innerHTML = renderEmptyStateHtml({
-    title: 'No archived alerts',
-    description: 'Resolved alerts appear here once operators close an incident.',
-    icon: 'inbox',
-    primaryAction: { label: 'Create Checklist', variant: 'primary', dataAction: 'create-checklist' },
-    secondaryAction: { label: 'View Docs', href: '#docs/ui-primitives-api' },
-  });
 
   const applyPalette = (key: string): void => {
     const preset = PALETTES[key] ?? PALETTES.blue!;
@@ -295,18 +222,154 @@ export function initStandaloneUi(): void {
     primStatusEl.textContent = `Theme preset: ${preset.label}`;
   };
 
-  primitivesHost.addEventListener('click', (event) => {
+  tokensHost.addEventListener('click', (event) => {
     const target = event.target instanceof Element ? event.target : null;
     const paletteBtn = target?.closest<HTMLButtonElement>('[data-ui-palette]');
     if (paletteBtn) {
       applyPalette(paletteBtn.dataset.uiPalette ?? 'blue');
-      return;
-    }
-    const actionBtn = target?.closest<HTMLElement>('[data-pui-action]');
-    if (actionBtn) {
-      primStatusEl.textContent = `Triggered action: ${actionBtn.getAttribute('data-pui-action')}`;
     }
   });
+
+  // 1b. Stat Strip Demo
+  const statStripHost = document.getElementById('standalone-ui-stat-strip');
+  if (statStripHost) {
+    statStripHost.innerHTML = `<div id="ui-primitives-stats"></div>`;
+    document.getElementById('ui-primitives-stats')!.innerHTML = renderStatStripHtml({
+      ariaLabel: 'Fleet KPI strip',
+      columns: 3,
+      items: [
+        { label: 'Available Units', value: '48', delta: '+6 this week', deltaDirection: 'up', tone: 'success' },
+        { label: 'Pending Inspection', value: '5', delta: '2 overdue', deltaDirection: 'down', tone: 'warning' },
+        { label: 'Uptime SLA', value: '99.8%', delta: 'Steady', deltaDirection: 'flat', tone: 'info' },
+      ],
+    });
+  }
+
+  // 1c. Badges Demo
+  const badgeHost = document.getElementById('standalone-ui-badge');
+  if (badgeHost) {
+    badgeHost.innerHTML = `<div id="ui-primitives-badges" style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;"></div>`;
+    document.getElementById('ui-primitives-badges')!.innerHTML = [
+      renderBadgeHtml({ label: 'Neutral', tone: 'neutral', dot: true }),
+      renderBadgeHtml({ label: 'Accent', tone: 'accent', variant: 'solid' }),
+      renderBadgeHtml({ label: 'Synced', tone: 'info', icon: 'info' }),
+      renderBadgeHtml({ label: 'Approved', tone: 'success', icon: 'check' }),
+      renderBadgeHtml({ label: 'Warning', tone: 'warning', icon: 'warning', variant: 'outline' }),
+      renderBadgeHtml({ label: 'Blocked', tone: 'danger', icon: 'error' }),
+    ].join('');
+  }
+
+  // 1d. Callouts Demo
+  const calloutHost = document.getElementById('standalone-ui-callout');
+  if (calloutHost) {
+    calloutHost.innerHTML = `
+      <div style="display:flex;flex-direction:column;gap:10px;">
+        <span id="ui-callout-status" style="font-size:12px;color:var(--text-muted);">Click a callout action to test progressive triggers.</span>
+        <div id="ui-primitives-callouts" style="display:flex;flex-direction:column;gap:8px;"></div>
+      </div>
+    `;
+    document.getElementById('ui-primitives-callouts')!.innerHTML =
+      renderCalloutHtml({
+        title: 'Token Bridge Active',
+        body: 'Every primitive renders from pure JSON specs into escaped SSR HTML with >= 4.5:1 WCAG 2.2 AA contrast.',
+        tone: 'info',
+      }) +
+      renderCalloutHtml({
+        title: 'Validation Notice',
+        body: 'Two telemetry sensors need calibration before Friday dispatch.',
+        tone: 'warning',
+        action: { label: 'Acknowledge', variant: 'secondary', dataAction: 'ack-warning' },
+      });
+    const calloutStatus = document.getElementById('ui-callout-status')!;
+    calloutHost.addEventListener('click', (event) => {
+      const actionBtn = (event.target instanceof Element ? event.target : null)?.closest<HTMLElement>('[data-pui-action]');
+      if (actionBtn) {
+        calloutStatus.textContent = `Triggered action: ${actionBtn.getAttribute('data-pui-action')}`;
+      }
+    });
+  }
+
+  // 1e. Card Grid Demo
+  const cardGridHost = document.getElementById('standalone-ui-card-grid');
+  if (cardGridHost) {
+    const gridSpec: UiCardGridSpec = {
+      columns: 2,
+      ariaLabel: 'Equipment inventory cards',
+      cards: [
+        {
+          id: 'asset-104',
+          title: 'Thermal Camera #104',
+          subtitle: 'Field Kit · North Hub',
+          href: '#example/standalone-ui-card-grid',
+          tone: 'success',
+          badge: { label: 'Ready', tone: 'success', icon: 'check' },
+          body: 'Calibrated and inspected for outdoor deployment.',
+          meta: [
+            { label: 'Custodian', value: 'Nadia Patel' },
+            { label: 'Next Check', value: 'Jan 18' },
+          ],
+          actions: [
+            { label: 'Assign', variant: 'primary', dataAction: 'assign-104' },
+            { label: 'Inspect', variant: 'secondary', href: '#example/standalone-ui-card-grid' },
+          ],
+        },
+        {
+          id: 'asset-209',
+          title: 'Gateway Sensor #209',
+          subtitle: 'Telemetry Unit · West Hub',
+          tone: 'warning',
+          badge: { label: 'Calibration Due', tone: 'warning', icon: 'warning' },
+          body: 'Battery replacement scheduled before next site rotation.',
+          meta: [
+            { label: 'Custodian', value: 'Marco Silva' },
+            { label: 'Priority', value: 'High', tone: 'warning' },
+          ],
+          actions: [
+            { label: 'Schedule Check', variant: 'secondary', dataAction: 'check-209' },
+          ],
+        },
+      ],
+    };
+    cardGridHost.innerHTML = `
+      <div style="display:flex;flex-direction:column;gap:10px;">
+        <span id="ui-card-grid-status" style="font-size:12px;color:var(--text-muted);">Click any card action to inspect event delegation.</span>
+        <div id="ui-primitives-cards"></div>
+      </div>
+    `;
+    document.getElementById('ui-primitives-cards')!.innerHTML = renderCardGridHtml(gridSpec);
+    const cardGridStatus = document.getElementById('ui-card-grid-status')!;
+    cardGridHost.addEventListener('click', (event) => {
+      const actionBtn = (event.target instanceof Element ? event.target : null)?.closest<HTMLElement>('[data-pui-action]');
+      if (actionBtn) {
+        cardGridStatus.textContent = `Triggered action: ${actionBtn.getAttribute('data-pui-action')}`;
+      }
+    });
+  }
+
+  // 1f. Empty State Demo
+  const emptyStateHost = document.getElementById('standalone-ui-empty-state');
+  if (emptyStateHost) {
+    emptyStateHost.innerHTML = `
+      <div style="display:flex;flex-direction:column;gap:10px;">
+        <span id="ui-empty-status" style="font-size:12px;color:var(--text-muted);">Zero-data placeholder with accessible CTA triggers.</span>
+        <div id="ui-primitives-empty"></div>
+      </div>
+    `;
+    document.getElementById('ui-primitives-empty')!.innerHTML = renderEmptyStateHtml({
+      title: 'No archived alerts',
+      description: 'Resolved alerts appear here once operators close an incident.',
+      icon: 'inbox',
+      primaryAction: { label: 'Create Checklist', variant: 'primary', dataAction: 'create-checklist' },
+      secondaryAction: { label: 'View Docs', href: '#docs/ui-primitives-api' },
+    });
+    const emptyStatus = document.getElementById('ui-empty-status')!;
+    emptyStateHost.addEventListener('click', (event) => {
+      const actionBtn = (event.target instanceof Element ? event.target : null)?.closest<HTMLElement>('[data-pui-action]');
+      if (actionBtn) {
+        emptyStatus.textContent = `Triggered action: ${actionBtn.getAttribute('data-pui-action')}`;
+      }
+    });
+  }
 
   // 2. Tabs Demo (PallattuTabs + <pallattu-tabs>)
   tabsHost.innerHTML = `
@@ -1203,22 +1266,30 @@ export function initStandaloneUi(): void {
     };
   }
 
-  // 16. Skeleton, Progress & Avatars Demo
-  const feedbackHost = document.getElementById('standalone-ui-feedback');
-  if (feedbackHost) {
+  // 16a. Skeleton Demo
+  const skeletonHost = document.getElementById('standalone-ui-skeleton');
+  if (skeletonHost) {
+    skeletonHost.innerHTML = `
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;">
+        <div id="ui-skeleton-text"></div>
+        <div id="ui-skeleton-card"></div>
+      </div>
+    `;
+    document.getElementById('ui-skeleton-text')!.innerHTML = renderSkeletonHtml({ variant: 'text', lines: 3, ariaLabel: 'Loading summary lines' });
+    document.getElementById('ui-skeleton-card')!.innerHTML = renderSkeletonHtml({ variant: 'card', ariaLabel: 'Loading asset card' });
+  }
+
+  // 16b. Progress Demo
+  const progressHost = document.getElementById('standalone-ui-progress');
+  if (progressHost) {
     let progressVal = 64;
-    feedbackHost.innerHTML = `
-      <div style="display:flex;flex-direction:column;gap:16px;">
+    progressHost.innerHTML = `
+      <div style="display:flex;flex-direction:column;gap:14px;">
         <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
           <button type="button" class="demo-btn" id="ui-progress-step">Advance Progress (+12%)</button>
           <span id="ui-feedback-status" style="font-size:12px;color:var(--text-muted);">Linear progress: 64%</span>
         </div>
         <div id="ui-progress-mount" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;align-items:center;"></div>
-        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;">
-          <div id="ui-skeleton-text"></div>
-          <div id="ui-skeleton-card"></div>
-        </div>
-        <div id="ui-avatars-mount" style="display:flex;flex-wrap:wrap;gap:16px;align-items:center;"></div>
       </div>
     `;
     const renderProgressDemo = (): void => {
@@ -1233,8 +1304,12 @@ export function initStandaloneUi(): void {
       progressVal = progressVal >= 100 ? 16 : Math.min(100, progressVal + 12);
       renderProgressDemo();
     });
-    document.getElementById('ui-skeleton-text')!.innerHTML = renderSkeletonHtml({ variant: 'text', lines: 3, ariaLabel: 'Loading summary lines' });
-    document.getElementById('ui-skeleton-card')!.innerHTML = renderSkeletonHtml({ variant: 'card', ariaLabel: 'Loading asset card' });
+  }
+
+  // 16c. Avatar & Overflow Stack Demo
+  const avatarHost = document.getElementById('standalone-ui-avatar');
+  if (avatarHost) {
+    avatarHost.innerHTML = `<div id="ui-avatars-mount" style="display:flex;flex-wrap:wrap;gap:16px;align-items:center;"></div>`;
     document.getElementById('ui-avatars-mount')!.innerHTML =
       renderAvatarHtml({ name: 'Nadia Patel', size: 'lg', status: 'online', tone: 'accent' }) +
       renderAvatarHtml({ name: 'Marco Silva', size: 'md', status: 'away', tone: 'warning' }) +
@@ -1252,16 +1327,13 @@ export function initStandaloneUi(): void {
       });
   }
 
-  // 17. Switch, Description List & Code Snippet Demo
-  const displayHost = document.getElementById('standalone-ui-display');
-  if (displayHost) {
+  // 17a. Switch Demo
+  const switchHost = document.getElementById('standalone-ui-switch');
+  if (switchHost) {
     registerPallattuSwitchElement();
-    registerPallattuCodeSnippetElement();
-    displayHost.innerHTML = `
+    switchHost.innerHTML = `
       <div style="display:flex;flex-direction:column;gap:14px;">
-        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
-          <span id="ui-display-status" style="font-size:12px;color:var(--text-muted);">Switch: enabled · Code snippet ready</span>
-        </div>
+        <span id="ui-switch-status" style="font-size:12px;color:var(--text-muted);">Switch: enabled</span>
         <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;align-items:start;">
           <div id="ui-switch-mount"></div>
           <div>
@@ -1269,29 +1341,26 @@ export function initStandaloneUi(): void {
             <pallattu-switch id="ui-switch-wc"></pallattu-switch>
           </div>
         </div>
-        <div id="ui-dl-mount"></div>
-        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px;align-items:start;">
-          <div id="ui-snippet-mount"></div>
-          <div>
-            <div style="font-size:12px;font-weight:600;margin-bottom:4px;">&lt;pallattu-code-snippet&gt; Web Component</div>
-            <pallattu-code-snippet id="ui-snippet-wc"></pallattu-code-snippet>
-          </div>
-        </div>
       </div>
     `;
-    const displayStatus = document.getElementById('ui-display-status')!;
+    const switchStatus = document.getElementById('ui-switch-status')!;
     new PallattuSwitch(document.getElementById('ui-switch-mount')!, {
       id: 'ui-demo-switch',
       label: 'Real-time alert forwarding',
       description: 'Send webhook notifications when telemetry exceeds SLA bounds.',
       checked: true,
       onChange: (ev) => {
-        displayStatus.textContent = `Switch: ${ev.checked ? 'enabled' : 'disabled'}`;
+        switchStatus.textContent = `Switch: ${ev.checked ? 'enabled' : 'disabled'}`;
       },
     });
     const switchWc = document.getElementById('ui-switch-wc') as PallattuSwitchElement;
     switchWc.options = { label: 'Compact table density', checked: false };
+  }
 
+  // 17b. Description List Demo
+  const dlHost = document.getElementById('standalone-ui-description-list');
+  if (dlHost) {
+    dlHost.innerHTML = `<div id="ui-dl-mount"></div>`;
     document.getElementById('ui-dl-mount')!.innerHTML = renderDescriptionListHtml({
       ariaLabel: 'Node deployment details',
       columns: 2,
@@ -1303,13 +1372,31 @@ export function initStandaloneUi(): void {
         { term: 'Latency p95', description: '18.4 ms', mono: true },
       ],
     });
+  }
 
+  // 17c. Code Snippet Demo
+  const snippetHost = document.getElementById('standalone-ui-code-snippet');
+  if (snippetHost) {
+    registerPallattuCodeSnippetElement();
+    snippetHost.innerHTML = `
+      <div style="display:flex;flex-direction:column;gap:14px;">
+        <span id="ui-snippet-status" style="font-size:12px;color:var(--text-muted);">Code snippet ready</span>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px;align-items:start;">
+          <div id="ui-snippet-mount"></div>
+          <div>
+            <div style="font-size:12px;font-weight:600;margin-bottom:4px;">&lt;pallattu-code-snippet&gt; Web Component</div>
+            <pallattu-code-snippet id="ui-snippet-wc"></pallattu-code-snippet>
+          </div>
+        </div>
+      </div>
+    `;
+    const snippetStatus = document.getElementById('ui-snippet-status')!;
     new PallattuCodeSnippet(document.getElementById('ui-snippet-mount')!, {
       label: 'Install standalone subpath',
       language: 'bash',
       code: "npm install @pallattu/ui\nimport { PallattuSwitch } from '@pallattu/ui/primitives';",
       onCopy: () => {
-        displayStatus.textContent = 'Copied snippet to clipboard';
+        snippetStatus.textContent = 'Copied snippet to clipboard';
       },
     });
     const snippetWc = document.getElementById('ui-snippet-wc') as PallattuCodeSnippetElement;
@@ -1320,22 +1407,16 @@ export function initStandaloneUi(): void {
     };
   }
 
-  // 18. Popover, Tooltip & Toggletip Demo
+  // 18a. Popover Demo
   const popoverHost = document.getElementById('standalone-ui-popover');
   if (popoverHost) {
     registerPallattuPopoverElement();
-    registerPallattuTooltipElement();
     popoverHost.innerHTML = `
       <div style="display:flex;flex-direction:column;gap:12px;">
         <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:center;">
           <div id="ui-popover-mount"></div>
-          <div id="ui-tooltip-hover-mount"></div>
-          <div id="ui-tooltip-toggle-mount"></div>
-          <span id="ui-popover-status" style="font-size:12px;color:var(--text-muted);">Popover closed</span>
-        </div>
-        <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:center;">
           <pallattu-popover id="ui-popover-wc"></pallattu-popover>
-          <pallattu-tooltip id="ui-tooltip-wc"></pallattu-tooltip>
+          <span id="ui-popover-status" style="font-size:12px;color:var(--text-muted);">Popover closed</span>
         </div>
       </div>
     `;
@@ -1350,6 +1431,25 @@ export function initStandaloneUi(): void {
         popStatus.textContent = open ? 'Popover opened' : 'Popover closed';
       },
     });
+    const popWc = document.getElementById('ui-popover-wc') as PallattuPopoverElement;
+    popWc.options = { triggerLabel: 'WC Popover', title: 'Top-Layer', body: 'Rendered inside <pallattu-popover>.' };
+  }
+
+  // 18b. Tooltip & Toggletip Demo
+  const tooltipHost = document.getElementById('standalone-ui-tooltip');
+  if (tooltipHost) {
+    registerPallattuTooltipElement();
+    tooltipHost.innerHTML = `
+      <div style="display:flex;flex-direction:column;gap:12px;">
+        <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:center;">
+          <div id="ui-tooltip-hover-mount"></div>
+          <div id="ui-tooltip-toggle-mount"></div>
+          <pallattu-tooltip id="ui-tooltip-wc"></pallattu-tooltip>
+          <span id="ui-tooltip-status" style="font-size:12px;color:var(--text-muted);">Hover tip or toggle interactive tip</span>
+        </div>
+      </div>
+    `;
+    const tipStatus = document.getElementById('ui-tooltip-status')!;
     new PallattuTooltip(document.getElementById('ui-tooltip-hover-mount')!, {
       triggerLabel: 'Hover Tip',
       content: 'Uses top-layer popover="hint" with keyboard focus trigger.',
@@ -1362,38 +1462,24 @@ export function initStandaloneUi(): void {
       content: 'Toggletips stay interactive until Escape or outside click.',
       placement: 'bottom',
       onToggle: (open) => {
-        popStatus.textContent = open ? 'Toggletip opened' : 'Toggletip closed';
+        tipStatus.textContent = open ? 'Toggletip opened' : 'Toggletip closed';
       },
     });
-    const popWc = document.getElementById('ui-popover-wc') as PallattuPopoverElement;
-    popWc.options = { triggerLabel: 'WC Popover', title: 'Top-Layer', body: 'Rendered inside <pallattu-popover>.' };
     const tipWc = document.getElementById('ui-tooltip-wc') as PallattuTooltipElement;
     tipWc.options = { triggerLabel: 'WC Tooltip', content: 'Native hint inside <pallattu-tooltip>.' };
   }
 
-  // 19. Segmented Control & Filter Chips Demo
+  // 19a. Segmented Control Demo
   const segmentedHost = document.getElementById('standalone-ui-segmented');
   if (segmentedHost) {
     registerPallattuSegmentedElement();
-    registerPallattuChipGroupElement();
-    const initialChips: UiChipItemSpec[] = [
-      { id: 'north', label: 'North Hub', selected: true, removable: true, tone: 'accent' },
-      { id: 'online', label: 'Online', selected: true, removable: true, tone: 'success' },
-      { id: 'warn', label: 'Warnings', selected: false, removable: true, tone: 'warning' },
-      { id: 'maint', label: 'Maintenance', selected: false, removable: false, tone: 'neutral' },
-    ];
     segmentedHost.innerHTML = `
       <div style="display:flex;flex-direction:column;gap:14px;">
-        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
-          <button type="button" class="demo-btn" id="ui-chips-reset">Reset Filter Chips</button>
-          <span id="ui-segmented-status" style="font-size:12px;color:var(--text-muted);">Segment: day · Selected chips: north, online</span>
-        </div>
+        <span id="ui-segmented-status" style="font-size:12px;color:var(--text-muted);">Segment: day</span>
         <div style="display:flex;flex-wrap:wrap;gap:14px;align-items:center;">
           <div id="ui-segmented-mount"></div>
           <pallattu-segmented id="ui-segmented-wc"></pallattu-segmented>
         </div>
-        <div id="ui-chips-mount"></div>
-        <pallattu-chip-group id="ui-chips-wc"></pallattu-chip-group>
       </div>
     `;
     const segStatus = document.getElementById('ui-segmented-status')!;
@@ -1420,18 +1506,41 @@ export function initStandaloneUi(): void {
         { id: 'net', label: 'Network' },
       ],
     };
+  }
+
+  // 19b. Filter Chips Demo
+  const chipsHost = document.getElementById('standalone-ui-chips');
+  if (chipsHost) {
+    registerPallattuChipGroupElement();
+    const initialChips: UiChipItemSpec[] = [
+      { id: 'north', label: 'North Hub', selected: true, removable: true, tone: 'accent' },
+      { id: 'online', label: 'Online', selected: true, removable: true, tone: 'success' },
+      { id: 'warn', label: 'Warnings', selected: false, removable: true, tone: 'warning' },
+      { id: 'maint', label: 'Maintenance', selected: false, removable: false, tone: 'neutral' },
+    ];
+    chipsHost.innerHTML = `
+      <div style="display:flex;flex-direction:column;gap:14px;">
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+          <button type="button" class="demo-btn" id="ui-chips-reset">Reset Filter Chips</button>
+          <span id="ui-chips-status" style="font-size:12px;color:var(--text-muted);">Selected chips: north, online</span>
+        </div>
+        <div id="ui-chips-mount"></div>
+        <pallattu-chip-group id="ui-chips-wc"></pallattu-chip-group>
+      </div>
+    `;
+    const chipsStatus = document.getElementById('ui-chips-status')!;
     const chipsController = new PallattuChipGroup(document.getElementById('ui-chips-mount')!, {
       ariaLabel: 'Fleet filters',
       selectable: true,
       showClearAll: true,
       items: initialChips,
       onChange: (ev) => {
-        segStatus.textContent = `Chips (${ev.action}): ${ev.selectedIds.join(', ') || 'none'}`;
+        chipsStatus.textContent = `Chips (${ev.action}): ${ev.selectedIds.join(', ') || 'none'}`;
       },
     });
     document.getElementById('ui-chips-reset')!.addEventListener('click', () => {
       chipsController.update({ items: initialChips.map((item) => ({ ...item })) });
-      segStatus.textContent = 'Chips reset to default selection';
+      chipsStatus.textContent = 'Chips reset to default selection';
     });
     const chipsWc = document.getElementById('ui-chips-wc') as PallattuChipGroupElement;
     chipsWc.options = {
@@ -1444,21 +1553,18 @@ export function initStandaloneUi(): void {
     };
   }
 
-  // 20. Breadcrumbs & Pagination Demo
-  const navHost = document.getElementById('standalone-ui-navigation');
-  if (navHost) {
+  // 20a. Breadcrumbs Demo
+  const breadcrumbsHost = document.getElementById('standalone-ui-breadcrumbs');
+  if (breadcrumbsHost) {
     registerPallattuBreadcrumbsElement();
-    registerPallattuPaginationElement();
-    navHost.innerHTML = `
+    breadcrumbsHost.innerHTML = `
       <div style="display:flex;flex-direction:column;gap:14px;">
-        <span id="ui-navigation-status" style="font-size:12px;color:var(--text-muted);">Page 2 of 10 (25 per page)</span>
+        <span id="ui-breadcrumbs-status" style="font-size:12px;color:var(--text-muted);">Middle crumbs auto-collapsed</span>
         <div id="ui-breadcrumbs-mount"></div>
         <pallattu-breadcrumbs id="ui-breadcrumbs-wc"></pallattu-breadcrumbs>
-        <div id="ui-pagination-mount"></div>
-        <pallattu-pagination id="ui-pagination-wc"></pallattu-pagination>
       </div>
     `;
-    const navStatus = document.getElementById('ui-navigation-status')!;
+    const bcStatus = document.getElementById('ui-breadcrumbs-status')!;
     new PallattuBreadcrumbs(document.getElementById('ui-breadcrumbs-mount')!, {
       ariaLabel: 'Inventory path',
       maxItems: 3,
@@ -1470,10 +1576,10 @@ export function initStandaloneUi(): void {
         { id: 'cam', label: 'Thermal Camera #104', current: true },
       ],
       onExpand: () => {
-        navStatus.textContent = 'Expanded collapsed breadcrumb trail';
+        bcStatus.textContent = 'Expanded collapsed breadcrumb trail';
       },
       onNavigate: (item) => {
-        navStatus.textContent = `Navigated breadcrumb: ${item.label}`;
+        bcStatus.textContent = `Navigated breadcrumb: ${item.label}`;
       },
     });
     const bcWc = document.getElementById('ui-breadcrumbs-wc') as PallattuBreadcrumbsElement;
@@ -1484,6 +1590,20 @@ export function initStandaloneUi(): void {
         { id: 'cur', label: 'Breadcrumbs', current: true },
       ],
     };
+  }
+
+  // 20b. Pagination Demo
+  const paginationHost = document.getElementById('standalone-ui-pagination');
+  if (paginationHost) {
+    registerPallattuPaginationElement();
+    paginationHost.innerHTML = `
+      <div style="display:flex;flex-direction:column;gap:14px;">
+        <span id="ui-pagination-status" style="font-size:12px;color:var(--text-muted);">Page 2 of 10 (25 per page)</span>
+        <div id="ui-pagination-mount"></div>
+        <pallattu-pagination id="ui-pagination-wc"></pallattu-pagination>
+      </div>
+    `;
+    const pgStatus = document.getElementById('ui-pagination-status')!;
     new PallattuPagination(document.getElementById('ui-pagination-mount')!, {
       ariaLabel: 'Telemetry records pagination',
       page: 2,
@@ -1492,7 +1612,7 @@ export function initStandaloneUi(): void {
       pageSizeOptions: [10, 25, 50],
       showFirstLast: true,
       onChange: (ev) => {
-        navStatus.textContent = `Page ${ev.page} (${ev.pageSize} per page)`;
+        pgStatus.textContent = `Page ${ev.page} (${ev.pageSize} per page)`;
       },
     });
     const pgWc = document.getElementById('ui-pagination-wc') as PallattuPaginationElement;
@@ -1647,11 +1767,11 @@ export function initStandaloneUi(): void {
     };
   }
 
-  // 24. Banner, Kbd & Dividers Demo
-  const bannersHost = document.getElementById('standalone-ui-banners');
-  if (bannersHost) {
+  // 24a. Banner Demo
+  const bannerHost = document.getElementById('standalone-ui-banner');
+  if (bannerHost) {
     registerPallattuBannerElement();
-    bannersHost.innerHTML = `
+    bannerHost.innerHTML = `
       <div style="display:flex;flex-direction:column;gap:14px;">
         <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
           <button type="button" class="demo-btn" id="ui-banner-restore">Restore Banner</button>
@@ -1659,7 +1779,6 @@ export function initStandaloneUi(): void {
         </div>
         <div id="ui-banner-mount"></div>
         <pallattu-banner id="ui-banner-wc"></pallattu-banner>
-        <div id="ui-kbd-divider-mount" style="display:flex;flex-direction:column;gap:10px;"></div>
       </div>
     `;
     const bannerStatus = document.getElementById('ui-banner-status')!;
@@ -1683,13 +1802,32 @@ export function initStandaloneUi(): void {
       message: 'Rendered via <pallattu-banner> Custom Element.',
       tone: 'success',
     };
-    document.getElementById('ui-kbd-divider-mount')!.innerHTML =
-      `<div style="display:flex;gap:12px;flex-wrap:wrap;align-items:center;">` +
+  }
+
+  // 24b. Keyboard Shortcut Demo
+  const kbdHost = document.getElementById('standalone-ui-kbd');
+  if (kbdHost) {
+    kbdHost.innerHTML = `<div id="ui-kbd-mount" style="display:flex;gap:16px;flex-wrap:wrap;align-items:center;"></div>`;
+    document.getElementById('ui-kbd-mount')!.innerHTML =
       `<span>Quick Search: ${renderKbdHtml({ keys: ['Cmd', 'K'] })}</span>` +
-      `${renderDividerHtml({ orientation: 'vertical' })}` +
       `<span>Save Draft: ${renderKbdHtml({ keys: ['Ctrl', 'S'], size: 'sm' })}</span>` +
+      `<span>Grab Card: ${renderKbdHtml({ keys: ['Space'] })}</span>`;
+  }
+
+  // 24c. Divider Demo
+  const dividerHost = document.getElementById('standalone-ui-divider');
+  if (dividerHost) {
+    dividerHost.innerHTML = `<div id="ui-divider-mount" style="display:flex;flex-direction:column;gap:12px;"></div>`;
+    document.getElementById('ui-divider-mount')!.innerHTML =
+      `<div style="display:flex;gap:12px;flex-wrap:wrap;align-items:center;">` +
+      `<span>Primary Stream</span>` +
+      `${renderDividerHtml({ orientation: 'vertical' })}` +
+      `<span>Fallback Feed</span>` +
+      `${renderDividerHtml({ orientation: 'vertical' })}` +
+      `<span>Audit Trail</span>` +
       `</div>` +
-      renderDividerHtml({ label: 'Section Break', align: 'center' });
+      renderDividerHtml({ label: 'Section Break', align: 'center' }) +
+      renderDividerHtml({ label: 'End of Summary', align: 'left' });
   }
 
   // 25. Accessible Carousel Demo

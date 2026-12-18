@@ -137,17 +137,46 @@ function inferDiagramKind(config: FlowGraphConfig): FlowDiagramKind {
   return 'flow';
 }
 
+function escapeDslText(text: string, escapePipe = false): string {
+  let out = '';
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i]!;
+    if (ch === '\\') {
+      out += '\\\\';
+    } else if (ch === '"') {
+      out += '\\"';
+    } else if (ch === '\n') {
+      out += '\\n';
+    } else if (ch === '\r') {
+      out += '\\r';
+    } else if (escapePipe && ch === '|') {
+      out += '\\|';
+    } else {
+      out += ch;
+    }
+  }
+  return out;
+}
+
 function formatDslText(text: string, forceQuote = false): string {
-  const needsQuote = forceQuote || /[\[\](){}|:"%#\n\r]/.test(text) || text.trim() !== text || text.length === 0;
+  const needsQuote =
+    forceQuote || /[\[\](){}|:"%#\\\n\r]/.test(text) || text.trim() !== text || text.length === 0;
   if (!needsQuote) return text;
-  const escaped = text.replace(/\\/g, '\\\\').replace(/"/g, '\\"');
-  return `"${escaped}"`;
+  return `"${escapeDslText(text, false)}"`;
 }
 
 function formatNodeToken(node: FlowNode): string {
   const shape: FlowNodeShape = node.shape ?? 'rounded';
-  const combined = node.subtitle ? `${node.label} | ${node.subtitle}` : node.label;
-  const label = formatDslText(combined);
+  let label: string;
+  if (node.subtitle) {
+    label = `"${escapeDslText(node.label, true)} | ${escapeDslText(node.subtitle, true)}"`;
+  } else {
+    const needsQuote =
+      /[\[\](){}|:"%#\\\n\r]/.test(node.label) ||
+      node.label.trim() !== node.label ||
+      node.label.length === 0;
+    label = needsQuote ? `"${escapeDslText(node.label, true)}"` : node.label;
+  }
   const typeSuffix = node.type ? `::${node.type}` : '';
   switch (shape) {
     case 'rect':

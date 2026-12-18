@@ -1,4 +1,4 @@
-import { PallattuFlowEditor } from './editor.js';
+import { PallattuFlowEditor, type FlowEditorDocumentSnapshot } from './editor.js';
 import type {
   FlowDslSyncError,
   FlowDslSyncState,
@@ -28,6 +28,24 @@ function parseBoolAttr(raw: string | null): boolean | undefined {
   return undefined;
 }
 
+function hasExplicitGraphInput(opts: Partial<PallattuFlowEditorOptions> | undefined): boolean {
+  if (!opts) return false;
+  return (
+    'nodes' in opts ||
+    'edges' in opts ||
+    'groups' in opts ||
+    'initialDsl' in opts ||
+    'sequence' in opts ||
+    'gitGraph' in opts ||
+    'timeline' in opts ||
+    'journey' in opts ||
+    'packet' in opts ||
+    'quadrant' in opts ||
+    'timing' in opts ||
+    'layoutMode' in opts
+  );
+}
+
 export class PallattuFlowEditorElement extends BaseElement {
   static observedAttributes = [
     'theme',
@@ -42,7 +60,7 @@ export class PallattuFlowEditorElement extends BaseElement {
   private _editor: PallattuFlowEditor | null = null;
   private _options: Partial<PallattuFlowEditorOptions> | undefined;
   private _dsl: string | undefined;
-  private _snapshot: { nodes: PallattuFlowEditorOptions['nodes']; edges: PallattuFlowEditorOptions['edges']; groups?: PallattuFlowEditorOptions['groups'] } | null = null;
+  private _snapshot: FlowEditorDocumentSnapshot | null = null;
 
   get editor(): PallattuFlowEditor | null {
     return this._editor;
@@ -54,9 +72,12 @@ export class PallattuFlowEditorElement extends BaseElement {
 
   set options(value: Partial<PallattuFlowEditorOptions> | undefined) {
     this._options = value;
-    this._snapshot = null;
+    if (hasExplicitGraphInput(value)) {
+      this._snapshot = null;
+    }
     if (this._editor) {
-      this._editor.update(this.buildResolvedOptions());
+      const defaults = this.getDefaultEditorConfig();
+      this._editor.update(this.buildUpdateOptions(defaults.dslAdapter));
     }
   }
 
@@ -66,6 +87,7 @@ export class PallattuFlowEditorElement extends BaseElement {
 
   set dsl(value: string | undefined) {
     this._dsl = value;
+    this._snapshot = null;
     if (this._editor && value !== undefined) {
       this._editor.applyDslText(value);
     }
@@ -101,24 +123,38 @@ export class PallattuFlowEditorElement extends BaseElement {
 
     const defaults = this.getDefaultEditorConfig();
     const resolved = this.buildResolvedOptions(defaults.dslAdapter);
-    if (this._snapshot) {
-      resolved.nodes = this._snapshot.nodes;
-      resolved.edges = this._snapshot.edges;
-      resolved.groups = this._snapshot.groups;
+    const snap = this._snapshot;
+    if (snap) {
+      const cfg = snap.lastValidConfig;
+      const explicitDirAttr = this.readAttr('direction')?.trim() as FlowLayoutDirection | undefined;
+      resolved.nodes = cfg.nodes;
+      resolved.edges = cfg.edges;
+      resolved.groups = cfg.groups ?? [];
+      if (!(explicitDirAttr && VALID_DIRECTIONS.has(explicitDirAttr)) && cfg.direction) {
+        resolved.direction = cfg.direction;
+      }
+      resolved.layoutMode = cfg.layoutMode;
+      resolved.diagramKind = snap.kind;
+      resolved.sequence = cfg.sequence;
+      resolved.gitGraph = cfg.gitGraph;
+      resolved.timeline = cfg.timeline;
+      resolved.journey = cfg.journey;
+      resolved.packet = cfg.packet;
+      resolved.quadrant = cfg.quadrant;
+      resolved.timing = cfg.timing;
+      resolved.viewport = snap.viewport;
       delete resolved.initialDsl;
     }
 
     this._editor = new PallattuFlowEditor(this, resolved, defaults.coreConfig);
+    if (snap && (snap.dslError !== null || snap.dslText !== this._editor.getDslText())) {
+      this._editor.restoreDslDraft(snap.dslText, snap.dslError);
+    }
   }
 
   disconnectedCallback(): void {
     if (!this._editor) return;
-    const state = this._editor.getState();
-    this._snapshot = {
-      nodes: state.nodes,
-      edges: state.edges,
-      groups: state.groups,
-    };
+    this._snapshot = this._editor.captureDocumentSnapshot();
     this._editor.destroy();
     this._editor = null;
   }
@@ -148,13 +184,15 @@ export class PallattuFlowEditorElement extends BaseElement {
     const showInspector = parseBoolAttr(this.readAttr('show-inspector'));
     const showDsl = parseBoolAttr(this.readAttr('show-dsl'));
 
+    const resolvedDirection =
+      directionAttr && VALID_DIRECTIONS.has(directionAttr)
+        ? directionAttr
+        : base.direction;
+
     return {
       theme: themeAttr === 'light' || themeAttr === 'dark' ? themeAttr : (base.theme ?? 'light'),
       dir: dirAttr === 'ltr' || dirAttr === 'rtl' ? dirAttr : (base.dir ?? 'ltr'),
-      direction:
-        directionAttr && VALID_DIRECTIONS.has(directionAttr)
-          ? directionAttr
-          : (base.direction ?? 'LR'),
+      ...(resolvedDirection ? { direction: resolvedDirection } : {}),
       editable: editable !== undefined ? editable : (base.editable ?? true),
       ...(showPalette !== undefined ? { showPalette } : {}),
       ...(showInspector !== undefined ? { showInspector } : {}),
@@ -162,14 +200,52 @@ export class PallattuFlowEditorElement extends BaseElement {
     };
   }
 
+  private buildEventBridges(): Pick<
+    PallattuFlowEditorOptions,
+    'onChange' | 'onSelect' | 'onConnect' | 'onDslChange' | 'onDslError'
+  > {
+    return {
+      onChange: (event: FlowChangeEvent) => {
+        this._options?.onChange?.(event);
+        this.emitCustomEvent('pf-change', event);
+      },
+      onSelect: (event: FlowSelectionChangeEvent) => {
+        this._options?.onSelect?.(event);
+        this.emitCustomEvent('pf-select', event);
+      },
+      onConnect: (event: FlowConnectEvent) => {
+        this._options?.onConnect?.(event);
+        this.emitCustomEvent('pf-connect', event);
+      },
+      onDslChange: (state: FlowDslSyncState) => {
+        this._options?.onDslChange?.(state);
+        this.emitCustomEvent('pfe-dsl-change', state);
+      },
+      onDslError: (error: FlowDslSyncError | null) => {
+        this._options?.onDslError?.(error);
+        this.emitCustomEvent('pfe-dsl-error', { error });
+      },
+    };
+  }
+
+  private buildUpdateOptions(defaultAdapter?: FlowEditorDslAdapter): Partial<PallattuFlowEditorOptions> {
+    const base = this._options ?? {};
+    const presentation = this.buildPresentationOptions();
+    const out: Partial<PallattuFlowEditorOptions> = {
+      ...base,
+      ...presentation,
+      dslAdapter: base.dslAdapter ?? defaultAdapter,
+      ...this.buildEventBridges(),
+    };
+    if (!('initialDsl' in base)) {
+      delete out.initialDsl;
+    }
+    return out;
+  }
+
   private buildResolvedOptions(defaultAdapter?: FlowEditorDslAdapter): PallattuFlowEditorOptions {
     const base = this._options ?? {};
     const presentation = this.buildPresentationOptions();
-    const userOnChange = base.onChange;
-    const userOnSelect = base.onSelect;
-    const userOnConnect = base.onConnect;
-    const userOnDslChange = base.onDslChange;
-    const userOnDslError = base.onDslError;
 
     return {
       ...base,
@@ -178,26 +254,7 @@ export class PallattuFlowEditorElement extends BaseElement {
       edges: base.edges ?? [],
       dslAdapter: base.dslAdapter ?? defaultAdapter,
       ...(this._dsl !== undefined && !base.initialDsl ? { initialDsl: this._dsl } : {}),
-      onChange: (event: FlowChangeEvent) => {
-        userOnChange?.(event);
-        this.emitCustomEvent('pf-change', event);
-      },
-      onSelect: (event: FlowSelectionChangeEvent) => {
-        userOnSelect?.(event);
-        this.emitCustomEvent('pf-select', event);
-      },
-      onConnect: (event: FlowConnectEvent) => {
-        userOnConnect?.(event);
-        this.emitCustomEvent('pf-connect', event);
-      },
-      onDslChange: (state: FlowDslSyncState) => {
-        userOnDslChange?.(state);
-        this.emitCustomEvent('pfe-dsl-change', state);
-      },
-      onDslError: (error: FlowDslSyncError | null) => {
-        userOnDslError?.(error);
-        this.emitCustomEvent('pfe-dsl-error', { error });
-      },
+      ...this.buildEventBridges(),
     };
   }
 }

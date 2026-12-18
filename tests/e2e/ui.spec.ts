@@ -72,7 +72,7 @@ test.describe('@pallattu/ui Primitives, Tabs, Accordion, Stepper & WCAG 2.2 AA',
     page.on('pageerror', (err) => pageErrors.push(err.message));
 
     await page.goto(`${DEV_BASE}/#ui`);
-    await expect(page.locator('#standalone-ui-primitives .pui-stat-strip')).toBeVisible();
+    await expect(page.locator('#standalone-ui-stat-strip .pui-stat-strip')).toBeVisible();
     await expect(page.locator('#ui-tabs-mount .pui-tabs')).toBeVisible();
     await expect(page.locator('#ui-tabs-wc .pui-tabs')).toBeVisible();
     await expect(page.locator('#ui-accordion-mount .pui-accordion')).toBeVisible();
@@ -84,7 +84,7 @@ test.describe('@pallattu/ui Primitives, Tabs, Accordion, Stepper & WCAG 2.2 AA',
     await page.locator('[data-ui-palette="indigo"]').click();
     await expect(page.locator('#ui-primitives-status')).toContainText('Indigo Brand');
     await page.locator('#ui-primitives-cards [data-pui-action="assign-104"]').click();
-    await expect(page.locator('#ui-primitives-status')).toContainText('assign-104');
+    await expect(page.locator('#ui-card-grid-status')).toContainText('assign-104');
 
     // 2. Tabs keyboard navigation (ArrowRight, End, Home) + skipped disabled tab
     const firstTab = page.locator('#ui-tabs-mount [data-pui-tab-id="overview"]');
@@ -552,8 +552,8 @@ test.describe('@pallattu/ui Primitives, Tabs, Accordion, Stepper & WCAG 2.2 AA',
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto(`${DEV_BASE}/#ui`);
 
-    await expect(page.locator('#standalone-ui-primitives .pui-stat-strip')).toBeVisible();
-    await expectContrastAtLeast(page.locator('#standalone-ui-primitives .pui-stat-value').first());
+    await expect(page.locator('#standalone-ui-stat-strip .pui-stat-strip')).toBeVisible();
+    await expectContrastAtLeast(page.locator('#standalone-ui-stat-strip .pui-stat-value').first());
     await page.locator('#ui-split-mount').scrollIntoViewIfNeeded();
     await expectContrastAtLeast(page.locator('#ui-split-mount .pui-split-pane-header').first());
     await page.locator('#ui-date-picker-mount').scrollIntoViewIfNeeded();
@@ -580,23 +580,31 @@ test.describe('@pallattu/ui Primitives, Tabs, Accordion, Stepper & WCAG 2.2 AA',
     await page.goto(`${DEV_BASE}/#ui`);
 
     // 1. Skeleton, Progress & Avatars
-    const feedbackHost = page.locator('#standalone-ui-feedback');
-    await feedbackHost.scrollIntoViewIfNeeded();
-    await expect(feedbackHost.locator('.pui-skeleton').first()).toBeVisible();
-    await expect(feedbackHost.locator('.pui-progress').first()).toBeVisible();
-    await expect(feedbackHost.locator('.pui-avatar').first()).toBeVisible();
-    await expect(feedbackHost.locator('.pui-avatar-group')).toBeVisible();
+    const skeletonHost = page.locator('#standalone-ui-skeleton');
+    await skeletonHost.scrollIntoViewIfNeeded();
+    await expect(skeletonHost.locator('.pui-skeleton').first()).toBeVisible();
+    const progressHost = page.locator('#standalone-ui-progress');
+    await progressHost.scrollIntoViewIfNeeded();
+    await expect(progressHost.locator('.pui-progress').first()).toBeVisible();
     await page.locator('#ui-progress-step').click();
     await expect(page.locator('#ui-feedback-status')).toHaveText('Linear progress: 76%');
+    const avatarHost = page.locator('#standalone-ui-avatar');
+    await avatarHost.scrollIntoViewIfNeeded();
+    await expect(avatarHost.locator('.pui-avatar').first()).toBeVisible();
+    await expect(avatarHost.locator('.pui-avatar-group')).toBeVisible();
 
     // 2. Switch, Description List & Code Snippet
-    const displayHost = page.locator('#standalone-ui-display');
+    const switchHost = page.locator('#standalone-ui-switch');
+    await switchHost.scrollIntoViewIfNeeded();
+    await switchHost.locator('#ui-switch-mount input[type="checkbox"]').click();
+    await expect(page.locator('#ui-switch-status')).toHaveText('Switch: disabled');
+    const displayHost = page.locator('#standalone-ui-description-list');
     await displayHost.scrollIntoViewIfNeeded();
     await expect(displayHost.locator('.pui-dl')).toBeVisible();
-    await displayHost.locator('#ui-switch-mount input[type="checkbox"]').click();
-    await expect(page.locator('#ui-display-status')).toHaveText('Switch: disabled');
-    await displayHost.locator('#ui-snippet-mount [data-pui-copy]').click();
-    await expect(page.locator('#ui-display-status')).toContainText('Copied snippet');
+    const snippetHost = page.locator('#standalone-ui-code-snippet');
+    await snippetHost.scrollIntoViewIfNeeded();
+    await snippetHost.locator('#ui-snippet-mount [data-pui-copy]').click();
+    await expect(page.locator('#ui-snippet-status')).toContainText('Copied snippet');
 
     // 3. Popover, Tooltip & Toggletip
     const popoverHost = page.locator('#standalone-ui-popover');
@@ -604,8 +612,10 @@ test.describe('@pallattu/ui Primitives, Tabs, Accordion, Stepper & WCAG 2.2 AA',
     await popoverHost.locator('#ui-popover-mount [data-pui-popover-trigger]').click();
     await expect(page.locator('#ui-popover-status')).toHaveText('Popover opened');
     await page.keyboard.press('Escape');
-    await popoverHost.locator('#ui-tooltip-toggle-mount [data-pui-tooltip-trigger]').click();
-    await expect(page.locator('#ui-popover-status')).toHaveText('Toggletip opened');
+    const tooltipHost = page.locator('#standalone-ui-tooltip');
+    await tooltipHost.scrollIntoViewIfNeeded();
+    await tooltipHost.locator('#ui-tooltip-toggle-mount [data-pui-tooltip-trigger]').click();
+    await expect(page.locator('#ui-tooltip-status')).toHaveText('Toggletip opened');
     await page.keyboard.press('Escape');
 
     // 4. Segmented Control & Filter Chips
@@ -613,20 +623,24 @@ test.describe('@pallattu/ui Primitives, Tabs, Accordion, Stepper & WCAG 2.2 AA',
     await segHost.scrollIntoViewIfNeeded();
     await segHost.locator('#ui-segmented-mount [data-pui-seg-id="week"]').click();
     await expect(page.locator('#ui-segmented-status')).toContainText('Segment: week');
-    await segHost.locator('#ui-chips-mount [data-pui-chip-toggle="north"]').click();
-    await segHost.locator('#ui-chips-mount [data-pui-chips-clear]').click();
+    const chipsHost = page.locator('#standalone-ui-chips');
+    await chipsHost.scrollIntoViewIfNeeded();
+    await chipsHost.locator('#ui-chips-mount [data-pui-chip-toggle="north"]').click();
+    await chipsHost.locator('#ui-chips-mount [data-pui-chips-clear]').click();
     await page.locator('#ui-chips-reset').click();
-    await expect(page.locator('#ui-segmented-status')).toContainText('Chips reset');
+    await expect(page.locator('#ui-chips-status')).toContainText('Chips reset');
 
     // 5. Breadcrumbs & Pagination
-    const navHost = page.locator('#standalone-ui-navigation');
+    const breadcrumbsHost = page.locator('#standalone-ui-breadcrumbs');
+    await breadcrumbsHost.scrollIntoViewIfNeeded();
+    await breadcrumbsHost.locator('#ui-breadcrumbs-mount [data-pui-crumb-expand]').first().click();
+    await expect(page.locator('#ui-breadcrumbs-status')).toHaveText('Expanded collapsed breadcrumb trail');
+    const navHost = page.locator('#standalone-ui-pagination');
     await navHost.scrollIntoViewIfNeeded();
-    await navHost.locator('#ui-breadcrumbs-mount [data-pui-crumb-expand]').first().click();
-    await expect(page.locator('#ui-navigation-status')).toHaveText('Expanded collapsed breadcrumb trail');
     await navHost.locator('#ui-pagination-mount [data-pui-page="3"][aria-label="Page 3"]').click();
-    await expect(page.locator('#ui-navigation-status')).toContainText('Page 3');
+    await expect(page.locator('#ui-pagination-status')).toContainText('Page 3');
     await navHost.locator('#ui-pagination-mount [data-pui-page-size]').selectOption('50');
-    await expect(page.locator('#ui-navigation-status')).toContainText('50 per page');
+    await expect(page.locator('#ui-pagination-status')).toContainText('50 per page');
 
     // 6. Range Slider
     const sliderHost = page.locator('#standalone-ui-slider');
@@ -662,7 +676,7 @@ test.describe('@pallattu/ui Primitives, Tabs, Accordion, Stepper & WCAG 2.2 AA',
     const checkContrast = async (): Promise<void> => {
       await expectContrastAtLeast(displayHost.locator('.pui-dl-desc').first());
       await expectContrastAtLeast(segHost.locator('.pui-seg-btn[aria-checked="true"]').first());
-      await expectContrastAtLeast(segHost.locator('.pui-chip-btn').first());
+      await expectContrastAtLeast(chipsHost.locator('.pui-chip-btn').first());
       await expectContrastAtLeast(navHost.locator('.pui-page-btn[aria-current="page"]').first());
       await expectContrastAtLeast(sliderHost.locator('.pui-slider-value').first());
       await expectContrastAtLeast(shellHost.locator('.pui-shell-nav-link[aria-current="page"]').first());
@@ -690,14 +704,18 @@ test.describe('@pallattu/ui Primitives, Tabs, Accordion, Stepper & WCAG 2.2 AA',
     await page.goto(`${DEV_BASE}/#ui`);
 
     // 1. Banner, Kbd & Dividers
-    const bannersHost = page.locator('#standalone-ui-banners');
-    await bannersHost.scrollIntoViewIfNeeded();
-    await expect(bannersHost.locator('.pui-kbd').first()).toBeVisible();
-    await expect(bannersHost.locator('.pui-divider').first()).toBeVisible();
-    await bannersHost.locator('#ui-banner-mount [data-pui-banner-dismiss]').click();
+    const bannerHost = page.locator('#standalone-ui-banner');
+    await bannerHost.scrollIntoViewIfNeeded();
+    await bannerHost.locator('#ui-banner-mount [data-pui-banner-dismiss]').click();
     await expect(page.locator('#ui-banner-status')).toHaveText('Banner dismissed');
     await page.locator('#ui-banner-restore').click();
     await expect(page.locator('#ui-banner-status')).toHaveText('Banner restored');
+    const kbdHost = page.locator('#standalone-ui-kbd');
+    await kbdHost.scrollIntoViewIfNeeded();
+    await expect(kbdHost.locator('.pui-kbd').first()).toBeVisible();
+    const dividerHost = page.locator('#standalone-ui-divider');
+    await dividerHost.scrollIntoViewIfNeeded();
+    await expect(dividerHost.locator('.pui-divider').first()).toBeVisible();
 
     // 2. Carousel
     const carouselHost = page.locator('#standalone-ui-carousel');
@@ -763,8 +781,8 @@ test.describe('@pallattu/ui Primitives, Tabs, Accordion, Stepper & WCAG 2.2 AA',
 
     // 9. Light & Dark Theme WCAG 2.2 AA Contrast Checks
     const checkContrast = async (): Promise<void> => {
-      await expectContrastAtLeast(bannersHost.locator('.pui-kbd').first());
-      await expectContrastAtLeast(bannersHost.locator('#ui-banner-mount .pui-banner-message').first());
+      await expectContrastAtLeast(kbdHost.locator('.pui-kbd').first());
+      await expectContrastAtLeast(bannerHost.locator('#ui-banner-mount .pui-banner-message').first());
       await expectContrastAtLeast(carouselHost.locator('.pui-carousel-slide-title').first());
       await expectContrastAtLeast(toolbarHost.locator('.pui-toolbar-btn[aria-pressed="true"]').first());
       await expectContrastAtLeast(ctxHost.locator('.pui-ctx-title').first());

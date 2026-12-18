@@ -125,4 +125,121 @@ describe('flow graph validation and port compatibility', () => {
     expect(nullEdgeGroupRes.issues.some((i) => i.path === 'groups[0]' && i.code === 'INVALID_GROUP')).toBe(true);
     expect(nullEdgeGroupRes.issues.some((i) => i.path === 'edges[0]' && i.code === 'INVALID_EDGE')).toBe(true);
   });
+
+  it('rejects malformed sequence participant, message, note, and frame labels (F12)', () => {
+    const missingLabel = validateFlowGraph({
+      nodes: [],
+      edges: [],
+      sequence: {
+        participants: [{ id: 'a' } as unknown as { id: string; label: string }],
+        messages: [],
+      },
+    });
+    expect(missingLabel.valid).toBe(false);
+    expect(missingLabel.issues.some((i) => i.path === 'sequence.participants[0].label')).toBe(true);
+
+    const nestedMalformed = validateFlowGraph({
+      nodes: [],
+      edges: [],
+      sequence: {
+        participants: [
+          { id: 'a', label: 'Client' },
+          { id: 'b', label: 42 as unknown as string },
+        ],
+        messages: [
+          { id: 'm1', from: 'a', to: 'b', label: 99 as unknown as string },
+        ],
+        frames: [
+          {
+            id: 'f1',
+            kind: 'alt',
+            label: 123 as unknown as string,
+            startMessageIndex: 0,
+            endMessageIndex: 0,
+            dividers: [{ beforeMessageIndex: 0, label: false as unknown as string }],
+          },
+        ],
+        notes: [
+          {
+            id: 'n1',
+            placement: 'over',
+            participants: ['a'],
+            text: null as unknown as string,
+            afterMessageIndex: 0,
+          },
+        ],
+      },
+    });
+    expect(nestedMalformed.valid).toBe(false);
+    const paths = new Set(nestedMalformed.issues.map((i) => i.path));
+    expect(paths.has('sequence.participants[1].label')).toBe(true);
+    expect(paths.has('sequence.messages[0].label')).toBe(true);
+    expect(paths.has('sequence.frames[0].label')).toBe(true);
+    expect(paths.has('sequence.frames[0].dividers[0].label')).toBe(true);
+    expect(paths.has('sequence.notes[0].text')).toBe(true);
+  });
+
+  it('validates direction, edge routing, port side, and group geometry consistently (F23)', () => {
+    const res = validateFlowGraph({
+      direction: 'DIAGONAL' as unknown as 'LR',
+      groups: [{ id: 'g1', label: 'G1', x: Number.NaN, y: 0, width: -10, height: 0, padding: -4 }],
+      nodes: [
+        {
+          id: 'n1',
+          label: 'One',
+          x: 0,
+          y: 0,
+          ports: [{ id: 'p1', direction: 'out', side: 'center' as unknown as 'right' }],
+        },
+        { id: 'n2', label: 'Two', x: 200, y: 0 },
+      ],
+      edges: [
+        { id: 'e1', sourceNodeId: 'n1', targetNodeId: 'n2', routing: 'curved' as unknown as 'bezier' },
+      ],
+    });
+    expect(res.valid).toBe(false);
+    const paths = new Set(res.issues.map((i) => i.path));
+    expect(paths.has('direction')).toBe(true);
+    expect(paths.has('groups[0].x')).toBe(true);
+    expect(paths.has('groups[0].width')).toBe(true);
+    expect(paths.has('groups[0].height')).toBe(true);
+    expect(paths.has('groups[0].padding')).toBe(true);
+    expect(paths.has('nodes[0].ports[0].side')).toBe(true);
+    expect(paths.has('edges[0].routing')).toBe(true);
+
+    // Omitted defaults remain valid
+    expect(
+      validateFlowGraph({
+        groups: [{ id: 'g1', label: 'G1' }],
+        nodes: [
+          { id: 'n1', label: 'One', x: 0, y: 0, ports: [{ id: 'p1', direction: 'out' }] },
+          { id: 'n2', label: 'Two', x: 200, y: 0 },
+        ],
+        edges: [{ id: 'e1', sourceNodeId: 'n1', targetNodeId: 'n2' }],
+      }).valid
+    ).toBe(true);
+  });
+
+  it('handles 10,000-node acyclic and cyclic chains in detectFlowCycles without stack overflow (F24)', () => {
+    const count = 10_000;
+    const deepNodes: FlowNode[] = [];
+    const deepEdges: FlowEdge[] = [];
+    for (let i = 0; i < count; i++) {
+      deepNodes.push({ id: `n${i}`, label: `N${i}`, x: i * 10, y: 0 });
+      if (i > 0) {
+        deepEdges.push({ id: `e${i}`, sourceNodeId: `n${i - 1}`, targetNodeId: `n${i}` });
+      }
+    }
+    expect(detectFlowCycles(deepNodes, deepEdges)).toEqual([]);
+
+    const cyclicEdges = [
+      ...deepEdges,
+      { id: 'back', sourceNodeId: `n${count - 1}`, targetNodeId: 'n0' },
+    ];
+    const cycles = detectFlowCycles(deepNodes, cyclicEdges);
+    expect(cycles).toHaveLength(1);
+    expect(cycles[0]![0]).toBe('n0');
+    expect(cycles[0]![cycles[0]!.length - 1]).toBe('n0');
+    expect(cycles[0]!.length).toBe(count + 1);
+  });
 });

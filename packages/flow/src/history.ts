@@ -5,17 +5,32 @@ export class FlowHistoryStack {
   private readonly maxEntries: number;
   private past: FlowSnapshot[] = [];
   private future: FlowSnapshot[] = [];
+  private savedFuture: FlowSnapshot[] | null = null;
 
   constructor(maxEntries = 100) {
     this.maxEntries = Math.max(1, maxEntries);
   }
 
   push(snapshot: FlowSnapshot): void {
+    this.savedFuture = null;
     this.past.push(cloneFlowSnapshot(snapshot));
     if (this.past.length > this.maxEntries) {
       this.past.shift();
     }
     this.future = [];
+  }
+
+  pushTentative(snapshot: FlowSnapshot): void {
+    this.savedFuture = [...this.future];
+    this.past.push(cloneFlowSnapshot(snapshot));
+    if (this.past.length > this.maxEntries) {
+      this.past.shift();
+    }
+    this.future = [];
+  }
+
+  commitTentative(): void {
+    this.savedFuture = null;
   }
 
   canUndo(): boolean {
@@ -27,6 +42,7 @@ export class FlowHistoryStack {
   }
 
   undo(current: FlowSnapshot): FlowSnapshot | null {
+    this.savedFuture = null;
     const previous = this.past.pop();
     if (!previous) return null;
     this.future.push(cloneFlowSnapshot(current));
@@ -34,6 +50,7 @@ export class FlowHistoryStack {
   }
 
   redo(current: FlowSnapshot): FlowSnapshot | null {
+    this.savedFuture = null;
     const next = this.future.pop();
     if (!next) return null;
     this.past.push(cloneFlowSnapshot(current));
@@ -43,10 +60,15 @@ export class FlowHistoryStack {
   clear(): void {
     this.past = [];
     this.future = [];
+    this.savedFuture = null;
   }
 
   discardLast(): void {
     this.past.pop();
+    if (this.savedFuture !== null) {
+      this.future = this.savedFuture;
+      this.savedFuture = null;
+    }
   }
 
   size(): { past: number; future: number } {

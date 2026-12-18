@@ -72,10 +72,11 @@ export interface BuildSequenceSvgOptions {
   theme?: FlowTheme;
   padding?: number;
   title?: string;
+  idPrefix?: string;
 }
 
 function escapeXml(value: string): string {
-  return value
+  return String(value ?? '')
     .replace(/&/g, '&amp;')
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;')
@@ -150,7 +151,8 @@ export function layoutSequenceDiagram(sequence: FlowSequenceDiagram): SequenceDi
     let y = cursorY;
     const bucket = notesAfterMsg.get(msgIndex) ?? [];
     for (const note of bucket) {
-      const noteW = Math.max(136, Math.min(240, note.text.length * 7 + 28));
+      const noteText = String(note.text ?? '');
+      const noteW = Math.max(136, Math.min(240, noteText.length * 7 + 28));
       const noteH = 38;
       const firstId = note.participants[0];
       const lastId = note.participants[note.participants.length - 1] ?? firstId;
@@ -442,14 +444,15 @@ export function buildSequenceSvgMarkup(
           noteBorder: '#ca8a04',
         };
 
+  const seqPrefix = options.idPrefix ? `${options.idPrefix}seq-` : 'pf-seq-';
   const parts: string[] = [];
   parts.push(
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${minX} ${minY} ${width} ${height}" width="${width}" height="${height}" role="img" aria-label="${escapeXml(options.title ?? 'Sequence diagram')}">`
   );
   parts.push(
     `<defs>` +
-      `<marker id="pf-seq-sync" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="${colors.line}"/></marker>` +
-      `<marker id="pf-seq-async" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 1 1.5 L 9 5 L 1 8.5" fill="none" stroke="${colors.line}" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker>` +
+      `<marker id="${escapeXml(seqPrefix)}sync" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="${colors.line}"/></marker>` +
+      `<marker id="${escapeXml(seqPrefix)}async" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 1 1.5 L 9 5 L 1 8.5" fill="none" stroke="${colors.line}" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker>` +
       `</defs>`
   );
   parts.push(`<rect x="${minX}" y="${minY}" width="${width}" height="${height}" fill="${colors.bg}"/>`);
@@ -533,11 +536,11 @@ export function buildSequenceSvgMarkup(
   // Messages
   for (const msg of layout.messages) {
     const dashed = msg.style === 'reply' || msg.style === 'replyAsync' ? ' stroke-dasharray="6 4"' : '';
-    const markerId = msg.style === 'async' || msg.style === 'replyAsync' ? 'pf-seq-async' : 'pf-seq-sync';
+    const markerId = msg.style === 'async' || msg.style === 'replyAsync' ? `${seqPrefix}async` : `${seqPrefix}sync`;
     const anchor = msg.isSelf ? 'start' : 'middle';
     parts.push(
       `<g data-seq-message="${escapeXml(msg.id)}">` +
-        `<path d="${msg.svgPath}" fill="none" stroke="${colors.line}" stroke-width="1.75"${dashed} marker-end="url(#${markerId})"/>` +
+        `<path d="${msg.svgPath}" fill="none" stroke="${colors.line}" stroke-width="1.75"${dashed} marker-end="url(#${escapeXml(markerId)})"/>` +
         `<text x="${msg.labelX}" y="${msg.labelY}" fill="${colors.text}" text-anchor="${anchor}" font-family="system-ui, sans-serif" font-size="11.5" font-weight="500">${escapeXml(msg.label)}</text>` +
         `</g>`
     );

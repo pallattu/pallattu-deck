@@ -14,6 +14,9 @@ export interface FlowEditorDslPaneHandle {
   setText: (text: string) => void;
   getText: () => string;
   setError: (error: FlowDslSyncError | null) => void;
+  hasPendingEdit: () => boolean;
+  cancelPending: () => void;
+  markSynced: (text?: string) => void;
   refreshLabels: () => void;
   destroy: () => void;
 }
@@ -83,6 +86,7 @@ export function createFlowEditorDslPane(
 
   let timer: ReturnType<typeof setTimeout> | null = null;
   let currentError: FlowDslSyncError | null = null;
+  let lastSyncedText = opts.initialText;
 
   const clearPending = (): void => {
     if (timer !== null) {
@@ -164,12 +168,18 @@ export function createFlowEditorDslPane(
     element: section,
     setText: (text: string) => {
       clearPending();
+      lastSyncedText = text;
       if (textarea.value !== text) {
         textarea.value = text;
       }
     },
     getText: () => textarea.value,
     setError,
+    hasPendingEdit: () => timer !== null || textarea.value !== lastSyncedText,
+    cancelPending: clearPending,
+    markSynced: (text?: string) => {
+      lastSyncedText = text ?? textarea.value;
+    },
     refreshLabels,
     destroy: () => {
       clearPending();

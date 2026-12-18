@@ -150,6 +150,7 @@ export interface PallattuFlowOptions {
   timing?: FlowTimingDiagram;
   layoutMode?: FlowLayoutMode;
   direction?: FlowLayoutDirection;
+  diagramKind?: string;
   defaultRouting?: FlowEdgeRouting;
   theme?: FlowTheme;
   dir?: FlowTextDirection;
@@ -184,6 +185,8 @@ export interface PallattuFlowState {
   quadrant?: FlowQuadrantDiagram;
   timing?: FlowTimingDiagram;
   layoutMode?: FlowLayoutMode;
+  direction: FlowLayoutDirection;
+  diagramKind?: string;
   viewport: FlowViewport;
   showMinimap: boolean;
   fullscreen: boolean;
@@ -205,14 +208,18 @@ export interface FlowSnapshot {
   quadrant?: FlowQuadrantDiagram;
   timing?: FlowTimingDiagram;
   layoutMode?: FlowLayoutMode;
+  direction?: FlowLayoutDirection;
+  diagramKind?: string;
 }
 
 export function cloneFlowSnapshot(snapshot: FlowSnapshot): FlowSnapshot {
-  const config: FlowGraphConfig = {
+  const config: FlowGraphConfig & { diagramKind?: string } = {
     schemaVersion: 1,
     nodes: snapshot.nodes,
     edges: snapshot.edges,
     groups: snapshot.groups,
+    ...(snapshot.direction ? { direction: snapshot.direction } : {}),
+    ...(snapshot.diagramKind ? { diagramKind: snapshot.diagramKind } : {}),
     ...(snapshot.layoutMode ? { layoutMode: snapshot.layoutMode } : {}),
     ...(snapshot.sequence ? { sequence: snapshot.sequence } : {}),
     ...(snapshot.gitGraph ? { gitGraph: snapshot.gitGraph } : {}),
@@ -227,6 +234,8 @@ export function cloneFlowSnapshot(snapshot: FlowSnapshot): FlowSnapshot {
       nodes: config.nodes,
       edges: config.edges,
       groups: config.groups ?? [],
+      ...(config.direction ? { direction: config.direction } : {}),
+      ...(config.diagramKind ? { diagramKind: config.diagramKind } : {}),
       ...(config.layoutMode ? { layoutMode: config.layoutMode } : {}),
       ...(config.sequence ? { sequence: config.sequence } : {}),
       ...(config.gitGraph ? { gitGraph: config.gitGraph } : {}),

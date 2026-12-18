@@ -1,5 +1,44 @@
 import { describe, expect, it } from 'vitest';
 import {
+  PallattuAvatar,
+  PallattuAvatarElement,
+  PallattuAvatarGroup,
+  PallattuAvatarGroupElement,
+  PallattuBadge,
+  PallattuBadgeElement,
+  PallattuCallout,
+  PallattuCalloutElement,
+  PallattuCard,
+  PallattuCardElement,
+  PallattuCardGrid,
+  PallattuCardGridElement,
+  PallattuDescriptionList,
+  PallattuDescriptionListElement,
+  PallattuDivider,
+  PallattuDividerElement,
+  PallattuEmptyState,
+  PallattuEmptyStateElement,
+  PallattuKbd,
+  PallattuKbdElement,
+  PallattuProgress,
+  PallattuProgressElement,
+  PallattuSkeleton,
+  PallattuSkeletonElement,
+  PallattuStatStrip,
+  PallattuStatStripElement,
+  registerPallattuAvatarElement,
+  registerPallattuAvatarGroupElement,
+  registerPallattuBadgeElement,
+  registerPallattuCalloutElement,
+  registerPallattuCardElement,
+  registerPallattuCardGridElement,
+  registerPallattuDescriptionListElement,
+  registerPallattuDividerElement,
+  registerPallattuEmptyStateElement,
+  registerPallattuKbdElement,
+  registerPallattuProgressElement,
+  registerPallattuSkeletonElement,
+  registerPallattuStatStripElement,
   renderActionHtml,
   renderAvatarGroupHtml,
   renderAvatarHtml,
@@ -270,5 +309,74 @@ describe('@pallattu/ui SSR primitives and validators', () => {
     expect(bannerHtml).toContain('role="status"');
     expect(bannerHtml).toContain('data-pui-banner-dismiss="true"');
     expect(bannerHtml).toContain('pui-banner--sticky');
+  });
+
+  it('exports controllers, SSR-safe custom element classes, and registration helpers for all 13 display primitives', () => {
+    const mockHost = () =>
+      ({
+        innerHTML: '',
+        getRootNode: () => ({}),
+      }) as unknown as HTMLElement;
+
+    const registrars = [
+      registerPallattuBadgeElement,
+      registerPallattuCalloutElement,
+      registerPallattuStatStripElement,
+      registerPallattuCardElement,
+      registerPallattuCardGridElement,
+      registerPallattuEmptyStateElement,
+      registerPallattuSkeletonElement,
+      registerPallattuProgressElement,
+      registerPallattuAvatarElement,
+      registerPallattuAvatarGroupElement,
+      registerPallattuDescriptionListElement,
+      registerPallattuKbdElement,
+      registerPallattuDividerElement,
+    ];
+    for (const register of registrars) {
+      expect(() => register()).not.toThrow();
+    }
+
+    expect(PallattuBadgeElement.observedAttributes).toContain('label');
+    expect(PallattuCalloutElement.observedAttributes).toContain('body');
+    expect(PallattuStatStripElement.observedAttributes).toContain('columns');
+    expect(PallattuCardElement.observedAttributes).toContain('title');
+    expect(PallattuCardGridElement.observedAttributes).toContain('columns');
+    expect(PallattuEmptyStateElement.observedAttributes).toContain('title');
+    expect(PallattuSkeletonElement.observedAttributes).toContain('variant');
+    expect(PallattuProgressElement.observedAttributes).toContain('value');
+    expect(PallattuAvatarElement.observedAttributes).toContain('name');
+    expect(PallattuAvatarGroupElement.observedAttributes).toContain('max');
+    expect(PallattuDescriptionListElement.observedAttributes).toContain('columns');
+    expect(PallattuKbdElement.observedAttributes).toContain('keys');
+    expect(PallattuDividerElement.observedAttributes).toContain('orientation');
+
+    const badgeHost = mockHost();
+    const badge = new PallattuBadge(badgeHost, { label: 'Live', tone: 'success' });
+    expect(badgeHost.innerHTML).toContain('Live');
+    badge.update({ label: 'Paused', tone: 'warning' });
+    expect(badgeHost.innerHTML).toContain('Paused');
+    badge.destroy();
+    expect(badgeHost.innerHTML).toBe('');
+
+    const hosts = [
+      [new PallattuCallout(mockHost(), { title: 'Note', body: 'Saved' }), 'Saved'],
+      [new PallattuStatStrip(mockHost(), { items: [{ label: 'Revenue', value: '$10' }] }), 'Revenue'],
+      [new PallattuCard(mockHost(), { title: 'Card Title' }), 'Card Title'],
+      [new PallattuCardGrid(mockHost(), { cards: [{ title: 'Grid Card' }] }), 'Grid Card'],
+      [new PallattuEmptyState(mockHost(), { title: 'No data' }), 'No data'],
+      [new PallattuSkeleton(mockHost(), { variant: 'text', lines: 2 }), 'pui-skeleton'],
+      [new PallattuProgress(mockHost(), { label: 'Sync', value: 45, max: 100 }), 'Sync'],
+      [new PallattuAvatar(mockHost(), { name: 'Ada Lovelace' }), '>AL<'],
+      [new PallattuAvatarGroup(mockHost(), { avatars: [{ name: 'A' }, { name: 'B' }], max: 1 }), '+1'],
+      [new PallattuDescriptionList(mockHost(), { items: [{ term: 'Env', description: 'prod' }] }), 'prod'],
+      [new PallattuKbd(mockHost(), { keys: ['Cmd', 'K'] }), '<kbd'],
+      [new PallattuDivider(mockHost(), { label: 'OR' }), 'role="separator"'],
+    ] as const;
+
+    for (const [ctrl, expected] of hosts) {
+      expect((ctrl as unknown as { container: { innerHTML: string } }).container.innerHTML).toContain(expected);
+      ctrl.destroy();
+    }
   });
 });

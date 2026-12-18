@@ -31,6 +31,11 @@ const FLOW_EDITOR_CSS = `
   line-height: 1.4;
   overflow: hidden;
   position: relative;
+  container-type: inline-size;
+  container-name: pfe-editor;
+}
+.pfe-root [hidden] {
+  display: none !important;
 }
 .pfe-root *, .pfe-root *::before, .pfe-root *::after {
   box-sizing: border-box;
@@ -185,6 +190,10 @@ const FLOW_EDITOR_CSS = `
 .pfe-palette-item:focus-visible {
   outline: 2px solid var(--pfe-accent);
   outline-offset: 2px;
+}
+.pfe-palette-item:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
 }
 .pfe-palette-item svg {
   flex-shrink: 0;
@@ -371,7 +380,18 @@ const FLOW_EDITOR_CSS = `
   white-space: nowrap;
   border: 0;
 }
-@media (max-width: 900px) {
+@container pfe-editor (max-width: 960px) {
+  .pfe-body {
+    grid-template-columns: 176px minmax(0, 1fr) 220px;
+  }
+  .pfe-body[data-has-palette="false"][data-has-inspector="true"] {
+    grid-template-columns: minmax(0, 1fr) 220px;
+  }
+  .pfe-body[data-has-palette="true"][data-has-inspector="false"] {
+    grid-template-columns: 176px minmax(0, 1fr);
+  }
+}
+@container pfe-editor (max-width: 760px) {
   .pfe-body,
   .pfe-body[data-has-palette="false"][data-has-inspector="true"],
   .pfe-body[data-has-palette="true"][data-has-inspector="false"],
@@ -381,11 +401,16 @@ const FLOW_EDITOR_CSS = `
   .pfe-palette {
     border-inline-end: none;
     border-bottom: 1px solid var(--pfe-border);
-    max-height: 220px;
+    max-height: 200px;
   }
   .pfe-inspector {
     border-inline-start: none;
     border-top: 1px solid var(--pfe-border);
+  }
+  .pfe-canvas-host {
+    min-height: 280px;
+    min-width: 0;
+    width: 100%;
   }
 }
 `;

@@ -51,22 +51,26 @@ export interface FlowInteractionCallbacks {
 type DragSession =
   | {
       kind: 'pan';
+      pointerId: number;
       startClient: FlowPoint;
       startViewport: FlowViewport;
     }
   | {
       kind: 'marquee';
+      pointerId: number;
       startScreen: FlowPoint;
       currentScreen: FlowPoint;
     }
   | {
       kind: 'node';
+      pointerId: number;
       startClient: FlowPoint;
       initialPositions: Map<string, FlowPoint>;
       moved: boolean;
     }
   | {
       kind: 'connect';
+      pointerId: number;
       sourceNodeId: string;
       sourcePortId: string | undefined;
       startClient: FlowPoint;
@@ -78,6 +82,7 @@ type DragSession =
     }
   | {
       kind: 'minimap';
+      pointerId: number;
     };
 
 function defaultSide(direction: FlowLayoutDirection, dir: 'in' | 'out'): FlowPortSide {
@@ -234,13 +239,14 @@ export function attachFlowInteractions(
   };
 
   const onPointerDown = (e: PointerEvent): void => {
+    if (drag) return;
     if (e.button !== 0 && e.button !== 1) return;
     const target = e.target as HTMLElement | null;
     if (!target) return;
 
     if (dom.minimap.contains(target)) {
       e.preventDefault();
-      drag = { kind: 'minimap' };
+      drag = { kind: 'minimap', pointerId: e.pointerId };
       panMinimapToClient(e.clientX, e.clientY);
       return;
     }
@@ -262,7 +268,8 @@ export function attachFlowInteractions(
         sourcePortId,
         defaultSide(s.direction, sourcePort?.direction ?? 'out'),
         DEFAULT_NODE_WIDTH,
-        DEFAULT_NODE_HEIGHT
+        DEFAULT_NODE_HEIGHT,
+        s.direction
       );
 
       const candidates = computePortCandidates(s, sourceNodeId, sourcePortId);
@@ -271,6 +278,7 @@ export function attachFlowInteractions(
       const currentWorld = clientToWorld(e.clientX, e.clientY, s.viewport);
       drag = {
         kind: 'connect',
+        pointerId: e.pointerId,
         sourceNodeId,
         sourcePortId,
         startClient: { x: e.clientX, y: e.clientY },
@@ -328,6 +336,7 @@ export function attachFlowInteractions(
 
       drag = {
         kind: 'node',
+        pointerId: e.pointerId,
         startClient: { x: e.clientX, y: e.clientY },
         initialPositions,
         moved: false,
@@ -351,7 +360,7 @@ export function attachFlowInteractions(
     if (e.shiftKey && e.button === 0) {
       e.preventDefault();
       const p = clientToViewport(e.clientX, e.clientY);
-      drag = { kind: 'marquee', startScreen: p, currentScreen: p };
+      drag = { kind: 'marquee', pointerId: e.pointerId, startScreen: p, currentScreen: p };
       cb.setPreview({ marqueeRect: { x: p.x, y: p.y, width: 0, height: 0 } });
       return;
     }
@@ -362,13 +371,14 @@ export function attachFlowInteractions(
     e.preventDefault();
     drag = {
       kind: 'pan',
+      pointerId: e.pointerId,
       startClient: { x: e.clientX, y: e.clientY },
       startViewport: { ...s.viewport },
     };
   };
 
   const onPointerMove = (e: PointerEvent): void => {
-    if (!drag) return;
+    if (!drag || e.pointerId !== drag.pointerId) return;
     const s = cb.getState();
 
     if (drag.kind === 'minimap') {
@@ -489,7 +499,8 @@ export function attachFlowInteractions(
             targetPortId,
             defaultSide(s.direction, tgtPort?.direction ?? 'in'),
             DEFAULT_NODE_WIDTH,
-            DEFAULT_NODE_HEIGHT
+            DEFAULT_NODE_HEIGHT,
+            s.direction
           );
           snapEnd = { x: anchor.x, y: anchor.y };
         }
@@ -509,8 +520,8 @@ export function attachFlowInteractions(
     }
   };
 
-  const onPointerUp = (): void => {
-    if (!drag) return;
+  const onPointerUp = (e: PointerEvent): void => {
+    if (!drag || e.pointerId !== drag.pointerId) return;
     const session = drag;
     drag = null;
     const s = cb.getState();
@@ -575,6 +586,36 @@ export function attachFlowInteractions(
     }
   };
 
+  const onPointerCancel = (e: PointerEvent): void => {
+    if (!drag || e.pointerId !== drag.pointerId) return;
+    const session = drag;
+    drag = null;
+
+    if (session.kind === 'node') {
+      cb.setPreview({ guides: [] });
+      if (session.moved) {
+        cb.moveNodes(session.initialPositions, false, 'move');
+      }
+      cb.cancelPendingHistory();
+      return;
+    }
+
+    if (session.kind === 'connect') {
+      pendingConnect = null;
+      cb.setPreview({ draftEdge: null, portCandidates: new Map(), pendingPortKey: null });
+      return;
+    }
+
+    if (session.kind === 'marquee') {
+      cb.setPreview({ marqueeRect: null });
+      return;
+    }
+
+    if (session.kind === 'pan') {
+      cb.setViewport(session.startViewport);
+    }
+  };
+
   const onWheel = (e: WheelEvent): void => {
     e.preventDefault();
     const factor = e.deltaY < 0 ? 1.1 : 1 / 1.1;
@@ -582,6 +623,16 @@ export function attachFlowInteractions(
   };
 
   const onKeyDown = (e: KeyboardEvent): void => {
+    const targetEl = e.target as HTMLElement | null;
+    const targetTag = targetEl?.tagName?.toUpperCase();
+    if (
+      targetTag === 'INPUT' ||
+      targetTag === 'TEXTAREA' ||
+      targetTag === 'SELECT' ||
+      targetEl?.isContentEditable
+    ) {
+      return;
+    }
     const s = cb.getState();
     const targetPort = (e.target as HTMLElement | null)?.closest<HTMLElement>('.pf-port');
     if (targetPort && (e.key === 'Enter' || e.key === ' ') && s.editable) {
@@ -631,11 +682,13 @@ export function attachFlowInteractions(
 
     if (isMeta && e.key.toLowerCase() === 'z' && !e.shiftKey) {
       e.preventDefault();
+      e.stopPropagation();
       cb.undo();
       return;
     }
     if ((isMeta && e.key.toLowerCase() === 'y') || (isMeta && e.key.toLowerCase() === 'z' && e.shiftKey)) {
       e.preventDefault();
+      e.stopPropagation();
       cb.redo();
       return;
     }
@@ -711,7 +764,7 @@ export function attachFlowInteractions(
   dom.root.addEventListener('keydown', onKeyDown);
   win?.addEventListener('pointermove', onPointerMove);
   win?.addEventListener('pointerup', onPointerUp);
-  win?.addEventListener('pointercancel', onPointerUp);
+  win?.addEventListener('pointercancel', onPointerCancel);
 
   return () => {
     dom.toolbar.removeEventListener('click', onToolbarClick);
@@ -720,6 +773,6 @@ export function attachFlowInteractions(
     dom.root.removeEventListener('keydown', onKeyDown);
     win?.removeEventListener('pointermove', onPointerMove);
     win?.removeEventListener('pointerup', onPointerUp);
-    win?.removeEventListener('pointercancel', onPointerUp);
+    win?.removeEventListener('pointercancel', onPointerCancel);
   };
 }

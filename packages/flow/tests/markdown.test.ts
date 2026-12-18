@@ -296,4 +296,24 @@ describe('@pallattu/flow/markdown', () => {
     expect(preserved.config.nodes[0]).toMatchObject({ x: 95, y: 140 });
     expect(preserved.config.nodes[1]).toMatchObject({ x: 410, y: 260 });
   });
+
+  it('keeps standalone export deterministic while scoping marker IDs when idPrefix is provided (F26)', async () => {
+    const { buildFlowSvgMarkup } = await import('../src/index.js');
+    const graph = {
+      nodes: [
+        { id: 'a', label: 'A', x: 0, y: 0 },
+        { id: 'b', label: 'B', x: 240, y: 0 },
+      ],
+      edges: [{ id: 'e1', sourceNodeId: 'a', targetNodeId: 'b' }],
+    };
+    const standaloneA = buildFlowSvgMarkup(graph);
+    const standaloneB = buildFlowSvgMarkup(graph);
+    expect(standaloneA).toBe(standaloneB);
+    expect(standaloneA).toContain('id="pf-marker-arrow"');
+
+    const scoped = renderFlowBlockToSvg('flow LR\na --> b', { idPrefix: 'pf-md-9-' });
+    expect(scoped).toContain('id="pf-md-9-marker-arrow"');
+    expect(scoped).toContain('url(#pf-md-9-marker-arrow)');
+    expect(scoped).not.toContain('id="pf-marker-arrow"');
+  });
 });

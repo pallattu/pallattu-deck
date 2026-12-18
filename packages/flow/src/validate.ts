@@ -29,6 +29,9 @@ const SEQ_NOTE_PLACEMENT_SET = new Set<string>(['left', 'right', 'over']);
 const GIT_COMMIT_TYPE_SET = new Set<string>(['normal', 'reverse', 'highlight']);
 
 const VALID_PORT_DIRECTION_SET = new Set<string>(['in', 'out']);
+const VALID_DIRECTION_SET = new Set<string>(['LR', 'RL', 'TB', 'BT']);
+const VALID_EDGE_ROUTING_SET = new Set<string>(['bezier', 'orthogonal', 'straight']);
+const VALID_PORT_SIDE_SET = new Set<string>(['left', 'right', 'top', 'bottom']);
 
 function isPlainObject(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -47,27 +50,41 @@ export function detectFlowCycles(
   }
 
   const state = new Map<string, number>();
-  const stack: string[] = [];
+  const path: string[] = [];
+  const pathIndex = new Map<string, number>();
   const cycles: string[][] = [];
 
-  const dfs = (id: string): void => {
-    state.set(id, 1);
-    stack.push(id);
-    for (const next of outgoing.get(id) ?? []) {
-      const nextState = state.get(next) ?? 0;
-      if (nextState === 1) {
-        const idx = stack.indexOf(next);
-        if (idx >= 0) cycles.push([...stack.slice(idx), next]);
-      } else if (nextState === 0) {
-        dfs(next);
+  for (const node of nodes) {
+    if ((state.get(node.id) ?? 0) !== 0) continue;
+    const frames: Array<{ id: string; nextIdx: number }> = [{ id: node.id, nextIdx: 0 }];
+    state.set(node.id, 1);
+    pathIndex.set(node.id, path.length);
+    path.push(node.id);
+
+    while (frames.length > 0) {
+      const frame = frames[frames.length - 1]!;
+      const neighbors = outgoing.get(frame.id) ?? [];
+      if (frame.nextIdx < neighbors.length) {
+        const next = neighbors[frame.nextIdx++]!;
+        const nextState = state.get(next) ?? 0;
+        if (nextState === 1) {
+          const idx = pathIndex.get(next);
+          if (idx !== undefined) {
+            cycles.push([...path.slice(idx), next]);
+          }
+        } else if (nextState === 0) {
+          state.set(next, 1);
+          pathIndex.set(next, path.length);
+          path.push(next);
+          frames.push({ id: next, nextIdx: 0 });
+        }
+      } else {
+        frames.pop();
+        path.pop();
+        pathIndex.delete(frame.id);
+        state.set(frame.id, 2);
       }
     }
-    stack.pop();
-    state.set(id, 2);
-  };
-
-  for (const node of nodes) {
-    if ((state.get(node.id) ?? 0) === 0) dfs(node.id);
   }
   return cycles;
 }
@@ -120,15 +137,17 @@ export function canConnectPorts(
     };
   }
 
-  for (const edge of edges) {
-    if (ignoreEdgeId && edge.id === ignoreEdgeId) continue;
-    if (
-      edge.sourceNodeId === sourceNodeId &&
-      edge.targetNodeId === targetNodeId &&
-      edge.sourcePortId === sourcePortId &&
-      edge.targetPortId === targetPortId
-    ) {
-      return { compatible: false, reason: 'Duplicate connection between the same ports.' };
+  if (sourcePortId !== undefined || targetPortId !== undefined) {
+    for (const edge of edges) {
+      if (ignoreEdgeId && edge.id === ignoreEdgeId) continue;
+      if (
+        edge.sourceNodeId === sourceNodeId &&
+        edge.targetNodeId === targetNodeId &&
+        edge.sourcePortId === sourcePortId &&
+        edge.targetPortId === targetPortId
+      ) {
+        return { compatible: false, reason: 'Duplicate connection between the same ports.' };
+      }
     }
   }
 
@@ -156,10 +175,17 @@ export function canConnectPorts(
 export function validateFlowGraph(
   config: Pick<
     FlowGraphConfig,
-    'nodes' | 'edges' | 'groups' | 'layoutMode' | 'sequence' | 'gitGraph' | 'timeline' | 'journey' | 'packet' | 'quadrant' | 'timing'
+    'direction' | 'nodes' | 'edges' | 'groups' | 'layoutMode' | 'sequence' | 'gitGraph' | 'timeline' | 'journey' | 'packet' | 'quadrant' | 'timing'
   >
 ): FlowValidationResult {
   const issues: FlowValidationIssue[] = [];
+  if (config.direction !== undefined && !VALID_DIRECTION_SET.has(config.direction)) {
+    issues.push({
+      path: 'direction',
+      code: 'INVALID_DIRECTION',
+      message: `Unsupported direction "${String(config.direction)}".`,
+    });
+  }
   if (config.layoutMode !== undefined && !LAYOUT_MODE_SET.has(config.layoutMode)) {
     issues.push({
       path: 'layoutMode',
@@ -217,6 +243,41 @@ export function validateFlowGraph(
           path: `groups[${i}].parentGroupId`,
           code: 'INVALID_GROUP',
           message: `Group "${String(grp.id ?? i)}" parentGroupId must be a string.`,
+        });
+      }
+      if (grp.x !== undefined && (typeof grp.x !== 'number' || !Number.isFinite(grp.x))) {
+        issues.push({
+          path: `groups[${i}].x`,
+          code: 'INVALID_COORDS',
+          message: `Group "${String(grp.id ?? i)}" x must be a finite number.`,
+        });
+      }
+      if (grp.y !== undefined && (typeof grp.y !== 'number' || !Number.isFinite(grp.y))) {
+        issues.push({
+          path: `groups[${i}].y`,
+          code: 'INVALID_COORDS',
+          message: `Group "${String(grp.id ?? i)}" y must be a finite number.`,
+        });
+      }
+      if (grp.width !== undefined && (typeof grp.width !== 'number' || !Number.isFinite(grp.width) || grp.width <= 0)) {
+        issues.push({
+          path: `groups[${i}].width`,
+          code: 'INVALID_SIZE',
+          message: `Group "${String(grp.id ?? i)}" width must be positive.`,
+        });
+      }
+      if (grp.height !== undefined && (typeof grp.height !== 'number' || !Number.isFinite(grp.height) || grp.height <= 0)) {
+        issues.push({
+          path: `groups[${i}].height`,
+          code: 'INVALID_SIZE',
+          message: `Group "${String(grp.id ?? i)}" height must be positive.`,
+        });
+      }
+      if (grp.padding !== undefined && (typeof grp.padding !== 'number' || !Number.isFinite(grp.padding) || grp.padding < 0)) {
+        issues.push({
+          path: `groups[${i}].padding`,
+          code: 'INVALID_SIZE',
+          message: `Group "${String(grp.id ?? i)}" padding must be non-negative.`,
         });
       }
     }
@@ -438,6 +499,13 @@ export function validateFlowGraph(
               message: 'Port direction must be "in" or "out".',
             });
           }
+          if (port.side !== undefined && !VALID_PORT_SIDE_SET.has(port.side)) {
+            issues.push({
+              path: `nodes[${i}].ports[${j}].side`,
+              code: 'INVALID_PORT',
+              message: `Port side "${String(port.side)}" must be left, right, top, or bottom.`,
+            });
+          }
           if (port.label !== undefined && typeof port.label !== 'string') {
             issues.push({
               path: `nodes[${i}].ports[${j}].label`,
@@ -500,6 +568,9 @@ export function validateFlowGraph(
         issues.push({ path: `edges[${i}].targetLabel`, code: 'INVALID_EDGE', message: 'Edge targetLabel must be a string.' });
       }
 
+      if (edge.routing !== undefined && !VALID_EDGE_ROUTING_SET.has(edge.routing)) {
+        issues.push({ path: `edges[${i}].routing`, code: 'INVALID_EDGE_STYLE', message: `Edge "${String(edge.id ?? i)}" has unsupported routing "${String(edge.routing)}".` });
+      }
       if (edge.lineStyle !== undefined && !EDGE_LINE_STYLE_SET.has(edge.lineStyle)) {
         issues.push({ path: `edges[${i}].lineStyle`, code: 'INVALID_EDGE_STYLE', message: `Edge "${String(edge.id ?? i)}" has unsupported lineStyle "${String(edge.lineStyle)}".` });
       }
@@ -542,7 +613,7 @@ export function validateFlowGraph(
 
   if (config.sequence !== undefined) {
     const seq = config.sequence;
-    if (!seq || typeof seq !== 'object' || !Array.isArray(seq.participants) || seq.participants.length === 0) {
+    if (!isPlainObject(seq) || !Array.isArray(seq.participants) || seq.participants.length === 0) {
       issues.push({
         path: 'sequence.participants',
         code: 'INVALID_SEQUENCE',
@@ -552,14 +623,25 @@ export function validateFlowGraph(
       const pIds = new Set<string>();
       for (let i = 0; i < seq.participants.length; i++) {
         const p = seq.participants[i];
-        if (!p || typeof p.id !== 'string' || !p.id) {
+        if (!isPlainObject(p)) {
+          issues.push({
+            path: `sequence.participants[${i}]`,
+            code: 'INVALID_SEQUENCE',
+            message: 'Participant entry must be an object.',
+          });
+          continue;
+        }
+        if (typeof p.id !== 'string' || !p.id.trim()) {
           issues.push({ path: `sequence.participants[${i}].id`, code: 'INVALID_SEQUENCE', message: 'Participant id is required.' });
         } else if (pIds.has(p.id)) {
           issues.push({ path: `sequence.participants[${i}].id`, code: 'DUPLICATE_ID', message: `Duplicate participant id "${p.id}".` });
         } else {
           pIds.add(p.id);
         }
-        if (p?.kind !== undefined && !SEQ_PARTICIPANT_KIND_SET.has(p.kind)) {
+        if (typeof p.label !== 'string' || !p.label.trim()) {
+          issues.push({ path: `sequence.participants[${i}].label`, code: 'INVALID_SEQUENCE', message: 'Participant label must be a non-empty string.' });
+        }
+        if (p.kind !== undefined && !SEQ_PARTICIPANT_KIND_SET.has(p.kind)) {
           issues.push({ path: `sequence.participants[${i}].kind`, code: 'INVALID_SEQUENCE', message: `Unsupported participant kind "${String(p.kind)}".` });
         }
       }
@@ -568,31 +650,81 @@ export function validateFlowGraph(
       } else {
         for (let i = 0; i < seq.messages.length; i++) {
           const m = seq.messages[i];
-          if (!m || !pIds.has(m.from) || !pIds.has(m.to)) {
+          if (!isPlainObject(m)) {
+            issues.push({ path: `sequence.messages[${i}]`, code: 'INVALID_SEQUENCE', message: 'Sequence message must be an object.' });
+            continue;
+          }
+          if (m.id !== undefined && (typeof m.id !== 'string' || !m.id.trim())) {
+            issues.push({ path: `sequence.messages[${i}].id`, code: 'INVALID_SEQUENCE', message: 'Sequence message id must be a non-empty string.' });
+          }
+          if (typeof m.from !== 'string' || !pIds.has(m.from) || typeof m.to !== 'string' || !pIds.has(m.to)) {
             issues.push({ path: `sequence.messages[${i}]`, code: 'INVALID_SEQUENCE', message: 'Sequence message references unknown participant.' });
           }
-          if (m?.style !== undefined && !SEQ_ARROW_STYLE_SET.has(m.style)) {
+          if (typeof m.label !== 'string') {
+            issues.push({ path: `sequence.messages[${i}].label`, code: 'INVALID_SEQUENCE', message: 'Sequence message label must be a string.' });
+          }
+          if (m.style !== undefined && !SEQ_ARROW_STYLE_SET.has(m.style)) {
             issues.push({ path: `sequence.messages[${i}].style`, code: 'INVALID_SEQUENCE', message: `Unsupported message style "${String(m.style)}".` });
           }
         }
-        for (let i = 0; i < (seq.frames ?? []).length; i++) {
-          const fr = seq.frames?.[i];
-          if (!fr || !SEQ_FRAME_KIND_SET.has(fr.kind)) {
-            issues.push({ path: `sequence.frames[${i}].kind`, code: 'INVALID_SEQUENCE', message: 'Unsupported sequence frame kind.' });
-            continue;
-          }
-          if (!Number.isInteger(fr.startMessageIndex) || !Number.isInteger(fr.endMessageIndex) || fr.startMessageIndex > fr.endMessageIndex) {
-            issues.push({ path: `sequence.frames[${i}]`, code: 'INVALID_SEQUENCE', message: 'Frame message index range is invalid.' });
+        if (seq.frames !== undefined && !Array.isArray(seq.frames)) {
+          issues.push({ path: 'sequence.frames', code: 'INVALID_SEQUENCE', message: 'Sequence frames must be an array.' });
+        } else {
+          for (let i = 0; i < (seq.frames ?? []).length; i++) {
+            const fr = seq.frames?.[i];
+            if (!isPlainObject(fr)) {
+              issues.push({ path: `sequence.frames[${i}]`, code: 'INVALID_SEQUENCE', message: 'Sequence frame must be an object.' });
+              continue;
+            }
+            if (!SEQ_FRAME_KIND_SET.has(fr.kind)) {
+              issues.push({ path: `sequence.frames[${i}].kind`, code: 'INVALID_SEQUENCE', message: 'Unsupported sequence frame kind.' });
+              continue;
+            }
+            if (fr.label !== undefined && typeof fr.label !== 'string') {
+              issues.push({ path: `sequence.frames[${i}].label`, code: 'INVALID_SEQUENCE', message: 'Sequence frame label must be a string.' });
+            }
+            if (!Number.isInteger(fr.startMessageIndex) || !Number.isInteger(fr.endMessageIndex) || fr.startMessageIndex > fr.endMessageIndex) {
+              issues.push({ path: `sequence.frames[${i}]`, code: 'INVALID_SEQUENCE', message: 'Frame message index range is invalid.' });
+            }
+            if (fr.dividers !== undefined) {
+              if (!Array.isArray(fr.dividers)) {
+                issues.push({ path: `sequence.frames[${i}].dividers`, code: 'INVALID_SEQUENCE', message: 'Sequence frame dividers must be an array.' });
+              } else {
+                for (let d = 0; d < fr.dividers.length; d++) {
+                  const div = fr.dividers[d];
+                  if (!isPlainObject(div)) {
+                    issues.push({ path: `sequence.frames[${i}].dividers[${d}]`, code: 'INVALID_SEQUENCE', message: 'Sequence frame divider must be an object.' });
+                    continue;
+                  }
+                  if (!Number.isInteger(div.beforeMessageIndex)) {
+                    issues.push({ path: `sequence.frames[${i}].dividers[${d}].beforeMessageIndex`, code: 'INVALID_SEQUENCE', message: 'Divider beforeMessageIndex must be an integer.' });
+                  }
+                  if (div.label !== undefined && typeof div.label !== 'string') {
+                    issues.push({ path: `sequence.frames[${i}].dividers[${d}].label`, code: 'INVALID_SEQUENCE', message: 'Divider label must be a string.' });
+                  }
+                }
+              }
+            }
           }
         }
-        for (let i = 0; i < (seq.notes ?? []).length; i++) {
-          const note = seq.notes?.[i];
-          if (!note || !SEQ_NOTE_PLACEMENT_SET.has(note.placement) || !Array.isArray(note.participants) || note.participants.length === 0) {
-            issues.push({ path: `sequence.notes[${i}]`, code: 'INVALID_SEQUENCE', message: 'Sequence note requires valid placement and participant.' });
-            continue;
-          }
-          if (note.participants.some((pid) => !pIds.has(pid))) {
-            issues.push({ path: `sequence.notes[${i}].participants`, code: 'INVALID_SEQUENCE', message: 'Sequence note references unknown participant.' });
+        if (seq.notes !== undefined && !Array.isArray(seq.notes)) {
+          issues.push({ path: 'sequence.notes', code: 'INVALID_SEQUENCE', message: 'Sequence notes must be an array.' });
+        } else {
+          for (let i = 0; i < (seq.notes ?? []).length; i++) {
+            const note = seq.notes?.[i];
+            if (!isPlainObject(note) || !SEQ_NOTE_PLACEMENT_SET.has(note.placement) || !Array.isArray(note.participants) || note.participants.length === 0) {
+              issues.push({ path: `sequence.notes[${i}]`, code: 'INVALID_SEQUENCE', message: 'Sequence note requires valid placement and participant.' });
+              continue;
+            }
+            if (typeof note.text !== 'string') {
+              issues.push({ path: `sequence.notes[${i}].text`, code: 'INVALID_SEQUENCE', message: 'Sequence note text must be a string.' });
+            }
+            if (!Number.isInteger(note.afterMessageIndex)) {
+              issues.push({ path: `sequence.notes[${i}].afterMessageIndex`, code: 'INVALID_SEQUENCE', message: 'Sequence note afterMessageIndex must be an integer.' });
+            }
+            if (note.participants.some((pid) => typeof pid !== 'string' || !pIds.has(pid))) {
+              issues.push({ path: `sequence.notes[${i}].participants`, code: 'INVALID_SEQUENCE', message: 'Sequence note references unknown participant.' });
+            }
           }
         }
       }
