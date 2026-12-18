@@ -140,6 +140,33 @@ export function stageTableDraftChange(
   rt.options.onDraftsChange?.(getTableDraftChanges(rt));
 }
 
+export function stageTableDraftChanges(
+  rt: TableRuntime,
+  hooks: TableCoordinatorHooks,
+  changes: TableCellChange[]
+): number {
+  if (changes.length === 0) return 0;
+  const colByKey = new Map(rt.columns.map((c) => [c.key, c]));
+  let stagedCount = 0;
+  for (const ch of changes) {
+    const entry = findTableDataRowByKey(rt, ch.rowKey);
+    const col = colByKey.get(ch.columnKey);
+    if (stageDraftCellChange(rt.draftChanges, entry, col, ch.rowKey, ch.nextValue)) {
+      stagedCount += 1;
+    }
+  }
+  if (stagedCount === 0) return 0;
+  rt.lastDraftStatusText = null;
+  destroyActiveCellEditor(rt);
+  rt.editingCell = null;
+  rt.editingInitialChar = undefined;
+  hooks.renderDraftBar();
+  hooks.renderVisibleRows();
+  hooks.updateSelectionSummary();
+  rt.options.onDraftsChange?.(getTableDraftChanges(rt));
+  return stagedCount;
+}
+
 export async function saveTableDrafts(rt: TableRuntime, hooks: TableCoordinatorHooks) {
   return commitDraftChanges({
     allDrafts: getTableDraftChanges(rt),

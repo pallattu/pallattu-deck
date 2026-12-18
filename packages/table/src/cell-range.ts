@@ -12,11 +12,24 @@ import type {
   TableCellCoords,
   TableCellRange,
   TableColumn,
+  TableDraftCellChange,
   TableOptions,
   TableRangeData,
   TableRow,
   TableSelectionSummary,
 } from './types.js';
+
+function getEffectiveCellValue(
+  rowKey: string,
+  col: TableColumn | undefined,
+  row: TableRow,
+  colKey: string,
+  draftChanges?: ReadonlyMap<string, TableDraftCellChange>
+): unknown {
+  const draft = draftChanges?.get(`${rowKey}::${colKey}`);
+  if (draft) return draft.draftValue;
+  return col ? getTableCellValue(row, col) : row[colKey];
+}
 
 export type FindDataRowByKey = (rowKey: string) => { row: TableRow; index: number } | null;
 
@@ -265,8 +278,9 @@ export function buildPasteChanges(params: {
   displayRows: DisplayRow[];
   options: TableOptions;
   messages: ResolvedTableMessages;
+  draftChanges?: ReadonlyMap<string, TableDraftCellChange>;
 }): { changes: TableCellChange[]; rejected: string[]; earlyResult?: { applied: number; rejected: string[] } } {
-  const { text, activeCell, visibleCols, displayRows, options, messages } = params;
+  const { text, activeCell, visibleCols, displayRows, options, messages, draftChanges } = params;
   const matrix = parseTsvClipboard(text);
   if (matrix.length === 0) {
     return { changes: [], rejected: [], earlyResult: { applied: 0, rejected: [] } };
@@ -305,22 +319,24 @@ export function buildPasteChanges(params: {
         continue;
       }
       const raw = line[cOffset]!;
-      const curVal = getTableCellValue(entry.row, col);
+      const curVal = getEffectiveCellValue(rk, col, entry.row, col.key, draftChanges);
       const parsed = parseValueForColumn(raw, col, entry.row, curVal, messages);
       if (!parsed.ok) {
         rejected.push(`Row ${rk} (${col.key}): ${parsed.error}`);
         continue;
       }
-      const validationErr = col.validate?.(parsed.value, {
-        value: curVal,
-        row: entry.row,
-        rowKey: rk,
-        column: col,
-        rowIndex: entry.dataIndex,
-      });
-      if (validationErr) {
-        rejected.push(`Row ${rk} (${col.key}): ${validationErr}`);
-        continue;
+      if (options.editMode !== 'batch') {
+        const validationErr = col.validate?.(parsed.value, {
+          value: curVal,
+          row: entry.row,
+          rowKey: rk,
+          column: col,
+          rowIndex: entry.dataIndex,
+        });
+        if (validationErr) {
+          rejected.push(`Row ${rk} (${col.key}): ${validationErr}`);
+          continue;
+        }
       }
       if (curVal !== parsed.value) {
         changes.push({
@@ -341,7 +357,8 @@ export function buildFillDownChanges(
   coords: TableCellCoords[],
   columns: TableColumn[],
   options: TableOptions,
-  findDataRowByKey: FindDataRowByKey
+  findDataRowByKey: FindDataRowByKey,
+  draftChanges?: ReadonlyMap<string, TableDraftCellChange>
 ): TableCellChange[] {
   if (coords.length < 2) return [];
   const byCol = new Map<string, TableCellCoords[]>();
@@ -355,27 +372,33 @@ export function buildFillDownChanges(
   for (const [colKey, colCells] of byCol.entries()) {
     if (colCells.length < 2) continue;
     const col = columns.find((c) => c.key === colKey);
-    const sourceEntry = findDataRowByKey(colCells[0]!.rowKey);
+    const sourceRowKey = colCells[0]!.rowKey;
+    const sourceEntry = findDataRowByKey(sourceRowKey);
     if (!col || !sourceEntry) continue;
-    const sourceVal = sourceEntry.row[colKey];
+    const sourceDraft = draftChanges?.get(`${sourceRowKey}::${colKey}`);
+    const sourceVal = sourceDraft ? sourceDraft.draftValue : sourceEntry.row[colKey];
 
     for (let i = 1; i < colCells.length; i++) {
       const target = colCells[i]!;
       const targetEntry = findDataRowByKey(target.rowKey);
       if (!targetEntry || !isColumnEditable(options, col, targetEntry.row)) continue;
-      const validationErr = col.validate?.(sourceVal, {
-        value: targetEntry.row[colKey],
-        row: targetEntry.row,
-        rowKey: target.rowKey,
-        column: col,
-        rowIndex: targetEntry.index,
-      });
-      if (validationErr) continue;
-      if (targetEntry.row[colKey] !== sourceVal) {
+      const targetDraft = draftChanges?.get(`${target.rowKey}::${colKey}`);
+      const targetCurVal = targetDraft ? targetDraft.draftValue : targetEntry.row[colKey];
+      if (options.editMode !== 'batch') {
+        const validationErr = col.validate?.(sourceVal, {
+          value: targetCurVal,
+          row: targetEntry.row,
+          rowKey: target.rowKey,
+          column: col,
+          rowIndex: targetEntry.index,
+        });
+        if (validationErr) continue;
+      }
+      if (targetCurVal !== sourceVal) {
         changes.push({
           rowKey: target.rowKey,
           columnKey: colKey,
-          previousValue: targetEntry.row[colKey],
+          previousValue: targetCurVal,
           nextValue: sourceVal,
           row: targetEntry.row,
         });
@@ -390,7 +413,8 @@ export function buildFillRightChanges(
   coords: TableCellCoords[],
   columns: TableColumn[],
   options: TableOptions,
-  findDataRowByKey: FindDataRowByKey
+  findDataRowByKey: FindDataRowByKey,
+  draftChanges?: ReadonlyMap<string, TableDraftCellChange>
 ): TableCellChange[] {
   if (coords.length < 2) return [];
   const byRow = new Map<string, TableCellCoords[]>();
@@ -408,27 +432,29 @@ export function buildFillRightChanges(
     if (!rowEntry) continue;
     const sourceColKey = rowCells[0]!.columnKey;
     const sourceCol = colByKey.get(sourceColKey);
-    const sourceVal = sourceCol
-      ? getTableCellValue(rowEntry.row, sourceCol)
-      : rowEntry.row[sourceColKey];
+    const sourceVal = getEffectiveCellValue(rowKey, sourceCol, rowEntry.row, sourceColKey, draftChanges);
 
     for (let i = 1; i < rowCells.length; i++) {
       const target = rowCells[i]!;
       const targetCol = colByKey.get(target.columnKey);
       if (!targetCol || !isColumnEditable(options, targetCol, rowEntry.row)) continue;
-      const validationErr = targetCol.validate?.(sourceVal, {
-        value: rowEntry.row[target.columnKey],
-        row: rowEntry.row,
-        rowKey,
-        column: targetCol,
-        rowIndex: rowEntry.index,
-      });
-      if (validationErr) continue;
-      if (rowEntry.row[target.columnKey] !== sourceVal) {
+      const targetDraft = draftChanges?.get(`${rowKey}::${target.columnKey}`);
+      const targetCurVal = targetDraft ? targetDraft.draftValue : rowEntry.row[target.columnKey];
+      if (options.editMode !== 'batch') {
+        const validationErr = targetCol.validate?.(sourceVal, {
+          value: targetCurVal,
+          row: rowEntry.row,
+          rowKey,
+          column: targetCol,
+          rowIndex: rowEntry.index,
+        });
+        if (validationErr) continue;
+      }
+      if (targetCurVal !== sourceVal) {
         changes.push({
           rowKey,
           columnKey: target.columnKey,
-          previousValue: rowEntry.row[target.columnKey],
+          previousValue: targetCurVal,
           nextValue: sourceVal,
           row: rowEntry.row,
         });

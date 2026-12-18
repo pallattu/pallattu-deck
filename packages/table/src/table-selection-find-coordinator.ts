@@ -630,14 +630,38 @@ export async function clearTableSelectedCells(rt: TableRuntime, hooks: TableCoor
   if (isTablePivotActive(rt)) return false;
   const coords = hooks.getSelectedCellRange();
   if (coords.length === 0) return false;
+  if (rt.options.editMode === 'batch') {
+    const batchChanges: import('./types.js').TableCellChange[] = [];
+    collectClearedCellChanges(
+      coords,
+      rt.columns,
+      rt.options,
+      (rk) => findTableDataRowByKey(rt, rk),
+      (rk, ck, nextVal) => {
+        const entry = findTableDataRowByKey(rt, rk);
+        if (entry) {
+          batchChanges.push({
+            rowKey: rk,
+            columnKey: ck,
+            previousValue: entry.row[ck],
+            nextValue: nextVal,
+            row: entry.row,
+          });
+        }
+      },
+      rt.draftChanges
+    );
+    return hooks.stageDraftChanges(batchChanges) > 0;
+  }
   const changes = collectClearedCellChanges(
     coords,
     rt.columns,
     rt.options,
     (rk) => findTableDataRowByKey(rt, rk),
-    hooks.stageDraftChange
+    hooks.stageDraftChange,
+    rt.draftChanges
   );
-  if (changes.length === 0) return rt.options.editMode === 'batch';
+  if (changes.length === 0) return false;
   return hooks.commitCellChanges(changes, true);
 }
 
@@ -654,9 +678,14 @@ export async function pasteTableTsv(
     displayRows: rt.displayRows,
     options: rt.options,
     messages: rt.messages,
+    draftChanges: rt.draftChanges,
   });
   if (built.earlyResult) return built.earlyResult;
   if (built.changes.length === 0) return { applied: 0, rejected: built.rejected };
+  if (rt.options.editMode === 'batch') {
+    const staged = hooks.stageDraftChanges(built.changes);
+    return { applied: staged, rejected: built.rejected };
+  }
   const ok = await hooks.commitCellChanges(built.changes, true);
   return { applied: ok ? built.changes.length : 0, rejected: built.rejected };
 }
@@ -666,9 +695,14 @@ export async function fillTableDown(rt: TableRuntime, hooks: TableCoordinatorHoo
     hooks.getSelectedCellRange(),
     rt.columns,
     rt.options,
-    (rk) => findTableDataRowByKey(rt, rk)
+    (rk) => findTableDataRowByKey(rt, rk),
+    rt.draftChanges
   );
-  return changes.length > 0 ? hooks.commitCellChanges(changes, true) : false;
+  if (changes.length === 0) return false;
+  if (rt.options.editMode === 'batch') {
+    return hooks.stageDraftChanges(changes) > 0;
+  }
+  return hooks.commitCellChanges(changes, true);
 }
 
 export async function fillTableRight(rt: TableRuntime, hooks: TableCoordinatorHooks): Promise<boolean> {
@@ -676,9 +710,14 @@ export async function fillTableRight(rt: TableRuntime, hooks: TableCoordinatorHo
     hooks.getSelectedCellRange(),
     rt.columns,
     rt.options,
-    (rk) => findTableDataRowByKey(rt, rk)
+    (rk) => findTableDataRowByKey(rt, rk),
+    rt.draftChanges
   );
-  return changes.length > 0 ? hooks.commitCellChanges(changes, true) : false;
+  if (changes.length === 0) return false;
+  if (rt.options.editMode === 'batch') {
+    return hooks.stageDraftChanges(changes) > 0;
+  }
+  return hooks.commitCellChanges(changes, true);
 }
 
 export async function fillTableRange(
@@ -696,8 +735,13 @@ export async function fillTableRange(
     displayRows: rt.displayRows,
     options: rt.options,
     findDataRowByKey: (rk) => findTableDataRowByKey(rt, rk),
+    draftChanges: rt.draftChanges,
   });
-  return changes.length > 0 ? hooks.commitCellChanges(changes, true) : false;
+  if (changes.length === 0) return false;
+  if (rt.options.editMode === 'batch') {
+    return hooks.stageDraftChanges(changes) > 0;
+  }
+  return hooks.commitCellChanges(changes, true);
 }
 
 export async function smartFillTableSelection(
@@ -736,8 +780,8 @@ export async function smartFillTableSelection(
   const isCellEmpty = (rIdx: number, cIdx: number): boolean => {
     const rk = dataRowKeys[rIdx]!;
     const ck = visibleCols[cIdx]!.key;
-    const entry = findTableDataRowByKey(rt, rk);
-    const val = entry?.row[ck];
+    const draft = rt.draftChanges.get(`${rk}::${ck}`);
+    const val = draft ? draft.draftValue : findTableDataRowByKey(rt, rk)?.row[ck];
     return val === null || val === undefined || val === '';
   };
 

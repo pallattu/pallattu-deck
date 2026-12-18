@@ -1,0 +1,123 @@
+import { describe, expect, it } from 'vitest';
+import {
+  buildFillDownChanges,
+  buildFillRightChanges,
+  buildPasteChanges,
+} from '../src/cell-range.js';
+import { buildSmartFillChanges } from '../src/fill-series.js';
+import { resolveTableMessages } from '../src/messages.js';
+import type { DisplayRow } from '../src/row-model.js';
+import type { TableColumn, TableDraftCellChange, TableOptions, TableRow } from '../src/types.js';
+
+describe('@pallattu/table review P1 helpers', () => {
+  it('TB02: batch mode paste, fillDown, fillRight, and smartFill read staged drafts and forward validation errors to draft staging', () => {
+    const columns: TableColumn[] = [
+      { key: 'id', label: 'ID', editable: false },
+      {
+        key: 'q1',
+        label: 'Q1',
+        editable: true,
+        editor: 'number',
+        validate: (v) => (typeof v === 'number' && v < 0 ? 'Must be >= 0' : null),
+      },
+      {
+        key: 'q2',
+        label: 'Q2',
+        editable: true,
+        editor: 'number',
+        validate: (v) => (typeof v === 'number' && v < 0 ? 'Must be >= 0' : null),
+      },
+    ];
+    const rows: TableRow[] = [
+      { id: 'R1', q1: 10, q2: 20 },
+      { id: 'R2', q1: 30, q2: 40 },
+    ];
+    const options: TableOptions = {
+      rows,
+      columns,
+      rowKey: 'id',
+      editMode: 'batch',
+    };
+    const displayRows: DisplayRow[] = rows.map((row, dataIndex) => ({
+      kind: 'data',
+      row,
+      dataIndex,
+    }));
+    const drafts = new Map<string, TableDraftCellChange>([
+      [
+        'R1::q1',
+        {
+          rowKey: 'R1',
+          columnKey: 'q1',
+          originalValue: 10,
+          draftValue: 41,
+          validationError: null,
+          saveError: null,
+        },
+      ],
+    ]);
+    const findRow = (rk: string) => {
+      const idx = rows.findIndex((r) => r.id === rk);
+      return idx >= 0 ? { row: rows[idx]!, index: idx } : null;
+    };
+
+    const down = buildFillDownChanges(
+      [
+        { rowKey: 'R1', columnKey: 'q1' },
+        { rowKey: 'R2', columnKey: 'q1' },
+      ],
+      columns,
+      options,
+      findRow,
+      drafts
+    );
+    expect(down).toHaveLength(1);
+    expect(down[0]).toMatchObject({ rowKey: 'R2', columnKey: 'q1', previousValue: 30, nextValue: 41 });
+
+    const right = buildFillRightChanges(
+      [
+        { rowKey: 'R1', columnKey: 'q1' },
+        { rowKey: 'R1', columnKey: 'q2' },
+      ],
+      columns,
+      options,
+      findRow,
+      drafts
+    );
+    expect(right).toHaveLength(1);
+    expect(right[0]).toMatchObject({ rowKey: 'R1', columnKey: 'q2', previousValue: 20, nextValue: 41 });
+
+    const pasted = buildPasteChanges({
+      text: '-5\n10',
+      activeCell: { rowKey: 'R1', columnKey: 'q1' },
+      visibleCols: columns,
+      displayRows,
+      options,
+      messages: resolveTableMessages(),
+      draftChanges: drafts,
+    });
+    expect(pasted.rejected).toEqual([]);
+    expect(pasted.changes).toEqual([
+      { rowKey: 'R1', columnKey: 'q1', previousValue: 41, nextValue: -5, row: rows[0] },
+      { rowKey: 'R2', columnKey: 'q1', previousValue: 30, nextValue: 10, row: rows[1] },
+    ]);
+
+    const smart = buildSmartFillChanges({
+      sourceRange: {
+        start: { rowKey: 'R1', columnKey: 'q1' },
+        end: { rowKey: 'R1', columnKey: 'q1' },
+      },
+      targetRange: {
+        start: { rowKey: 'R1', columnKey: 'q1' },
+        end: { rowKey: 'R2', columnKey: 'q1' },
+      },
+      visibleCols: columns,
+      displayRows,
+      options,
+      findDataRowByKey: findRow,
+      draftChanges: drafts,
+    });
+    expect(smart).toHaveLength(1);
+    expect(smart[0]?.nextValue).toBe(41);
+  });
+});

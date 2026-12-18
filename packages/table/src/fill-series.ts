@@ -5,6 +5,7 @@ import type {
   TableCellChange,
   TableCellRange,
   TableColumn,
+  TableDraftCellChange,
   TableOptions,
 } from './types.js';
 
@@ -167,8 +168,9 @@ export function buildSmartFillChanges(params: {
   displayRows: DisplayRow[];
   options: TableOptions;
   findDataRowByKey: FindDataRowByKey;
+  draftChanges?: ReadonlyMap<string, TableDraftCellChange>;
 }): TableCellChange[] {
-  const { sourceRange, targetRange, visibleCols, displayRows, options, findDataRowByKey } = params;
+  const { sourceRange, targetRange, visibleCols, displayRows, options, findDataRowByKey, draftChanges } = params;
   const colIndexByKey = new Map(visibleCols.map((c, idx) => [c.key, idx]));
   const dataDisplayIndices: number[] = [];
   const rowKeyToDataIdx = new Map<string, number>();
@@ -217,15 +219,18 @@ export function buildSmartFillChanges(params: {
     const row = entry?.row ?? displayEntry.row;
     const rowIndex = entry?.index ?? displayEntry.dataIndex;
     if (!isColumnEditable(options, col, row)) return;
-    const prevValue = getTableCellValue(row, col);
-    const err = col.validate?.(nextValue, {
-      value: prevValue,
-      row,
-      rowKey,
-      column: col,
-      rowIndex,
-    });
-    if (err) return;
+    const draft = draftChanges?.get(`${rowKey}::${col.key}`);
+    const prevValue = draft ? draft.draftValue : getTableCellValue(row, col);
+    if (options.editMode !== 'batch') {
+      const err = col.validate?.(nextValue, {
+        value: prevValue,
+        row,
+        rowKey,
+        column: col,
+        rowIndex,
+      });
+      if (err) return;
+    }
     if (prevValue !== nextValue) {
       changes.push({
         rowKey,
@@ -242,6 +247,8 @@ export function buildSmartFillChanges(params: {
     const col = visibleCols[colPos];
     if (!displayEntry || displayEntry.kind !== 'data' || !col) return undefined;
     const rowKey = getTableRowKey(options, displayEntry.row, displayEntry.dataIndex);
+    const draft = draftChanges?.get(`${rowKey}::${col.key}`);
+    if (draft) return draft.draftValue;
     const entry = findDataRowByKey(rowKey);
     return getTableCellValue(entry?.row ?? displayEntry.row, col);
   };

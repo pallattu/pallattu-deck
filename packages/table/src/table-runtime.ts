@@ -222,6 +222,7 @@ export interface TableCoordinatorHooks {
   smartFillRight: () => Promise<boolean>;
   fillRange: (sourceRange: TableCellRange, targetRange: TableCellRange) => Promise<boolean>;
   stageDraftChange: (rowKey: string, columnKey: string, nextValue: unknown) => void;
+  stageDraftChanges: (changes: TableCellChange[]) => number;
   saveDrafts: () => Promise<{ savedRowKeys: string[]; rejectedRows: Record<string, string>; validationErrors: number }>;
   discardDrafts: () => void;
   startCellEdit: (rowKey: string, columnKey: string, initialChar?: string) => boolean;

@@ -200,4 +200,211 @@ test.describe('Table review P1 regressions', () => {
 
     expect(errors).toEqual([]);
   });
+
+  test('TB02: batch mode paste and fill stage drafts with validation, support discard and partial save, and undo in one step', async ({
+    page,
+  }) => {
+    const errors: string[] = [];
+    page.on('console', (msg) => {
+      if (msg.type() === 'error') errors.push(msg.text());
+    });
+    page.on('pageerror', (err) => errors.push(err.message));
+
+    await page.goto(DEV_BASE);
+    await page.waitForSelector('.pd-root');
+
+    await page.evaluate(async () => {
+      const { PallattuTable } = await import('/packages/table/src/index.ts');
+      const host = document.createElement('div');
+      host.id = 'tb02-host';
+      host.style.cssText = 'position:fixed;inset:0;height:360px;background:#fff;z-index:10000;';
+      document.body.appendChild(host);
+
+      const submittedBatches: Array<Array<{ rowKey: string; columnKey: string; draftValue: unknown }>> = [];
+      let rejectR2 = true;
+      let draftsChangeEvents = 0;
+
+      const table = new PallattuTable(host, {
+        rows: [
+          { id: 'R1', q1: 10, q2: 20 },
+          { id: 'R2', q1: 30, q2: 40 },
+          { id: 'R3', q1: 50, q2: 60 },
+        ],
+        rowKey: 'id',
+        editable: true,
+        editMode: 'batch',
+        searchable: false,
+        exportable: false,
+        columns: [
+          { key: 'id', label: 'ID', width: 70, editable: false },
+          {
+            key: 'q1',
+            label: 'Q1',
+            width: 110,
+            editable: true,
+            editor: 'number',
+            validate: (v) => (typeof v === 'number' && v < 0 ? 'Q1 must be >= 0' : null),
+          },
+          {
+            key: 'q2',
+            label: 'Q2',
+            width: 110,
+            editable: true,
+            editor: 'number',
+            validate: (v) => (typeof v === 'number' && v < 0 ? 'Q2 must be >= 0' : null),
+          },
+        ],
+        onDraftsChange: () => {
+          draftsChangeEvents += 1;
+        },
+        async onSaveDrafts(drafts) {
+          submittedBatches.push(
+            drafts.map((d) => ({ rowKey: d.rowKey, columnKey: d.columnKey, draftValue: d.draftValue }))
+          );
+          if (rejectR2) {
+            return {
+              acceptedRowKeys: ['R1'],
+              rejectedRows: { R2: 'R2 host cap rejected' },
+            };
+          }
+          return { acceptedRowKeys: drafts.map((d) => d.rowKey) };
+        },
+      });
+
+      (window as unknown as Record<string, unknown>).__tb02 = {
+        table,
+        setRejectR2: (v: boolean) => {
+          rejectR2 = v;
+        },
+        getSubmittedBatches: () => submittedBatches,
+        getDraftsChangeEvents: () => draftsChangeEvents,
+      };
+    });
+
+    const host = page.locator('#tb02-host');
+    const draftBar = host.locator('[data-pt-draft-bar="true"]');
+    const saveBtn = host.locator('[data-pt-draft-save="true"]');
+
+    // 1. Paste 41 into R1::q1 -> stages draft without writing rows, then fillDown to R2::q1
+    const res = await page.evaluate(async () => {
+      const api = (window as unknown as {
+        __tb02: {
+          table: {
+            setCellRange: (a: { rowKey: string; columnKey: string }, b: { rowKey: string; columnKey: string }) => void;
+            pasteTsv: (t: string) => Promise<{ applied: number; rejected: string[] }>;
+            fillDown: () => Promise<boolean>;
+            getRows: () => Array<{ id: string; q1: number; q2: number }>;
+            getDraftChanges: () => Array<{ rowKey: string; columnKey: string; draftValue: unknown; validationError: string | null }>;
+            canUndoEdit: boolean;
+          };
+        };
+      }).__tb02;
+
+      api.table.setCellRange({ rowKey: 'R1', columnKey: 'q1' }, { rowKey: 'R1', columnKey: 'q1' });
+      const pasteRes = await api.table.pasteTsv('41');
+      const rowsAfterPaste = api.table.getRows().map((r) => r.q1);
+      api.table.setCellRange({ rowKey: 'R1', columnKey: 'q1' }, { rowKey: 'R2', columnKey: 'q1' });
+      const fillOk = await api.table.fillDown();
+      const rowsAfterFill = api.table.getRows().map((r) => r.q1);
+      return {
+        pasteRes,
+        rowsAfterPaste,
+        fillOk,
+        rowsAfterFill,
+        drafts: api.table.getDraftChanges(),
+        canUndoBeforeSave: api.table.canUndoEdit,
+      };
+    });
+
+    expect(res.pasteRes).toEqual({ applied: 1, rejected: [] });
+    expect(res.rowsAfterPaste).toEqual([10, 30, 50]);
+    expect(res.fillOk).toBe(true);
+    expect(res.rowsAfterFill).toEqual([10, 30, 50]);
+    expect(res.canUndoBeforeSave).toBe(false);
+    expect(res.drafts).toHaveLength(2);
+    await expect(draftBar).toBeVisible();
+    await expect(draftBar).toContainText('2 unsaved changes across 2 rows');
+
+    // 2. Paste negative value via batch draft validation -> blocks Save, then Discard clears all
+    await page.evaluate(async () => {
+      const api = (window as unknown as {
+        __tb02: {
+          table: {
+            setCellRange: (a: { rowKey: string; columnKey: string }, b: { rowKey: string; columnKey: string }) => void;
+            pasteTsv: (t: string) => Promise<{ applied: number; rejected: string[] }>;
+          };
+        };
+      }).__tb02;
+      api.table.setCellRange({ rowKey: 'R2', columnKey: 'q1' }, { rowKey: 'R2', columnKey: 'q1' });
+      await api.table.pasteTsv('-5');
+    });
+    await expect(saveBtn).toBeDisabled();
+    await expect(host.locator('[data-pt-row-key="R2"] [data-pt-col-key="q1"]')).toHaveAttribute('data-pt-cell-error', 'true');
+
+    await host.locator('[data-pt-draft-discard="true"]').click();
+    await expect(draftBar).toBeHidden();
+
+    // 3. Re-paste 41 + fillDown across R1..R2, save with partial rejection, retry R2, then single-step undo
+    await page.evaluate(async () => {
+      const api = (window as unknown as {
+        __tb02: {
+          table: {
+            setCellRange: (a: { rowKey: string; columnKey: string }, b: { rowKey: string; columnKey: string }) => void;
+            pasteTsv: (t: string) => Promise<{ applied: number; rejected: string[] }>;
+            fillDown: () => Promise<boolean>;
+            fillRight: () => Promise<boolean>;
+          };
+        };
+      }).__tb02;
+      api.table.setCellRange({ rowKey: 'R1', columnKey: 'q1' }, { rowKey: 'R1', columnKey: 'q1' });
+      await api.table.pasteTsv('41');
+      api.table.setCellRange({ rowKey: 'R1', columnKey: 'q1' }, { rowKey: 'R2', columnKey: 'q1' });
+      await api.table.fillDown();
+      api.table.setCellRange({ rowKey: 'R1', columnKey: 'q1' }, { rowKey: 'R1', columnKey: 'q2' });
+      await api.table.fillRight();
+    });
+
+    await saveBtn.click();
+    await expect(draftBar).toContainText('Saved 1 row · 1 failed');
+    await expect(host.locator('[data-pt-row-key="R1"] [data-pt-col-key="q1"]')).toHaveText('41');
+    await expect(host.locator('[data-pt-row-key="R1"] [data-pt-col-key="q2"]')).toHaveText('41');
+
+    // Retry R2 after host accepts
+    await page.evaluate(() => {
+      (window as unknown as { __tb02: { setRejectR2: (v: boolean) => void } }).__tb02.setRejectR2(false);
+    });
+    await saveBtn.click();
+    await expect(draftBar).toContainText('Saved 1 row');
+    await expect(host.locator('[data-pt-row-key="R2"] [data-pt-col-key="q1"]')).toHaveText('41');
+
+    // Single undo reverts R2 (most recent save batch), second undo reverts R1's 2-cell batch atomically
+    const afterUndos = await page.evaluate(async () => {
+      const api = (window as unknown as {
+        __tb02: {
+          table: {
+            undoEdit: () => Promise<boolean>;
+            getRows: () => Array<{ id: string; q1: number; q2: number }>;
+          };
+        };
+      }).__tb02;
+      await api.table.undoEdit();
+      const afterFirstUndo = api.table.getRows().map((r) => ({ id: r.id, q1: r.q1, q2: r.q2 }));
+      await api.table.undoEdit();
+      const afterSecondUndo = api.table.getRows().map((r) => ({ id: r.id, q1: r.q1, q2: r.q2 }));
+      return { afterFirstUndo, afterSecondUndo };
+    });
+
+    expect(afterUndos.afterFirstUndo).toEqual([
+      { id: 'R1', q1: 41, q2: 41 },
+      { id: 'R2', q1: 30, q2: 40 },
+      { id: 'R3', q1: 50, q2: 60 },
+    ]);
+    expect(afterUndos.afterSecondUndo).toEqual([
+      { id: 'R1', q1: 10, q2: 20 },
+      { id: 'R2', q1: 30, q2: 40 },
+      { id: 'R3', q1: 50, q2: 60 },
+    ]);
+
+    expect(errors).toEqual([]);
+  });
 });

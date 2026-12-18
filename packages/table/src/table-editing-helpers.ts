@@ -8,6 +8,7 @@ import type {
   TableCellChange,
   TableCellCoords,
   TableColumn,
+  TableDraftCellChange,
   TableOptions,
   TableRow,
 } from './types.js';
@@ -75,7 +76,8 @@ export function collectClearedCellChanges(
   columns: TableColumn[],
   options: TableOptions,
   findRow: (rowKey: string) => { row: TableRow; index: number } | null,
-  stageDraft: (rowKey: string, columnKey: string, nextValue: unknown) => void
+  stageDraft: (rowKey: string, columnKey: string, nextValue: unknown) => void,
+  draftChanges?: ReadonlyMap<string, TableDraftCellChange>
 ): TableCellChange[] {
   const colByKey = new Map(columns.map((c) => [c.key, c]));
   const changes: TableCellChange[] = [];
@@ -83,7 +85,8 @@ export function collectClearedCellChanges(
     const col = colByKey.get(c.columnKey);
     const entry = findRow(c.rowKey);
     if (!col || !entry || !isColumnEditable(options, col, entry.row)) continue;
-    const curVal = getTableCellValue(entry.row, col);
+    const draft = draftChanges?.get(`${c.rowKey}::${col.key}`);
+    const curVal = draft ? draft.draftValue : getTableCellValue(entry.row, col);
     const editorType = resolveEditorType(col, curVal);
     const nextVal =
       editorType === 'number'
@@ -100,14 +103,16 @@ export function collectClearedCellChanges(
     ) {
       continue;
     }
-    const err = col.validate?.(nextVal, {
-      value: nextVal,
-      row: entry.row,
-      rowKey: c.rowKey,
-      column: col,
-      rowIndex: entry.index,
-    });
-    if (err) continue;
+    if (options.editMode !== 'batch') {
+      const err = col.validate?.(nextVal, {
+        value: nextVal,
+        row: entry.row,
+        rowKey: c.rowKey,
+        column: col,
+        rowIndex: entry.index,
+      });
+      if (err) continue;
+    }
     if (options.editMode === 'batch') {
       stageDraft(c.rowKey, c.columnKey, nextVal);
     } else {
