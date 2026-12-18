@@ -1,7 +1,8 @@
 import { getTableRowKey, type DisplayRow } from './row-model.js';
-import type { TableCellCoords, TableColumn, TableOptions } from './types.js';
+import type { TableCellCoords, TableColumn, TableOptions, TableRow } from './types.js';
 
 export interface TableKeyboardContext {
+  scrollerEl?: HTMLElement;
   displayRows: DisplayRow[];
   editingCell: TableCellCoords | null;
   editingRowKey?: string | null;
@@ -11,6 +12,7 @@ export interface TableKeyboardContext {
   pageJumpCount?: number;
   options: TableOptions;
   isRtl: boolean;
+  getDisplayRowKey?: (row: TableRow, fallbackIndex: number) => string;
   getVisibleColumns: () => TableColumn[];
   copySelectionToTsv: (includeHeaders?: boolean) => string;
   pasteTsv: (text: string) => Promise<unknown>;
@@ -31,15 +33,31 @@ export interface TableKeyboardContext {
   toggleRowSelectionByKey: (rowKey: string, checked: boolean, shiftKey?: boolean) => void;
 }
 
-function isEditorTarget(target: EventTarget | null): boolean {
-  const tag = (target as HTMLElement | null)?.tagName;
-  return tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA';
+const IGNORED_KEYBOARD_TAGS = new Set(['INPUT', 'SELECT', 'TEXTAREA', 'BUTTON', 'A']);
+const IGNORED_KEYBOARD_CLOSEST =
+  '.pt-table-header-wrap, [role="columnheader"], .pt-table-filter-row, [data-pt-detail-row="true"], [data-pt-detail-panel], button, a[href], input, select, textarea, [role="button"], [role="menuitem"], [role="checkbox"], [contenteditable="true"]';
+
+function shouldIgnoreKeyboardTarget(target: EventTarget | null, scrollerEl?: HTMLElement): boolean {
+  if (!target || typeof target !== 'object') return false;
+  const tag = (target as { tagName?: string }).tagName?.toUpperCase();
+  if (tag && IGNORED_KEYBOARD_TAGS.has(tag)) return true;
+  if ((target as { isContentEditable?: boolean }).isContentEditable) return true;
+  if (typeof Element !== 'undefined' && target instanceof Element) {
+    const closestGrid = target.closest('[role="grid"]');
+    if (closestGrid && scrollerEl && closestGrid !== scrollerEl) return true;
+    if (target.closest(IGNORED_KEYBOARD_CLOSEST)) return true;
+  }
+  return false;
+}
+
+function resolveDisplayRowKey(ctx: TableKeyboardContext, row: TableRow, dataIndex: number): string {
+  return ctx.getDisplayRowKey ? ctx.getDisplayRowKey(row, dataIndex) : getTableRowKey(ctx.options, row, dataIndex);
 }
 
 function resolveKeyboardActiveCell(ctx: TableKeyboardContext): TableCellCoords | null {
   const entry = ctx.focusedDisplayIndex >= 0 ? ctx.displayRows[ctx.focusedDisplayIndex] : undefined;
   if (entry && entry.kind === 'data') {
-    const focusedRowKey = getTableRowKey(ctx.options, entry.row, entry.dataIndex);
+    const focusedRowKey = resolveDisplayRowKey(ctx, entry.row, entry.dataIndex);
     if (!ctx.activeCell || ctx.activeCell.rowKey !== focusedRowKey) {
       const visibleCols = ctx.getVisibleColumns();
       const currentCol = ctx.activeCell?.columnKey;
@@ -55,7 +73,7 @@ function resolveKeyboardActiveCell(ctx: TableKeyboardContext): TableCellCoords |
 
 export function handleTablePaste(event: ClipboardEvent, ctx: TableKeyboardContext): void {
   if (ctx.editingCell || ctx.editingRowKey) return;
-  if (isEditorTarget(event.target)) return;
+  if (shouldIgnoreKeyboardTarget(event.target, ctx.scrollerEl)) return;
   const text = event.clipboardData?.getData('text/plain');
   const targetCell = resolveKeyboardActiveCell(ctx);
   if (!text || !targetCell) return;
@@ -73,14 +91,14 @@ export function handleTablePaste(event: ClipboardEvent, ctx: TableKeyboardContex
 export function handleTableKeyDown(event: KeyboardEvent, ctx: TableKeyboardContext): void {
   if (ctx.displayRows.length === 0) return;
   if (ctx.editingCell) {
-    if (event.key === 'Escape' && !isEditorTarget(event.target)) {
+    if (event.key === 'Escape' && !shouldIgnoreKeyboardTarget(event.target, ctx.scrollerEl)) {
       event.preventDefault();
       ctx.cancelCellEdit?.();
     }
     return;
   }
   if (ctx.editingRowKey) return;
-  if (isEditorTarget(event.target)) return;
+  if (shouldIgnoreKeyboardTarget(event.target, ctx.scrollerEl)) return;
 
   const mod = event.ctrlKey || event.metaKey;
   if (mod && event.key.toLowerCase() === 'z') {
@@ -196,7 +214,7 @@ export function handleTableKeyDown(event: KeyboardEvent, ctx: TableKeyboardConte
       ctx.toggleGroup(entry.groupKey);
     } else if (event.key === ' ' && ctx.options.selectable && entry && entry.kind === 'data') {
       event.preventDefault();
-      const key = getTableRowKey(ctx.options, entry.row, entry.dataIndex);
+      const key = resolveDisplayRowKey(ctx, entry.row, entry.dataIndex);
       ctx.toggleRowSelectionByKey(key, !ctx.isRowSelected(key), event.shiftKey);
     }
   } else if (

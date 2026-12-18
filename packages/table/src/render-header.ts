@@ -467,8 +467,10 @@ export function renderTableHeader(ctx: TableHeaderContext): void {
         ctx.onSortChange(col.key, ev.shiftKey);
       });
       cell.addEventListener('keydown', (ev) => {
+        if (ev.target !== ev.currentTarget) return;
         if (ev.altKey && (ev.key === 'ArrowLeft' || ev.key === 'ArrowRight')) {
           ev.preventDefault();
+          ev.stopPropagation();
           const dir = ctx.options.dir === 'rtl' ? -1 : 1;
           const delta = (ev.key === 'ArrowRight' ? 16 : -16) * dir;
           ctx.onColumnResize(col.key, clampColumnWidth(col, ctx.getColumnWidth(col) + delta));
@@ -476,6 +478,7 @@ export function renderTableHeader(ctx: TableHeaderContext): void {
         }
         if (ev.key === 'Enter' || ev.key === ' ') {
           ev.preventDefault();
+          ev.stopPropagation();
           ctx.onSortChange(col.key, ev.shiftKey);
         }
       });

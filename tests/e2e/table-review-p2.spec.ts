@@ -96,4 +96,116 @@ test.describe('Table review P2 regressions', () => {
     await page.evaluate(() => document.getElementById('tb38-host')?.remove());
     expect(errors).toEqual([]);
   });
+
+  test('TB39: grid keyboard shortcuts do not hijack header buttons, filter inputs, or nested detail subgrids', async ({
+    page,
+  }) => {
+    const errors: string[] = [];
+    page.on('console', (msg) => {
+      if (msg.type() === 'error') errors.push(msg.text());
+    });
+    page.on('pageerror', (err) => errors.push(err.message));
+
+    await page.goto(DEV_BASE);
+    await page.waitForSelector('.pd-root');
+
+    await page.evaluate(async () => {
+      const { PallattuTable } = await import('/packages/table/src/index.ts');
+      const host = document.createElement('div');
+      host.id = 'tb39-host';
+      host.style.cssText = 'position:fixed;inset:0;width:760px;height:420px;background:#fff;z-index:10000;';
+      document.body.appendChild(host);
+
+      const rows = [
+        {
+          id: 'P-1',
+          name: 'Parent One',
+          notes: 'Original parent note',
+          items: [{ id: 'C-1', item: 'Child One', qty: 5 }],
+        },
+        {
+          id: 'P-2',
+          name: 'Parent Two',
+          notes: 'Second parent note',
+          items: [{ id: 'C-2', item: 'Child Two', qty: 9 }],
+        },
+      ];
+
+      const table = new PallattuTable(host, {
+        rows,
+        rowKey: 'id',
+        editable: true,
+        sortable: true,
+        headerMenus: true,
+        columnFilters: true,
+        searchable: false,
+        exportable: false,
+        columns: [
+          { key: 'id', label: 'ID', width: 90, sortable: true },
+          { key: 'name', label: 'Name', width: 180, sortable: true, editable: true },
+          { key: 'notes', label: 'Notes', width: 220, editable: true },
+        ],
+        detailTable: {
+          rowsField: 'items',
+          height: 150,
+          columns: [
+            { key: 'item', label: 'Child Item', width: 180, editable: true },
+            { key: 'qty', label: 'Qty', width: 100, editable: true, editor: 'number' },
+          ],
+          tableOptions: { editable: true, searchable: false, exportable: false },
+        },
+      });
+      (window as unknown as { __tb39?: unknown }).__tb39 = table;
+    });
+
+    const parentGrid = page.locator('#tb39-host .pt-table-scroller[role="grid"]').first();
+    await expect(parentGrid).toBeVisible();
+
+    // 1. Pressing Enter on a column header menu button must NOT sort the column
+    const menuBtn = page.locator('#tb39-host [data-pt-header-menu-btn="name"]');
+    await menuBtn.focus();
+    await page.keyboard.press('Enter');
+    const sortsAfterMenuKey = await page.evaluate(
+      () => ((window as unknown as { __tb39: { getState: () => { sorts: unknown[] } } }).__tb39.getState().sorts.length)
+    );
+    expect(sortsAfterMenuKey).toBe(0);
+    await page.keyboard.press('Escape');
+
+    // 2. Pressing navigation/edit keys inside inline filter input must NOT trigger grid navigation or editing
+    const nameFilterInput = page.locator('#tb39-host .pt-table-filter-row input').nth(1);
+    await nameFilterInput.focus();
+    await page.keyboard.press('ArrowDown');
+    await page.keyboard.press('Delete');
+    await page.keyboard.press(' ');
+    expect(await parentGrid.getAttribute('aria-activedescendant')).toBeNull();
+    expect(await page.locator('#tb39-host [data-pt-row-key] > div[role="gridcell"] input').count()).toBe(0);
+
+    // Focus parent first row cleanly, then expand detail row for P-1
+    await parentGrid.focus();
+    await page.keyboard.press('ArrowDown');
+    const activeParentIdBeforeDetail = await parentGrid.getAttribute('aria-activedescendant');
+    expect(activeParentIdBeforeDetail).toBeTruthy();
+
+    const expandBtn = page.locator('#tb39-host [data-pt-detail-toggle="P-1"]');
+    await expandBtn.click();
+
+    const childGrid = page.locator('#tb39-host [data-pt-detail-table="P-1"] .pt-table-scroller[role="grid"]');
+    await expect(childGrid).toBeVisible();
+    await childGrid.focus();
+    await page.keyboard.press('ArrowDown');
+    await page.keyboard.press('ArrowRight');
+    await page.keyboard.press('F2');
+
+    // Editor must mount inside the child subgrid, not in the parent row
+    const childEditor = page.locator('#tb39-host [data-pt-detail-table="P-1"] input[aria-label="Edit Qty"]');
+    await expect(childEditor).toBeVisible();
+    const parentEditorCount = await page.locator('#tb39-host [data-pt-row-key="P-1"] > div[role="gridcell"] input').count();
+    expect(parentEditorCount).toBe(0);
+
+    await page.evaluate(() => {
+      document.getElementById('tb39-host')?.remove();
+      delete (window as unknown as { __tb39?: unknown }).__tb39;
+    });
+    expect(errors).toEqual([]);
+  });
 });

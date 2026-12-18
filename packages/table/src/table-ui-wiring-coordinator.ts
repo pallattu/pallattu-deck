@@ -499,6 +499,7 @@ export function renderTableVisibleRowsUi(rt: TableRuntime, hooks: TableCoordinat
 export function getTableKeyboardContext(rt: TableRuntime, hooks: TableCoordinatorHooks): TableKeyboardContext {
   const viewH = rt.dom.scrollerEl.clientHeight || 240;
   return {
+    scrollerEl: rt.dom.scrollerEl,
     displayRows: rt.displayRows,
     editingCell: rt.editingCell,
     editingRowKey: rt.rowEditSession?.rowKey ?? null,
@@ -508,6 +509,7 @@ export function getTableKeyboardContext(rt: TableRuntime, hooks: TableCoordinato
     pageJumpCount: Math.max(1, Math.floor(viewH / getTableRowHeight(rt))),
     options: rt.options,
     isRtl: rt.dom.rootEl.dir === 'rtl',
+    getDisplayRowKey: (row, idx) => getTableDisplayRowKey(rt, row, idx),
     getVisibleColumns: () => getTableVisibleColumns(rt),
     copySelectionToTsv: hooks.copySelectionToTsv,
     pasteTsv: hooks.pasteTsv,

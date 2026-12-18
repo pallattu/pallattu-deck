@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { PIVOT_KEY_FIELD } from '../src/pivot-engine.js';
+import { handleTableKeyDown, handleTablePaste, type TableKeyboardContext } from '../src/table-keyboard.js';
 import type { TableCoordinatorHooks, TableRuntime } from '../src/table-runtime.js';
 import { focusTableDisplayIndex } from '../src/table-view-coordinator.js';
 
@@ -83,5 +84,93 @@ describe('Table review P2 regressions', () => {
     focusTableDisplayIndex(rt, hooks, 1, false);
     expect(rt.focusedRowKey).toBe('r-2');
     expect(rt.activeCell).toEqual({ rowKey: 'r-2', columnKey: 'amount' });
+  });
+
+  it('TB39: handleTableKeyDown and handleTablePaste ignore non-grid interactive controls and resolve display keys', () => {
+    const columns = [{ key: 'name', label: 'Name', editable: true }];
+    const row = { [PIVOT_KEY_FIELD]: 'pv-row', id: 'r-1', name: 'Alpha' };
+    let focusedCount = 0;
+    let clearCount = 0;
+    let editCount = 0;
+    let pasteCount = 0;
+    let toggledKey: string | null = null;
+
+    const ctx: TableKeyboardContext = {
+      displayRows: [{ kind: 'data', row, dataIndex: 0 }],
+      editingCell: null,
+      editingRowKey: null,
+      activeCell: { rowKey: 'pv-row', columnKey: 'name' },
+      rangeAnchor: { rowKey: 'pv-row', columnKey: 'name' },
+      focusedDisplayIndex: 0,
+      options: { rows: [row], rowKey: 'id', columns, selectable: true, editable: true },
+      isRtl: false,
+      getDisplayRowKey: (r) => String(r[PIVOT_KEY_FIELD] ?? r.id),
+      getVisibleColumns: () => columns,
+      copySelectionToTsv: () => '',
+      pasteTsv: async () => {
+        pasteCount += 1;
+        return { applied: 0, rejected: [] };
+      },
+      clearSelectedCells: async () => {
+        clearCount += 1;
+        return true;
+      },
+      undoEdit: async () => false,
+      redoEdit: async () => false,
+      fillDown: async () => false,
+      fillRight: async () => false,
+      startCellEdit: () => {
+        editCount += 1;
+        return true;
+      },
+      ensureColumnVisible: () => {},
+      setCellRange: () => {},
+      focusDisplayIndex: () => {
+        focusedCount += 1;
+      },
+      toggleGroup: () => {},
+      isRowSelected: () => false,
+      toggleRowSelectionByKey: (k) => {
+        toggledKey = k;
+      },
+    };
+
+    const makeKeyEvent = (key: string, target: EventTarget | null) =>
+      ({
+        key,
+        target,
+        ctrlKey: false,
+        metaKey: false,
+        altKey: false,
+        shiftKey: false,
+        preventDefault: () => {},
+      }) as unknown as KeyboardEvent;
+
+    for (const tagName of ['BUTTON', 'INPUT', 'SELECT', 'TEXTAREA', 'A']) {
+      handleTableKeyDown(makeKeyEvent('ArrowDown', { tagName } as unknown as EventTarget), ctx);
+      handleTableKeyDown(makeKeyEvent('Delete', { tagName } as unknown as EventTarget), ctx);
+      handleTableKeyDown(makeKeyEvent('a', { tagName } as unknown as EventTarget), ctx);
+      handleTablePaste(
+        {
+          target: { tagName } as unknown as EventTarget,
+          clipboardData: { getData: () => 'Beta' },
+          preventDefault: () => {},
+        } as unknown as ClipboardEvent,
+        ctx
+      );
+    }
+    handleTableKeyDown(
+      makeKeyEvent('ArrowDown', { tagName: 'DIV', isContentEditable: true } as unknown as EventTarget),
+      ctx
+    );
+
+    expect(focusedCount).toBe(0);
+    expect(clearCount).toBe(0);
+    expect(editCount).toBe(0);
+    expect(pasteCount).toBe(0);
+
+    // Non-ignored grid element uses getDisplayRowKey on Space selection
+    handleTableKeyDown(makeKeyEvent(' ', { tagName: 'DIV' } as unknown as EventTarget), ctx);
+    expect(toggledKey).toBe('pv-row');
   });
 });
