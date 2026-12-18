@@ -3125,4 +3125,101 @@ test.describe('Table review P1 regressions', () => {
     expect(result.leapAfter).toBe('2024-02-29');
     expect(errors).toEqual([]);
   });
+
+  test('TB28: keeps disjoint vertical and horizontal fill regions independent with atomic undo and overlap rejection', async ({
+    page,
+  }) => {
+    const errors: string[] = [];
+    page.on('console', (msg) => {
+      if (msg.type() === 'error') errors.push(msg.text());
+    });
+    page.on('pageerror', (err) => errors.push(err.message));
+
+    await page.goto(DEV_BASE);
+    await page.waitForSelector('.pd-root');
+
+    const result = await page.evaluate(async () => {
+      const { PallattuTable } = await import('/packages/table/src/index.ts');
+      const host = document.createElement('div');
+      host.id = 'tb28-host';
+      host.style.cssText = 'position:fixed;inset:0;height:360px;background:#fff;z-index:10000;';
+      document.body.appendChild(host);
+
+      const table = new PallattuTable(host, {
+        rows: [
+          { id: 'A', v: 10, c1: 10, c2: 20, c3: 30, c4: 40, c5: 50 },
+          { id: 'B', v: 20, c1: 1, c2: 2, c3: 3, c4: 4, c5: 5 },
+          { id: 'C', v: 30, c1: 1, c2: 2, c3: 3, c4: 4, c5: 5 },
+          { id: 'D', v: 40, c1: 1, c2: 2, c3: 3, c4: 4, c5: 5 },
+          { id: 'E', v: 50, c1: 1, c2: 2, c3: 3, c4: 4, c5: 5 },
+        ],
+        rowKey: 'id',
+        editable: true,
+        searchable: false,
+        exportable: false,
+        columns: [
+          { key: 'id', label: 'ID', width: 60, editable: false },
+          { key: 'v', label: 'V', width: 80, editable: true, editor: 'number' },
+          { key: 'c1', label: 'C1', width: 60, editable: true, editor: 'number' },
+          { key: 'c2', label: 'C2', width: 60, editable: true, editor: 'number' },
+          { key: 'c3', label: 'C3', width: 60, editable: true, editor: 'number' },
+          { key: 'c4', label: 'C4', width: 60, editable: true, editor: 'number' },
+          { key: 'c5', label: 'C5', width: 60, editable: true, editor: 'number' },
+        ],
+      });
+
+      // 1. Disjoint vertical ranges A:B and D:E in column v -> [10, 10, 30, 40, 40], single undo restores
+      table.setCellRanges([
+        { start: { rowKey: 'A', columnKey: 'v' }, end: { rowKey: 'B', columnKey: 'v' } },
+        { start: { rowKey: 'D', columnKey: 'v' }, end: { rowKey: 'E', columnKey: 'v' } },
+      ]);
+      const downOk = await table.fillDown();
+      const vAfterDown = table.getRows().map((r) => r.v);
+      await table.undoEdit();
+      const vAfterUndo = table.getRows().map((r) => r.v);
+
+      // 2. Disjoint horizontal ranges c1:c2 and c4:c5 on row A -> [10, 10, 30, 40, 40], single undo restores
+      table.setCellRanges([
+        { start: { rowKey: 'A', columnKey: 'c1' }, end: { rowKey: 'A', columnKey: 'c2' } },
+        { start: { rowKey: 'A', columnKey: 'c4' }, end: { rowKey: 'A', columnKey: 'c5' } },
+      ]);
+      const rightOk = await table.fillRight();
+      const aAfterRight = [table.getRows()[0]!.c1, table.getRows()[0]!.c2, table.getRows()[0]!.c3, table.getRows()[0]!.c4, table.getRows()[0]!.c5];
+      await table.undoEdit();
+      const aAfterUndo = [table.getRows()[0]!.c1, table.getRows()[0]!.c2, table.getRows()[0]!.c3, table.getRows()[0]!.c4, table.getRows()[0]!.c5];
+
+      // 3. Conflicting overlapping vertical ranges A:C and B:D -> rejected cleanly without modifying rows
+      table.setCellRanges([
+        { start: { rowKey: 'A', columnKey: 'v' }, end: { rowKey: 'C', columnKey: 'v' } },
+        { start: { rowKey: 'B', columnKey: 'v' }, end: { rowKey: 'D', columnKey: 'v' } },
+      ]);
+      const overlapOk = await table.fillDown();
+      const bannerAfterOverlap = host.querySelector('.pt-table-edit-banner')?.textContent ?? '';
+      const vAfterOverlap = table.getRows().map((r) => r.v);
+
+      table.destroy();
+      return {
+        downOk,
+        vAfterDown,
+        vAfterUndo,
+        rightOk,
+        aAfterRight,
+        aAfterUndo,
+        overlapOk,
+        bannerAfterOverlap,
+        vAfterOverlap,
+      };
+    });
+
+    expect(result.downOk).toBe(true);
+    expect(result.vAfterDown).toEqual([10, 10, 30, 40, 40]);
+    expect(result.vAfterUndo).toEqual([10, 20, 30, 40, 50]);
+    expect(result.rightOk).toBe(true);
+    expect(result.aAfterRight).toEqual([10, 10, 30, 40, 40]);
+    expect(result.aAfterUndo).toEqual([10, 20, 30, 40, 50]);
+    expect(result.overlapOk).toBe(false);
+    expect(result.bannerAfterOverlap).toContain('Overlapping');
+    expect(result.vAfterOverlap).toEqual([10, 20, 30, 40, 50]);
+    expect(errors).toEqual([]);
+  });
 });

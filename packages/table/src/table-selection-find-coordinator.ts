@@ -1,6 +1,5 @@
 import {
-  buildFillDownResult,
-  buildFillRightResult,
+  buildMultiRangeFillResult,
   buildPasteChanges,
   buildSelectionTsv,
   computeTableSelectionSummary,
@@ -762,27 +761,41 @@ async function applyFillResult(
   return committed;
 }
 
+function getEffectiveFillRanges(rt: TableRuntime): TableCellRange[] {
+  if (rt.cellRanges.length > 0) return rt.cellRanges;
+  if (rt.activeCell) {
+    return [{ start: rt.rangeAnchor ?? rt.activeCell, end: rt.activeCell }];
+  }
+  return [];
+}
+
 export async function fillTableDown(rt: TableRuntime, hooks: TableCoordinatorHooks): Promise<boolean> {
-  const { changes, rejected } = buildFillDownResult(
-    hooks.getSelectedCellRange(),
-    rt.columns,
-    rt.options,
-    (rk) => findTableDataRowByKey(rt, rk),
-    rt.draftChanges,
-    rt.messages
-  );
+  const { changes, rejected } = buildMultiRangeFillResult({
+    ranges: getEffectiveFillRanges(rt),
+    direction: 'down',
+    visibleCols: getTableVisibleColumns(rt),
+    displayRows: rt.displayRows,
+    columns: rt.columns,
+    options: rt.options,
+    findDataRowByKey: (rk) => findTableDataRowByKey(rt, rk),
+    draftChanges: rt.draftChanges,
+    messages: rt.messages,
+  });
   return applyFillResult(rt, hooks, changes, rejected);
 }
 
 export async function fillTableRight(rt: TableRuntime, hooks: TableCoordinatorHooks): Promise<boolean> {
-  const { changes, rejected } = buildFillRightResult(
-    hooks.getSelectedCellRange(),
-    rt.columns,
-    rt.options,
-    (rk) => findTableDataRowByKey(rt, rk),
-    rt.draftChanges,
-    rt.messages
-  );
+  const { changes, rejected } = buildMultiRangeFillResult({
+    ranges: getEffectiveFillRanges(rt),
+    direction: 'right',
+    visibleCols: getTableVisibleColumns(rt),
+    displayRows: rt.displayRows,
+    columns: rt.columns,
+    options: rt.options,
+    findDataRowByKey: (rk) => findTableDataRowByKey(rt, rk),
+    draftChanges: rt.draftChanges,
+    messages: rt.messages,
+  });
   return applyFillResult(rt, hooks, changes, rejected);
 }
 

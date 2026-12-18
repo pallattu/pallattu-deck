@@ -557,3 +557,97 @@ export function buildFillRightChanges(
 ): TableCellChange[] {
   return buildFillRightResult(coords, columns, options, findDataRowByKey, draftChanges).changes;
 }
+
+export function buildMultiRangeFillResult(params: {
+  ranges: TableCellRange[];
+  direction: 'down' | 'right';
+  visibleCols: TableColumn[];
+  displayRows: DisplayRow[];
+  columns: TableColumn[];
+  options: TableOptions;
+  findDataRowByKey: FindDataRowByKey;
+  draftChanges?: ReadonlyMap<string, TableDraftCellChange>;
+  messages?: ResolvedTableMessages;
+}): { changes: TableCellChange[]; rejected: string[] } {
+  const {
+    ranges,
+    direction,
+    visibleCols,
+    displayRows,
+    columns,
+    options,
+    findDataRowByKey,
+    draftChanges,
+    messages = defaultTableMessages,
+  } = params;
+  if (ranges.length === 0) return { changes: [], rejected: [] };
+
+  const colByKey = new Map(columns.map((c) => [c.key, c]));
+  const mergedByCell = new Map<string, TableCellChange>();
+  const seedByCell = new Map<string, unknown>();
+  const rejected: string[] = [];
+
+  for (const range of ranges) {
+    const coords = resolveSelectedCellRange([range], null, null, visibleCols, displayRows, options);
+    if (coords.length < 2) continue;
+
+    if (direction === 'down') {
+      const seenCol = new Set<string>();
+      for (const c of coords) {
+        if (seenCol.has(c.columnKey)) continue;
+        seenCol.add(c.columnKey);
+        const entry = findDataRowByKey(c.rowKey);
+        if (entry) {
+          seedByCell.set(
+            `${c.rowKey}\0${c.columnKey}`,
+            getEffectiveCellValue(c.rowKey, colByKey.get(c.columnKey), entry.row, c.columnKey, draftChanges)
+          );
+        }
+      }
+    } else {
+      const seenRow = new Set<string>();
+      for (const c of coords) {
+        if (seenRow.has(c.rowKey)) continue;
+        seenRow.add(c.rowKey);
+        const entry = findDataRowByKey(c.rowKey);
+        if (entry) {
+          seedByCell.set(
+            `${c.rowKey}\0${c.columnKey}`,
+            getEffectiveCellValue(c.rowKey, colByKey.get(c.columnKey), entry.row, c.columnKey, draftChanges)
+          );
+        }
+      }
+    }
+
+    const res =
+      direction === 'down'
+        ? buildFillDownResult(coords, columns, options, findDataRowByKey, draftChanges, messages)
+        : buildFillRightResult(coords, columns, options, findDataRowByKey, draftChanges, messages);
+
+    rejected.push(...res.rejected);
+    for (const ch of res.changes) {
+      const cellKey = `${ch.rowKey}\0${ch.columnKey}`;
+      const existing = mergedByCell.get(cellKey);
+      if (existing && !Object.is(existing.nextValue, ch.nextValue)) {
+        return {
+          changes: [],
+          rejected: ['Overlapping fill ranges have conflicting source values.'],
+        };
+      }
+      if (!existing) {
+        mergedByCell.set(cellKey, ch);
+      }
+    }
+  }
+
+  for (const [cellKey, ch] of mergedByCell.entries()) {
+    if (seedByCell.has(cellKey) && !Object.is(seedByCell.get(cellKey), ch.nextValue)) {
+      return {
+        changes: [],
+        rejected: ['Overlapping fill ranges have conflicting source values.'],
+      };
+    }
+  }
+
+  return { changes: Array.from(mergedByCell.values()), rejected };
+}

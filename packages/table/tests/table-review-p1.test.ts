@@ -4,6 +4,7 @@ import {
   buildFillDownResult,
   buildFillRightChanges,
   buildFillRightResult,
+  buildMultiRangeFillResult,
   buildPasteChanges,
   resolveFillHandleCorner,
   resolveSelectedCellRange,
@@ -1812,5 +1813,80 @@ describe('@pallattu/table review P1 helpers', () => {
       ok: true,
       value: '2025-03-15T10:30:00Z',
     });
+  });
+
+  it('TB28: buildMultiRangeFillResult preserves independent seeds for disjoint vertical/horizontal ranges and rejects conflicting overlaps', () => {
+    const columns: TableColumn[] = [
+      { key: 'id', label: 'ID', editable: false },
+      { key: 'c1', label: 'C1', editable: true, editor: 'number' },
+      { key: 'c2', label: 'C2', editable: true, editor: 'number' },
+      { key: 'c3', label: 'C3', editable: true, editor: 'number' },
+      { key: 'c4', label: 'C4', editable: true, editor: 'number' },
+      { key: 'c5', label: 'C5', editable: true, editor: 'number' },
+    ];
+    const rows: TableRow[] = [
+      { id: 'A', c1: 10, c2: 20, c3: 30, c4: 40, c5: 50 },
+      { id: 'B', c1: 20, c2: 0, c3: 0, c4: 0, c5: 0 },
+      { id: 'C', c1: 30, c2: 0, c3: 0, c4: 0, c5: 0 },
+      { id: 'D', c1: 40, c2: 0, c3: 0, c4: 0, c5: 0 },
+      { id: 'E', c1: 50, c2: 0, c3: 0, c4: 0, c5: 0 },
+    ];
+    const displayRows: DisplayRow[] = rows.map((row, dataIndex) => ({ kind: 'data', row, dataIndex }));
+    const opts: TableOptions = { rows, rowKey: 'id', editable: true };
+    const findRow = (rk: string) => {
+      const idx = rows.findIndex((r) => String(r.id) === rk);
+      return idx >= 0 ? { row: rows[idx]!, index: idx } : null;
+    };
+
+    const downRes = buildMultiRangeFillResult({
+      ranges: [
+        { start: { rowKey: 'A', columnKey: 'c1' }, end: { rowKey: 'B', columnKey: 'c1' } },
+        { start: { rowKey: 'D', columnKey: 'c1' }, end: { rowKey: 'E', columnKey: 'c1' } },
+      ],
+      direction: 'down',
+      visibleCols: columns,
+      displayRows,
+      columns,
+      options: opts,
+      findDataRowByKey: findRow,
+    });
+    expect(downRes.rejected).toEqual([]);
+    expect(downRes.changes.map((c) => [c.rowKey, c.nextValue])).toEqual([
+      ['B', 10],
+      ['E', 40],
+    ]);
+
+    const rightRes = buildMultiRangeFillResult({
+      ranges: [
+        { start: { rowKey: 'A', columnKey: 'c1' }, end: { rowKey: 'A', columnKey: 'c2' } },
+        { start: { rowKey: 'A', columnKey: 'c4' }, end: { rowKey: 'A', columnKey: 'c5' } },
+      ],
+      direction: 'right',
+      visibleCols: columns,
+      displayRows,
+      columns,
+      options: opts,
+      findDataRowByKey: findRow,
+    });
+    expect(rightRes.rejected).toEqual([]);
+    expect(rightRes.changes.map((c) => [c.columnKey, c.nextValue])).toEqual([
+      ['c2', 10],
+      ['c5', 40],
+    ]);
+
+    const overlapRes = buildMultiRangeFillResult({
+      ranges: [
+        { start: { rowKey: 'A', columnKey: 'c1' }, end: { rowKey: 'C', columnKey: 'c1' } },
+        { start: { rowKey: 'B', columnKey: 'c1' }, end: { rowKey: 'D', columnKey: 'c1' } },
+      ],
+      direction: 'down',
+      visibleCols: columns,
+      displayRows,
+      columns,
+      options: opts,
+      findDataRowByKey: findRow,
+    });
+    expect(overlapRes.changes).toEqual([]);
+    expect(overlapRes.rejected).toHaveLength(1);
   });
 });
