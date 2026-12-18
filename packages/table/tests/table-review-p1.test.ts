@@ -5,7 +5,7 @@ import {
   buildPasteChanges,
 } from '../src/cell-range.js';
 import { buildSmartFillChanges } from '../src/fill-series.js';
-import { EditHistoryStack, applyChangesToRows } from '../src/edit-engine.js';
+import { EditHistoryStack, applyChangesToRows, isColumnEditable } from '../src/edit-engine.js';
 import { resolveTableMessages } from '../src/messages.js';
 import { AsyncTransactionBatcher } from '../src/async-transactions.js';
 import { applyRowTransaction, applyRowTransactionSequence } from '../src/remote-row-model.js';
@@ -1273,5 +1273,74 @@ describe('@pallattu/table review P1 helpers', () => {
     );
     expect(origCopyOnWrite.val).toBe(10);
     expect(resCow[0]?.val).toBe(55);
+  });
+
+  it('TB19: protects record identity from key-column editing in immediate and batch draft modes', async () => {
+    const idCol: TableColumn = { key: 'id', label: 'ID', editable: true };
+    const codeCol: TableColumn = { key: 'code', label: 'Code', editable: true };
+    const valCol: TableColumn = { key: 'val', label: 'Val', editable: true, editor: 'number' };
+
+    const strKeyOpts: TableOptions = {
+      rows: [{ id: 'A', val: 10 }, { id: 'B', val: 20 }],
+      rowKey: 'id',
+      editable: true,
+      columns: [idCol, valCol],
+    };
+    expect(isColumnEditable(strKeyOpts, idCol, strKeyOpts.rows[0]!)).toBe(false);
+    expect(isColumnEditable(strKeyOpts, valCol, strKeyOpts.rows[0]!)).toBe(true);
+
+    // Batch draft staging blocks function rowKey mutations with validation error and refuses save
+    let fnOpts: TableOptions = {
+      rows: [{ code: 'A', val: 10 }, { code: 'B', val: 20 }],
+      rowKey: (r) => String(r.code),
+      editable: true,
+      editMode: 'batch',
+      columns: [codeCol, valCol],
+    };
+    const draftChanges = new Map<string, TableDraftCellChange>();
+    const editHistory = new EditHistoryStack();
+    expect(
+      stageDraftCellChange(
+        draftChanges,
+        { row: fnOpts.rows[0]!, index: 0 },
+        codeCol,
+        'A',
+        'Z',
+        undefined,
+        undefined,
+        fnOpts,
+        resolveTableMessages()
+      )
+    ).toBe(true);
+    const staged = draftChanges.get('A::code');
+    expect(staged?.validationError).toContain('A');
+
+    const saveRes = await commitDraftChanges({
+      allDrafts: Array.from(draftChanges.values()),
+      draftChanges,
+      editHistory,
+      messages: resolveTableMessages(),
+      getOptions: () => fnOpts,
+      setOptions: (next) => {
+        fnOpts = next;
+      },
+      getColumns: () => [codeCol, valCol],
+      getDataEpoch: () => 1,
+      isDestroyed: () => false,
+      isSaving: () => false,
+      setSaving: () => {},
+      setStatusText: () => {},
+      findDataRowByKey: (rk) => {
+        const idx = fnOpts.rows.findIndex((r) => String(r.code) === rk);
+        return idx >= 0 ? { row: fnOpts.rows[idx]!, index: idx } : null;
+      },
+      recomputeRows: () => {},
+      renderDraftBar: () => {},
+      renderVisibleRows: () => {},
+      getDraftChangesSnapshot: () => Array.from(draftChanges.values()),
+    });
+    expect(saveRes.savedRowKeys).toEqual([]);
+    expect(saveRes.validationErrors).toBe(1);
+    expect(fnOpts.rows.map((r) => r.code)).toEqual(['A', 'B']);
   });
 });

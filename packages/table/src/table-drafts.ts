@@ -1,6 +1,11 @@
-import { applyChangesToRows, type EditHistoryStack } from './edit-engine.js';
+import {
+  applyChangesToRows,
+  findIdentityMutatingRowKey,
+  isRowKeyColumn,
+  type EditHistoryStack,
+} from './edit-engine.js';
 import type { ResolvedTableMessages } from './messages.js';
-import { getTableCellValue } from './row-model.js';
+import { getTableCellValue, getTableRowKey } from './row-model.js';
 import type {
   TableCellChange,
   TableColumn,
@@ -16,7 +21,9 @@ export function stageDraftCellChange(
   rowKey: string,
   nextValue: unknown,
   draftRevisions?: Map<string, number>,
-  nextRevision?: () => number
+  nextRevision?: () => number,
+  options?: TableOptions,
+  messages?: ResolvedTableMessages
 ): boolean {
   if (!rowEntry || !col) return false;
   const cellKey = `${rowKey}::${col.key}`;
@@ -26,15 +33,40 @@ export function stageDraftCellChange(
     draftChanges.delete(cellKey);
     draftRevisions?.delete(cellKey);
   } else {
-    const validationRes = col.validate
-      ? col.validate(nextValue, {
-          value: nextValue,
-          row: rowEntry.row,
-          rowKey,
-          column: col,
-          rowIndex: rowEntry.index,
-        })
-      : null;
+    let identityError: string | null = null;
+    if (options) {
+      const candidateRow = applyChangesToRows(
+        [rowEntry.row],
+        { ...options, rowKey: () => rowKey },
+        [
+          {
+            rowKey,
+            columnKey: col.key,
+            previousValue: originalValue,
+            nextValue,
+            row: rowEntry.row,
+          },
+        ],
+        false,
+        new Map([[col.key, col]])
+      )[0]!;
+      if (isRowKeyColumn(options, col.key) || getTableRowKey(options, candidateRow, rowEntry.index) !== rowKey) {
+        identityError =
+          messages?.rowKeyEditNotSupported(rowKey) ??
+          `Row key "${rowKey}" cannot be changed during editing.`;
+      }
+    }
+    const validationRes =
+      identityError ??
+      (col.validate
+        ? col.validate(nextValue, {
+            value: nextValue,
+            row: rowEntry.row,
+            rowKey,
+            column: col,
+            rowIndex: rowEntry.index,
+          })
+        : null);
     const validationError =
       typeof validationRes === 'string' && validationRes.length > 0 ? validationRes : null;
     draftChanges.set(cellKey, {
@@ -88,6 +120,38 @@ export async function commitDraftChanges(params: {
     params.setStatusText(messages.fixValidationErrors(validationErrors));
     params.renderDraftBar();
     return { savedRowKeys: [], rejectedRows: {}, validationErrors };
+  }
+
+  const initialOpts = params.getOptions();
+  const initialCols = params.getColumns ? params.getColumns() : (initialOpts.columns ?? []);
+  const initialColByKey = new Map(initialCols.map((c) => [c.key, c]));
+  const candidateChanges: TableCellChange[] = allDrafts.map((d) => ({
+    rowKey: d.rowKey,
+    columnKey: d.columnKey,
+    previousValue: d.originalValue,
+    nextValue: d.draftValue,
+    row: params.findDataRowByKey(d.rowKey)?.row ?? {},
+  }));
+  const mutatedKey = findIdentityMutatingRowKey(
+    initialOpts.rows,
+    initialOpts,
+    candidateChanges,
+    initialColByKey
+  );
+  if (mutatedKey !== null) {
+    const errMsg = messages.rowKeyEditNotSupported(mutatedKey);
+    const rejectedRows: Record<string, string> = {};
+    for (const draft of allDrafts) {
+      const cellKey = `${draft.rowKey}::${draft.columnKey}`;
+      const liveDraft = draftChanges.get(cellKey);
+      if (liveDraft) liveDraft.validationError = errMsg;
+      rejectedRows[draft.rowKey] = errMsg;
+    }
+    params.setStatusText(errMsg);
+    params.renderDraftBar();
+    params.renderVisibleRows();
+    params.getOptions().onDraftsChange?.(params.getDraftChangesSnapshot());
+    return { savedRowKeys: [], rejectedRows, validationErrors: allDrafts.length };
   }
 
   const saveId = params.beginSave ? params.beginSave() : 1;

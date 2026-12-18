@@ -1,5 +1,5 @@
 import { diffUpdatedRows } from './async-transactions.js';
-import { applyChangesToRows, isColumnEditable } from './edit-engine.js';
+import { applyChangesToRows, findIdentityMutatingRowKey, isColumnEditable } from './edit-engine.js';
 import { applyRowTransaction, applyRowTransactionSequence } from './remote-row-model.js';
 import { buildRowEditChanges, createRowEditSession, validateRowEditSession } from './row-editing.js';
 import { getTableRowKey } from './row-model.js';
@@ -328,7 +328,7 @@ export function stageTableDraftChange(
 ): void {
   const entry = findTableDataRowByKey(rt, rowKey);
   const col = rt.columns.find((c) => c.key === columnKey);
-  if (!stageDraftCellChange(rt.draftChanges, entry, col, rowKey, nextValue, rt.draftRevisions, () => ++rt.draftRevisionSeq)) return;
+  if (!stageDraftCellChange(rt.draftChanges, entry, col, rowKey, nextValue, rt.draftRevisions, () => ++rt.draftRevisionSeq, rt.options, rt.messages)) return;
   rt.lastDraftStatusText = null;
   destroyActiveCellEditor(rt);
   rt.editingCell = null;
@@ -349,7 +349,7 @@ export function stageTableDraftChanges(
   for (const ch of changes) {
     const entry = findTableDataRowByKey(rt, ch.rowKey);
     const col = colByKey.get(ch.columnKey);
-    if (stageDraftCellChange(rt.draftChanges, entry, col, ch.rowKey, ch.nextValue, rt.draftRevisions, () => ++rt.draftRevisionSeq)) {
+    if (stageDraftCellChange(rt.draftChanges, entry, col, ch.rowKey, ch.nextValue, rt.draftRevisions, () => ++rt.draftRevisionSeq, rt.options, rt.messages)) {
       stagedCount += 1;
     }
   }
@@ -492,13 +492,24 @@ export async function commitTableRowEdit(rt: TableRuntime, hooks: TableCoordinat
     hooks.cancelRowEdit();
     return true;
   }
+  const colByKey = new Map(rt.columns.map((c) => [c.key, c]));
+  const mutatedKey = findIdentityMutatingRowKey(rt.options.rows, rt.options, changes, colByKey);
+  if (mutatedKey !== null) {
+    const errMsg = rt.messages.rowKeyEditNotSupported(mutatedKey);
+    rt.lastFailedBatch = null;
+    rt.lastFailedBatchEpoch = null;
+    rt.lastEditError = errMsg;
+    rt.options.onEditError?.(new Error(errMsg), changes);
+    hooks.renderEditBanner();
+    hooks.syncPanels();
+    return false;
+  }
   const epoch = rt.dataEpoch;
   const isCurrentSession = () => !rt.destroyed && rt.dataEpoch === epoch && rt.rowEditSession === session;
   if (rt.options.onRowEditCommit) {
     session.saving = true;
     hooks.syncPanels();
     try {
-      const colByKey = new Map(rt.columns.map((c) => [c.key, c]));
       const nextRow = applyChangesToRows([session.originalRow], rt.options, changes, false, colByKey)[0]!;
       const allowed = await rt.options.onRowEditCommit(session.rowKey, changes, nextRow);
       if (!isCurrentSession()) return false;

@@ -2182,4 +2182,165 @@ test.describe('Table review P1 regressions', () => {
     expect(result.textAfterUndo).toBe('10');
     expect(errors).toEqual([]);
   });
+
+  test('TB19: protects record identity across direct commits, function rowKey edits, batch drafts, selection, and undo', async ({
+    page,
+  }) => {
+    const errors: string[] = [];
+    page.on('console', (msg) => {
+      if (msg.type() === 'error') errors.push(msg.text());
+    });
+    page.on('pageerror', (err) => errors.push(err.message));
+
+    await page.goto(DEV_BASE);
+    await page.waitForSelector('.pd-root');
+
+    const result = await page.evaluate(async () => {
+      const { PallattuTable } = await import('/packages/table/src/index.ts');
+      const host = document.createElement('div');
+      host.id = 'tb19-host';
+      host.style.cssText = 'position:fixed;inset:0;height:360px;background:#fff;z-index:10000;';
+      document.body.appendChild(host);
+
+      const editErrors: string[] = [];
+      let beforeCommitCalls = 0;
+
+      // 1. Default string rowKey with column editable: true
+      const table = new PallattuTable(host, {
+        rows: [
+          { id: 'A', val: 10 },
+          { id: 'B', val: 20 },
+        ],
+        rowKey: 'id',
+        editable: true,
+        selectable: true,
+        searchable: false,
+        exportable: false,
+        onBeforeEditCommit: () => {
+          beforeCommitCalls += 1;
+          return true;
+        },
+        onEditError: (err) => {
+          editErrors.push(err.message);
+        },
+        columns: [
+          { key: 'id', label: 'ID', width: 80, editable: true },
+          { key: 'val', label: 'Val', width: 120, editable: true, editor: 'number' },
+        ],
+      });
+
+      table.setSelectedRowKeys(['A']);
+      const startedIdEdit = table.startCellEdit('A', 'id');
+      const commitRenameOk = await table.commitCellChanges([
+        { rowKey: 'A', columnKey: 'id', previousValue: 'A', nextValue: 'A2', row: table.getRows()[0]! },
+      ]);
+      const commitDupOk = await table.commitCellChanges([
+        { rowKey: 'A', columnKey: 'id', previousValue: 'A', nextValue: 'B', row: table.getRows()[0]! },
+      ]);
+      const idsAfterStrReject = table.getRows().map((r) => r.id);
+      const selectedAfterStrReject = table.getSelectedRowKeys();
+      const canUndoAfterStrReject = table.canUndoEdit;
+      const bannerText1 = host.querySelector('.pt-table-edit-banner')?.textContent ?? '';
+      table.destroy();
+
+      // 2. Function rowKey + non-key edit + undo
+      const host2 = document.createElement('div');
+      host2.id = 'tb19-host-fn';
+      host2.style.cssText = 'position:fixed;inset:0;height:360px;background:#fff;z-index:10000;';
+      document.body.appendChild(host2);
+      const table2 = new PallattuTable(host2, {
+        rows: [
+          { code: 'A', val: 10 },
+          { code: 'B', val: 20 },
+        ],
+        rowKey: (r) => String(r.code),
+        editable: true,
+        selectable: true,
+        searchable: false,
+        exportable: false,
+        columns: [
+          { key: 'code', label: 'Code', width: 80, editable: true },
+          { key: 'val', label: 'Val', width: 120, editable: true, editor: 'number' },
+        ],
+      });
+      table2.setSelectedRowKeys(['A']);
+      await table2.commitCellChanges([
+        { rowKey: 'A', columnKey: 'val', previousValue: 10, nextValue: 55, row: table2.getRows()[0]! },
+      ]);
+      const fnRejectZ = await table2.commitCellChanges([
+        { rowKey: 'A', columnKey: 'code', previousValue: 'A', nextValue: 'Z', row: table2.getRows()[0]! },
+      ]);
+      const fnRejectB = await table2.commitCellChanges([
+        { rowKey: 'A', columnKey: 'code', previousValue: 'A', nextValue: 'B', row: table2.getRows()[0]! },
+      ]);
+      const codesAfterFnReject = table2.getRows().map((r) => r.code);
+      const selectedAfterFnReject = table2.getSelectedRowKeys();
+      await table2.undoEdit();
+      const valAfterFnUndo = table2.getRows()[0]?.val;
+      table2.destroy();
+
+      // 3. Batch mode with function rowKey
+      const host3 = document.createElement('div');
+      host3.id = 'tb19-host-batch';
+      host3.style.cssText = 'position:fixed;inset:0;height:360px;background:#fff;z-index:10000;';
+      document.body.appendChild(host3);
+      const table3 = new PallattuTable(host3, {
+        rows: [{ code: 'A', val: 10 }],
+        rowKey: (r) => String(r.code),
+        editable: true,
+        editMode: 'batch',
+        searchable: false,
+        exportable: false,
+        columns: [
+          { key: 'code', label: 'Code', width: 80, editable: true },
+          { key: 'val', label: 'Val', width: 120, editable: true, editor: 'number' },
+        ],
+      });
+      table3.setCellRange({ rowKey: 'A', columnKey: 'code' }, { rowKey: 'A', columnKey: 'code' });
+      await table3.pasteTsv('Z');
+      const drafts = table3.getDraftChanges();
+      const batchSave = await table3.saveDrafts();
+      const codeAfterBatch = table3.getRows()[0]?.code;
+      table3.destroy();
+
+      return {
+        startedIdEdit,
+        commitRenameOk,
+        commitDupOk,
+        beforeCommitCalls,
+        editErrors,
+        idsAfterStrReject,
+        selectedAfterStrReject,
+        canUndoAfterStrReject,
+        bannerText1,
+        fnRejectZ,
+        fnRejectB,
+        codesAfterFnReject,
+        selectedAfterFnReject,
+        valAfterFnUndo,
+        draftValidationError: drafts[0]?.validationError ?? null,
+        batchValidationErrors: batchSave.validationErrors,
+        codeAfterBatch,
+      };
+    });
+
+    expect(result.startedIdEdit).toBe(false);
+    expect(result.commitRenameOk).toBe(false);
+    expect(result.commitDupOk).toBe(false);
+    expect(result.beforeCommitCalls).toBe(0);
+    expect(result.editErrors).toHaveLength(2);
+    expect(result.idsAfterStrReject).toEqual(['A', 'B']);
+    expect(result.selectedAfterStrReject).toEqual(['A']);
+    expect(result.canUndoAfterStrReject).toBe(false);
+    expect(result.bannerText1).toContain('A');
+    expect(result.fnRejectZ).toBe(false);
+    expect(result.fnRejectB).toBe(false);
+    expect(result.codesAfterFnReject).toEqual(['A', 'B']);
+    expect(result.selectedAfterFnReject).toEqual(['A']);
+    expect(result.valAfterFnUndo).toBe(10);
+    expect(result.draftValidationError).toContain('A');
+    expect(result.batchValidationErrors).toBeGreaterThan(0);
+    expect(result.codeAfterBatch).toBe('A');
+    expect(errors).toEqual([]);
+  });
 });

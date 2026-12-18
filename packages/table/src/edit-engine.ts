@@ -9,11 +9,16 @@ import type {
   TableSelectionSummary,
 } from './types.js';
 
+export function isRowKeyColumn(options: TableOptions, columnKey: string): boolean {
+  return typeof options.rowKey !== 'function' && columnKey === (options.rowKey ?? 'id');
+}
+
 export function isColumnEditable(
   options: TableOptions,
   column: TableColumn,
   row: TableRow
 ): boolean {
+  if (isRowKeyColumn(options, column.key)) return false;
   if (typeof column.editable === 'function') return column.editable(row);
   if (typeof column.editable === 'boolean') return column.editable;
   return Boolean(options.editable);
@@ -155,6 +160,38 @@ export function applyChangesToRows(
     }
     return copy;
   });
+}
+
+export function findIdentityMutatingRowKey(
+  rows: TableRow[],
+  options: TableOptions,
+  changes: TableCellChange[],
+  columnsByKey?: ReadonlyMap<string, TableColumn>
+): string | null {
+  if (changes.length === 0) return null;
+  const byRowKey = new Map<string, TableCellChange[]>();
+  for (const ch of changes) {
+    const list = byRowKey.get(ch.rowKey) ?? [];
+    list.push(ch);
+    byRowKey.set(ch.rowKey, list);
+  }
+  for (let idx = 0; idx < rows.length; idx++) {
+    const row = rows[idx]!;
+    const rk = getTableRowKey(options, row, idx);
+    const rowChanges = byRowKey.get(rk);
+    if (!rowChanges) continue;
+    const previewRow = applyChangesToRows(
+      [row],
+      { ...options, rowKey: () => rk },
+      rowChanges,
+      false,
+      columnsByKey
+    )[0]!;
+    if (getTableRowKey(options, previewRow, idx) !== rk) {
+      return rk;
+    }
+  }
+  return null;
 }
 
 export function invertChanges(changes: TableCellChange[]): TableCellChange[] {

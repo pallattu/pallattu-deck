@@ -1,4 +1,4 @@
-import { EditHistoryStack, applyChangesToRows } from './edit-engine.js';
+import { EditHistoryStack, applyChangesToRows, findIdentityMutatingRowKey } from './edit-engine.js';
 import type { ResolvedTableMessages } from './messages.js';
 import { createDefaultNewRow } from './row-editing.js';
 import { getTableCellValue, getTableRowKey } from './row-model.js';
@@ -173,6 +173,16 @@ export async function executeTableCellCommitBatch(
   const mutate = Boolean(initialOptions.mutateRows);
   const tracks = deps.getCellCommitTracks();
   const colByKey = new Map(deps.getColumns().map((c) => [c.key, c]));
+
+  const mutatedKey = findIdentityMutatingRowKey(initialOptions.rows, initialOptions, changes, colByKey);
+  if (mutatedKey !== null) {
+    const error = new Error(deps.getMessages().rowKeyEditNotSupported(mutatedKey));
+    deps.setLastFailedEdit(null, error.message);
+    deps.clearEditingCell();
+    deps.renderEditBanner();
+    initialOptions.onEditError?.(error, changes);
+    return false;
+  }
 
   for (const ch of changes) {
     const key = `${ch.rowKey}\0${ch.columnKey}`;
