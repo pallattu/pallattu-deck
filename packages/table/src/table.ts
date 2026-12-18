@@ -43,6 +43,7 @@ import {
   applyTableThemeAndDensity,
   createTableRuntimeState,
   destroyActiveCellEditor,
+  getTableVisibleColumns,
   isTablePivotActive,
   recomputeTableFlexWidths,
   runTableCellCleanups,
@@ -563,6 +564,26 @@ export class Table {
   setFocusedRowKey(key: string | null): void {
     this.rt.focusedRowKey = key;
     this.hooks.syncFocusedIndexFromKey();
+    if (key === null) {
+      this.rt.activeCell = null;
+      this.rt.rangeAnchor = null;
+      this.rt.cellRanges = [];
+      this.hooks.updateSelectionSummary();
+    } else if (this.rt.focusedDisplayIndex >= 0) {
+      const visibleCols = getTableVisibleColumns(this.rt);
+      const currentCol = this.rt.activeCell?.columnKey;
+      const colKey =
+        currentCol && visibleCols.some((c) => c.key === currentCol)
+          ? currentCol
+          : visibleCols[0]?.key;
+      if (colKey) {
+        const nextCell: TableCellCoords = { rowKey: key, columnKey: colKey };
+        this.rt.activeCell = nextCell;
+        this.rt.rangeAnchor = nextCell;
+        this.rt.cellRanges = [{ start: nextCell, end: nextCell }];
+        this.hooks.updateSelectionSummary();
+      }
+    }
     if (this.rt.focusedDisplayIndex >= 0) this.hooks.ensureRowVisible(this.rt.focusedDisplayIndex);
     this.hooks.renderVisibleRows();
     this.hooks.emitStateChange();

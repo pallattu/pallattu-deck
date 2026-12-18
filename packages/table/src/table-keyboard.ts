@@ -36,11 +36,36 @@ function isEditorTarget(target: EventTarget | null): boolean {
   return tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA';
 }
 
+function resolveKeyboardActiveCell(ctx: TableKeyboardContext): TableCellCoords | null {
+  const entry = ctx.focusedDisplayIndex >= 0 ? ctx.displayRows[ctx.focusedDisplayIndex] : undefined;
+  if (entry && entry.kind === 'data') {
+    const focusedRowKey = getTableRowKey(ctx.options, entry.row, entry.dataIndex);
+    if (!ctx.activeCell || ctx.activeCell.rowKey !== focusedRowKey) {
+      const visibleCols = ctx.getVisibleColumns();
+      const currentCol = ctx.activeCell?.columnKey;
+      const colKey =
+        currentCol && visibleCols.some((c) => c.key === currentCol)
+          ? currentCol
+          : visibleCols[0]?.key;
+      return colKey ? { rowKey: focusedRowKey, columnKey: colKey } : ctx.activeCell;
+    }
+  }
+  return ctx.activeCell;
+}
+
 export function handleTablePaste(event: ClipboardEvent, ctx: TableKeyboardContext): void {
   if (ctx.editingCell || ctx.editingRowKey) return;
   if (isEditorTarget(event.target)) return;
   const text = event.clipboardData?.getData('text/plain');
-  if (!text || !ctx.activeCell) return;
+  const targetCell = resolveKeyboardActiveCell(ctx);
+  if (!text || !targetCell) return;
+  if (
+    !ctx.activeCell ||
+    ctx.activeCell.rowKey !== targetCell.rowKey ||
+    ctx.activeCell.columnKey !== targetCell.columnKey
+  ) {
+    ctx.setCellRange(targetCell, targetCell);
+  }
   event.preventDefault();
   void ctx.pasteTsv(text);
 }
@@ -89,16 +114,25 @@ export function handleTableKeyDown(event: KeyboardEvent, ctx: TableKeyboardConte
     return;
   }
 
-  if ((event.key === 'Delete' || event.key === 'Backspace') && ctx.activeCell && ctx.clearSelectedCells) {
+  const targetCell = resolveKeyboardActiveCell(ctx);
+
+  if ((event.key === 'Delete' || event.key === 'Backspace') && targetCell && ctx.clearSelectedCells) {
     event.preventDefault();
+    if (
+      !ctx.activeCell ||
+      ctx.activeCell.rowKey !== targetCell.rowKey ||
+      ctx.activeCell.columnKey !== targetCell.columnKey
+    ) {
+      ctx.setCellRange(targetCell, targetCell);
+    }
     void ctx.clearSelectedCells();
     return;
   }
 
-  if ((event.key === 'F2' || event.key === 'Enter') && ctx.activeCell) {
+  if ((event.key === 'F2' || event.key === 'Enter') && targetCell) {
     const entry = ctx.displayRows[ctx.focusedDisplayIndex];
     if (!entry || entry.kind === 'data') {
-      if (ctx.startCellEdit(ctx.activeCell.rowKey, ctx.activeCell.columnKey)) {
+      if (ctx.startCellEdit(targetCell.rowKey, targetCell.columnKey)) {
         event.preventDefault();
         return;
       }
@@ -107,9 +141,9 @@ export function handleTableKeyDown(event: KeyboardEvent, ctx: TableKeyboardConte
 
   if (event.key === 'ArrowRight' || event.key === 'ArrowLeft') {
     const visibleCols = ctx.getVisibleColumns();
-    if (visibleCols.length > 0 && ctx.activeCell) {
+    if (visibleCols.length > 0 && targetCell) {
       event.preventDefault();
-      const curIdx = visibleCols.findIndex((c) => c.key === ctx.activeCell!.columnKey);
+      const curIdx = visibleCols.findIndex((c) => c.key === targetCell.columnKey);
       const forward = (event.key === 'ArrowRight') !== ctx.isRtl;
       const nextIdx = mod
         ? forward
@@ -117,7 +151,7 @@ export function handleTableKeyDown(event: KeyboardEvent, ctx: TableKeyboardConte
           : 0
         : Math.max(0, Math.min(visibleCols.length - 1, curIdx + (forward ? 1 : -1)));
       const nextCell: TableCellCoords = {
-        rowKey: ctx.activeCell.rowKey,
+        rowKey: targetCell.rowKey,
         columnKey: visibleCols[nextIdx]!.key,
       };
       ctx.ensureColumnVisible(nextCell.columnKey, visibleCols);
@@ -169,13 +203,13 @@ export function handleTableKeyDown(event: KeyboardEvent, ctx: TableKeyboardConte
     !mod &&
     !event.altKey &&
     ctx.options.typeToEdit !== false &&
-    ctx.activeCell &&
+    targetCell &&
     event.key.length === 1 &&
     event.key !== ' '
   ) {
     const entry = ctx.displayRows[ctx.focusedDisplayIndex];
     if (!entry || entry.kind === 'data') {
-      if (ctx.startCellEdit(ctx.activeCell.rowKey, ctx.activeCell.columnKey, event.key)) {
+      if (ctx.startCellEdit(targetCell.rowKey, targetCell.columnKey, event.key)) {
         event.preventDefault();
       }
     }

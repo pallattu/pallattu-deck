@@ -2755,4 +2755,115 @@ test.describe('Table review P1 regressions', () => {
     expect(result.extraAfterHideCol).toBe(100);
     expect(errors).toEqual([]);
   });
+
+  test('TB24: keeps active cell and range anchor aligned with setFocusedRowKey across Enter, F2, typing, paste, and Delete', async ({
+    page,
+  }) => {
+    const errors: string[] = [];
+    page.on('console', (msg) => {
+      if (msg.type() === 'error') errors.push(msg.text());
+    });
+    page.on('pageerror', (err) => errors.push(err.message));
+
+    await page.goto(DEV_BASE);
+    await page.waitForSelector('.pd-root');
+
+    const result = await page.evaluate(async () => {
+      const { PallattuTable } = await import('/packages/table/src/index.ts');
+      const host = document.createElement('div');
+      host.id = 'tb24-host';
+      host.style.cssText = 'position:fixed;inset:0;height:360px;background:#fff;z-index:10000;';
+      document.body.appendChild(host);
+
+      const editedCells: Array<{ rowKey: string; columnKey: string; nextValue: unknown }> = [];
+      const table = new PallattuTable(host, {
+        rows: [
+          { id: 'A', val: 10 },
+          { id: 'B', val: 20 },
+          { id: 'C', val: 30 },
+        ],
+        rowKey: 'id',
+        editable: true,
+        searchable: false,
+        exportable: false,
+        columns: [
+          { key: 'id', label: 'ID', width: 80, editable: false },
+          { key: 'val', label: 'Val', width: 120, editable: true, editor: 'number' },
+        ],
+        onCellEdit: (changes) => {
+          for (const c of changes) editedCells.push({ rowKey: c.rowKey, columnKey: c.columnKey, nextValue: c.nextValue });
+        },
+      });
+
+      const scroller = host.querySelector<HTMLElement>('.pt-table-scroller')!;
+      table.setCellRange({ rowKey: 'B', columnKey: 'val' }, { rowKey: 'B', columnKey: 'val' });
+      table.setFocusedRowKey('C');
+
+      const rangeAfterFocus = table.getSelectedCellRange();
+
+      // 1. Enter opens editor on C
+      scroller.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+      const enterTargetRow = host
+        .querySelector('input[type="number"], .pt-table-cell-editor')
+        ?.closest('[data-pt-row-key]')
+        ?.getAttribute('data-pt-row-key');
+      scroller.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+      table.cancelCellEdit();
+
+      // 2. F2 opens editor on C
+      scroller.dispatchEvent(new KeyboardEvent('keydown', { key: 'F2', bubbles: true }));
+      const f2TargetRow = host
+        .querySelector('input[type="number"], .pt-table-cell-editor')
+        ?.closest('[data-pt-row-key]')
+        ?.getAttribute('data-pt-row-key');
+      table.cancelCellEdit();
+
+      // 3. Typing '9' starts editor on C and committing updates C -> 9
+      scroller.dispatchEvent(new KeyboardEvent('keydown', { key: '9', bubbles: true }));
+      const typedInput = host.querySelector<HTMLInputElement>('[data-pt-row-key="C"] input');
+      const typedTargetRow = typedInput?.closest('[data-pt-row-key]')?.getAttribute('data-pt-row-key') ?? null;
+      if (typedInput) {
+        typedInput.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+      }
+      await new Promise((r) => setTimeout(r, 20));
+      const cAfterType = table.getRows().find((r) => r.id === 'C')?.val;
+
+      // 4. Paste '77' targets C
+      const dt = new DataTransfer();
+      dt.setData('text/plain', '77');
+      scroller.dispatchEvent(new ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true }));
+      await new Promise((r) => setTimeout(r, 20));
+      const cAfterPaste = table.getRows().find((r) => r.id === 'C')?.val;
+
+      // 5. Delete clears C
+      scroller.dispatchEvent(new KeyboardEvent('keydown', { key: 'Delete', bubbles: true }));
+      await new Promise((r) => setTimeout(r, 20));
+      const cAfterDelete = table.getRows().find((r) => r.id === 'C')?.val;
+      const bVal = table.getRows().find((r) => r.id === 'B')?.val;
+
+      table.destroy();
+      return {
+        rangeAfterFocus,
+        enterTargetRow,
+        f2TargetRow,
+        typedTargetRow,
+        cAfterType,
+        cAfterPaste,
+        cAfterDelete,
+        bVal,
+        editedCells,
+      };
+    });
+
+    expect(result.rangeAfterFocus).toEqual([{ rowKey: 'C', columnKey: 'val' }]);
+    expect(result.enterTargetRow).toBe('C');
+    expect(result.f2TargetRow).toBe('C');
+    expect(result.typedTargetRow).toBe('C');
+    expect(result.cAfterType).toBe(9);
+    expect(result.cAfterPaste).toBe(77);
+    expect(result.cAfterDelete).toBeNull();
+    expect(result.bVal).toBe(20);
+    expect(result.editedCells.every((c) => c.rowKey === 'C')).toBe(true);
+    expect(errors).toEqual([]);
+  });
 });

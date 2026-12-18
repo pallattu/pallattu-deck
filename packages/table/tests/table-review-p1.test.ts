@@ -12,6 +12,7 @@ import { resolveTableMessages } from '../src/messages.js';
 import { AsyncTransactionBatcher } from '../src/async-transactions.js';
 import { applyRowTransaction, applyRowTransactionSequence } from '../src/remote-row-model.js';
 import type { DisplayRow } from '../src/row-model.js';
+import { handleTableKeyDown, handleTablePaste, type TableKeyboardContext } from '../src/table-keyboard.js';
 import { commitDraftChanges, stageDraftCellChange } from '../src/table-drafts.js';
 import {
   executeTableRowAdd,
@@ -1607,5 +1608,77 @@ describe('@pallattu/table review P1 helpers', () => {
         opts
       )
     ).toEqual([visibleCoord]);
+  });
+
+  it('TB24: keyboard actions resolve the focused row when activeCell drifted behind focus', () => {
+    const started: Array<{ rowKey: string; columnKey: string; initialChar?: string }> = [];
+    const cleared: Array<{ rowKey: string; columnKey: string }> = [];
+    const pasted: Array<{ rowKey: string; columnKey: string; text: string }> = [];
+    let currentRange: { rowKey: string; columnKey: string } = { rowKey: 'B', columnKey: 'val' };
+
+    const ctx: TableKeyboardContext = {
+      displayRows: [
+        { kind: 'data', row: { id: 'B', val: 20 }, dataIndex: 0 },
+        { kind: 'data', row: { id: 'C', val: 30 }, dataIndex: 1 },
+      ],
+      editingCell: null,
+      activeCell: { rowKey: 'B', columnKey: 'val' },
+      rangeAnchor: { rowKey: 'B', columnKey: 'val' },
+      focusedDisplayIndex: 1,
+      options: { rows: [], rowKey: 'id', editable: true },
+      isRtl: false,
+      getVisibleColumns: () => [{ key: 'id' }, { key: 'val' }],
+      copySelectionToTsv: () => '',
+      pasteTsv: async (text) => {
+        pasted.push({ ...currentRange, text });
+        return { applied: 1, rejected: [] };
+      },
+      clearSelectedCells: async () => {
+        cleared.push({ ...currentRange });
+        return true;
+      },
+      undoEdit: async () => false,
+      redoEdit: async () => false,
+      fillDown: async () => false,
+      fillRight: async () => false,
+      startCellEdit: (rowKey, columnKey, initialChar) => {
+        started.push({ rowKey, columnKey, initialChar });
+        return true;
+      },
+      ensureColumnVisible: () => {},
+      setCellRange: (_anchor, focus) => {
+        currentRange = focus;
+        ctx.activeCell = focus;
+        ctx.rangeAnchor = focus;
+      },
+      focusDisplayIndex: () => {},
+      toggleGroup: () => {},
+      isRowSelected: () => false,
+      toggleRowSelectionByKey: () => {},
+    };
+
+    const makeKeyEvent = (key: string) =>
+      ({ key, preventDefault: () => {}, target: null }) as unknown as KeyboardEvent;
+
+    handleTableKeyDown(makeKeyEvent('Enter'), ctx);
+    handleTableKeyDown(makeKeyEvent('F2'), ctx);
+    handleTableKeyDown(makeKeyEvent('9'), ctx);
+    handleTablePaste(
+      {
+        target: null,
+        clipboardData: { getData: () => '77' },
+        preventDefault: () => {},
+      } as unknown as ClipboardEvent,
+      ctx
+    );
+    handleTableKeyDown(makeKeyEvent('Delete'), ctx);
+
+    expect(started).toEqual([
+      { rowKey: 'C', columnKey: 'val', initialChar: undefined },
+      { rowKey: 'C', columnKey: 'val', initialChar: undefined },
+      { rowKey: 'C', columnKey: 'val', initialChar: '9' },
+    ]);
+    expect(pasted).toEqual([{ rowKey: 'C', columnKey: 'val', text: '77' }]);
+    expect(cleared).toEqual([{ rowKey: 'C', columnKey: 'val' }]);
   });
 });
