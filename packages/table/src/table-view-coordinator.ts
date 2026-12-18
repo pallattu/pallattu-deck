@@ -7,7 +7,6 @@ import {
   buildDisplayRows,
   collectAllLocalGroupKeys,
   collectTreeParentKeys,
-  getTableRowKey,
   processTableRows,
 } from './row-model.js';
 import { renderTablePagination } from './table-controls.js';
@@ -401,9 +400,14 @@ export function focusTableDisplayIndex(
 ): void {
   rt.focusedDisplayIndex = index;
   const entry = rt.displayRows[index];
-  rt.focusedRowKey = entry && entry.kind === 'data' ? getTableRowKey(rt.options, entry.row, entry.dataIndex) : null;
+  rt.focusedRowKey =
+    entry && entry.kind === 'data' ? getTableDisplayRowKey(rt, entry.row, entry.dataIndex) : null;
   if (rt.focusedRowKey) {
-    const colKey = rt.activeCell?.columnKey ?? getTableVisibleColumns(rt)[0]?.key;
+    const visibleCols = getTableVisibleColumns(rt);
+    const colKey =
+      rt.activeCell?.columnKey && visibleCols.some((c) => c.key === rt.activeCell?.columnKey)
+        ? rt.activeCell.columnKey
+        : visibleCols[0]?.key;
     if (colKey) {
       const nextCell = { rowKey: rt.focusedRowKey, columnKey: colKey };
       if (extendRange && rt.rangeAnchor) {

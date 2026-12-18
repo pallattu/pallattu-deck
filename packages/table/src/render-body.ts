@@ -633,6 +633,19 @@ function renderTableViewportInner(ctx: TableViewportContext): void {
         cell.dataset.ptCellActive = 'true';
         cell.style.outline = '2px solid var(--pd-accent, #2563eb)';
         cell.style.outlineOffset = '-2px';
+        if (!ctx.editingCell && !ctx.rowEditSession) {
+          cell.id = `${ctx.viewportEl.id}-cell-${i}-${colIdx}`;
+          ctx.scrollerEl.setAttribute('aria-activedescendant', cell.id);
+        }
+      } else if (
+        isFocused &&
+        !ctx.activeCell &&
+        !ctx.editingCell &&
+        !ctx.rowEditSession &&
+        !ctx.scrollerEl.getAttribute('aria-activedescendant')
+      ) {
+        cell.id = `${ctx.viewportEl.id}-cell-${i}-${colIdx}`;
+        ctx.scrollerEl.setAttribute('aria-activedescendant', cell.id);
       } else if (ctx.fillPreviewCellKeys?.has(cellId)) {
         cell.dataset.ptFillPreview = 'true';
         cell.style.outline = '1px dashed var(--pd-accent, #2563eb)';
