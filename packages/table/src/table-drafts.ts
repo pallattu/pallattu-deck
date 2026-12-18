@@ -133,6 +133,11 @@ export async function commitDraftChanges(params: {
   getDraftChangesSnapshot: () => TableDraftCellChange[];
   reportOperationError?: (error: TableOperationError) => void;
   onConflictsDetected?: (conflicts: TableRecordConflict[]) => void;
+  onResolveEditHistory?: (res: {
+    savedChanges: TableCellChange[];
+    failedDrafts: Array<{ draft: TableDraftCellChange; error: string }>;
+    remainingDrafts: TableDraftCellChange[];
+  }) => void;
 }): Promise<{
   savedRowKeys: string[];
   rejectedRows: Record<string, string>;
@@ -188,7 +193,13 @@ export async function commitDraftChanges(params: {
     params.renderDraftBar();
     params.announceStatus?.(errMsg);
     params.renderVisibleRows();
-    params.getOptions().onDraftsChange?.(params.getDraftChangesSnapshot());
+    const snapshot = params.getDraftChangesSnapshot();
+    params.getOptions().onDraftsChange?.(snapshot);
+    params.onResolveEditHistory?.({
+      savedChanges: [],
+      failedDrafts: allDrafts.map((draft) => ({ draft, error: errMsg })),
+      remainingDrafts: snapshot,
+    });
     params.reportOperationError?.({
       operation: 'draft-save',
       reason: 'validation',
@@ -369,7 +380,15 @@ export async function commitDraftChanges(params: {
     params.onConflictsDetected?.(recordConflicts);
     params.renderDraftBar();
     params.renderVisibleRows();
-    params.getOptions().onDraftsChange?.(params.getDraftChangesSnapshot());
+    const snapshot = params.getDraftChangesSnapshot();
+    params.getOptions().onDraftsChange?.(snapshot);
+    params.onResolveEditHistory?.({
+      savedChanges: acceptedChanges,
+      failedDrafts: allDrafts
+        .filter((d) => rejectedMap.has(d.rowKey))
+        .map((draft) => ({ draft, error: rejectedMap.get(draft.rowKey) ?? messages.saveRejected })),
+      remainingDrafts: snapshot,
+    });
     if (announcementText) params.announceStatus?.(announcementText);
     return recordConflicts.length > 0
       ? { savedRowKeys, rejectedRows, validationErrors: 0, conflicts: recordConflicts }
@@ -399,7 +418,13 @@ export async function commitDraftChanges(params: {
     params.onConflictsDetected?.([]);
     params.renderDraftBar();
     params.renderVisibleRows();
-    params.getOptions().onDraftsChange?.(params.getDraftChangesSnapshot());
+    const snapshot = params.getDraftChangesSnapshot();
+    params.getOptions().onDraftsChange?.(snapshot);
+    params.onResolveEditHistory?.({
+      savedChanges: [],
+      failedDrafts: allDrafts.map((draft) => ({ draft, error: msg })),
+      remainingDrafts: snapshot,
+    });
     params.reportOperationError?.({
       operation: 'draft-save',
       reason: classified.reason,

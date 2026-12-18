@@ -3,6 +3,7 @@ import { applyConflictResolutions } from './conflict-resolution.js';
 import { openConflictResolutionDialog } from './conflict-dialog.js';
 import { runCrossValidation } from './cross-validation.js';
 import { applyChangesToRows, findIdentityMutatingRowKey, isColumnEditable } from './edit-engine.js';
+import { openEditHistoryDialog } from './edit-history-dialog.js';
 import { applyRowTransaction, applyRowTransactionSequence } from './remote-row-model.js';
 import { buildRowEditChanges, createRowEditSession, syncRowEditDomErrors, validateRowEditSession } from './row-editing.js';
 import { findMaterializedDisplayRowIndex } from './remote-view.js';
@@ -33,6 +34,7 @@ import type {
   TableColumn,
   TableConflictResolutionChoice,
   TableDraftCellChange,
+  TableEditHistoryEntry,
   TableOperationError,
   TableOptions,
   TableRecordConflict,
@@ -219,6 +221,7 @@ function pruneEditStateForTransaction(
   let draftsMutated = false;
   if (removedKeys.size > 0) {
     rt.editHistory.pruneRowKeys(removedKeys);
+    rt.editHistoryLog?.pruneRowKeys(removedKeys);
     for (const [cellKey, draft] of Array.from(rt.draftChanges.entries())) {
       if (removedKeys.has(draft.rowKey)) {
         rt.draftChanges.delete(cellKey);
@@ -289,6 +292,9 @@ export function resetTableEditStateForDatasetReplacement(
   rt.lastDraftStatusText = null;
   clearTableOperationErrorState(rt, hooks);
   rt.editHistory.clear();
+  rt.editHistoryLog?.clear();
+  rt.editHistoryDialog?.close(false);
+  rt.editHistoryDialog = null;
   destroyActiveCellEditor(rt);
   rt.editingCell = null;
   rt.editingInitialChar = undefined;
@@ -343,6 +349,7 @@ export function applyLocalRowMutation(
       }
     }
     rt.editHistory.pruneRowKeys(deletedRowKeys);
+    rt.editHistoryLog?.pruneRowKeys(deletedRowKeys);
   }
 
   hooks.resolveColumns();
@@ -486,6 +493,7 @@ export function discardTableDrafts(rt: TableRuntime, hooks: TableCoordinatorHook
   rt.editingInitialChar = undefined;
   hooks.renderDraftBar();
   hooks.renderVisibleRows();
+  syncTablePendingEditHistory(rt);
   rt.options.onDraftsChange?.([]);
 }
 
@@ -526,6 +534,7 @@ export function stageTableDraftChange(
   rt.editingInitialChar = undefined;
   hooks.renderDraftBar();
   hooks.renderVisibleRows();
+  syncTablePendingEditHistory(rt);
   rt.options.onDraftsChange?.(getTableDraftChanges(rt));
   if (rt.options.validateRow || rt.options.validateBatch) {
     void runTableCrossValidation(rt, hooks);
@@ -559,6 +568,7 @@ export function stageTableDraftChanges(
   hooks.renderDraftBar();
   hooks.renderVisibleRows();
   hooks.updateSelectionSummary();
+  syncTablePendingEditHistory(rt);
   rt.options.onDraftsChange?.(getTableDraftChanges(rt));
   if (rt.options.validateRow || rt.options.validateBatch) {
     void runTableCrossValidation(rt, hooks);
@@ -906,6 +916,7 @@ export async function resolveTableSaveConflicts(
   hooks.recomputeRows();
   hooks.renderDraftBar();
   hooks.renderVisibleRows();
+  syncTablePendingEditHistory(rt);
   rt.options.onDraftsChange?.(getTableDraftChanges(rt));
 
   if (retrySave && applied.retriedRowKeys.length > 0 && rt.draftChanges.size > 0) {
@@ -990,6 +1001,14 @@ export async function saveTableDrafts(rt: TableRuntime, hooks: TableCoordinatorH
     },
     reportOperationError: (err) => {
       rt.options.onOperationError?.(err);
+    },
+    onResolveEditHistory: (res) => {
+      rt.editHistoryLog?.resolvePendingDraftSave({
+        savedChanges: res.savedChanges,
+        failedDrafts: res.failedDrafts,
+        remainingDrafts: res.remainingDrafts,
+        columnLabels: getTableColumnLabelMap(rt),
+      });
     },
   });
 }
@@ -1387,6 +1406,17 @@ export async function commitTableCellChanges(
     },
     renderEditBanner: hooks.renderEditBanner,
     updateSelectionSummary: hooks.updateSelectionSummary,
+    onEditHistoryRecord: ({ status, changes: recordedChanges, error }) => {
+      const source = rt.pendingEditHistorySource ?? 'cell';
+      rt.editHistoryLog?.record({
+        source,
+        status,
+        changes: recordedChanges,
+        columnLabels: getTableColumnLabelMap(rt),
+        error,
+        undoable: recordHistory && status === 'committed',
+      });
+    },
   });
 }
 
@@ -1412,7 +1442,11 @@ export async function undoTableEdit(rt: TableRuntime, hooks: TableCoordinatorHoo
   const inverse = rt.editHistory.undo();
   if (!inverse) return false;
   const ok = await hooks.commitCellChanges(inverse, false);
-  if (!ok) rt.editHistory.redo();
+  if (!ok) {
+    rt.editHistory.redo();
+  } else {
+    rt.editHistoryLog?.markLatestCommittedUndone();
+  }
   return ok;
 }
 
@@ -1492,4 +1526,98 @@ export function findAdjacentEditableCellForTable(
     rt.options,
     (row, idx) => getTableDisplayRowKey(rt, row, idx)
   );
+}
+
+function getTableColumnLabelMap(rt: TableRuntime): Map<string, string> {
+  return new Map((rt.columns ?? []).map((c) => [c.key, c.label ?? c.key]));
+}
+
+function syncTablePendingEditHistory(rt: TableRuntime): void {
+  rt.editHistoryLog?.syncPendingDrafts(getTableDraftChanges(rt), getTableColumnLabelMap(rt));
+}
+
+export function configureTableEditHistoryLog(rt: TableRuntime): void {
+  rt.editHistoryLog?.configure({
+    ...(rt.options.editHistory ?? {}),
+    redactedPlaceholder: rt.messages.editHistoryRedactedPlaceholder,
+    onChange: (entries) => {
+      rt.editHistoryDialog?.update(entries);
+      rt.options.onEditHistoryChange?.(entries);
+    },
+  });
+}
+
+export function getTableEditHistoryEntries(rt: TableRuntime): TableEditHistoryEntry[] {
+  return rt.editHistoryLog?.getEntries() ?? [];
+}
+
+export function closeTableEditHistory(rt: TableRuntime, restoreFocus = true): void {
+  const dlg = rt.editHistoryDialog;
+  rt.editHistoryDialog = null;
+  dlg?.close(restoreFocus);
+}
+
+export function jumpToTableEditHistoryCell(
+  rt: TableRuntime,
+  hooks: TableCoordinatorHooks,
+  rowKey: string,
+  columnKey: string
+): void {
+  const idx = rt.displayRows.findIndex(
+    (entry) => entry.kind === 'data' && getTableDisplayRowKey(rt, entry.row, entry.dataIndex) === rowKey
+  );
+  if (idx >= 0) {
+    rt.focusedDisplayIndex = idx;
+    hooks.ensureRowVisible(idx);
+  }
+  rt.focusedRowKey = rowKey;
+  const visibleCols = getTableVisibleColumns(rt);
+  if (visibleCols.some((c) => c.key === columnKey)) {
+    const cell = { rowKey, columnKey };
+    rt.activeCell = cell;
+    rt.rangeAnchor = cell;
+    rt.cellRanges = [{ start: cell, end: cell }];
+    hooks.ensureColumnVisible(columnKey, visibleCols);
+  }
+  hooks.renderVisibleRows();
+  hooks.updateSelectionSummary();
+  rt.dom?.scrollerEl?.focus();
+}
+
+export async function undoTableEditHistoryEntry(
+  rt: TableRuntime,
+  hooks: TableCoordinatorHooks,
+  entryId: string
+): Promise<boolean> {
+  const inverse = rt.editHistoryLog?.getUndoChanges(entryId);
+  if (!inverse || inverse.length === 0) return false;
+  const ok = await hooks.commitCellChanges(inverse, false);
+  if (!ok || rt.destroyed) return false;
+  rt.editHistoryLog?.markEntryUndone(entryId);
+  hooks.announceStatus?.(rt.messages.editHistoryUndoneAnnouncement);
+  return true;
+}
+
+export function openTableEditHistory(
+  rt: TableRuntime,
+  hooks: TableCoordinatorHooks,
+  openerEl?: HTMLElement | null
+): void {
+  closeTableEditHistory(rt, false);
+  configureTableEditHistoryLog(rt);
+  const restoreTarget =
+    openerEl ??
+    rt.dom?.controlsEl?.querySelector<HTMLElement>('[data-pt-edit-history-toggle="true"]') ??
+    rt.dom?.scrollerEl;
+  rt.editHistoryDialog = openEditHistoryDialog({
+    rootEl: rt.dom.rootEl,
+    entries: getTableEditHistoryEntries(rt),
+    messages: rt.messages,
+    restoreFocusTo: restoreTarget,
+    onJumpToCell: (rk, ck) => jumpToTableEditHistoryCell(rt, hooks, rk, ck),
+    onUndoBatch: (entryId) => undoTableEditHistoryEntry(rt, hooks, entryId),
+    onClosed: () => {
+      rt.editHistoryDialog = null;
+    },
+  });
 }

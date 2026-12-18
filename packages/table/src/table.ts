@@ -17,18 +17,22 @@ import {
   cancelTableRowEdit,
   clearTableEditBanner,
   closeTableConflictDialog,
+  closeTableEditHistory,
   commitTableAsyncTransactionBatch,
   commitTableBulkRowEditChanges,
   commitTableCellChanges,
   commitTableRowEdit,
+  configureTableEditHistoryLog,
   deleteTableRows,
   discardTableDrafts,
   flashTableCells,
   focusFirstInvalidTableCell,
   getInvalidTableDraftCells,
   getTableDraftChanges,
+  getTableEditHistoryEntries,
   getTableValidationErrors,
   openTableConflictResolver,
+  openTableEditHistory,
   redoTableEdit,
   renderTableDraftBarUi,
   renderTableEditBannerUi,
@@ -42,6 +46,7 @@ import {
   startTableCellEdit,
   startTableRowEdit,
   undoTableEdit,
+  undoTableEditHistoryEntry,
   writeTableClipboardText,
 } from './table-editing-coordinator.js';
 import {
@@ -210,6 +215,7 @@ import type {
   TableConflictResolutionChoice,
   TableCsvExportOptions,
   TableDraftCellChange,
+  TableEditHistoryEntry,
   TableFilterExpression,
   TableOptions,
   TablePaginationInfo,
@@ -250,6 +256,7 @@ export class Table {
     );
     this.rt = createTableRuntimeState(container, options, scaffold, asyncBatcher, new EditHistoryStack());
     this.rt.messages = messages;
+    configureTableEditHistoryLog(this.rt);
     this.hooks = this.createHooks();
 
     this.hooks.resolveColumns();
@@ -477,6 +484,7 @@ export class Table {
       openFilterPopover: (ck, el) => openTableFilterPopover(this.rt, this.hooks, ck, el),
       openHeaderMenu: (ck, el, coords) => openTableHeaderMenu(this.rt, this.hooks, ck, el, coords),
       openContextMenu: (ev, row, rk, col) => openTableContextMenu(this.rt, this.hooks, ev, row, rk, col),
+      openEditHistory: () => openTableEditHistory(this.rt, this.hooks),
       downloadCsv: () => {
         if (this.rt.remoteModel && this.rt.options.onRequestRemoteExport) {
           void this.requestRemoteExport({ format: 'csv' });
@@ -548,6 +556,7 @@ export class Table {
       this.replaceRemoteModel(effectiveOptions.remoteRowSource);
     }
     this.rt.messages = resolveTableMessages(effectiveOptions.messages);
+    configureTableEditHistoryLog(this.rt);
     this.rt.dom.scrollerEl.setAttribute('aria-label', this.rt.messages.gridLabel);
     this.rt.dom.pinnedRecordsEl.setAttribute('aria-label', this.rt.messages.pinnedRecords);
     const hadDrafts = datasetChanged ? resetTableEditStateForDatasetReplacement(this.rt, this.hooks) : false;
@@ -864,6 +873,7 @@ export class Table {
     this.rt.fillDragCleanup = null;
     cancelTableBulkPreview(this.rt, this.hooks);
     closeTableConflictDialog(this.rt, false);
+    closeTableEditHistory(this.rt, false);
     cancelTableCrossValidation(this.rt);
     destroyActiveCellEditor(this.rt);
     runTableCellCleanups(this.rt);
@@ -1003,6 +1013,22 @@ export class Table {
   /** Closes the active Column Profile dialog and optionally restores focus. */
   closeColumnProfile(restoreFocus = true): void {
     closeTableColumnProfile(this.rt, restoreFocus);
+  }
+  /** Returns recent reviewable edit history entries (most recent first, with redacted fields applied). */
+  getEditHistory(): TableEditHistoryEntry[] {
+    return getTableEditHistoryEntries(this.rt);
+  }
+  /** Opens the accessible modal reviewing recent edits, pending saves, failures, and undo controls. */
+  openEditHistory(): void {
+    openTableEditHistory(this.rt, this.hooks);
+  }
+  /** Closes the reviewable edit history modal and optionally restores focus. */
+  closeEditHistory(restoreFocus = true): void {
+    closeTableEditHistory(this.rt, restoreFocus);
+  }
+  /** Reverts an eligible committed edit batch from the reviewable history log in one step. */
+  undoEditHistoryEntry(entryId: string): Promise<boolean> {
+    return undoTableEditHistoryEntry(this.rt, this.hooks, entryId);
   }
 
   private handleScroll = (): void => { handleTableScrollEvent(this.rt, this.hooks); };

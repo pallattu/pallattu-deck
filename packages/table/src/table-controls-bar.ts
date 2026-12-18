@@ -58,6 +58,7 @@ export interface TableControlsBarDeps {
   onOpenCalcColumnsHost: () => unknown;
   onAddRow: () => void;
   onDeleteSelectedRows: () => void;
+  onOpenEditHistory?: () => void;
   onDownloadCsv: () => void;
   onUpdateFindStatus: () => void;
   onUpdateRowActionButtons: () => void;
@@ -139,6 +140,7 @@ export function buildAndSyncTableControlsBar(deps: TableControlsBarDeps): {
         ),
       onAddRow: () => deps.onAddRow(),
       onDeleteSelectedRows: () => deps.onDeleteSelectedRows(),
+      onOpenEditHistory: deps.onOpenEditHistory,
       onDownloadCsv: () => deps.onDownloadCsv(),
     }
   );

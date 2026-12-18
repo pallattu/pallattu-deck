@@ -1167,4 +1167,150 @@ test.describe('Pallattu Table T6 workflows', () => {
     await expect(dialog).toHaveCount(0);
     expect(errors).toEqual([]);
   });
+
+  test('T6.8: tracks committed, redacted, pending-save, failed, and undone edits in a bounded reviewable panel with jump-to-cell and batch undo', async ({
+    page,
+  }) => {
+    const errors: string[] = [];
+    page.on('console', (msg) => {
+      if (msg.type() === 'error') errors.push(msg.text());
+    });
+    page.on('pageerror', (err) => errors.push(err.message));
+
+    await page.goto(ADAPTERS_HARNESS_URL);
+
+    await page.evaluate(async () => {
+      const { Table } = await import('/packages/table/src/index.ts');
+
+      const cellHost = document.createElement('div');
+      cellHost.id = 't68-cell';
+      cellHost.style.cssText = 'height:240px;width:680px;margin-bottom:12px;';
+      document.body.appendChild(cellHost);
+
+      const recordedSnapshots: unknown[] = [];
+      const cellTable = new Table(cellHost, {
+        editable: true,
+        rowKey: 'id',
+        editHistory: {
+          maxEntries: 5,
+          redactColumns: ['secretCode'],
+        },
+        onEditHistoryChange: (entries) => {
+          recordedSnapshots.push(entries.length);
+        },
+        rows: [
+          { id: 'R1', owner: 'Alice', secretCode: 'SEC-111' },
+          { id: 'R2', owner: 'Bob', secretCode: 'SEC-222' },
+        ],
+        columns: [
+          { key: 'id', label: 'ID', width: 60 },
+          { key: 'owner', label: 'Owner', width: 150, editable: true },
+          { key: 'secretCode', label: 'Secret Code', width: 150, editable: true },
+        ],
+        onBeforeEditCommit: async (changes) => {
+          if (changes.some((c) => c.nextValue === 'FAIL_ME')) {
+            throw new Error('Server rejected owner name');
+          }
+          return true;
+        },
+      });
+
+      const batchHost = document.createElement('div');
+      batchHost.id = 't68-batch';
+      batchHost.style.cssText = 'height:240px;width:680px;';
+      document.body.appendChild(batchHost);
+
+      const batchTable = new Table(batchHost, {
+        editable: true,
+        editMode: 'batch',
+        rowKey: 'id',
+        editHistory: { maxEntries: 5 },
+        rows: [
+          { id: 'B1', owner: 'Cara' },
+          { id: 'B2', owner: 'Dan' },
+        ],
+        columns: [
+          { key: 'id', label: 'ID', width: 60 },
+          { key: 'owner', label: 'Owner', width: 150, editable: true },
+        ],
+      });
+
+      // Perform committed redacted edit, normal edit, and rejected edit
+      cellTable.setCellRange({ rowKey: 'R1', columnKey: 'secretCode' }, { rowKey: 'R1', columnKey: 'secretCode' });
+      await cellTable.pasteTsv('SEC-999');
+      cellTable.setCellRange({ rowKey: 'R2', columnKey: 'owner' }, { rowKey: 'R2', columnKey: 'owner' });
+      await cellTable.pasteTsv('Bobby');
+      cellTable.setCellRange({ rowKey: 'R1', columnKey: 'owner' }, { rowKey: 'R1', columnKey: 'owner' });
+      await cellTable.pasteTsv('FAIL_ME');
+
+      // Stage a pending draft on batchTable without saving
+      batchTable.setCellRange({ rowKey: 'B2', columnKey: 'owner' }, { rowKey: 'B2', columnKey: 'owner' });
+      await batchTable.pasteTsv('Danielle');
+
+      (window as unknown as {
+        __t68Cell?: typeof cellTable;
+        __t68Batch?: typeof batchTable;
+        __t68Snaps?: typeof recordedSnapshots;
+      }).__t68Cell = cellTable;
+      (window as unknown as { __t68Batch?: typeof batchTable }).__t68Batch = batchTable;
+      (window as unknown as { __t68Snaps?: typeof recordedSnapshots }).__t68Snaps = recordedSnapshots;
+    });
+
+    // Open Edit History from cellTable toolbar toggle
+    const historyBtn = page.locator('#t68-cell [data-pt-edit-history-toggle="true"]');
+    await expect(historyBtn).toBeVisible();
+    await historyBtn.click();
+
+    const dialog = page.locator('[data-pt-edit-history-dialog="true"]');
+    await expect(dialog).toBeVisible();
+    const entries = dialog.locator('[data-pt-edit-history-entry]');
+    await expect(entries).toHaveCount(3);
+
+    // Failed edit displays failure badge and server error message
+    await expect(entries.nth(0)).toHaveAttribute('data-pt-edit-history-status', 'failed');
+    await expect(entries.nth(0).locator('[data-pt-edit-history-error="true"]')).toContainText('Server rejected owner name');
+    await expect(entries.nth(0).locator('[data-pt-history-undo]')).toBeDisabled();
+
+    // Redacted column hides raw secrets while remaining undoable
+    await expect(entries.nth(2)).toContainText('[Redacted] -> [Redacted]');
+    await expect(entries.nth(2)).not.toContainText('SEC-999');
+
+    // Undo the committed R2.owner batch directly from the dialog -> row reverts and status updates to Undone
+    const r2UndoBtn = entries.nth(1).locator('[data-pt-history-undo]');
+    await expect(r2UndoBtn).toBeEnabled();
+    await r2UndoBtn.click();
+    await expect(entries.nth(1)).toHaveAttribute('data-pt-edit-history-status', 'undone');
+    await expect(entries.nth(1).locator('[data-pt-history-undo]')).toBeDisabled();
+
+    const revertedOwner = await page.evaluate(() => {
+      const t = (window as unknown as { __t68Cell: { getRows: () => Array<{ owner: string }> } }).__t68Cell;
+      return t.getRows()[1]?.owner;
+    });
+    expect(revertedOwner).toBe('Bob');
+
+    // Jump to cell navigates to R1::secretCode and closes the dialog
+    await entries.nth(2).locator('[data-pt-history-jump="R1::secretCode"]').click();
+    await expect(dialog).toHaveCount(0);
+    const cellActive = await page.evaluate(() => {
+      const t = (window as unknown as {
+        __t68Cell: { getCellRanges: () => Array<{ start: { rowKey: string; columnKey: string } }> };
+      }).__t68Cell;
+      return t.getCellRanges()[0]?.start ?? null;
+    });
+    expect(cellActive).toEqual({ rowKey: 'R1', columnKey: 'secretCode' });
+
+    // Check batchTable pending-save entry & Escape focus restoration
+    const batchToggle = page.locator('#t68-batch [data-pt-edit-history-toggle="true"]');
+    await batchToggle.click();
+    await expect(dialog).toBeVisible();
+    await expect(dialog.locator('[data-pt-edit-history-entry]').first()).toHaveAttribute(
+      'data-pt-edit-history-status',
+      'pending-save'
+    );
+    await expect(dialog.locator('[data-pt-edit-history-entry]').first()).toContainText('Dan -> Danielle');
+    await page.keyboard.press('Escape');
+    await expect(dialog).toHaveCount(0);
+    await expect(batchToggle).toBeFocused();
+    expect(errors).toEqual([]);
+  });
 });

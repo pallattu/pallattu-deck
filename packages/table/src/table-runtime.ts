@@ -2,6 +2,8 @@ import type { AsyncTransactionBatcher } from './async-transactions.js';
 import type { BulkPreviewDialogHandle } from './bulk-preview-dialog.js';
 import type { ColumnProfileDialogHandle } from './column-profile-dialog.js';
 import type { ConflictDialogHandle } from './conflict-dialog.js';
+import { EditHistoryLog } from './edit-history-log.js';
+import type { EditHistoryDialogHandle } from './edit-history-dialog.js';
 import type { PivotDrillDialogHandle } from './pivot-drill-dialog.js';
 import { buildColumnGroupConfigMap, resolveVisibleColumnsForGroupState } from './column-groups.js';
 import { computeFlexColumnWidths } from './column-sizing.js';
@@ -30,6 +32,7 @@ import type {
   TableColumnFilter,
   TableConditionalFormatRule,
   TableDraftCellChange,
+  TableEditHistorySource,
   TableFilterExpression,
   TableOptions,
   TableOperationKind,
@@ -106,6 +109,9 @@ export interface TableRuntime {
   isRerenderingViewport: boolean;
   rowEditSession: RowEditSession | null;
   editHistory: EditHistoryStack;
+  editHistoryLog: EditHistoryLog;
+  editHistoryDialog: EditHistoryDialogHandle | null;
+  pendingEditHistorySource: TableEditHistorySource | null;
   draftChanges: Map<string, TableDraftCellChange>;
   draftRevisions: Map<string, number>;
   draftRevisionSeq: number;
@@ -316,6 +322,7 @@ export interface TableCoordinatorHooks {
   openFilterPopover: (colKey: string, anchorEl: HTMLElement) => void;
   openHeaderMenu: (colKey: string, anchorEl: HTMLElement, coords?: { x: number; y: number }) => void;
   openContextMenu: (ev: MouseEvent, row: TableRow, rowKey: string, column: TableColumn) => void;
+  openEditHistory?: () => void;
   downloadCsv: () => void;
   getCalcColumnsHost: () => unknown;
   createChildTable: (container: HTMLElement, opts: TableOptions) => { destroy: () => void };
@@ -383,6 +390,15 @@ export function createTableRuntimeState(
     isRerenderingViewport: false,
     rowEditSession: null,
     editHistory,
+    editHistoryLog: new EditHistoryLog({
+      maxEntries: options.editHistory?.maxEntries,
+      redactColumns: options.editHistory?.redactColumns,
+      redactValue: options.editHistory?.redactValue,
+      redactedPlaceholder: resolveTableMessages(options.messages).editHistoryRedactedPlaceholder,
+      onChange: options.onEditHistoryChange,
+    }),
+    editHistoryDialog: null,
+    pendingEditHistorySource: null,
     draftChanges: new Map(),
     draftRevisions: new Map(),
     draftRevisionSeq: 0,

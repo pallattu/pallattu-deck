@@ -65,6 +65,11 @@ export interface TableCellCommitDeps {
   recomputeAndRender: () => void;
   renderEditBanner: () => void;
   updateSelectionSummary: () => void;
+  onEditHistoryRecord?: (params: {
+    status: 'committed' | 'failed';
+    changes: TableCellChange[];
+    error?: string;
+  }) => void;
 }
 
 function reportMutationValidationError(
@@ -406,6 +411,7 @@ export async function executeTableCellCommitBatch(
         cause: err,
         rowKeys: Array.from(new Set(changes.map((c) => c.rowKey))),
       });
+      deps.onEditHistoryRecord?.({ status: 'failed', changes, error: error.message });
       return false;
     }
   }
@@ -466,6 +472,7 @@ export async function executeTableCellCommitBatch(
   deps.setLastFailedEdit(null, null);
   if (recordHistory && acceptedChanges.length > 0) {
     deps.getEditHistory().push(acceptedChanges);
+    deps.onEditHistoryRecord?.({ status: 'committed', changes: acceptedChanges });
   }
   if (acceptedChanges.length > 0) {
     deps.getOptions().onCellEdit?.(acceptedChanges);

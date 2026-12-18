@@ -384,6 +384,18 @@ export const defaultTableMessages = {
     `Filtered ${columnLabel} by ${filterLabel}.`,
   profileEmptyValueLabel: '(Blank)',
   profileClose: 'Close',
+  editHistoryToggle: 'Edit history',
+  editHistoryTitle: 'Edit history',
+  editHistoryEmpty: 'No edits recorded in this session.',
+  editHistoryJumpToCell: 'Go to cell',
+  editHistoryUndoBatch: 'Undo batch',
+  editHistoryStatusCommitted: 'Committed',
+  editHistoryStatusPending: 'Pending save',
+  editHistoryStatusFailed: 'Failed',
+  editHistoryStatusUndone: 'Undone',
+  editHistoryRedactedPlaceholder: '[Redacted]',
+  editHistoryClose: 'Close',
+  editHistoryUndoneAnnouncement: 'Reverted selected edit batch.',
 } as const;
 
 export type ResolvedTableMessages = { [Key in keyof typeof defaultTableMessages]: typeof defaultTableMessages[Key] extends string

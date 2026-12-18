@@ -53,6 +53,7 @@ export interface TableControlsCallbacks {
   onOpenCalculatedColumns: () => void;
   onAddRow?: () => void;
   onDeleteSelectedRows?: () => void;
+  onOpenEditHistory?: () => void;
   onDownloadCsv: () => void;
 }
 
@@ -386,6 +387,16 @@ export function renderTableControls(
   if (!options.rowActions && (options.allowRowAdd || options.allowRowDelete) && !state.hasRemoteModel) {
     state.rowActionStatus.style.cssText = 'position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)';
     right.append(state.rowActionStatus);
+  }
+
+  if (options.editHistory && !state.hasRemoteModel && callbacks.onOpenEditHistory) {
+    const historyBtn = document.createElement('button');
+    historyBtn.type = 'button';
+    historyBtn.className = 'pd-btn';
+    historyBtn.dataset.ptEditHistoryToggle = 'true';
+    historyBtn.textContent = messages.editHistoryToggle;
+    historyBtn.addEventListener('click', callbacks.onOpenEditHistory);
+    right.append(historyBtn);
   }
 
   if (showExport) {

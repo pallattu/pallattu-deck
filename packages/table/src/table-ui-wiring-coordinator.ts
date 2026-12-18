@@ -120,6 +120,7 @@ export function getTableControlsBarDeps(rt: TableRuntime, hooks: TableCoordinato
     onOpenCalcColumnsHost: hooks.getCalcColumnsHost,
     onAddRow: () => { void hooks.addRow(); },
     onDeleteSelectedRows: () => { void hooks.deleteRows(); },
+    onOpenEditHistory: () => { hooks.openEditHistory?.(); },
     onDownloadCsv: hooks.downloadCsv,
     onUpdateFindStatus: hooks.updateFindStatus,
     onUpdateRowActionButtons: hooks.updateRowActionButtons,

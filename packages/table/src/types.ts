@@ -1052,6 +1052,10 @@ export interface TableOptions {
     value: unknown;
     rows: TableRow[];
   }) => void;
+  /** Enables a bounded in-memory reviewable edit history panel with optional field redaction. */
+  editHistory?: TableEditHistoryOptions;
+  /** Notifies the host whenever reviewable edit history entries change so durable audit logging stays external. */
+  onEditHistoryChange?: (entries: TableEditHistoryEntry[]) => void;
 }
 
 export type TableReplaceScope = 'filtered' | 'column' | 'selection';
@@ -1155,4 +1159,44 @@ export interface TableColumnProfile {
   date?: TableColumnProfileDateSummary;
   frequentValues: TableColumnProfileFrequentValue[];
   bins: TableColumnProfileBin[];
+}
+
+export type TableEditHistoryStatus = 'committed' | 'pending-save' | 'failed' | 'undone';
+
+export type TableEditHistorySource =
+  | 'cell'
+  | 'row'
+  | 'paste'
+  | 'fill'
+  | 'replace'
+  | 'batch-save'
+  | 'undo'
+  | 'redo';
+
+export interface TableEditHistoryChange {
+  rowKey: string;
+  columnKey: string;
+  columnLabel: string;
+  beforeValue: unknown;
+  afterValue: unknown;
+  redacted?: boolean;
+}
+
+export interface TableEditHistoryEntry {
+  id: string;
+  timestamp: number;
+  source: TableEditHistorySource;
+  status: TableEditHistoryStatus;
+  error?: string;
+  changes: TableEditHistoryChange[];
+  undoable: boolean;
+}
+
+export interface TableEditHistoryOptions {
+  /** Maximum number of entries retained in memory (default 100). */
+  maxEntries?: number;
+  /** Column keys whose before/after values are masked in reviewable history entries. */
+  redactColumns?: string[];
+  /** Optional custom masking function applied to reviewable history values. */
+  redactValue?: (columnKey: string, value: unknown, rowKey: string) => unknown;
 }
