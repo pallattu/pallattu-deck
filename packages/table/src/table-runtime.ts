@@ -93,6 +93,8 @@ export interface TableRuntime {
   rowEditSession: RowEditSession | null;
   editHistory: EditHistoryStack;
   draftChanges: Map<string, TableDraftCellChange>;
+  draftRevisions: Map<string, number>;
+  draftRevisionSeq: number;
   lastDraftStatusText: string | null;
   savingDrafts: boolean;
   lastFailedBatch: TableCellChange[] | null;
@@ -316,6 +318,8 @@ export function createTableRuntimeState(
     rowEditSession: null,
     editHistory,
     draftChanges: new Map(),
+    draftRevisions: new Map(),
+    draftRevisionSeq: 0,
     lastDraftStatusText: null,
     savingDrafts: false,
     lastFailedBatch: null,

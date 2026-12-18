@@ -446,6 +446,7 @@ export class Table {
     this.rt.dataEpoch += 1;
     this.rt.cellCommitTracks.clear();
     this.rt.draftChanges.clear();
+    this.rt.draftRevisions.clear();
     this.rt.lastDraftStatusText = null;
     destroyActiveCellEditor(this.rt);
     this.rt.editingCell = null;

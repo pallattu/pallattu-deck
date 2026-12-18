@@ -13,7 +13,9 @@ export function stageDraftCellChange(
   rowEntry: { row: TableRow; index: number } | null,
   col: TableColumn | undefined,
   rowKey: string,
-  nextValue: unknown
+  nextValue: unknown,
+  draftRevisions?: Map<string, number>,
+  nextRevision?: () => number
 ): boolean {
   if (!rowEntry || !col) return false;
   const cellKey = `${rowKey}::${col.key}`;
@@ -21,6 +23,7 @@ export function stageDraftCellChange(
   const originalValue = existing ? existing.originalValue : rowEntry.row[col.key];
   if (nextValue === originalValue) {
     draftChanges.delete(cellKey);
+    draftRevisions?.delete(cellKey);
   } else {
     const validationRes = col.validate
       ? col.validate(nextValue, {
@@ -41,6 +44,9 @@ export function stageDraftCellChange(
       validationError,
       saveError: null,
     });
+    if (draftRevisions && nextRevision) {
+      draftRevisions.set(cellKey, nextRevision());
+    }
   }
   return true;
 }
@@ -48,6 +54,7 @@ export function stageDraftCellChange(
 export async function commitDraftChanges(params: {
   allDrafts: TableDraftCellChange[];
   draftChanges: Map<string, TableDraftCellChange>;
+  draftRevisions?: Map<string, number>;
   editHistory: EditHistoryStack;
   messages: ResolvedTableMessages;
   getOptions: () => TableOptions;
@@ -83,6 +90,11 @@ export async function commitDraftChanges(params: {
   params.renderDraftBar();
 
   const epoch = params.getDataEpoch();
+  const submittedRevs = new Map<string, number | undefined>();
+  for (const draft of allDrafts) {
+    const cellKey = `${draft.rowKey}::${draft.columnKey}`;
+    submittedRevs.set(cellKey, params.draftRevisions?.get(cellKey));
+  }
   try {
     const currentOpts = params.getOptions();
     const result = currentOpts.onSaveDrafts ? await currentOpts.onSaveDrafts(allDrafts) : undefined;
@@ -101,6 +113,10 @@ export async function commitDraftChanges(params: {
     const acceptedChanges: TableCellChange[] = [];
     for (const draft of allDrafts) {
       const cellKey = `${draft.rowKey}::${draft.columnKey}`;
+      const liveDraft = draftChanges.get(cellKey);
+      const isSameRevision = params.draftRevisions
+        ? params.draftRevisions.get(cellKey) === submittedRevs.get(cellKey)
+        : liveDraft?.draftValue === draft.draftValue;
       if (acceptedSet.has(draft.rowKey)) {
         const entry = params.findDataRowByKey(draft.rowKey);
         if (entry) {
@@ -112,12 +128,21 @@ export async function commitDraftChanges(params: {
             row: entry.row,
           });
         }
-        draftChanges.delete(cellKey);
+        if (liveDraft && !isSameRevision) {
+          liveDraft.originalValue = draft.draftValue;
+          liveDraft.saveError = null;
+          if (Object.is(liveDraft.draftValue, liveDraft.originalValue)) {
+            draftChanges.delete(cellKey);
+            params.draftRevisions?.delete(cellKey);
+          }
+        } else if (isSameRevision) {
+          draftChanges.delete(cellKey);
+          params.draftRevisions?.delete(cellKey);
+        }
       } else {
         const reason = rejectedRows[draft.rowKey] ?? messages.saveRejected;
         rejectedRows[draft.rowKey] = reason;
-        const liveDraft = draftChanges.get(cellKey);
-        if (liveDraft) {
+        if (liveDraft && isSameRevision) {
           liveDraft.saveError = reason;
         }
       }
@@ -148,6 +173,8 @@ export async function commitDraftChanges(params: {
           ? messages.draftsPartiallySaved(savedRowKeys.length, rejectedEntries.length, summary)
           : messages.draftRowsFailed(rejectedEntries.length, summary)
       );
+    } else if (draftChanges.size > 0) {
+      params.setStatusText(null);
     } else {
       params.setStatusText(messages.draftsSaved(savedRowKeys.length));
     }

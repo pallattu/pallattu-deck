@@ -536,4 +536,145 @@ test.describe('Table review P1 regressions', () => {
 
     expect(errors).toEqual([]);
   });
+
+  test('TB04: retains and rebases a newer draft entered in the same cell while a batch save is in flight', async ({
+    page,
+  }) => {
+    const errors: string[] = [];
+    page.on('console', (msg) => {
+      if (msg.type() === 'error') errors.push(msg.text());
+    });
+    page.on('pageerror', (err) => errors.push(err.message));
+
+    await page.goto(DEV_BASE);
+    await page.waitForSelector('.pd-root');
+
+    await page.evaluate(async () => {
+      const { PallattuTable } = await import('/packages/table/src/index.ts');
+      const host = document.createElement('div');
+      host.id = 'tb04-host';
+      host.style.cssText = 'position:fixed;inset:0;height:360px;background:#fff;z-index:10000;';
+      document.body.appendChild(host);
+
+      let resolveFirstSave!: () => void;
+      const submittedBatches: Array<Array<{ rowKey: string; originalValue: unknown; draftValue: unknown }>> = [];
+      let callCount = 0;
+
+      const table = new PallattuTable(host, {
+        rows: [{ id: 'R1', qty: 10 }],
+        rowKey: 'id',
+        editable: true,
+        editMode: 'batch',
+        searchable: false,
+        exportable: false,
+        columns: [
+          { key: 'id', label: 'ID', width: 80, editable: false },
+          { key: 'qty', label: 'Qty', width: 120, editable: true, editor: 'number' },
+        ],
+        onSaveDrafts: (drafts) => {
+          callCount += 1;
+          submittedBatches.push(
+            drafts.map((d) => ({ rowKey: d.rowKey, originalValue: d.originalValue, draftValue: d.draftValue }))
+          );
+          if (callCount === 1) {
+            return new Promise((res) => {
+              resolveFirstSave = () => res({ acceptedRowKeys: ['R1'] });
+            });
+          }
+          return { acceptedRowKeys: ['R1'] };
+        },
+      });
+
+      (window as unknown as Record<string, unknown>).__tb04 = {
+        table,
+        resolveFirstSave: () => resolveFirstSave(),
+        getSubmittedBatches: () => submittedBatches,
+      };
+    });
+
+    const host = page.locator('#tb04-host');
+    const draftBar = host.locator('[data-pt-draft-bar="true"]');
+    const saveBtn = host.locator('[data-pt-draft-save="true"]');
+
+    // 1. Edit R1::qty to 15 and submit
+    await host.locator('[data-pt-row-key="R1"] [data-pt-col-key="qty"]').dblclick();
+    let editor = host.locator('[role="grid"] input').first();
+    await editor.fill('15');
+    await editor.press('Enter');
+    await saveBtn.click();
+
+    // 2. While first save (15) is in flight, edit same cell to 25
+    await host.locator('[data-pt-row-key="R1"] [data-pt-col-key="qty"]').dblclick();
+    editor = host.locator('[role="grid"] input').first();
+    await editor.fill('25');
+    await editor.press('Enter');
+
+    // 3. Accept 15 -> 25 must remain pending against accepted baseline 15
+    const afterFirstSave = await page.evaluate(async () => {
+      const api = (window as unknown as {
+        __tb04: {
+          table: {
+            getRows: () => Array<{ id: string; qty: number }>;
+            getDraftChanges: () => Array<{ rowKey: string; originalValue: unknown; draftValue: unknown }>;
+            hasDraftChanges: () => boolean;
+          };
+          resolveFirstSave: () => void;
+        };
+      }).__tb04;
+      api.resolveFirstSave();
+      await new Promise((r) => setTimeout(r, 20));
+      return {
+        rowQty: api.table.getRows()[0]!.qty,
+        drafts: api.table.getDraftChanges(),
+        hasDrafts: api.table.hasDraftChanges(),
+      };
+    });
+
+    expect(afterFirstSave.rowQty).toBe(15);
+    expect(afterFirstSave.hasDrafts).toBe(true);
+    expect(afterFirstSave.drafts).toEqual([
+      { rowKey: 'R1', columnKey: 'qty', originalValue: 15, draftValue: 25, validationError: null, saveError: null },
+    ]);
+    await expect(host.locator('[data-pt-row-key="R1"] [data-pt-col-key="qty"]')).toHaveText('25');
+    await expect(host.locator('[data-pt-row-key="R1"] [data-pt-col-key="qty"]')).toHaveAttribute('data-pt-cell-draft', 'true');
+    await expect(draftBar).toContainText('1 unsaved change across 1 row');
+    await expect(saveBtn).toBeEnabled();
+
+    // 4. Second save submits 15 -> 25, then double undo goes 25 -> 15 -> 10
+    await saveBtn.click();
+    await expect(draftBar).toContainText('Saved 1 row');
+
+    const finalState = await page.evaluate(async () => {
+      const api = (window as unknown as {
+        __tb04: {
+          table: {
+            getRows: () => Array<{ id: string; qty: number }>;
+            undoEdit: () => Promise<boolean>;
+          };
+          getSubmittedBatches: () => Array<Array<{ rowKey: string; originalValue: unknown; draftValue: unknown }>>;
+        };
+      }).__tb04;
+      const afterSecondSave = api.table.getRows()[0]!.qty;
+      await api.table.undoEdit();
+      const afterFirstUndo = api.table.getRows()[0]!.qty;
+      await api.table.undoEdit();
+      const afterSecondUndo = api.table.getRows()[0]!.qty;
+      return {
+        afterSecondSave,
+        afterFirstUndo,
+        afterSecondUndo,
+        submittedBatches: api.getSubmittedBatches(),
+      };
+    });
+
+    expect(finalState.afterSecondSave).toBe(25);
+    expect(finalState.afterFirstUndo).toBe(15);
+    expect(finalState.afterSecondUndo).toBe(10);
+    expect(finalState.submittedBatches).toEqual([
+      [{ rowKey: 'R1', originalValue: 10, draftValue: 15 }],
+      [{ rowKey: 'R1', originalValue: 15, draftValue: 25 }],
+    ]);
+
+    expect(errors).toEqual([]);
+  });
 });

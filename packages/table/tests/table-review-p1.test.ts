@@ -5,8 +5,10 @@ import {
   buildPasteChanges,
 } from '../src/cell-range.js';
 import { buildSmartFillChanges } from '../src/fill-series.js';
+import { EditHistoryStack } from '../src/edit-engine.js';
 import { resolveTableMessages } from '../src/messages.js';
 import type { DisplayRow } from '../src/row-model.js';
+import { commitDraftChanges, stageDraftCellChange } from '../src/table-drafts.js';
 import { commitTableBulkRowEditChanges } from '../src/table-editing-coordinator.js';
 import type { TableCoordinatorHooks, TableRuntime } from '../src/table-runtime.js';
 import type { TableColumn, TableDraftCellChange, TableOptions, TableRow } from '../src/types.js';
@@ -180,5 +182,112 @@ describe('@pallattu/table review P1 helpers', () => {
     expect(res.rejected).toHaveLength(1);
     expect(bannerRendered).toBe(1);
     expect(rt.lastEditError).toContain('R2');
+  });
+
+  it('TB04: commitDraftChanges retains and rebases newer drafts staged while a save is in flight', async () => {
+    const columns: TableColumn[] = [
+      { key: 'id', label: 'ID' },
+      { key: 'qty', label: 'Qty', editable: true },
+    ];
+    let opts: TableOptions = {
+      rows: [{ id: 'R1', qty: 10 }],
+      columns,
+      rowKey: 'id',
+      editMode: 'batch',
+    };
+    let resolveSave!: () => void;
+    const savedBatches: Array<Array<{ originalValue: unknown; draftValue: unknown }>> = [];
+    opts.onSaveDrafts = (drafts) => {
+      savedBatches.push(drafts.map((d) => ({ originalValue: d.originalValue, draftValue: d.draftValue })));
+      if (savedBatches.length === 1) {
+        return new Promise((res) => {
+          resolveSave = () => res({ acceptedRowKeys: ['R1'] });
+        });
+      }
+      return { acceptedRowKeys: ['R1'] };
+    };
+
+    const draftChanges = new Map<string, TableDraftCellChange>();
+    const draftRevisions = new Map<string, number>();
+    let rev = 0;
+    let saving = false;
+    let statusText: string | null = null;
+    const history = new EditHistoryStack();
+
+    stageDraftCellChange(draftChanges, { row: opts.rows[0]!, index: 0 }, columns[1], 'R1', 15, draftRevisions, () => ++rev);
+
+    const firstSavePromise = commitDraftChanges({
+      allDrafts: Array.from(draftChanges.values()).map((d) => ({ ...d })),
+      draftChanges,
+      draftRevisions,
+      editHistory: history,
+      messages: resolveTableMessages(),
+      getOptions: () => opts,
+      setOptions: (next) => {
+        opts = next;
+      },
+      getDataEpoch: () => 0,
+      isDestroyed: () => false,
+      isSaving: () => saving,
+      setSaving: (s) => {
+        saving = s;
+      },
+      setStatusText: (t) => {
+        statusText = t;
+      },
+      findDataRowByKey: (rk) => (rk === 'R1' ? { row: opts.rows[0]!, index: 0 } : null),
+      recomputeRows: () => {},
+      renderDraftBar: () => {},
+      renderVisibleRows: () => {},
+      getDraftChangesSnapshot: () => Array.from(draftChanges.values()).map((d) => ({ ...d })),
+    });
+
+    // Stage 25 in the same cell while first save (15) is in flight
+    stageDraftCellChange(draftChanges, { row: opts.rows[0]!, index: 0 }, columns[1], 'R1', 25, draftRevisions, () => ++rev);
+    resolveSave();
+    await firstSavePromise;
+
+    expect(opts.rows[0]!.qty).toBe(15);
+    expect(statusText).toBeNull();
+    expect(draftChanges.get('R1::qty')).toMatchObject({
+      rowKey: 'R1',
+      columnKey: 'qty',
+      originalValue: 15,
+      draftValue: 25,
+      saveError: null,
+    });
+
+    await commitDraftChanges({
+      allDrafts: Array.from(draftChanges.values()).map((d) => ({ ...d })),
+      draftChanges,
+      draftRevisions,
+      editHistory: history,
+      messages: resolveTableMessages(),
+      getOptions: () => opts,
+      setOptions: (next) => {
+        opts = next;
+      },
+      getDataEpoch: () => 0,
+      isDestroyed: () => false,
+      isSaving: () => saving,
+      setSaving: (s) => {
+        saving = s;
+      },
+      setStatusText: (t) => {
+        statusText = t;
+      },
+      findDataRowByKey: (rk) => (rk === 'R1' ? { row: opts.rows[0]!, index: 0 } : null),
+      recomputeRows: () => {},
+      renderDraftBar: () => {},
+      renderVisibleRows: () => {},
+      getDraftChangesSnapshot: () => Array.from(draftChanges.values()).map((d) => ({ ...d })),
+    });
+
+    expect(opts.rows[0]!.qty).toBe(25);
+    expect(draftChanges.size).toBe(0);
+    expect(savedBatches).toEqual([
+      [{ originalValue: 10, draftValue: 15 }],
+      [{ originalValue: 15, draftValue: 25 }],
+    ]);
   });
 });

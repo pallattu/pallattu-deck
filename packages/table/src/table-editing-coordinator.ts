@@ -112,6 +112,7 @@ export function getTableDraftChanges(rt: TableRuntime) {
 
 export function discardTableDrafts(rt: TableRuntime, hooks: TableCoordinatorHooks): void {
   rt.draftChanges.clear();
+  rt.draftRevisions.clear();
   rt.lastDraftStatusText = null;
   destroyActiveCellEditor(rt);
   rt.editingCell = null;
@@ -130,7 +131,7 @@ export function stageTableDraftChange(
 ): void {
   const entry = findTableDataRowByKey(rt, rowKey);
   const col = rt.columns.find((c) => c.key === columnKey);
-  if (!stageDraftCellChange(rt.draftChanges, entry, col, rowKey, nextValue)) return;
+  if (!stageDraftCellChange(rt.draftChanges, entry, col, rowKey, nextValue, rt.draftRevisions, () => ++rt.draftRevisionSeq)) return;
   rt.lastDraftStatusText = null;
   destroyActiveCellEditor(rt);
   rt.editingCell = null;
@@ -151,7 +152,7 @@ export function stageTableDraftChanges(
   for (const ch of changes) {
     const entry = findTableDataRowByKey(rt, ch.rowKey);
     const col = colByKey.get(ch.columnKey);
-    if (stageDraftCellChange(rt.draftChanges, entry, col, ch.rowKey, ch.nextValue)) {
+    if (stageDraftCellChange(rt.draftChanges, entry, col, ch.rowKey, ch.nextValue, rt.draftRevisions, () => ++rt.draftRevisionSeq)) {
       stagedCount += 1;
     }
   }
@@ -171,6 +172,7 @@ export async function saveTableDrafts(rt: TableRuntime, hooks: TableCoordinatorH
   return commitDraftChanges({
     allDrafts: getTableDraftChanges(rt),
     draftChanges: rt.draftChanges,
+    draftRevisions: rt.draftRevisions,
     editHistory: rt.editHistory,
     messages: rt.messages,
     getOptions: () => rt.options,
