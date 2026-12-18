@@ -579,6 +579,7 @@ export function resolveTableColumnsState(rt: TableRuntime, pruneBaseColumns = fa
     previousKeys.filter((key) => !keys.has(key) && (pruneBaseColumns || !previousBaseKeys.has(key)))
   );
   if (!removed.size) return;
+  const prevGroupBy = JSON.stringify(rt.groupBy ?? null);
   const nextState = pruneRemovedColumnsFromState(removed, {
     sorts: rt.sorts,
     columnFilterValues: rt.columnFilterValues,
@@ -586,6 +587,7 @@ export function resolveTableColumnsState(rt: TableRuntime, pruneBaseColumns = fa
     hiddenColumns: rt.hiddenColumns,
     pinnedColumns: rt.pinnedColumns,
     filterExpression: rt.filterExpression,
+    groupBy: rt.groupBy,
     activeCell: rt.activeCell,
     rangeAnchor: rt.rangeAnchor,
     cellRanges: rt.cellRanges,
@@ -593,6 +595,11 @@ export function resolveTableColumnsState(rt: TableRuntime, pruneBaseColumns = fa
   });
   rt.sorts = nextState.sorts;
   rt.filterExpression = nextState.filterExpression;
+  rt.groupBy = nextState.groupBy;
+  if (JSON.stringify(rt.groupBy ?? null) !== prevGroupBy) {
+    rt.collapsedGroups.clear();
+    rt.expandedGroups.clear();
+  }
   rt.activeCell = nextState.activeCell;
   rt.rangeAnchor = nextState.rangeAnchor;
   rt.cellRanges = nextState.cellRanges;

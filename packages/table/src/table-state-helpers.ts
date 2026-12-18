@@ -109,7 +109,7 @@ export function mergeColumnOrderKeys(columns: TableColumn[], order: string[]): s
   return next;
 }
 
-/** Prunes removed computed/calculated column keys from sorts, filters, widths, pins, selection, and pivot state. */
+/** Prunes removed computed/calculated column keys from sorts, filters, widths, pins, selection, grouping, and pivot state. */
 export function pruneRemovedColumnsFromState(
   removed: Set<string>,
   state: {
@@ -119,6 +119,7 @@ export function pruneRemovedColumnsFromState(
     hiddenColumns: Set<string>;
     pinnedColumns: Map<string, 'left' | 'right'>;
     filterExpression: TableFilterExpression | null;
+    groupBy?: string | string[];
     activeCell: TableCellCoords | null;
     rangeAnchor: TableCellCoords | null;
     cellRanges: TableCellRange[];
@@ -127,6 +128,7 @@ export function pruneRemovedColumnsFromState(
 ): {
   sorts: TableSort[];
   filterExpression: TableFilterExpression | null;
+  groupBy: string | string[] | undefined;
   activeCell: TableCellCoords | null;
   rangeAnchor: TableCellCoords | null;
   cellRanges: TableCellRange[];
@@ -143,9 +145,17 @@ export function pruneRemovedColumnsFromState(
     const conditions = expression.conditions.map(prune).filter((condition) => condition !== null);
     return conditions.length ? { ...expression, conditions } : null;
   };
+  let groupBy: string | string[] | undefined = state.groupBy;
+  if (typeof state.groupBy === 'string') {
+    groupBy = removed.has(state.groupBy) ? undefined : state.groupBy;
+  } else if (Array.isArray(state.groupBy)) {
+    const nextGroupBy = state.groupBy.filter((key) => !removed.has(key));
+    groupBy = nextGroupBy.length ? nextGroupBy : undefined;
+  }
   return {
     sorts: state.sorts.filter((sort) => !removed.has(sort.key)),
     filterExpression: state.filterExpression ? prune(state.filterExpression) : null,
+    groupBy,
     activeCell: state.activeCell && removed.has(state.activeCell.columnKey) ? null : state.activeCell,
     rangeAnchor: state.rangeAnchor && removed.has(state.rangeAnchor.columnKey) ? null : state.rangeAnchor,
     cellRanges: state.cellRanges.filter(

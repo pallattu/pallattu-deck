@@ -39,7 +39,7 @@ import {
   setTableColumnFilter,
   setTableGroupBy,
 } from '../src/table-state-columns-coordinator.js';
-import { buildTableStateSnapshot, mergeColumnOrderKeys } from '../src/table-state-helpers.js';
+import { buildTableStateSnapshot, mergeColumnOrderKeys, pruneRemovedColumnsFromState } from '../src/table-state-helpers.js';
 import {
   buildTableDisplayRowsForPage,
   ensureTableColumnVisible,
@@ -1427,5 +1427,100 @@ describe('Table review P2 regressions', () => {
     );
     expect(rt.hiddenColumns.size).toBe(3);
     expect(rt.hiddenColumns.has('id')).toBe(false);
+  });
+
+  it('TB57: prunes removed base columns from sort, filter, filterExpression, groupBy, and pivot state', () => {
+    const baseCols = [
+      { key: 'id', label: 'ID' },
+      { key: 'team', label: 'Team' },
+      { key: 'score', label: 'Score' },
+    ];
+    const rt = {
+      options: {
+        rowKey: 'id',
+        columns: [
+          { key: 'id', label: 'ID' },
+          { key: 'score', label: 'Score' },
+        ],
+        rows: [],
+      },
+      baseColumns: baseCols,
+      columns: baseCols,
+      calculatedColumns: [],
+      calculatedColumnErrors: new Map(),
+      messages: resolveTableMessages(),
+      sorts: [
+        { key: 'team', dir: 'asc' as const },
+        { key: 'score', dir: 'desc' as const },
+      ],
+      columnFilterValues: new Map([
+        ['team', 'Alpha'],
+        ['score', '10'],
+      ]),
+      columnWidths: new Map([['team', 140], ['score', 120]]),
+      hiddenColumns: new Set(['team']),
+      pinnedColumns: new Map<string, 'left' | 'right'>([['team', 'left'], ['score', 'right']]),
+      filterExpression: {
+        join: 'and' as const,
+        conditions: [
+          { field: 'team', operator: 'equals' as const, value: 'Alpha' },
+          { field: 'score', operator: 'gt' as const, value: 5 },
+        ],
+      },
+      groupBy: ['team', 'score'],
+      collapsedGroups: new Set(['group:Alpha']),
+      expandedGroups: new Set(['group:Alpha']),
+      activeCell: { rowKey: '1', columnKey: 'team' },
+      rangeAnchor: { rowKey: '1', columnKey: 'team' },
+      cellRanges: [{ start: { rowKey: '1', columnKey: 'team' }, end: { rowKey: '1', columnKey: 'score' } }],
+      pivotConfig: {
+        enabled: true,
+        rowFields: ['team', 'score'],
+        columnFields: ['team'],
+        values: [
+          { field: 'team', aggFunc: 'count' as const },
+          { field: 'score', aggFunc: 'sum' as const },
+        ],
+      },
+    } as unknown as TableRuntime;
+
+    resolveTableColumnsState(rt, true);
+
+    expect(rt.sorts).toEqual([{ key: 'score', dir: 'desc' }]);
+    expect([...rt.columnFilterValues.entries()]).toEqual([['score', '10']]);
+    expect(rt.columnWidths.has('team')).toBe(false);
+    expect(rt.hiddenColumns.has('team')).toBe(false);
+    expect(rt.pinnedColumns.has('team')).toBe(false);
+    expect(rt.filterExpression).toEqual({
+      join: 'and',
+      conditions: [{ field: 'score', operator: 'gt', value: 5 }],
+    });
+    expect(rt.groupBy).toEqual(['score']);
+    expect(rt.collapsedGroups.size).toBe(0);
+    expect(rt.expandedGroups.size).toBe(0);
+    expect(rt.activeCell).toBeNull();
+    expect(rt.cellRanges).toEqual([]);
+    expect(rt.pivotConfig).toEqual({
+      enabled: true,
+      rowFields: ['score'],
+      columnFields: [],
+      values: [{ field: 'score', aggFunc: 'sum' }],
+    });
+
+    // String groupBy is also cleared cleanly when its base column is removed
+    const prunedStringGroup = pruneRemovedColumnsFromState(new Set(['team']), {
+      sorts: [],
+      columnFilterValues: new Map(),
+      columnWidths: new Map(),
+      hiddenColumns: new Set(),
+      pinnedColumns: new Map(),
+      filterExpression: null,
+      groupBy: 'team',
+      activeCell: null,
+      rangeAnchor: null,
+      cellRanges: [],
+      pivotConfig: null,
+    });
+    expect(prunedStringGroup.groupBy).toBeUndefined();
   });
 });

@@ -1873,4 +1873,131 @@ test.describe('Table review P2 regressions', () => {
     expect(res.headersAfterSync).toEqual(['id', 'score']);
     expect(errors).toEqual([]);
   });
+
+  test('TB57: setColumns and update reprocess local rows and prune removed base columns across queries', async ({ page }) => {
+    const errors: string[] = [];
+    page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
+    page.on('pageerror', (e) => errors.push(e.message));
+
+    await page.goto(DEV_BASE);
+    await page.waitForSelector('.pd-root');
+
+    const res = await page.evaluate(async () => {
+      const { PallattuTable } = await import('/packages/table/src/index.ts');
+      const host = document.createElement('div');
+      host.id = 'tb57-host';
+      host.style.cssText = 'position:fixed;left:0;top:0;width:640px;height:260px;background:#fff;z-index:9999;';
+      document.body.appendChild(host);
+
+      const rows = [
+        { id: '1', team: 'Alpha', metric: 10 },
+        { id: '2', team: 'Beta', metric: 30 },
+        { id: '3', team: 'Alpha', metric: 20 },
+      ];
+      const table = new PallattuTable(host, {
+        rowKey: 'id',
+        searchable: false,
+        exportable: false,
+        rows,
+        columns: [
+          { key: 'id', label: 'ID', width: 80 },
+          { key: 'team', label: 'Team', width: 140 },
+          { key: 'metric', label: 'Metric', width: 120, sortable: true, valueGetter: (r) => Number(r.metric) },
+        ],
+      });
+
+      // 1. Sort ascending on valueGetter, then negate valueGetter via setColumns
+      table.setSorts([{ key: 'metric', dir: 'asc' }]);
+      const orderBefore = Array.from(host.querySelectorAll('[data-pt-row-key]'))
+        .map((el) => el.getAttribute('data-pt-row-key'));
+
+      table.setColumns([
+        { key: 'id', label: 'ID', width: 80 },
+        { key: 'team', label: 'Team', width: 140 },
+        { key: 'metric', label: 'Metric', width: 120, sortable: true, valueGetter: (r) => -Number(r.metric) },
+      ]);
+      const orderAfterNegate = Array.from(host.querySelectorAll('[data-pt-row-key]'))
+        .map((el) => el.getAttribute('data-pt-row-key'));
+
+      // 2. Filter, group, sort, and expression on 'team', then remove 'team' via setColumns
+      table.setColumnFilter('team', 'Alpha');
+      table.setFilterExpression({ field: 'team', operator: 'equals', value: 'Alpha' });
+      table.setGroupBy(['team']);
+      table.setSorts([{ key: 'team', dir: 'asc' }, { key: 'id', dir: 'asc' }]);
+      const countWhileFiltered = host.querySelectorAll('[data-pt-row-key]').length;
+
+      table.setColumns([
+        { key: 'id', label: 'ID', width: 80 },
+        { key: 'metric', label: 'Metric', width: 120 },
+      ]);
+      const afterRemoveKeys = Array.from(host.querySelectorAll('[data-pt-row-key]'))
+        .map((el) => el.getAttribute('data-pt-row-key'));
+      const afterRemoveState = table.getState();
+
+      // 3. Re-add 'team', pivot + filter on 'team', then remove 'team' via update()
+      table.update({
+        rowKey: 'id',
+        searchable: false,
+        exportable: false,
+        rows,
+        columns: [
+          { key: 'id', label: 'ID', width: 80 },
+          { key: 'team', label: 'Team', width: 140 },
+          { key: 'metric', label: 'Metric', width: 120 },
+        ],
+        state: {
+          columnFilters: { team: 'Beta' },
+          pivot: { enabled: true, rowFields: ['id', 'team'], columnFields: [], values: [{ field: 'metric', aggFunc: 'sum' }] },
+        },
+      });
+      const countWhilePivotedBeta = host.querySelectorAll('[data-pt-row-key]').length;
+      const pivotBetaText = host.textContent ?? '';
+
+      table.update({
+        rowKey: 'id',
+        searchable: false,
+        exportable: false,
+        rows,
+        columns: [
+          { key: 'id', label: 'ID', width: 80 },
+          { key: 'metric', label: 'Metric', width: 120 },
+        ],
+      });
+      const afterUpdatePivotRowCount = host.querySelectorAll('[data-pt-row-key]').length;
+      const pivotAfterUpdateText = host.textContent ?? '';
+      const afterUpdateState = table.getState();
+
+      host.remove();
+      return {
+        orderBefore,
+        orderAfterNegate,
+        countWhileFiltered,
+        afterRemoveKeys,
+        afterRemoveState,
+        countWhilePivotedBeta,
+        pivotBetaHasAlpha: pivotBetaText.includes('Alpha'),
+        pivotBetaHasBeta: pivotBetaText.includes('Beta'),
+        afterUpdatePivotRowCount,
+        pivotAfterHasMetric10: pivotAfterUpdateText.includes('10'),
+        afterUpdateState,
+      };
+    });
+
+    expect(res.orderBefore).toEqual(['1', '3', '2']);
+    expect(res.orderAfterNegate).toEqual(['2', '3', '1']);
+    expect(res.countWhileFiltered).toBe(2);
+    expect(res.afterRemoveKeys).toEqual(['1', '2', '3']);
+    expect(res.afterRemoveState.columnFilters).toEqual({});
+    expect(res.afterRemoveState.filterExpression).toBeNull();
+    expect(res.afterRemoveState.groupBy).toBeUndefined();
+    expect(res.afterRemoveState.sorts).toEqual([{ key: 'id', dir: 'asc' }]);
+    expect(res.countWhilePivotedBeta).toBe(2);
+    expect(res.pivotBetaHasBeta).toBe(true);
+    expect(res.pivotBetaHasAlpha).toBe(false);
+    expect(res.afterUpdatePivotRowCount).toBe(3);
+    expect(res.pivotAfterHasMetric10).toBe(true);
+    expect(res.afterUpdateState.columnFilters).toEqual({});
+    expect(res.afterUpdateState.pivot?.rowFields).toEqual(['id']);
+    expect(errors).toEqual([]);
+  });
 });

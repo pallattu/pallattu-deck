@@ -452,7 +452,7 @@ export class Table {
     this.rt.dom.scrollerEl.setAttribute('aria-label', this.rt.messages.gridLabel);
     this.rt.dom.pinnedRecordsEl.setAttribute('aria-label', this.rt.messages.pinnedRecords);
     const hadDrafts = datasetChanged ? resetTableEditStateForDatasetReplacement(this.rt, this.hooks) : false;
-    this.hooks.resolveColumns();
+    resolveTableColumnsState(this.rt, Boolean(nextOptions.columns));
     this.hooks.syncColumnOrderWithColumns();
     if (nextOptions.columns && !nextOptions.state?.hiddenColumns) {
       for (const col of this.rt.columns) {
@@ -493,6 +493,11 @@ export class Table {
   /** Replaces active column definitions in place without resetting loaded or remote row state. */
   setColumns(columns: TableColumn[]): void {
     this.rt.options = { ...this.rt.options, columns };
+    const prevSorts = JSON.stringify(this.rt.sorts);
+    const prevFilters = JSON.stringify([...this.rt.columnFilterValues.entries()]);
+    const prevExpr = JSON.stringify(this.rt.filterExpression ?? null);
+    const prevGroupBy = JSON.stringify(this.rt.groupBy ?? null);
+    const prevPivot = JSON.stringify(this.rt.pivotConfig ?? null);
     resolveTableColumnsState(this.rt, true);
     this.hooks.syncColumnOrderWithColumns();
     for (const col of this.rt.columns) {
@@ -501,7 +506,13 @@ export class Table {
     }
     this.rt.findDirty = true;
     this.hooks.buildControls();
-    if (isTablePivotActive(this.rt) && !this.rt.remoteModel) {
+    const queryPruned =
+      JSON.stringify(this.rt.sorts) !== prevSorts ||
+      JSON.stringify([...this.rt.columnFilterValues.entries()]) !== prevFilters ||
+      JSON.stringify(this.rt.filterExpression ?? null) !== prevExpr ||
+      JSON.stringify(this.rt.groupBy ?? null) !== prevGroupBy ||
+      JSON.stringify(this.rt.pivotConfig ?? null) !== prevPivot;
+    if (!this.rt.remoteModel || queryPruned) {
       this.hooks.recomputeRows();
     } else {
       reconcileTableCellSelection(this.rt, this.hooks);
