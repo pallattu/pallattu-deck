@@ -3,7 +3,8 @@ import { PIVOT_KEY_FIELD } from '../src/pivot-engine.js';
 import { startTableCellEdit, startTableRowEdit } from '../src/table-editing-coordinator.js';
 import { handleTableKeyDown, handleTablePaste, type TableKeyboardContext } from '../src/table-keyboard.js';
 import type { TableCoordinatorHooks, TableRuntime } from '../src/table-runtime.js';
-import { focusTableDisplayIndex } from '../src/table-view-coordinator.js';
+import { goToTableFindMatch } from '../src/table-selection-find-coordinator.js';
+import { ensureTableColumnVisible, focusTableDisplayIndex } from '../src/table-view-coordinator.js';
 
 describe('Table review P2 regressions', () => {
   it('TB38: focusTableDisplayIndex resolves display row keys for pivot/data rows and valid visible columns', () => {
@@ -251,5 +252,81 @@ describe('Table review P2 regressions', () => {
     expect(revealed).toEqual([{ row: 0 }, { col: 'name' }]);
     expect(rt.rowEditSession?.rowKey).toBe('r-1');
     expect(synced).toBe(1);
+  });
+
+  it('TB41: ensureTableColumnVisible accounts for drag/select width and layout pins, and goToTableFindMatch reveals both axes', () => {
+    const columns = [
+      { key: 'pinL', label: 'Pinned', width: 100, pinned: 'left' as const },
+      { key: 'c1', label: 'C1', width: 150 },
+      { key: 'c2', label: 'C2', width: 150 },
+      { key: 'c3', label: 'C3', width: 150 },
+    ];
+    const scrollerEl = { scrollLeft: 0, clientWidth: 320 } as unknown as HTMLElement;
+    const rt = {
+      options: {
+        rows: [{ id: 'r1' }],
+        rowKey: 'id',
+        columns,
+        selectable: true,
+        rowDragReorder: true,
+      },
+      columns,
+      columnOrder: ['pinL', 'c1', 'c2', 'c3'],
+      hiddenColumns: new Set<string>(),
+      collapsedColumnGroups: new Set<string>(),
+      pinnedColumns: new Map([['pinL', 'left' as const]]),
+      columnWidths: new Map<string, number>(),
+      computedFlexWidths: new Map<string, number>(),
+      rowMoveActive: true,
+      pivotConfig: null,
+      pivotResult: null,
+      remoteModel: null,
+      dom: { scrollerEl },
+      findMatches: [{ rowKey: 'r40', columnKey: 'c3', displayIndex: 39 }],
+      findIndex: -1,
+      focusedDisplayIndex: -1,
+      focusedRowKey: null,
+      activeCell: null,
+      rangeAnchor: null,
+      cellRanges: [],
+    } as unknown as TableRuntime;
+
+    // Select col (36) + drag col (28) + pinL (100) = 164 fixed leading width -> available = 320 - 164 = 156
+    // c3 occupies [300, 450] in center offsets -> needs scrollLeft = 450 - 156 = 294
+    ensureTableColumnVisible(rt, 'c3', columns);
+    expect(scrollerEl.scrollLeft).toBe(294);
+
+    let revealedRow = -1;
+    let revealedCol = '';
+    let headerRendered = 0;
+    let bodyRendered = 0;
+    let statusUpdated = 0;
+    scrollerEl.scrollLeft = 0;
+    const hooks = {
+      ensureRowVisible: (idx: number) => {
+        revealedRow = idx;
+      },
+      ensureColumnVisible: (key: string, cols: typeof columns) => {
+        revealedCol = key;
+        ensureTableColumnVisible(rt, key, cols);
+      },
+      renderHeader: () => {
+        headerRendered += 1;
+      },
+      renderVisibleRows: () => {
+        bodyRendered += 1;
+      },
+      updateFindStatus: () => {
+        statusUpdated += 1;
+      },
+    } as unknown as TableCoordinatorHooks;
+
+    goToTableFindMatch(rt, hooks, 0);
+    expect(revealedRow).toBe(39);
+    expect(revealedCol).toBe('c3');
+    expect(scrollerEl.scrollLeft).toBe(294);
+    expect(headerRendered).toBe(1);
+    expect(bodyRendered).toBe(1);
+    expect(statusUpdated).toBe(1);
   });
 });

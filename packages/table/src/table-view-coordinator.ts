@@ -613,17 +613,20 @@ export function ensureTableRowVisible(rt: TableRuntime, index: number): void {
 }
 
 export function ensureTableColumnVisible(rt: TableRuntime, key: string, columns: TableColumn[]): void {
+  const prevScrollLeft = rt.dom.scrollerEl.scrollLeft;
   const nextLeft = computeColumnScrollLeft(
     key,
     columns,
-    rt.pinnedColumns,
-    getTableSelectColWidth(rt),
-    rt.dom.scrollerEl.scrollLeft,
+    getTableLayoutPins(rt),
+    getTableDragColWidth(rt) + getTableSelectColWidth(rt),
+    prevScrollLeft,
     rt.dom.scrollerEl.clientWidth,
     rt.options.dir,
     (col) => getTableColumnWidth(rt, col)
   );
-  if (nextLeft !== null) rt.dom.scrollerEl.scrollLeft = nextLeft;
+  if (nextLeft !== null && nextLeft !== prevScrollLeft) {
+    rt.dom.scrollerEl.scrollLeft = nextLeft;
+  }
 }
 
 export function getTableExportContext(

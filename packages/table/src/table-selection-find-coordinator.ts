@@ -1038,7 +1038,12 @@ export function goToTableFindMatch(rt: TableRuntime, hooks: TableCoordinatorHook
   rt.rangeAnchor = cell;
   rt.activeCell = cell;
   rt.cellRanges = [{ start: cell, end: cell }];
+  const prevScrollLeft = rt.dom?.scrollerEl?.scrollLeft ?? 0;
   hooks.ensureRowVisible(m.displayIndex);
+  hooks.ensureColumnVisible(m.columnKey, getTableVisibleColumns(rt));
+  if (rt.dom?.scrollerEl && rt.dom.scrollerEl.scrollLeft !== prevScrollLeft) {
+    hooks.renderHeader();
+  }
   hooks.updateFindStatus();
   hooks.renderVisibleRows();
 }

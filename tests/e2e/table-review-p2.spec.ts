@@ -327,4 +327,129 @@ test.describe('Table review P2 regressions', () => {
     });
     expect(errors).toEqual([]);
   });
+
+  test('TB41: Find reveals off-screen virtualized columns horizontally in LTR and RTL with pinned columns and keeps Find input focused', async ({
+    page,
+  }) => {
+    const errors: string[] = [];
+    page.on('console', (msg) => {
+      if (msg.type() === 'error') errors.push(msg.text());
+    });
+    page.on('pageerror', (err) => errors.push(err.message));
+
+    await page.goto(DEV_BASE);
+    await page.waitForSelector('.pd-root');
+
+    await page.evaluate(async () => {
+      const { PallattuTable } = await import('/packages/table/src/index.ts');
+      const cols = Array.from({ length: 24 }, (_, idx) => ({
+        key: `c${idx + 1}`,
+        label: `Col ${idx + 1}`,
+        width: 110,
+        ...(idx === 0 ? { pinned: 'left' as const } : {}),
+        ...(idx === 23 ? { pinned: 'right' as const } : {}),
+      }));
+      const rows = Array.from({ length: 60 }, (_, r) => {
+        const rec: Record<string, unknown> = { id: `R-${r + 1}` };
+        for (let c = 1; c <= 24; c++) {
+          rec[`c${c}`] = r === 44 && c === 19 ? 'NEEDLE_FAR' : r === 44 && c === 21 ? 'NEEDLE_SECOND' : `v-${r}-${c}`;
+        }
+        return rec;
+      });
+
+      const hostLtr = document.createElement('div');
+      hostLtr.id = 'tb41-ltr';
+      hostLtr.style.cssText = 'position:fixed;left:0;top:0;width:540px;height:260px;background:#fff;z-index:10000;';
+      document.body.appendChild(hostLtr);
+      new PallattuTable(hostLtr, {
+        rows,
+        rowKey: 'id',
+        selectable: true,
+        rowDragReorder: true,
+        findable: true,
+        searchable: false,
+        exportable: false,
+        columns: cols,
+      });
+
+      const hostRtl = document.createElement('div');
+      hostRtl.id = 'tb41-rtl';
+      hostRtl.style.cssText = 'position:fixed;left:0;top:270px;width:540px;height:260px;background:#fff;z-index:10000;';
+      document.body.appendChild(hostRtl);
+      new PallattuTable(hostRtl, {
+        rows,
+        rowKey: 'id',
+        dir: 'rtl',
+        findable: true,
+        searchable: false,
+        exportable: false,
+        columns: cols,
+      });
+    });
+
+    // LTR check with virtualized columns, selectable checkbox, row drag handle, left & right pins
+    const ltrHost = page.locator('#tb41-ltr');
+    const ltrInput = ltrHost.locator('[data-pt-find-input="true"]');
+    await ltrInput.focus();
+    await ltrInput.fill('NEEDLE_');
+    await expect(ltrInput).toBeFocused();
+    await expect(ltrHost.locator('[data-pt-find-status="true"]')).toHaveText('1 of 2');
+
+    const ltrActive = ltrHost.locator('[data-pt-find-active="true"]');
+    await expect(ltrActive).toHaveText('NEEDLE_FAR');
+    const ltrBoxes = await page.evaluate(() => {
+      const scroller = document.querySelector('#tb41-ltr .pt-table-scroller')!;
+      const cell = document.querySelector('#tb41-ltr [data-pt-find-active="true"]')!;
+      const sRect = scroller.getBoundingClientRect();
+      const cRect = cell.getBoundingClientRect();
+      return {
+        scrollLeft: scroller.scrollLeft,
+        scrollTop: scroller.scrollTop,
+        cellLeft: cRect.left,
+        cellRight: cRect.right,
+        scrollerLeft: sRect.left,
+        scrollerRight: sRect.right,
+      };
+    });
+    expect(ltrBoxes.scrollLeft).toBeGreaterThan(0);
+    expect(ltrBoxes.scrollTop).toBeGreaterThan(0);
+    expect(ltrBoxes.cellLeft).toBeGreaterThanOrEqual(ltrBoxes.scrollerLeft);
+    expect(ltrBoxes.cellRight).toBeLessThanOrEqual(ltrBoxes.scrollerRight);
+
+    // Pressing Enter keeps Find input focused and scrolls to the 2nd far column
+    await ltrInput.press('Enter');
+    await expect(ltrInput).toBeFocused();
+    await expect(ltrHost.locator('[data-pt-find-status="true"]')).toHaveText('2 of 2');
+    await expect(ltrHost.locator('[data-pt-find-active="true"]')).toHaveText('NEEDLE_SECOND');
+
+    // RTL check
+    const rtlHost = page.locator('#tb41-rtl');
+    const rtlInput = rtlHost.locator('[data-pt-find-input="true"]');
+    await rtlInput.focus();
+    await rtlInput.fill('NEEDLE_');
+    await expect(rtlInput).toBeFocused();
+    await expect(rtlHost.locator('[data-pt-find-active="true"]')).toHaveText('NEEDLE_FAR');
+    const rtlBoxes = await page.evaluate(() => {
+      const scroller = document.querySelector('#tb41-rtl .pt-table-scroller')!;
+      const cell = document.querySelector('#tb41-rtl [data-pt-find-active="true"]')!;
+      const sRect = scroller.getBoundingClientRect();
+      const cRect = cell.getBoundingClientRect();
+      return {
+        scrollLeft: scroller.scrollLeft,
+        cellLeft: cRect.left,
+        cellRight: cRect.right,
+        scrollerLeft: sRect.left,
+        scrollerRight: sRect.right,
+      };
+    });
+    expect(Math.abs(rtlBoxes.scrollLeft)).toBeGreaterThan(0);
+    expect(rtlBoxes.cellLeft).toBeGreaterThanOrEqual(rtlBoxes.scrollerLeft);
+    expect(rtlBoxes.cellRight).toBeLessThanOrEqual(rtlBoxes.scrollerRight);
+
+    await page.evaluate(() => {
+      document.getElementById('tb41-ltr')?.remove();
+      document.getElementById('tb41-rtl')?.remove();
+    });
+    expect(errors).toEqual([]);
+  });
 });
