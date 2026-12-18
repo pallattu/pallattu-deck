@@ -135,4 +135,41 @@ describe('flow hierarchical layout and bounds', () => {
     expect(withEdges.x + withEdges.width).toBeGreaterThan(nodeOnly.x + nodeOnly.width);
     expect(withEdges.width).toBeGreaterThan(800);
   });
+
+  it('keeps locked node positions fixed by default during auto layout and avoids overlap (FL14.3)', () => {
+    const nodes: FlowNode[] = [
+      { id: 'pin', label: 'Pinned', x: 128, y: 64, width: 140, height: 64, locked: true },
+      { id: 'a', label: 'Source', x: 400, y: 300, width: 140, height: 64 },
+      { id: 'b', label: 'Next', x: 500, y: 300, width: 140, height: 64 },
+    ];
+    const edges: FlowEdge[] = [
+      { id: 'e1', sourceNodeId: 'pin', targetNodeId: 'a' },
+      { id: 'e2', sourceNodeId: 'a', targetNodeId: 'b' },
+    ];
+
+    const respected = autoLayoutFlowGraph(nodes, edges, { direction: 'LR' });
+    const pinAfter = respected.nodes.find((n) => n.id === 'pin')!;
+    expect(pinAfter.x).toBe(128);
+    expect(pinAfter.y).toBe(64);
+
+    // Every unlocked node should not overlap the pinned node
+    for (const u of respected.nodes) {
+      if (u.id === 'pin') continue;
+      const uw = u.width ?? DEFAULT_NODE_WIDTH;
+      const uh = u.height ?? DEFAULT_NODE_HEIGHT;
+      const pw = pinAfter.width ?? DEFAULT_NODE_WIDTH;
+      const ph = pinAfter.height ?? DEFAULT_NODE_HEIGHT;
+      const overlaps =
+        u.x < pinAfter.x + pw &&
+        u.x + uw > pinAfter.x &&
+        u.y < pinAfter.y + ph &&
+        u.y + uh > pinAfter.y;
+      expect(overlaps).toBe(false);
+    }
+
+    // Opt-out via respectLocks: false moves the node
+    const overridden = autoLayoutFlowGraph(nodes, edges, { direction: 'LR', respectLocks: false });
+    const pinMoved = overridden.nodes.find((n) => n.id === 'pin')!;
+    expect({ x: pinMoved.x, y: pinMoved.y }).toEqual({ x: 40, y: 40 });
+  });
 });

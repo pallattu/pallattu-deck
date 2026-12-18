@@ -7,6 +7,27 @@ export interface PallattuFlowViewProps extends PallattuFlowOptions {
   style?: CSSProperties;
 }
 
+function normalizeFlowUpdateOptions(options: PallattuFlowOptions): Partial<PallattuFlowOptions> {
+  return {
+    ...options,
+    sequence: options.sequence,
+    gitGraph: options.gitGraph,
+    timeline: options.timeline,
+    journey: options.journey,
+    packet: options.packet,
+    quadrant: options.quadrant,
+    timing: options.timing,
+    layoutMode: options.layoutMode,
+    diagramKind: options.diagramKind,
+    onChange: options.onChange,
+    onSelect: options.onSelect,
+    onConnect: options.onConnect,
+    onViewportChange: options.onViewportChange,
+    onFullscreenChange: options.onFullscreenChange,
+    onError: options.onError,
+  };
+}
+
 export const PallattuFlowView = forwardRef<PallattuFlow | null, PallattuFlowViewProps>(
   function PallattuFlowView(props, ref) {
     const { className, style, ...options } = props;
@@ -19,7 +40,7 @@ export const PallattuFlowView = forwardRef<PallattuFlow | null, PallattuFlowView
       if (!instanceRef.current) {
         instanceRef.current = new PallattuFlow(host, options);
       } else {
-        instanceRef.current.update(options);
+        instanceRef.current.update(normalizeFlowUpdateOptions(options));
       }
     });
 

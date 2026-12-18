@@ -238,4 +238,26 @@ describe('@pallattu/flow/editor pure model & SSR safety', () => {
     expect(snapped.x).toBe(16);
     expect(snapped.y).toBe(32);
   });
+
+  it('preserves locked state and pinned coordinates across DSL edits and direction changes (FL14.3)', () => {
+    const previous: FlowGraphConfig = {
+      schemaVersion: 1,
+      direction: 'LR',
+      nodes: [
+        { id: 'pin', label: 'Pinned', x: 128, y: 64, locked: true },
+        { id: 'b', label: 'Step B', x: 320, y: 64 },
+      ],
+      edges: [{ id: 'e1', sourceNodeId: 'pin', targetNodeId: 'b' }],
+    };
+
+    const parsed = parseFlowDsl('flow TB\npin["Pinned Updated"] --> b\nb --> c').config;
+    const merged = mergeParsedDslWithVisualState(parsed, previous);
+    const mergedPin = merged.nodes.find((n) => n.id === 'pin')!;
+
+    expect(merged.direction).toBe('TB');
+    expect(mergedPin.label).toBe('Pinned Updated');
+    expect(mergedPin.locked).toBe(true);
+    expect(mergedPin.x).toBe(128);
+    expect(mergedPin.y).toBe(64);
+  });
 });

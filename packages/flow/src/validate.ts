@@ -175,10 +175,57 @@ export function canConnectPorts(
 export function validateFlowGraph(
   config: Pick<
     FlowGraphConfig,
-    'direction' | 'nodes' | 'edges' | 'groups' | 'layoutMode' | 'sequence' | 'gitGraph' | 'timeline' | 'journey' | 'packet' | 'quadrant' | 'timing'
+    | 'id'
+    | 'title'
+    | 'direction'
+    | 'diagramKind'
+    | 'metadata'
+    | 'viewport'
+    | 'nodes'
+    | 'edges'
+    | 'groups'
+    | 'layoutMode'
+    | 'sequence'
+    | 'gitGraph'
+    | 'timeline'
+    | 'journey'
+    | 'packet'
+    | 'quadrant'
+    | 'timing'
   >
 ): FlowValidationResult {
   const issues: FlowValidationIssue[] = [];
+  if (config.id !== undefined && typeof config.id !== 'string') {
+    issues.push({ path: 'id', code: 'INVALID_FIELD', message: 'Flow id must be a string when provided.' });
+  }
+  if (config.title !== undefined && typeof config.title !== 'string') {
+    issues.push({ path: 'title', code: 'INVALID_FIELD', message: 'Flow title must be a string when provided.' });
+  }
+  if (config.diagramKind !== undefined && typeof config.diagramKind !== 'string') {
+    issues.push({ path: 'diagramKind', code: 'INVALID_FIELD', message: 'Flow diagramKind must be a string when provided.' });
+  }
+  if (config.metadata !== undefined && !isPlainObject(config.metadata)) {
+    issues.push({ path: 'metadata', code: 'INVALID_FIELD', message: 'Flow metadata must be a plain object when provided.' });
+  }
+  if (config.viewport !== undefined) {
+    const vp = config.viewport;
+    if (
+      !isPlainObject(vp) ||
+      typeof vp.x !== 'number' ||
+      !Number.isFinite(vp.x) ||
+      typeof vp.y !== 'number' ||
+      !Number.isFinite(vp.y) ||
+      typeof vp.zoom !== 'number' ||
+      !Number.isFinite(vp.zoom) ||
+      vp.zoom <= 0
+    ) {
+      issues.push({
+        path: 'viewport',
+        code: 'INVALID_VIEWPORT',
+        message: 'Flow viewport must specify finite x, y, and positive zoom numbers.',
+      });
+    }
+  }
   if (config.direction !== undefined && !VALID_DIRECTION_SET.has(config.direction)) {
     issues.push({
       path: 'direction',
@@ -191,6 +238,33 @@ export function validateFlowGraph(
       path: 'layoutMode',
       code: 'INVALID_LAYOUT_MODE',
       message: `Unsupported layoutMode "${String(config.layoutMode)}".`,
+    });
+  }
+
+  const specializedKeys = (
+    ['sequence', 'gitGraph', 'timeline', 'journey', 'packet', 'quadrant', 'timing'] as const
+  ).filter((key) => config[key] !== undefined);
+  if (specializedKeys.length > 1) {
+    for (let i = 1; i < specializedKeys.length; i++) {
+      const extraKey = specializedKeys[i]!;
+      issues.push({
+        path: extraKey,
+        code: 'CONFLICTING_DIAGRAM_PAYLOAD',
+        message: `Conflicting diagram payload "${extraKey}": only one specialized diagram payload can be active alongside "${specializedKeys[0]}".`,
+      });
+    }
+  }
+  if (
+    specializedKeys.length >= 1 &&
+    ((Array.isArray(config.nodes) && config.nodes.length > 0) ||
+      (Array.isArray(config.edges) && config.edges.length > 0) ||
+      (Array.isArray(config.groups) && config.groups.length > 0))
+  ) {
+    const primaryKey = specializedKeys[0]!;
+    issues.push({
+      path: primaryKey,
+      code: 'CONFLICTING_DIAGRAM_PAYLOAD',
+      message: `Conflicting diagram payload "${primaryKey}": specialized diagram cannot be combined with non-empty nodes, edges, or groups.`,
     });
   }
   const groupIds = new Set<string>();
@@ -243,6 +317,13 @@ export function validateFlowGraph(
           path: `groups[${i}].parentGroupId`,
           code: 'INVALID_GROUP',
           message: `Group "${String(grp.id ?? i)}" parentGroupId must be a string.`,
+        });
+      }
+      if (grp.collapsed !== undefined && typeof grp.collapsed !== 'boolean') {
+        issues.push({
+          path: `groups[${i}].collapsed`,
+          code: 'INVALID_GROUP',
+          message: `Group "${String(grp.id ?? i)}" collapsed must be a boolean.`,
         });
       }
       if (grp.x !== undefined && (typeof grp.x !== 'number' || !Number.isFinite(grp.x))) {
@@ -527,6 +608,7 @@ export function validateFlowGraph(
 
   const edgeIds = new Set<string>();
   const validEdges: FlowEdge[] = [];
+  const validEdgeEntries: Array<{ edge: FlowEdge; origIndex: number }> = [];
   if (!Array.isArray(config.edges)) {
     issues.push({
       path: 'edges',
@@ -567,6 +649,22 @@ export function validateFlowGraph(
       if (edge.targetLabel !== undefined && typeof edge.targetLabel !== 'string') {
         issues.push({ path: `edges[${i}].targetLabel`, code: 'INVALID_EDGE', message: 'Edge targetLabel must be a string.' });
       }
+      if (edge.waypoints !== undefined) {
+        if (!Array.isArray(edge.waypoints)) {
+          issues.push({ path: `edges[${i}].waypoints`, code: 'INVALID_WAYPOINT', message: `Edge "${String(edge.id ?? i)}" waypoints must be an array.` });
+        } else {
+          for (let w = 0; w < edge.waypoints.length; w++) {
+            const wp = edge.waypoints[w];
+            if (!isPlainObject(wp) || !Number.isFinite(wp.x) || !Number.isFinite(wp.y)) {
+              issues.push({
+                path: `edges[${i}].waypoints[${w}]`,
+                code: 'INVALID_WAYPOINT',
+                message: `Edge "${String(edge.id ?? i)}" waypoint ${w} requires finite x and y coordinates.`,
+              });
+            }
+          }
+        }
+      }
 
       if (edge.routing !== undefined && !VALID_EDGE_ROUTING_SET.has(edge.routing)) {
         issues.push({ path: `edges[${i}].routing`, code: 'INVALID_EDGE_STYLE', message: `Edge "${String(edge.id ?? i)}" has unsupported routing "${String(edge.routing)}".` });
@@ -586,26 +684,111 @@ export function validateFlowGraph(
 
       if (typeof edge.sourceNodeId === 'string' && typeof edge.targetNodeId === 'string') {
         validEdges.push(edge);
+        validEdgeEntries.push({ edge, origIndex: i });
       }
     }
 
-    for (let i = 0; i < validEdges.length; i++) {
-      const edge = validEdges[i]!;
-      const edgeIdx = config.edges.indexOf(edge);
-      const compat = canConnectPorts(
-        validNodes,
-        validEdges,
-        edge.sourceNodeId,
-        edge.sourcePortId,
-        edge.targetNodeId,
-        edge.targetPortId,
-        edge.id
-      );
-      if (!compat.compatible) {
+    const nodeById = new Map<string, FlowNode>();
+    const portsByNodeId = new Map<string, Map<string, FlowPort>>();
+    for (const n of validNodes) {
+      nodeById.set(n.id, n);
+      if (n.ports && n.ports.length > 0) {
+        const pMap = new Map<string, FlowPort>();
+        for (const p of n.ports) {
+          pMap.set(p.id, p);
+        }
+        portsByNodeId.set(n.id, pMap);
+      }
+    }
+
+    const portPairBuckets = new Map<string, FlowEdge[]>();
+    const outPortBuckets = new Map<string, FlowEdge[]>();
+    const inPortBuckets = new Map<string, FlowEdge[]>();
+    for (const edge of validEdges) {
+      if (edge.sourcePortId !== undefined || edge.targetPortId !== undefined) {
+        const pairKey = `${edge.sourceNodeId}\0${edge.sourcePortId ?? ''}\0${edge.targetNodeId}\0${edge.targetPortId ?? ''}`;
+        const list = portPairBuckets.get(pairKey);
+        if (list) list.push(edge);
+        else portPairBuckets.set(pairKey, [edge]);
+      }
+      if (edge.sourcePortId !== undefined) {
+        const outKey = `${edge.sourceNodeId}\0${edge.sourcePortId}`;
+        const list = outPortBuckets.get(outKey);
+        if (list) list.push(edge);
+        else outPortBuckets.set(outKey, [edge]);
+      }
+      if (edge.targetPortId !== undefined) {
+        const inKey = `${edge.targetNodeId}\0${edge.targetPortId}`;
+        const list = inPortBuckets.get(inKey);
+        if (list) list.push(edge);
+        else inPortBuckets.set(inKey, [edge]);
+      }
+    }
+
+    for (const { edge, origIndex } of validEdgeEntries) {
+      let reason: string | undefined;
+      if (edge.sourceNodeId === edge.targetNodeId) {
+        reason = 'Cannot connect a node to itself.';
+      } else {
+        const sourceNode = nodeById.get(edge.sourceNodeId);
+        const targetNode = nodeById.get(edge.targetNodeId);
+        if (!sourceNode || !targetNode) {
+          reason = 'Source or target node does not exist.';
+        } else {
+          const sourcePort = edge.sourcePortId
+            ? portsByNodeId.get(edge.sourceNodeId)?.get(edge.sourcePortId)
+            : undefined;
+          const targetPort = edge.targetPortId
+            ? portsByNodeId.get(edge.targetNodeId)?.get(edge.targetPortId)
+            : undefined;
+          if (edge.sourcePortId && !sourcePort) {
+            reason = `Unknown source port "${edge.sourcePortId}".`;
+          } else if (edge.targetPortId && !targetPort) {
+            reason = `Unknown target port "${edge.targetPortId}".`;
+          } else if (sourcePort && sourcePort.direction !== 'out') {
+            reason = `Source port "${sourcePort.id}" must have direction "out".`;
+          } else if (targetPort && targetPort.direction !== 'in') {
+            reason = `Target port "${targetPort.id}" must have direction "in".`;
+          } else if (sourcePort?.dataType && targetPort?.dataType && sourcePort.dataType !== targetPort.dataType) {
+            reason = `Port dataType mismatch: "${sourcePort.dataType}" cannot connect to "${targetPort.dataType}".`;
+          } else {
+            if (edge.sourcePortId !== undefined || edge.targetPortId !== undefined) {
+              const pairKey = `${edge.sourceNodeId}\0${edge.sourcePortId ?? ''}\0${edge.targetNodeId}\0${edge.targetPortId ?? ''}`;
+              const bucket = portPairBuckets.get(pairKey);
+              if (bucket && bucket.some((other) => other.id !== edge.id)) {
+                reason = 'Duplicate connection between the same ports.';
+              }
+            }
+            if (!reason && sourcePort?.maxConnections !== undefined && edge.sourcePortId !== undefined) {
+              const outKey = `${edge.sourceNodeId}\0${edge.sourcePortId}`;
+              const bucket = outPortBuckets.get(outKey) ?? [];
+              let used = 0;
+              for (const other of bucket) {
+                if (other.id !== edge.id) used += 1;
+              }
+              if (used >= sourcePort.maxConnections) {
+                reason = `Source port "${sourcePort.id}" reached maxConnections (${sourcePort.maxConnections}).`;
+              }
+            }
+            if (!reason && targetPort?.maxConnections !== undefined && edge.targetPortId !== undefined) {
+              const inKey = `${edge.targetNodeId}\0${edge.targetPortId}`;
+              const bucket = inPortBuckets.get(inKey) ?? [];
+              let used = 0;
+              for (const other of bucket) {
+                if (other.id !== edge.id) used += 1;
+              }
+              if (used >= targetPort.maxConnections) {
+                reason = `Target port "${targetPort.id}" reached maxConnections (${targetPort.maxConnections}).`;
+              }
+            }
+          }
+        }
+      }
+      if (reason !== undefined) {
         issues.push({
-          path: `edges[${edgeIdx}]`,
+          path: `edges[${origIndex}]`,
           code: 'INCOMPATIBLE_CONNECTION',
-          message: compat.reason ?? 'Invalid edge connection.',
+          message: reason,
         });
       }
     }

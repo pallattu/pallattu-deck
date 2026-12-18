@@ -415,13 +415,15 @@ export function renderDocSections(
         </thead>
         <tbody>
           ${sec.apiRows
-            .map(
-              (r) => `<tr>
+            .map((r) => {
+              const typeLabel =
+                r.type ?? (r as unknown as { signature?: string }).signature ?? '';
+              return `<tr>
             <td><code>${escapeHtml(r.name)}</code></td>
-            <td><code class="docs-type">${escapeHtml(r.type)}</code></td>
+            <td><code class="docs-type">${escapeHtml(typeLabel)}</code></td>
             <td>${escapeHtml(r.description)}</td>
-          </tr>`
-            )
+          </tr>`;
+            })
             .join('')}
         </tbody>
       `;
@@ -457,8 +459,8 @@ export function renderDocSections(
   return { fragment, pendingThemeBuilderHost };
 }
 
-function escapeHtml(text: string): string {
-  return text
+function escapeHtml(text: string | undefined | null): string {
+  return String(text ?? '')
     .replace(/&/g, '&amp;')
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;')

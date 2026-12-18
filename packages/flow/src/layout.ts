@@ -263,7 +263,8 @@ function separateOverlappingGroups(
   horizontal: boolean,
   groupGap: number,
   defaultWidth: number,
-  defaultHeight: number
+  defaultHeight: number,
+  respectLocks = true
 ): void {
   if (groups.length < 2) return;
   const currentNodes = [...positionedById.values()];
@@ -328,12 +329,71 @@ function separateOverlappingGroups(
       curr.maxMinor += shift;
       for (const nodeId of new Set(curr.nodeIds)) {
         const node = positionedById.get(nodeId);
-        if (!node) continue;
+        if (!node || (respectLocks && node.locked)) continue;
         positionedById.set(
           nodeId,
           horizontal ? { ...node, y: node.y + shift } : { ...node, x: node.x + shift }
         );
       }
+    }
+  }
+}
+
+function resolveUnlockedOverlapsWithLocked(
+  positionedById: Map<string, FlowNode>,
+  horizontal: boolean,
+  nodeGap: number,
+  defaultWidth: number,
+  defaultHeight: number
+): void {
+  const lockedRects: FlowRect[] = [];
+  for (const node of positionedById.values()) {
+    if (!node.locked) continue;
+    const { width, height } = resolveNodeSize(node, defaultWidth, defaultHeight);
+    lockedRects.push({ x: node.x, y: node.y, width, height });
+  }
+  if (lockedRects.length === 0) return;
+
+  const pad = Math.max(16, Math.round(nodeGap * 0.5));
+  const overlapsRect = (ax: number, ay: number, aw: number, ah: number, r: FlowRect): boolean =>
+    ax < r.x + r.width + pad &&
+    ax + aw > r.x - pad &&
+    ay < r.y + r.height + pad &&
+    ay + ah > r.y - pad;
+
+  for (const [id, origNode] of positionedById.entries()) {
+    if (origNode.locked) continue;
+    const { width: nw, height: nh } = resolveNodeSize(origNode, defaultWidth, defaultHeight);
+    let nx = origNode.x;
+    let ny = origNode.y;
+
+    for (let pass = 0; pass < 24; pass++) {
+      const hit = lockedRects.find((r) => overlapsRect(nx, ny, nw, nh, r));
+      if (!hit) break;
+
+      if (horizontal) {
+        const upY = hit.y - pad - nh;
+        const downY = hit.y + hit.height + pad;
+        const canMoveUp =
+          pass === 0 &&
+          upY >= 0 &&
+          Math.abs(upY - ny) < Math.abs(downY - ny) &&
+          !lockedRects.some((r) => overlapsRect(nx, upY, nw, nh, r));
+        ny = canMoveUp ? upY : downY;
+      } else {
+        const leftX = hit.x - pad - nw;
+        const rightX = hit.x + hit.width + pad;
+        const canMoveLeft =
+          pass === 0 &&
+          leftX >= 0 &&
+          Math.abs(leftX - nx) < Math.abs(rightX - nx) &&
+          !lockedRects.some((r) => overlapsRect(leftX, ny, nw, nh, r));
+        nx = canMoveLeft ? leftX : rightX;
+      }
+    }
+
+    if (nx !== origNode.x || ny !== origNode.y) {
+      positionedById.set(id, { ...origNode, x: nx, y: ny });
     }
   }
 }
@@ -374,6 +434,17 @@ export function computeGroupBounds(
     }
   }
 
+  const byGroupId = new Map(groups.map((g) => [g.id, g]));
+  const hiddenByCollapsedAncestor = new Set<string>();
+  for (const g of groups) {
+    for (const ancId of ancestorMap.get(g.id) ?? []) {
+      if (byGroupId.get(ancId)?.collapsed) {
+        hiddenByCollapsedAncestor.add(g.id);
+        break;
+      }
+    }
+  }
+
   const indexById = new Map(groups.map((g, idx) => [g.id, idx]));
   const evalOrder = [...groups].sort((a, b) => {
     const depthDiff = (ancestorMap.get(b.id)?.size ?? 0) - (ancestorMap.get(a.id)?.size ?? 0);
@@ -390,7 +461,7 @@ export function computeGroupBounds(
       const cb = boundsByGroupId.get(cg.id);
       if (cb) childBounds.push(cb);
     }
-    if (members.length === 0 && childBounds.length === 0) continue;
+    if (members.length === 0 && childBounds.length === 0 && group.x === undefined) continue;
 
     const pad = group.padding ?? (isSwimlane ? 28 : 24);
     const topPad = group.variant === 'package' || group.variant === 'composite' ? pad + 18 : pad;
@@ -414,10 +485,35 @@ export function computeGroupBounds(
       if (cb.y + cb.height > maxY) maxY = cb.y + cb.height;
     }
 
-    const boxMinX = isSwimlane && horizontal ? globalMinX - pad : minX - pad;
-    const boxMaxX = isSwimlane && horizontal ? globalMaxX + pad : maxX + pad;
-    const boxMinY = isSwimlane && !horizontal ? globalMinY - topPad : minY - topPad;
-    const boxMaxY = isSwimlane && !horizontal ? globalMaxY + pad : maxY + pad;
+    const baseMinX = Number.isFinite(minX) ? minX : (group.x ?? 40) + pad;
+    const baseMinY = Number.isFinite(minY) ? minY : (group.y ?? 40) + topPad;
+    const baseMaxX = Number.isFinite(maxX) ? maxX : baseMinX + defaultWidth;
+    const baseMaxY = Number.isFinite(maxY) ? maxY : baseMinY + defaultHeight;
+
+    if (group.collapsed) {
+      const collapsedX = group.x ?? baseMinX - pad;
+      const collapsedY = group.y ?? baseMinY - topPad;
+      const collapsedW = Math.max(180, group.label.length * 8 + 72);
+      const collapsedH = 44;
+      boundsByGroupId.set(group.id, {
+        groupId: group.id,
+        label: group.label,
+        ...(group.variant ? { variant: group.variant } : {}),
+        ...(group.parentGroupId ? { parentGroupId: group.parentGroupId } : {}),
+        collapsed: true,
+        x: collapsedX,
+        y: collapsedY,
+        width: collapsedW,
+        height: collapsedH,
+        nodeIds: members.map((m) => m.id),
+      });
+      continue;
+    }
+
+    const boxMinX = isSwimlane && horizontal ? globalMinX - pad : baseMinX - pad;
+    const boxMaxX = isSwimlane && horizontal ? globalMaxX + pad : baseMaxX + pad;
+    const boxMinY = isSwimlane && !horizontal ? globalMinY - topPad : baseMinY - topPad;
+    const boxMaxY = isSwimlane && !horizontal ? globalMaxY + pad : baseMaxY + pad;
 
     boundsByGroupId.set(group.id, {
       groupId: group.id,
@@ -433,6 +529,7 @@ export function computeGroupBounds(
   }
 
   return [...groups]
+    .filter((g) => !hiddenByCollapsedAncestor.has(g.id))
     .sort((a, b) => {
       const depthDiff = (ancestorMap.get(a.id)?.size ?? 0) - (ancestorMap.get(b.id)?.size ?? 0);
       if (depthDiff !== 0) return depthDiff;
@@ -582,6 +679,7 @@ export function autoLayoutFlowGraph(
   const defaultHeight = options.defaultHeight ?? DEFAULT_NODE_HEIGHT;
   const sweeps = options.sweeps ?? 3;
   const respectGroups = options.respectGroups ?? groups.length > 0;
+  const respectLocks = options.respectLocks ?? true;
   const groupGap = Math.max(nodeGap, options.groupGap ?? 48);
 
   if (nodes.length === 0) {
@@ -695,6 +793,21 @@ export function autoLayoutFlowGraph(
       laneCursor += maxLaneMinor + laneGap;
     }
 
+    if (respectLocks) {
+      for (const n of nodes) {
+        if (n.locked) {
+          positionedById.set(n.id, { ...n });
+        }
+      }
+      resolveUnlockedOverlapsWithLocked(
+        positionedById,
+        horizontal,
+        nodeGap,
+        defaultWidth,
+        defaultHeight
+      );
+    }
+
     const positionedNodes = nodes.map((n) => positionedById.get(n.id) ?? { ...n });
     const layoutMeta = { layoutMode: 'swimlane' as const, direction };
     return {
@@ -771,6 +884,22 @@ export function autoLayoutFlowGraph(
       groups,
       horizontal,
       groupGap,
+      defaultWidth,
+      defaultHeight,
+      respectLocks
+    );
+  }
+
+  if (respectLocks) {
+    for (const n of nodes) {
+      if (n.locked) {
+        positionedById.set(n.id, { ...n });
+      }
+    }
+    resolveUnlockedOverlapsWithLocked(
+      positionedById,
+      horizontal,
+      nodeGap,
       defaultWidth,
       defaultHeight
     );

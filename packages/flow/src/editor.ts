@@ -1,4 +1,12 @@
 import type { FlowDiagramKind } from './dsl-parser.js';
+import {
+  computeAlignedNodes,
+  computeDistributedNodes,
+  computeMatchedSizeNodes,
+  type FlowAlignCommand,
+  type FlowDistributeAxis,
+  type FlowMatchSizeMode,
+} from './align.js';
 import { createFlowEditorDslPane, type FlowEditorDslPaneHandle } from './editor-dsl-pane.js';
 import { createFlowEditorInspector, type FlowEditorInspectorHandle } from './editor-inspector.js';
 import {
@@ -18,11 +26,13 @@ import { createFlowEditorPalette, type FlowEditorPaletteHandle } from './editor-
 import { ensureFlowEditorStyles } from './editor-styles.js';
 import { PallattuFlowCore } from './flow-core.js';
 import { hasSpecialDiagram, type FlowCoreConfig } from './flow-registry.js';
-import { cloneFlowConfig } from './serialize.js';
+import { cloneFlowConfig, previewFlowJsonImport } from './serialize.js';
 import type {
   FlowAutoLayoutOptions,
   FlowEdge,
   FlowGraphConfig,
+  FlowGroup,
+  FlowJsonImportPreviewResult,
   FlowNode,
   FlowPoint,
 } from './types.js';
@@ -51,8 +61,18 @@ export class PallattuFlowEditor {
   private readonly inspector: FlowEditorInspectorHandle;
   private readonly dslPane: FlowEditorDslPaneHandle | null = null;
 
+  private topbarEl: HTMLElement | null = null;
   private undoBtn: HTMLButtonElement | null = null;
   private redoBtn: HTMLButtonElement | null = null;
+  private autoLayoutBtn: HTMLButtonElement | null = null;
+  private fitViewBtn: HTMLButtonElement | null = null;
+  private exportSvgBtn: HTMLButtonElement | null = null;
+  private exportJsonBtn: HTMLButtonElement | null = null;
+  private importJsonBtn: HTMLButtonElement | null = null;
+  private importFileInput: HTMLInputElement | null = null;
+  private saveBtn: HTMLButtonElement | null = null;
+  private dirtyBadge: HTMLSpanElement | null = null;
+  private docErrorBanner: HTMLElement | null = null;
   private paletteToggleBtn: HTMLButtonElement | null = null;
   private inspectorToggleBtn: HTMLButtonElement | null = null;
   private dslToggleBtn: HTMLButtonElement | null = null;
@@ -153,6 +173,7 @@ export class PallattuFlowEditor {
       this.activeDslKind = initialDiagramKind as FlowDiagramKind;
     } else {
       this.activeDslKind = this.inferKindFromFields({
+        nodes: initialNodes,
         layoutMode: initialLayoutMode,
         sequence: initialSequence,
         gitGraph: initialGitGraph,
@@ -193,9 +214,16 @@ export class PallattuFlowEditor {
     this.root.setAttribute('dir', options.dir ?? 'ltr');
     this.root.addEventListener('keydown', this.onRootKeyDown);
 
+    this.docErrorBanner = doc.createElement('div');
+    this.docErrorBanner.className = 'pfe-doc-error';
+    this.docErrorBanner.setAttribute('role', 'alert');
+    this.docErrorBanner.setAttribute('data-pfe-doc-error', 'true');
+    this.docErrorBanner.hidden = true;
+
     if (options.showEditorToolbar !== false) {
       this.root.appendChild(this.buildTopbar(doc));
     }
+    this.root.appendChild(this.docErrorBanner);
 
     this.body = doc.createElement('div');
     this.body.className = 'pfe-body';
@@ -257,6 +285,10 @@ export class PallattuFlowEditor {
         onFullscreenChange: (fs) => {
           this.options.onFullscreenChange?.(fs);
         },
+        onDirtyChange: (dirty, snapshot) => {
+          this.syncToolbarState();
+          this.options.onDirtyChange?.(dirty, snapshot);
+        },
         onError: (err) => {
           this.options.onError?.(err);
         },
@@ -292,13 +324,90 @@ export class PallattuFlowEditor {
       getState: () => this.flow.getState(),
       getDirection: () => this.options.direction ?? 'LR',
       getSnapToGrid: () => this.options.snapToGrid ?? true,
+      getGridSize: () => this.options.gridSize ?? 16,
       getEditable: () => this.isEditable(),
       getMessages: () => this.getEditorMessages(),
       onUpdateNode: (nodeId, patch, recordHistory) => {
         this.flow.updateNode(nodeId, patch, { recordHistory });
       },
+      onUpdateSequence: (next, recordHistory) => {
+        this.flow.updateSequence(next, { recordHistory });
+      },
       onUpdateEdge: (edgeId, patch, recordHistory) => {
         this.flow.updateEdge(edgeId, patch, { recordHistory });
+      },
+      onAddPort: (nodeId, port) => {
+        this.flow.addNodePort(nodeId, port);
+      },
+      onUpdatePort: (nodeId, portId, patch, recordHistory) => {
+        this.flow.updateNodePort(nodeId, portId, patch, { recordHistory });
+      },
+      onRemovePort: (nodeId, portId) => {
+        this.flow.removeNodePort(nodeId, portId);
+      },
+      onReconnectEdge: (edgeId, endpoints) => {
+        return this.flow.reconnectEdge(edgeId, endpoints);
+      },
+      onAddEdgeWaypoint: (edgeId) => {
+        this.flow.addEdgeWaypoint(edgeId, undefined, undefined, { focus: true });
+      },
+      onResetEdgeWaypoints: (edgeId) => {
+        this.flow.resetEdgeWaypoints(edgeId);
+      },
+      onResizeNode: (nodeId, size, recordHistory) => {
+        this.flow.resizeNode(nodeId, size, { commit: true, recordHistory });
+      },
+      onDuplicateSelection: () => {
+        this.flow.duplicateSelection();
+      },
+      onCreateGroupFromSelection: () => {
+        this.flow.createGroupFromSelection();
+      },
+      onRenameGroup: (groupId, label, recordHistory) => {
+        this.flow.renameGroup(groupId, label, { recordHistory });
+      },
+      onNestGroup: (groupId, parentGroupId) => {
+        return this.flow.nestGroup(groupId, parentGroupId);
+      },
+      onSetGroupCollapsed: (groupId, collapsed) => {
+        this.flow.setGroupCollapsed(groupId, collapsed);
+      },
+      onUngroup: (groupId) => {
+        this.flow.ungroup(groupId);
+      },
+      onMoveNodeToGroup: (nodeId, groupId) => {
+        this.flow.moveNodeToGroup(nodeId, groupId);
+      },
+      onMoveSelectionBetweenGroups: (delta) => {
+        this.flow.moveSelectionBetweenGroups(delta);
+      },
+      onAlignSelection: (command) => {
+        this.flow.alignSelection(command);
+      },
+      onDistributeSelection: (axis) => {
+        this.flow.distributeSelection(axis);
+      },
+      onMatchSelectionSize: (mode) => {
+        this.flow.matchSelectionSize(mode);
+      },
+      onPreviewTransform: (req) => {
+        if (!req) {
+          this.flow.clearTransformPreview();
+          return;
+        }
+        const st = this.flow.getState();
+        const sel = new Set(st.selectedNodeIds);
+        const transformOpts = {
+          snapToGrid: this.options.snapToGrid ?? true,
+          gridSize: this.options.gridSize ?? 16,
+        };
+        if (req.kind === 'align') {
+          this.flow.setTransformPreview(computeAlignedNodes(st.nodes, sel, req.command, transformOpts).previewRects);
+        } else if (req.kind === 'distribute') {
+          this.flow.setTransformPreview(computeDistributedNodes(st.nodes, sel, req.axis, transformOpts).previewRects);
+        } else {
+          this.flow.setTransformPreview(computeMatchedSizeNodes(st.nodes, sel, req.mode, transformOpts).previewRects);
+        }
       },
       onDeleteSelection: () => {
         this.flow.deleteSelection();
@@ -338,6 +447,7 @@ export class PallattuFlowEditor {
   }
 
   private inferKindFromFields(fields: {
+    nodes?: readonly FlowNode[];
     layoutMode?: FlowGraphConfig['layoutMode'];
     sequence?: FlowGraphConfig['sequence'];
     gitGraph?: FlowGraphConfig['gitGraph'];
@@ -355,6 +465,23 @@ export class PallattuFlowEditor {
     if (fields.quadrant) return 'quadrant';
     if (fields.timing) return 'timing';
     if (fields.layoutMode === 'swimlane') return 'swimlane';
+    if (
+      fields.nodes?.some(
+        (n) =>
+          n.shape === 'class' ||
+          (n.attributes && n.attributes.length > 0) ||
+          (n.methods && n.methods.length > 0)
+      )
+    ) {
+      return 'class';
+    }
+    if (
+      fields.nodes?.some(
+        (n) => n.shape === 'entity' || (n.fields && n.fields.length > 0)
+      )
+    ) {
+      return 'er';
+    }
     return 'flow';
   }
 
@@ -407,18 +534,62 @@ export class PallattuFlowEditor {
     this.redoBtn = makeActionBtn('redo', msgs.redo, () => {
       this.redo();
     });
-    const autoLayoutBtn = makeActionBtn('auto-layout', msgs.autoLayout, () => {
+    this.autoLayoutBtn = makeActionBtn('auto-layout', msgs.autoLayout, () => {
       this.autoLayout();
     });
-    const fitViewBtn = makeActionBtn('fit-view', msgs.fitView, () => {
+    this.fitViewBtn = makeActionBtn('fit-view', msgs.fitView, () => {
       this.fitView();
     });
-    const exportSvgBtn = makeActionBtn('export-svg', msgs.exportSvg, () => {
+    this.exportSvgBtn = makeActionBtn('export-svg', msgs.exportSvg, () => {
       this.downloadSvg();
     });
-    exportSvgBtn.classList.add('pfe-btn-primary');
+    this.exportSvgBtn.classList.add('pfe-btn-primary');
 
-    leftGroup.append(this.undoBtn, this.redoBtn, autoLayoutBtn, fitViewBtn, exportSvgBtn);
+    this.exportJsonBtn = makeActionBtn('export-json', msgs.exportJson, () => {
+      this.downloadJson();
+    });
+    this.importFileInput = doc.createElement('input');
+    this.importFileInput.type = 'file';
+    this.importFileInput.accept = '.json,application/json';
+    this.importFileInput.hidden = true;
+    this.importFileInput.setAttribute('data-pfe-import-file', 'true');
+    this.importFileInput.addEventListener('change', () => {
+      const file = this.importFileInput?.files?.[0];
+      if (!file) return;
+      void file.text().then((raw) => {
+        if (!this.destroyed) {
+          this.importJson(raw, { recordHistory: false, restoreViewport: true });
+        }
+      });
+      if (this.importFileInput) {
+        this.importFileInput.value = '';
+      }
+    });
+    this.importJsonBtn = makeActionBtn('import-json', msgs.importJson, () => {
+      this.importFileInput?.click();
+    });
+    this.saveBtn = makeActionBtn('save', msgs.saveDocument, () => {
+      void this.saveDocument();
+    });
+    this.saveBtn.hidden = typeof this.options.onSave !== 'function';
+    this.dirtyBadge = doc.createElement('span');
+    this.dirtyBadge.className = 'pfe-status-badge pfe-dirty-badge';
+    this.dirtyBadge.setAttribute('data-pfe-dirty-badge', 'true');
+    this.dirtyBadge.setAttribute('data-dirty', 'false');
+    this.dirtyBadge.textContent = msgs.savedBadge;
+
+    leftGroup.append(
+      this.undoBtn,
+      this.redoBtn,
+      this.autoLayoutBtn,
+      this.fitViewBtn,
+      this.exportSvgBtn,
+      this.exportJsonBtn,
+      this.importJsonBtn,
+      this.importFileInput,
+      this.saveBtn,
+      this.dirtyBadge
+    );
 
     const rightGroup = doc.createElement('div');
     rightGroup.className = 'pfe-toolbar-group';
@@ -460,7 +631,32 @@ export class PallattuFlowEditor {
     }
 
     topbar.append(leftGroup, rightGroup);
+    this.topbarEl = topbar;
     return topbar;
+  }
+
+  private refreshTopbarLabels(): void {
+    const msgs = this.getEditorMessages();
+    this.root.setAttribute('aria-label', msgs.editorLabel);
+    this.topbarEl?.setAttribute('aria-label', msgs.editorLabel);
+    if (this.undoBtn) this.undoBtn.textContent = msgs.undo;
+    if (this.redoBtn) this.redoBtn.textContent = msgs.redo;
+    if (this.autoLayoutBtn) this.autoLayoutBtn.textContent = msgs.autoLayout;
+    if (this.fitViewBtn) this.fitViewBtn.textContent = msgs.fitView;
+    if (this.exportSvgBtn) this.exportSvgBtn.textContent = msgs.exportSvg;
+    if (this.exportJsonBtn) this.exportJsonBtn.textContent = msgs.exportJson;
+    if (this.importJsonBtn) this.importJsonBtn.textContent = msgs.importJson;
+    if (this.saveBtn) {
+      this.saveBtn.textContent = msgs.saveDocument;
+      this.saveBtn.hidden = typeof this.options.onSave !== 'function';
+    }
+    if (this.dirtyBadge) {
+      const dirty = this.flow?.isDirty() ?? false;
+      this.dirtyBadge.textContent = dirty ? msgs.dirtyBadge : msgs.savedBadge;
+    }
+    if (this.paletteToggleBtn) this.paletteToggleBtn.textContent = msgs.togglePalette;
+    if (this.inspectorToggleBtn) this.inspectorToggleBtn.textContent = msgs.toggleInspector;
+    if (this.dslToggleBtn) this.dslToggleBtn.textContent = msgs.toggleDsl;
   }
 
   private attachCanvasDropHandlers(): void {
@@ -572,6 +768,14 @@ export class PallattuFlowEditor {
     }
     if (this.redoBtn) {
       this.redoBtn.disabled = !editable || !state.canRedo;
+    }
+    if (this.saveBtn) {
+      this.saveBtn.hidden = typeof this.options.onSave !== 'function';
+    }
+    if (this.dirtyBadge) {
+      const msgs = this.getEditorMessages();
+      this.dirtyBadge.setAttribute('data-dirty', state.dirty ? 'true' : 'false');
+      this.dirtyBadge.textContent = state.dirty ? msgs.dirtyBadge : msgs.savedBadge;
     }
   }
 
@@ -758,6 +962,15 @@ export class PallattuFlowEditor {
     return this.flow.updateNode(nodeId, patch, opts);
   }
 
+  updateSequence(
+    nextOrUpdater:
+      | FlowGraphConfig['sequence'] & object
+      | ((current: NonNullable<FlowGraphConfig['sequence']>) => NonNullable<FlowGraphConfig['sequence']>),
+    opts?: { recordHistory?: boolean }
+  ): FlowGraphConfig['sequence'] | undefined {
+    return this.flow.updateSequence(nextOrUpdater, opts) ?? undefined;
+  }
+
   updateEdge(
     edgeId: string,
     patch: Partial<Omit<FlowEdge, 'id' | 'sourceNodeId' | 'targetNodeId'>>,
@@ -766,8 +979,96 @@ export class PallattuFlowEditor {
     return this.flow.updateEdge(edgeId, patch, opts);
   }
 
+  setEdgeWaypoints(
+    edgeId: string,
+    waypoints: readonly FlowPoint[],
+    opts?: { commit?: boolean; recordHistory?: boolean }
+  ): FlowEdge | null {
+    return this.flow.setEdgeWaypoints(edgeId, waypoints, opts);
+  }
+
+  addEdgeWaypoint(
+    edgeId: string,
+    point?: FlowPoint,
+    insertIndex?: number,
+    opts?: { recordHistory?: boolean; focus?: boolean }
+  ): FlowEdge | null {
+    return this.flow.addEdgeWaypoint(edgeId, point, insertIndex, opts);
+  }
+
+  resetEdgeWaypoints(edgeId: string, opts?: { recordHistory?: boolean }): FlowEdge | null {
+    return this.flow.resetEdgeWaypoints(edgeId, opts);
+  }
+
   deleteSelection(): void {
     this.flow.deleteSelection();
+  }
+
+  copySelection(): number {
+    return this.flow.copySelection();
+  }
+
+  pasteClipboard(offset?: FlowPoint): FlowNode[] {
+    return this.flow.pasteClipboard(offset);
+  }
+
+  duplicateSelection(offset?: FlowPoint): FlowNode[] {
+    return this.flow.duplicateSelection(offset);
+  }
+
+  createGroupFromSelection(opts?: {
+    id?: string;
+    label?: string;
+    variant?: FlowGroup['variant'];
+    parentGroupId?: string;
+  }): FlowGroup | null {
+    return this.flow.createGroupFromSelection(opts);
+  }
+
+  renameGroup(groupId: string, label: string, opts?: { recordHistory?: boolean }): FlowGroup | null {
+    return this.flow.renameGroup(groupId, label, opts);
+  }
+
+  nestGroup(
+    groupId: string,
+    parentGroupId: string | undefined
+  ): { ok: true; group: FlowGroup } | { ok: false; reason: string } {
+    return this.flow.nestGroup(groupId, parentGroupId);
+  }
+
+  setGroupCollapsed(groupId: string, collapsed: boolean): boolean {
+    return this.flow.setGroupCollapsed(groupId, collapsed);
+  }
+
+  toggleGroupCollapsed(groupId: string): boolean {
+    return this.flow.toggleGroupCollapsed(groupId);
+  }
+
+  ungroup(groupId: string): boolean {
+    return this.flow.ungroup(groupId);
+  }
+
+  alignSelection(command: FlowAlignCommand): string[] {
+    return this.flow.alignSelection(command);
+  }
+
+  distributeSelection(axis: FlowDistributeAxis): string[] {
+    return this.flow.distributeSelection(axis);
+  }
+
+  matchSelectionSize(
+    mode: FlowMatchSizeMode,
+    opts?: { referenceNodeId?: string }
+  ): string[] {
+    return this.flow.matchSelectionSize(mode, opts);
+  }
+
+  resizeNode(
+    nodeId: string,
+    size: { width?: number; height?: number },
+    opts?: { commit?: boolean; recordHistory?: boolean }
+  ): FlowNode | null {
+    return this.flow.resizeNode(nodeId, size, opts);
   }
 
   undo(): boolean {
@@ -802,6 +1103,98 @@ export class PallattuFlowEditor {
 
   exportPngDataUrl(width = 1200, height = 800): Promise<string> {
     return this.flow.exportPngDataUrl(width, height);
+  }
+
+  getDocumentSnapshot(opts?: { includeViewport?: boolean }): FlowGraphConfig {
+    return this.flow.exportDocument(opts);
+  }
+
+  exportJson(opts?: { includeViewport?: boolean; indent?: number }): string {
+    return this.flow.exportJson(opts);
+  }
+
+  downloadJson(
+    filename = 'pallattu-flow.json',
+    opts?: { includeViewport?: boolean; indent?: number }
+  ): string {
+    return this.flow.downloadJson(filename, opts);
+  }
+
+  previewImportJson(raw: string): FlowJsonImportPreviewResult {
+    return previewFlowJsonImport(raw);
+  }
+
+  importJson(
+    input: string | FlowGraphConfig,
+    opts?: { recordHistory?: boolean; restoreViewport?: boolean }
+  ): FlowJsonImportPreviewResult {
+    if (this.destroyed) {
+      return {
+        ok: false,
+        error: 'Editor is destroyed.',
+        issues: [{ path: '', code: 'DESTROYED', message: 'Editor is destroyed.' }],
+      };
+    }
+    const msgs = this.getEditorMessages();
+    const res = this.flow.importDocument(input, opts);
+    if (!res.ok) {
+      this.setDocumentError(msgs.importFailed.replace('{reason}', res.error));
+      return res;
+    }
+    this.setDocumentError(null);
+    const state = this.flow.getState();
+    this.activeDslKind =
+      (state.diagramKind as FlowDiagramKind | undefined) ?? this.inferKindFromFields(state);
+    this.syncCanvasToDsl(true);
+    this.palette.refresh();
+    this.inspector.refresh();
+    this.syncToolbarState();
+    this.announce(msgs.importedDocument);
+    return res;
+  }
+
+  isDirty(): boolean {
+    return this.flow.isDirty();
+  }
+
+  markSaved(): void {
+    this.flow.markSaved();
+    this.setDocumentError(null);
+    this.syncToolbarState();
+  }
+
+  async saveDocument(opts?: { includeViewport?: boolean; indent?: number }): Promise<boolean> {
+    if (this.destroyed) return false;
+    const msgs = this.getEditorMessages();
+    try {
+      const snapshot = this.getDocumentSnapshot({ includeViewport: opts?.includeViewport ?? true });
+      const json = this.exportJson({ includeViewport: opts?.includeViewport ?? true, indent: opts?.indent ?? 2 });
+      if (this.options.onSave) {
+        await this.options.onSave(snapshot, json);
+      }
+      this.flow.markSaved();
+      this.setDocumentError(null);
+      this.syncToolbarState();
+      this.announce(msgs.savedDocumentNotice);
+      return true;
+    } catch (err) {
+      const message = err instanceof Error ? err.message : 'Host save failed.';
+      this.setDocumentError(msgs.saveFailed.replace('{reason}', message));
+      this.options.onError?.(err instanceof Error ? err : new Error(message));
+      this.syncToolbarState();
+      return false;
+    }
+  }
+
+  private setDocumentError(message: string | null): void {
+    if (!this.docErrorBanner) return;
+    if (message) {
+      this.docErrorBanner.textContent = message;
+      this.docErrorBanner.hidden = false;
+    } else {
+      this.docErrorBanner.textContent = '';
+      this.docErrorBanner.hidden = true;
+    }
   }
 
   update(nextOptions: Partial<PallattuFlowEditorOptions>): void {
@@ -839,6 +1232,8 @@ export class PallattuFlowEditor {
       onConnect: _ocn,
       onViewportChange: _ov,
       onFullscreenChange: _of,
+      onDirtyChange: _odc,
+      onSave: _osv,
       onError: _oe,
       ...flowOpts
     } = nextOptions;
@@ -865,6 +1260,7 @@ export class PallattuFlowEditor {
       this.activeDslKind = (state.diagramKind as FlowDiagramKind | undefined) ?? this.inferKindFromFields(state);
       this.syncCanvasToDsl(true);
     }
+    this.refreshTopbarLabels();
     this.palette.refresh();
     this.inspector.refresh();
     this.dslPane?.refreshLabels();

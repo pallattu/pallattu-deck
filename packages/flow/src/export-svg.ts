@@ -1,11 +1,14 @@
+import { buildFlowSvgDescription } from './accessibility.js';
 import {
   detectSpecialDiagramKind,
+  formatMissingFlowRendererMessage,
   hasSpecialDiagram,
   resolveFlowSpecialRenderer,
   type FlowSpecialRendererEntry,
 } from './flow-registry.js';
 import { buildFlowNodeIconSvgMarkup } from './icons.js';
 import { DEFAULT_NODE_HEIGHT, DEFAULT_NODE_WIDTH, computeGraphBounds, computeGroupBounds } from './layout.js';
+import { resolveCollapsedRoutingGraph } from './group-ops.js';
 import { resolvePortAnchor, routeAllFlowEdges } from './routing.js';
 import {
   buildEdgeMarkerSvgDefs,
@@ -79,20 +82,31 @@ export function buildFlowSvgMarkup(
 ): string {
   const theme: FlowTheme = options.theme ?? 'light';
   const direction: FlowLayoutDirection = options.direction ?? 'LR';
+  const baseId = options.idPrefix ? `${options.idPrefix}` : 'pf-';
+  const svgTitleId = `${baseId}svg-title`;
+  const svgDescId = `${baseId}svg-desc`;
+  const svgDescription = buildFlowSvgDescription(graph, { direction });
   if (hasSpecialDiagram(graph)) {
     const renderer = resolveFlowSpecialRenderer(graph, options.renderers);
     if (renderer) {
-      return renderer.buildSvgMarkup(graph, {
+      const markup = renderer.buildSvgMarkup(graph, {
         theme,
         padding: options.padding,
         title: options.title,
         idPrefix: options.idPrefix,
       });
+      const kind = detectSpecialDiagramKind(graph) ?? 'diagram';
+      const svgTitle = options.title ?? `Flow ${kind} diagram`;
+      const descNodes = `<title id="${escapeXml(svgTitleId)}">${escapeXml(svgTitle)}</title><desc id="${escapeXml(svgDescId)}">${escapeXml(svgDescription)}</desc>`;
+      return markup.replace(/<svg\b([^>]*)>/, (_full, attrs: string) => {
+        const cleaned = attrs
+          .replace(/\s*aria-labelledby="[^"]*"/g, '')
+          .replace(/\s*aria-describedby="[^"]*"/g, '');
+        return `<svg${cleaned} aria-labelledby="${escapeXml(svgTitleId)}" aria-describedby="${escapeXml(svgDescId)}">${descNodes}`;
+      });
     }
     const kind = detectSpecialDiagramKind(graph) ?? 'special';
-    throw new Error(
-      `Renderer for "${kind}" diagram is not registered. Import "@pallattu/flow/${kind}", pass renderers in BuildFlowSvgOptions, or call registerFlowRenderers().`
-    );
+    throw new Error(formatMissingFlowRendererMessage(kind));
   }
   const padding = Math.max(16, options.padding ?? 32);
   const groups = graph.groups ?? [];
@@ -144,21 +158,31 @@ export function buildFlowSvgMarkup(
   }
 
   const markerPrefix = options.idPrefix ? `${options.idPrefix}marker-` : 'pf-marker-';
+  const svgTitle = options.title ?? 'Flow graph';
   const parts: string[] = [];
   parts.push(
-    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${minX} ${minY} ${width} ${height}" width="${width}" height="${height}" role="img" aria-label="${escapeXml(options.title ?? 'Flow graph')}">`
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${minX} ${minY} ${width} ${height}" width="${width}" height="${height}" role="img" aria-label="${escapeXml(svgTitle)}" aria-labelledby="${escapeXml(svgTitleId)}" aria-describedby="${escapeXml(svgDescId)}">`
+  );
+  parts.push(
+    `<title id="${escapeXml(svgTitleId)}">${escapeXml(svgTitle)}</title><desc id="${escapeXml(svgDescId)}">${escapeXml(svgDescription)}</desc>`
   );
   parts.push(`<defs>${buildEdgeMarkerSvgDefs(markerPrefix, colors.edge, colors.bg, usedMarkers)}</defs>`);
   parts.push(`<rect x="${minX}" y="${minY}" width="${width}" height="${height}" fill="${colors.bg}"/>`);
 
   const groupBounds = computeGroupBounds(graph.nodes, groups, DEFAULT_NODE_WIDTH, DEFAULT_NODE_HEIGHT, layoutOpts);
+  const { visibleNodes, visibleEdges, routingNodes } = resolveCollapsedRoutingGraph(
+    graph.nodes,
+    graph.edges,
+    groups,
+    groupBounds
+  );
   const isSwimlane = graph.layoutMode === 'swimlane';
   for (const gb of groupBounds) {
     if (gb.variant === 'package') {
       const tabW = Math.min(Math.max(88, gb.label.length * 7.5 + 24), Math.max(72, gb.width - 24));
       const tabH = 22;
       parts.push(
-        `<g data-group-id="${escapeXml(gb.groupId)}" data-variant="package">` +
+        `<g data-group-id="${escapeXml(gb.groupId)}" data-variant="package"${gb.collapsed ? ' data-collapsed="true"' : ''}>` +
           `<rect x="${gb.x}" y="${gb.y}" width="${tabW}" height="${tabH}" rx="4" fill="${colors.nodeBg}" stroke="${colors.groupBorder}"/>` +
           `<rect x="${gb.x}" y="${gb.y + tabH - 1}" width="${gb.width}" height="${Math.max(24, gb.height - tabH + 1)}" rx="6" fill="${colors.groupBg}" stroke="${colors.groupBorder}"/>` +
           `<text x="${gb.x + 10}" y="${gb.y + 15}" fill="${colors.text}" font-family="system-ui, sans-serif" font-size="11" font-weight="600">${escapeXml(gb.label)}</text>` +
@@ -168,7 +192,7 @@ export function buildFlowSvgMarkup(
     }
     if (gb.variant === 'composite') {
       parts.push(
-        `<g data-group-id="${escapeXml(gb.groupId)}" data-variant="composite">` +
+        `<g data-group-id="${escapeXml(gb.groupId)}" data-variant="composite"${gb.collapsed ? ' data-collapsed="true"' : ''}>` +
           `<rect x="${gb.x}" y="${gb.y}" width="${gb.width}" height="${gb.height}" rx="6" fill="${colors.groupBg}" stroke="${colors.groupBorder}" stroke-width="1.5"/>` +
           `<line x1="${gb.x}" y1="${gb.y + 26}" x2="${gb.x + gb.width}" y2="${gb.y + 26}" stroke="${colors.groupBorder}" stroke-width="1"/>` +
           `<text x="${gb.x + 12}" y="${gb.y + 17}" fill="${colors.text}" font-family="system-ui, sans-serif" font-size="11.5" font-weight="700">${escapeXml(gb.label)}</text>` +
@@ -178,15 +202,15 @@ export function buildFlowSvgMarkup(
     }
     const dash = isSwimlane ? '' : ' stroke-dasharray="6 4"';
     parts.push(
-      `<g data-group-id="${escapeXml(gb.groupId)}"${isSwimlane ? ' data-lane="true"' : ''}>` +
+      `<g data-group-id="${escapeXml(gb.groupId)}"${isSwimlane ? ' data-lane="true"' : ''}${gb.collapsed ? ' data-collapsed="true"' : ''}>` +
         `<rect x="${gb.x}" y="${gb.y}" width="${gb.width}" height="${gb.height}" rx="10" fill="${colors.groupBg}" stroke="${colors.groupBorder}"${dash}/>` +
         `<text x="${gb.x + 12}" y="${gb.y + 18}" fill="${colors.textMuted}" font-family="system-ui, sans-serif" font-size="11" font-weight="600">${escapeXml(gb.label)}</text>` +
         `</g>`
     );
   }
 
-  const routedEdges = routeAllFlowEdges(graph.nodes, graph.edges, { direction });
-  const edgeMap = new Map(graph.edges.map((e) => [e.id, e]));
+  const routedEdges = routeAllFlowEdges(routingNodes, visibleEdges, { direction });
+  const edgeMap = new Map(visibleEdges.map((e) => [e.id, e]));
   for (const routed of routedEdges) {
     const edge = edgeMap.get(routed.edgeId);
     const dash = strokeDashArrayForLineStyle(edge?.lineStyle);
@@ -236,7 +260,7 @@ export function buildFlowSvgMarkup(
     parts.push('</g>');
   }
 
-  for (const node of graph.nodes) {
+  for (const node of visibleNodes) {
     const { width: nw, height: nh } = resolveNodeSize(node, DEFAULT_NODE_WIDTH, DEFAULT_NODE_HEIGHT);
     const shape: FlowNodeShape = node.shape ?? 'rounded';
     const strokeColor = sanitizeFlowColor(node.color) ?? colors.nodeBorder;

@@ -2428,3 +2428,36 @@ body.dark .inline-fw-btn[aria-pressed="true"] {
   line-height: 1.5;
   color: var(--text-muted);
 }
+
+/* CSS child visibility for non-reparented inline doc cards & Studio workspace */
+.demo-card[data-inline-docs]:not([data-component-view="demos"]) > :not(.demo-card-header):not(.component-view-bar):not(.component-overview-pane):not(.component-api-pane):not(.component-a11y-pane) {
+  display: none !important;
+}
+.demo-card[data-inline-docs]:not([data-component-view="demos"]) .card-code-toggle {
+  display: none;
+}
+
+.studio-inline-tabs-bar {
+  margin: 0 0 12px;
+  padding: 6px 10px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+
+body.studio-doc-view .playground-bar,
+#tab-studio[data-studio-view]:not([data-studio-view="demos"]) #returns-guide-banner,
+#tab-studio[data-studio-view]:not([data-studio-view="demos"]) #deck-mount,
+#tab-studio[data-studio-view]:not([data-studio-view="demos"]) #studio-code-panel,
+#tab-studio[data-studio-view]:not([data-studio-view="demos"]) > .code-drawer {
+  display: none !important;
+}
+
+#tab-studio[data-studio-view]:not([data-studio-view="demos"]) .component-overview-pane,
+#tab-studio[data-studio-view]:not([data-studio-view="demos"]) .component-api-pane,
+#tab-studio[data-studio-view]:not([data-studio-view="demos"]) .component-a11y-pane {
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 16px;
+}

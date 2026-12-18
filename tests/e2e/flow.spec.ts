@@ -627,7 +627,9 @@ test.describe('Standalone PallattuFlow E2E & WCAG 2.2 AA (@pallattu/flow)', () =
     const seqCanvasBox = await seqCard.locator('#flow-dsl-canvas-sequence .pf-root').boundingBox();
     expect(Math.abs(seqTextareaBox!.y - seqCanvasBox!.y)).toBeLessThanOrEqual(2);
     await seqCard.locator('button[data-doc="flow-sequence-swimlane-api"]').click();
-    await expect(page.locator('#docs-content-root')).toContainText('Fullscreen Canvas Mode');
+    const seqDemoCard = seqCard.locator('xpath=ancestor::div[contains(@class, "demo-card")]');
+    await expect(seqDemoCard.locator('[data-component-tab="api"]')).toHaveAttribute('aria-selected', 'true');
+    await expect(seqDemoCard.locator('.component-api-pane')).toContainText('Fullscreen Canvas Mode');
 
     // 9. Dedicated Swimlane Process page
     await page.goto('http://127.0.0.1:4173/#example/standalone-flow-swimlane');
@@ -892,7 +894,7 @@ test.describe('Standalone PallattuFlow E2E & WCAG 2.2 AA (@pallattu/flow)', () =
     const cmpCard = page.locator('#standalone-flow-component');
     await cmpCard.locator('.pf-node').first().waitFor();
     await expect(cmpCard.locator('.pf-node[data-uml-component="uml_component"]')).toHaveCount(3);
-    await expect(cmpCard.locator('.pf-node[data-uml-component="uml_component"] .pf-port')).toHaveCount(6);
+    await expect(cmpCard.locator('.pf-node-wrapper[data-uml-component="uml_component"] .pf-port')).toHaveCount(6);
     await expect(cmpCard.locator('.pf-node-stereotype').first()).toContainText('<<component>>');
     await expect(cmpCard.locator('path[marker-end*="lollipop"]')).toHaveCount(1);
     await expect(cmpCard.locator('path[marker-end*="socket"]')).toHaveCount(2);
@@ -1011,7 +1013,7 @@ test.describe('Standalone PallattuFlow E2E & WCAG 2.2 AA (@pallattu/flow)', () =
     const compStrCard = page.locator('#standalone-flow-composite');
     await compStrCard.locator('.pf-group[data-variant="composite"]').first().waitFor();
     await expect(compStrCard.locator('.pf-node[data-uml-composite="uml_composite_part"]')).toHaveCount(2);
-    await expect(compStrCard.locator('.pf-node[data-uml-composite="uml_composite_part"] .pf-port')).toHaveCount(3);
+    await expect(compStrCard.locator('.pf-node-wrapper[data-uml-composite="uml_composite_part"] .pf-port')).toHaveCount(3);
     const compStrLabelColor = await compStrCard
       .locator('.pf-group[data-variant="composite"] > .pf-group-label')
       .first()
@@ -1065,64 +1067,50 @@ test.describe('Standalone PallattuFlow E2E & WCAG 2.2 AA (@pallattu/flow)', () =
     expect(mdBtnYs.length).toBeGreaterThanOrEqual(4);
     expect(Math.abs(mdBtnYs[0]! - mdBtnYs[mdBtnYs.length - 1]!)).toBeLessThanOrEqual(2);
 
-    // 11. Split Flow API documentation sidebar entries
+    // 11. Unified Flow Accessibility, Modular Imports, and diagram API deep links
     const flowSidebar = page.locator('.sidebar-product-panel[data-sidebar-product="flow"]');
-    await flowSidebar.locator('button[data-doc="flow-shapes-edges-api"]').click();
-    await expect(page.locator('#docs-content-root h2')).toHaveText('Diagram Shapes & Edge Markers');
-    await flowSidebar.locator('button[data-doc="flow-dsl-api"]').click();
-    await expect(page.locator('#docs-content-root')).toContainText('Two-Way Text & Visual Diagram Authoring');
-    await flowSidebar.locator('button[data-doc="flow-sequence-swimlane-api"]').click();
-    await expect(page.locator('#docs-content-root')).toContainText('Fullscreen Canvas Mode');
-    await flowSidebar.locator('button[data-doc="flow-gitgraph-api"]').click();
-    await expect(page.locator('#docs-content-root')).toContainText('layoutGitGraph');
-    await flowSidebar.locator('button[data-doc="flow-timeline-api"]').click();
-    await expect(page.locator('#docs-content-root')).toContainText('layoutTimelineDiagram');
-    await flowSidebar.locator('button[data-doc="flow-journey-api"]').click();
-    await expect(page.locator('#docs-content-root')).toContainText('layoutJourneyDiagram');
-    await flowSidebar.locator('button[data-doc="flow-c4-api"]').click();
-    await expect(page.locator('#docs-content-root')).toContainText('system_boundary');
-    await flowSidebar.locator('button[data-doc="flow-deploy-api"]').click();
-    await expect(page.locator('#docs-content-root')).toContainText('FlowNodeIcon');
-    await flowSidebar.locator('button[data-doc="flow-packet-api"]').click();
-    await expect(page.locator('#docs-content-root')).toContainText('layoutPacketDiagram');
-    await flowSidebar.locator('button[data-doc="flow-bpmn-api"]').click();
-    await expect(page.locator('#docs-content-root')).toContainText('xor_gateway');
-    await flowSidebar.locator('button[data-doc="flow-req-api"]').click();
-    await expect(page.locator('#docs-content-root')).toContainText('verifymethod');
-    await flowSidebar.locator('button[data-doc="flow-quadrant-api"]').click();
-    await expect(page.locator('#docs-content-root')).toContainText('layoutQuadrantDiagram');
-    await flowSidebar.locator('button[data-doc="flow-usecase-api"]').click();
-    await expect(page.locator('#docs-content-root')).toContainText('generalizes');
-    await flowSidebar.locator('button[data-doc="flow-activity-api"]').click();
-    await expect(page.locator('#docs-content-root')).toContainText('send_signal');
-    await flowSidebar.locator('button[data-doc="flow-component-api"]').click();
-    await expect(page.locator('#docs-content-root')).toContainText('lollipop');
-    await flowSidebar.locator('button[data-doc="flow-object-api"]').click();
-    await expect(page.locator('#docs-content-root')).toContainText('FlowObjectSlot');
-    await flowSidebar.locator('button[data-doc="flow-package-api"]').click();
-    await expect(page.locator('#docs-content-root')).toContainText('parentGroupId');
-    await flowSidebar.locator('button[data-doc="flow-timing-api"]').click();
-    await expect(page.locator('#docs-content-root')).toContainText('layoutTimingDiagram');
-    await flowSidebar.locator('button[data-doc="flow-communication-api"]').click();
-    await expect(page.locator('#docs-content-root')).toContainText('submitOrder');
-    await flowSidebar.locator('button[data-doc="flow-interaction-api"]').click();
-    await expect(page.locator('#docs-content-root')).toContainText('interactionFrame');
-    await flowSidebar.locator('button[data-doc="flow-composite-api"]').click();
-    await expect(page.locator('#docs-content-root')).toContainText('OrderProcessor');
-    await flowSidebar.locator('button[data-doc="flow-profile-api"]').click();
-    await expect(page.locator('#docs-content-root')).toContainText('filledTriangle');
-    await flowSidebar.locator('button[data-doc="flow-markdown-api"]').click();
-    const mdDocs = page.locator('#docs-content-root');
-    await expect(mdDocs).toContainText('renderFlowBlockToSvg');
-    await expect(mdDocs).toContainText('renderFlowBlocks');
-    await expect(mdDocs).toContainText('remarkPallattuFlow');
-    await expect(mdDocs).toContainText('markdownItPallattuFlow');
-    await flowSidebar.locator('button[data-doc="flow-ui-wc-api"]').click();
-    const wcDocs = page.locator('#docs-content-root');
-    await expect(wcDocs).toContainText('showMinimap');
-    await expect(wcDocs).toContainText('toggleMinimap');
-    await expect(wcDocs).toContainText('snapToGrid');
-    await expect(wcDocs).toContainText('show-fullscreen');
+    await expect(flowSidebar.locator('[data-doc$="-api"]')).toHaveCount(1);
+    await flowSidebar.locator('button[data-doc="flow-accessibility"]').click();
+    await expect(page.locator('#docs-content-root h2')).toHaveText('Flow Accessibility (WCAG 2.2 AA)');
+    await flowSidebar.locator('button[data-doc="flow-modular-api"]').click();
+    await expect(page.locator('#docs-content-root h2')).toContainText('Modular');
+
+    const flowApiChecks: ReadonlyArray<[string, string, string[]]> = [
+      ['flow-shapes-edges-api', 'standalone-flow-shapes', ['Diagram Shapes & Edge Markers']],
+      ['flow-dsl-api', 'standalone-flow-dsl-flowchart', ['Two-Way Text & Visual Diagram Authoring']],
+      ['flow-sequence-swimlane-api', 'standalone-flow-sequence', ['Fullscreen Canvas Mode']],
+      ['flow-gitgraph-api', 'standalone-flow-gitgraph', ['layoutGitGraph']],
+      ['flow-timeline-api', 'standalone-flow-timeline', ['layoutTimelineDiagram']],
+      ['flow-journey-api', 'standalone-flow-journey', ['layoutJourneyDiagram']],
+      ['flow-c4-api', 'standalone-flow-c4', ['system_boundary']],
+      ['flow-deploy-api', 'standalone-flow-deploy', ['FlowNodeIcon']],
+      ['flow-packet-api', 'standalone-flow-packet', ['layoutPacketDiagram']],
+      ['flow-bpmn-api', 'standalone-flow-bpmn', ['xor_gateway']],
+      ['flow-req-api', 'standalone-flow-req', ['verifymethod']],
+      ['flow-quadrant-api', 'standalone-flow-quadrant', ['layoutQuadrantDiagram']],
+      ['flow-usecase-api', 'standalone-flow-usecase', ['generalizes']],
+      ['flow-activity-api', 'standalone-flow-activity', ['send_signal']],
+      ['flow-component-api', 'standalone-flow-component', ['lollipop']],
+      ['flow-object-api', 'standalone-flow-object', ['FlowObjectSlot']],
+      ['flow-package-api', 'standalone-flow-package', ['parentGroupId']],
+      ['flow-timing-api', 'standalone-flow-timing', ['layoutTimingDiagram']],
+      ['flow-communication-api', 'standalone-flow-communication', ['submitOrder']],
+      ['flow-interaction-api', 'standalone-flow-interaction', ['interactionFrame']],
+      ['flow-composite-api', 'standalone-flow-composite', ['OrderProcessor']],
+      ['flow-profile-api', 'standalone-flow-profile', ['filledTriangle']],
+      ['flow-markdown-api', 'standalone-flow-markdown', ['renderFlowBlockToSvg', 'renderFlowBlocks', 'remarkPallattuFlow', 'markdownItPallattuFlow']],
+      ['flow-ui-wc-api', 'standalone-flow-wc', ['showMinimap', 'toggleMinimap', 'snapToGrid', 'show-fullscreen']],
+    ];
+
+    for (const [docId, mountId, expectedTokens] of flowApiChecks) {
+      await page.goto(`http://127.0.0.1:4173/#docs/${docId}`);
+      const card = page.locator(`#${mountId}`).locator('xpath=ancestor::div[contains(@class, "demo-card")]');
+      await expect(card.locator('[data-component-tab="api"]')).toHaveAttribute('aria-selected', 'true');
+      const apiPane = card.locator('.component-api-pane');
+      for (const token of expectedTokens) {
+        await expect(apiPane).toContainText(token);
+      }
+    }
 
     expect(consoleErrors).toEqual([]);
     expect(pageErrors).toEqual([]);

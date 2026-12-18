@@ -86,8 +86,13 @@ const FLOW_EDITOR_CSS = `
   cursor: pointer;
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 5px;
   line-height: 1.3;
+  max-width: 100%;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  text-align: center;
 }
 .pfe-btn:hover:not(:disabled) {
   border-color: var(--pfe-accent);
@@ -197,6 +202,10 @@ const FLOW_EDITOR_CSS = `
 }
 .pfe-palette-item svg {
   flex-shrink: 0;
+}
+.pfe-palette-item span {
+  max-width: 100%;
+  overflow-wrap: anywhere;
 }
 .pfe-center {
   display: flex;
@@ -310,6 +319,7 @@ const FLOW_EDITOR_CSS = `
   font-size: 11.5px;
   font-weight: 600;
   color: var(--pfe-text-muted);
+  overflow-wrap: anywhere;
 }
 .pfe-input,
 .pfe-select {
@@ -364,10 +374,97 @@ const FLOW_EDITOR_CSS = `
   outline: 2px solid var(--pfe-accent);
   outline-offset: 2px;
 }
+.pfe-coord-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.pfe-move-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 4px;
+}
 .pfe-hint {
   margin: 0;
   font-size: 12px;
   color: var(--pfe-text-muted);
+  overflow-wrap: anywhere;
+}
+.pfe-doc-error,
+.pfe-reconnect-error {
+  padding: 6px 10px;
+  border-radius: 6px;
+  border: 1px solid var(--pfe-danger-border);
+  background: var(--pfe-danger-bg);
+  color: var(--pfe-danger);
+  font-size: 12px;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+.pfe-doc-error {
+  margin: 0;
+  border-radius: 0;
+  border-left: none;
+  border-right: none;
+  border-top: none;
+}
+.pfe-dirty-badge[data-dirty="true"] {
+  background: #fef3c7;
+  color: #92400e;
+  border-color: #f59e0b;
+}
+[data-theme="dark"] .pfe-dirty-badge[data-dirty="true"],
+.pfe-root[data-theme="dark"] .pfe-dirty-badge[data-dirty="true"] {
+  background: rgba(180, 83, 9, 0.32);
+  color: #fde68a;
+  border-color: #d97706;
+}
+.pfe-ports-section,
+.pfe-endpoints-section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 6px;
+  border-top: 1px solid var(--pfe-border);
+}
+.pfe-section-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+.pfe-port-card {
+  border: 1px solid var(--pfe-border);
+  border-radius: 6px;
+  background: var(--pfe-bg);
+  padding: 6px 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.pfe-port-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--pfe-text-muted);
+}
+.pfe-port-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+.pfe-row-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.pfe-btn-compact {
+  padding: 2px 6px;
+  min-height: 22px;
+  font-size: 11px;
 }
 .pfe-sr-only {
   position: absolute;

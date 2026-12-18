@@ -3,10 +3,11 @@ import { computeAlignmentGuides, portCandidateKey, type DraftEdgePreview, type F
 import { resolvePortAnchor } from './routing.js';
 import { resolveNodeSize } from './shapes.js';
 import type { FlowEdge, FlowLayoutDirection, FlowNode, FlowPoint, FlowPortSide, FlowRect } from './types.js';
-import type { FlowAlignmentGuide, FlowViewport } from './ui-types.js';
+import type { FlowAlignmentGuide, FlowMessages, FlowViewport } from './ui-types.js';
 import { canConnectPorts } from './validate.js';
 
 export interface FlowInteractionCallbacks {
+  getMessages: () => FlowMessages;
   getState: () => {
     nodes: FlowNode[];
     edges: FlowEdge[];
@@ -25,14 +26,24 @@ export interface FlowInteractionCallbacks {
     draftEdge?: DraftEdgePreview | null;
     portCandidates?: Map<string, 'valid' | 'invalid'>;
     pendingPortKey?: string | null;
+    pendingReconnect?: { edgeId: string; endpoint: 'source' | 'target' } | null;
     marqueeRect?: FlowRect | null;
   }) => void;
   setViewport: (viewport: FlowViewport) => void;
   setSelection: (nodeIds: string[], edgeIds: string[]) => void;
   beginDragHistory: () => void;
-  moveNodes: (updates: ReadonlyMap<string, FlowPoint>, commit: boolean, action: 'move' | 'keyboard') => void;
+  moveNodes: (
+    updates: ReadonlyMap<string, FlowPoint>,
+    commit: boolean,
+    action: 'move' | 'keyboard',
+    guides?: FlowAlignmentGuide[]
+  ) => void;
   cancelPendingHistory: () => void;
   connectPorts: (sourceNodeId: string, sourcePortId: string | undefined, targetNodeId: string, targetPortId: string | undefined) => void;
+  reconnectEdge?: (
+    edgeId: string,
+    endpoints: { sourceNodeId?: string; sourcePortId?: string; targetNodeId?: string; targetPortId?: string }
+  ) => { ok: boolean; reason?: string };
   rejectPortConnection: (reason: string) => void;
   announceStatus?: (message: string) => void;
   announceLockedNode: (label: string) => void;
@@ -44,7 +55,32 @@ export interface FlowInteractionCallbacks {
   autoLayout: () => void;
   exportSvg: () => void;
   toggleMinimap: () => void;
+  toggleTextView: () => void;
+  toggleFindPanel?: () => void;
+  setFindPanelVisible?: (visible: boolean) => void;
+  searchNodes?: (query: string) => void;
+  focusSearchResult?: (nodeId: string) => void;
+  traceDependencies?: (nodeId: string, direction: 'incoming' | 'outgoing' | 'both') => void;
+  clearHighlight?: () => void;
+  restoreViewportBeforeSearch?: () => void;
+  copySelection?: () => void;
+  pasteClipboard?: () => void;
+  duplicateSelection?: () => void;
+  toggleGroupCollapsed?: (groupId: string) => void;
+  moveSelectionBetweenGroups?: (delta: -1 | 1) => void;
+  resizeNode?: (nodeId: string, size: { width: number; height: number }, commit: boolean) => void;
+  addEdgeWaypoint?: (edgeId: string, point?: FlowPoint, insertIndex?: number) => unknown;
+  moveEdgeWaypoint?: (edgeId: string, index: number, point: FlowPoint, commit: boolean) => unknown;
+  removeEdgeWaypoint?: (edgeId: string, index: number) => void;
+  setEdgeWaypoints?: (edgeId: string, waypoints: readonly FlowPoint[], commit: boolean) => void;
+  resetEdgeWaypoints?: (edgeId: string) => void;
+  focusEdge?: (edgeId: string) => boolean;
+  focusEdgeWaypoint?: (edgeId: string, index: number) => boolean;
   toggleFullscreen: () => void;
+  panBy: (dx: number, dy: number) => void;
+  nudgeSelection: (dx: number, dy: number) => void;
+  selectAndFocusNode: (nodeId: string) => void;
+  selectAndFocusEdge: (edgeId: string) => void;
   isFullscreen: () => boolean;
 }
 
@@ -67,6 +103,7 @@ type DragSession =
       startClient: FlowPoint;
       initialPositions: Map<string, FlowPoint>;
       moved: boolean;
+      narrowToNodeId?: string;
     }
   | {
       kind: 'connect';
@@ -79,6 +116,38 @@ type DragSession =
       currentWorld: FlowPoint;
       hoveredTarget: { nodeId: string; portId: string | undefined; valid: boolean; reason?: string } | null;
       candidates: Map<string, 'valid' | 'invalid'>;
+    }
+  | {
+      kind: 'reconnect';
+      pointerId: number;
+      edgeId: string;
+      endpoint: 'source' | 'target';
+      fixedAnchor: FlowPoint;
+      startClient: FlowPoint;
+      moved: boolean;
+      currentWorld: FlowPoint;
+      hoveredTarget: { nodeId: string; portId: string | undefined; valid: boolean; reason?: string } | null;
+      candidates: Map<string, 'valid' | 'invalid'>;
+    }
+  | {
+      kind: 'resize';
+      pointerId: number;
+      nodeId: string;
+      startClient: FlowPoint;
+      initialSize: { width: number; height: number };
+      currentSize: { width: number; height: number };
+      moved: boolean;
+    }
+  | {
+      kind: 'waypoint';
+      pointerId: number;
+      edgeId: string;
+      index: number;
+      startClient: FlowPoint;
+      initialWaypoints: FlowPoint[];
+      initialPoint: FlowPoint;
+      currentPoint: FlowPoint;
+      moved: boolean;
     }
   | {
       kind: 'minimap';
@@ -101,7 +170,31 @@ export function attachFlowInteractions(
     sourceNodeId: string;
     sourcePortId: string | undefined;
   } | null = null;
+  let pendingReconnect: {
+    edgeId: string;
+    endpoint: 'source' | 'target';
+  } | null = null;
   const win = dom.root.ownerDocument.defaultView;
+
+  const computeReconnectCandidates = (
+    s: ReturnType<FlowInteractionCallbacks['getState']>,
+    edgeId: string,
+    endpoint: 'source' | 'target'
+  ): Map<string, 'valid' | 'invalid'> => {
+    const edge = s.edges.find((e) => e.id === edgeId);
+    const candidates = new Map<string, 'valid' | 'invalid'>();
+    if (!edge) return candidates;
+    for (const n of s.nodes) {
+      for (const p of n.ports ?? []) {
+        const res =
+          endpoint === 'source'
+            ? canConnectPorts(s.nodes, s.edges, n.id, p.id, edge.targetNodeId, edge.targetPortId, edgeId)
+            : canConnectPorts(s.nodes, s.edges, edge.sourceNodeId, edge.sourcePortId, n.id, p.id, edgeId);
+        candidates.set(portCandidateKey(n.id, p.id), res.compatible ? 'valid' : 'invalid');
+      }
+    }
+    return candidates;
+  };
 
   const computePortCandidates = (
     s: ReturnType<FlowInteractionCallbacks['getState']>,
@@ -149,11 +242,36 @@ export function attachFlowInteractions(
   };
 
   const clearPendingConnect = (announceCancelled = false): void => {
+    const hadReconnect = pendingReconnect !== null;
+    if (pendingReconnect) {
+      pendingReconnect = null;
+      cb.setPreview({ draftEdge: null, portCandidates: new Map(), pendingPortKey: null, pendingReconnect: null });
+      if (announceCancelled) {
+        cb.announceStatus?.(cb.getMessages().reconnectCancelled);
+      }
+      return;
+    }
     if (!pendingConnect) return;
     pendingConnect = null;
-    cb.setPreview({ draftEdge: null, portCandidates: new Map(), pendingPortKey: null });
-    if (announceCancelled) {
-      cb.announceStatus?.('Connection cancelled.');
+    cb.setPreview({ draftEdge: null, portCandidates: new Map(), pendingPortKey: null, pendingReconnect: null });
+    if (announceCancelled && !hadReconnect) {
+      cb.announceStatus?.(cb.getMessages().connectionCancelled);
+    }
+  };
+
+  const commitReconnectToNodePort = (
+    edgeId: string,
+    endpoint: 'source' | 'target',
+    nodeId: string,
+    portId: string | undefined
+  ): void => {
+    const endpoints =
+      endpoint === 'source'
+        ? { sourceNodeId: nodeId, sourcePortId: portId }
+        : { targetNodeId: nodeId, targetPortId: portId };
+    const res = cb.reconnectEdge?.(edgeId, endpoints);
+    if (res && !res.ok && res.reason) {
+      cb.rejectPortConnection(res.reason);
     }
   };
 
@@ -163,6 +281,13 @@ export function attachFlowInteractions(
     portId: string | undefined
   ): void => {
     if (!s.editable) return;
+    if (pendingReconnect) {
+      const recon = pendingReconnect;
+      pendingReconnect = null;
+      cb.setPreview({ draftEdge: null, portCandidates: new Map(), pendingPortKey: null, pendingReconnect: null });
+      commitReconnectToNodePort(recon.edgeId, recon.endpoint, nodeId, portId);
+      return;
+    }
     if (!pendingConnect) {
       const candidates = computePortCandidates(s, nodeId, portId);
       pendingConnect = { sourceNodeId: nodeId, sourcePortId: portId };
@@ -171,7 +296,7 @@ export function attachFlowInteractions(
         portCandidates: candidates,
         pendingPortKey: portCandidateKey(nodeId, portId),
       });
-      cb.announceStatus?.('Connection started. Activate a compatible target port or press Escape to cancel.');
+      cb.announceStatus?.(cb.getMessages().connectionStarted);
       return;
     }
     if (pendingConnect.sourceNodeId === nodeId && pendingConnect.sourcePortId === portId) {
@@ -234,8 +359,43 @@ export function attachFlowInteractions(
     else if (action === 'undo') cb.undo();
     else if (action === 'redo') cb.redo();
     else if (action === 'export-svg') cb.exportSvg();
+    else if (action === 'toggle-text-view') cb.toggleTextView();
+    else if (action === 'toggle-find') {
+      cb.toggleFindPanel?.();
+      const input = dom.findPanel.querySelector<HTMLInputElement>('[data-pf-find-input]');
+      if (!dom.findPanel.hidden && input) {
+        input.focus({ preventScroll: true });
+      }
+    }
     else if (action === 'toggle-minimap') cb.toggleMinimap();
     else if (action === 'toggle-fullscreen') cb.toggleFullscreen();
+  };
+
+  const onMoveBarClick = (e: MouseEvent): void => {
+    const target = e.target as HTMLElement | null;
+    const btn = target?.closest<HTMLButtonElement>('button[data-move-dir]');
+    if (!btn || btn.disabled) return;
+    const s = cb.getState();
+    const step = e.shiftKey ? Math.max(20, s.gridSize * 2) : Math.max(8, s.gridSize);
+    const dir = btn.dataset.moveDir;
+    const dx = dir === 'left' ? -step : dir === 'right' ? step : 0;
+    const dy = dir === 'up' ? -step : dir === 'down' ? step : 0;
+    if (dx !== 0 || dy !== 0) {
+      cb.nudgeSelection(dx, dy);
+    }
+  };
+
+  const onTextViewClick = (e: MouseEvent): void => {
+    const target = e.target as HTMLElement | null;
+    const nodeBtn = target?.closest<HTMLButtonElement>('button[data-pf-outline-node]');
+    if (nodeBtn?.dataset.pfOutlineNode) {
+      cb.selectAndFocusNode(nodeBtn.dataset.pfOutlineNode);
+      return;
+    }
+    const edgeBtn = target?.closest<HTMLButtonElement>('button[data-pf-outline-edge]');
+    if (edgeBtn?.dataset.pfOutlineEdge) {
+      cb.selectAndFocusEdge(edgeBtn.dataset.pfOutlineEdge);
+    }
   };
 
   const onPointerDown = (e: PointerEvent): void => {
@@ -250,8 +410,119 @@ export function attachFlowInteractions(
       panMinimapToClient(e.clientX, e.clientY);
       return;
     }
+    if (dom.moveBar.contains(target) || dom.findPanel.contains(target)) {
+      return;
+    }
+    const collapseBtn = target.closest<HTMLButtonElement>('.pf-group-collapse-btn');
+    if (collapseBtn && e.button === 0) {
+      e.preventDefault();
+      e.stopPropagation();
+      const gid = collapseBtn.dataset.groupCollapse;
+      if (gid) cb.toggleGroupCollapsed?.(gid);
+      return;
+    }
 
     const s = cb.getState();
+
+    const resizeHandle = target.closest<HTMLElement>('.pf-resize-handle');
+    if (resizeHandle && e.button === 0 && s.editable) {
+      e.preventDefault();
+      e.stopPropagation();
+      const nodeId = resizeHandle.dataset.nodeId;
+      const node = s.nodes.find((n) => n.id === nodeId);
+      if (!node || node.locked) return;
+      const initSize = resolveNodeSize(node, DEFAULT_NODE_WIDTH, DEFAULT_NODE_HEIGHT);
+      drag = {
+        kind: 'resize',
+        pointerId: e.pointerId,
+        nodeId: node.id,
+        startClient: { x: e.clientX, y: e.clientY },
+        initialSize: initSize,
+        currentSize: initSize,
+        moved: false,
+      };
+      return;
+    }
+
+    const waypointAdd = target.closest<SVGElement>('.pf-edge-waypoint-add');
+    if (waypointAdd && e.button === 0 && s.editable) {
+      e.preventDefault();
+      e.stopPropagation();
+      const edgeId = waypointAdd.getAttribute('data-edge-id');
+      if (edgeId) {
+        cb.addEdgeWaypoint?.(edgeId);
+      }
+      return;
+    }
+
+    const waypointHandle = target.closest<SVGElement>('.pf-edge-waypoint');
+    if (waypointHandle && e.button === 0 && s.editable) {
+      e.preventDefault();
+      e.stopPropagation();
+      const edgeId = waypointHandle.getAttribute('data-edge-id');
+      const idx = Number(waypointHandle.getAttribute('data-waypoint-index') ?? '-1');
+      const edge = edgeId ? s.edges.find((ed) => ed.id === edgeId) : undefined;
+      const wps = edge?.waypoints ?? [];
+      if (!edgeId || idx < 0 || idx >= wps.length) return;
+      const wp = wps[idx]!;
+      (waypointHandle as unknown as HTMLElement).focus?.({ preventScroll: true });
+      drag = {
+        kind: 'waypoint',
+        pointerId: e.pointerId,
+        edgeId,
+        index: idx,
+        startClient: { x: e.clientX, y: e.clientY },
+        initialWaypoints: wps.map((p) => ({ x: p.x, y: p.y })),
+        initialPoint: { x: wp.x, y: wp.y },
+        currentPoint: { x: wp.x, y: wp.y },
+        moved: false,
+      };
+      return;
+    }
+
+    const edgeHandle = target.closest<SVGElement>('.pf-edge-handle');
+    if (edgeHandle && e.button === 0 && s.editable) {
+      e.preventDefault();
+      e.stopPropagation();
+      const edgeId = edgeHandle.getAttribute('data-edge-id');
+      const endpoint = edgeHandle.getAttribute('data-endpoint') as 'source' | 'target' | null;
+      if (!edgeId || (endpoint !== 'source' && endpoint !== 'target')) return;
+      const edge = s.edges.find((ed) => ed.id === edgeId);
+      if (!edge) return;
+      const fixedNodeId = endpoint === 'source' ? edge.targetNodeId : edge.sourceNodeId;
+      const fixedPortId = endpoint === 'source' ? edge.targetPortId : edge.sourcePortId;
+      const fixedNode = s.nodes.find((n) => n.id === fixedNodeId);
+      if (!fixedNode) return;
+      const fixedPort = fixedNode.ports?.find((p) => p.id === fixedPortId);
+      const fixedAnchor = resolvePortAnchor(
+        fixedNode,
+        fixedPortId,
+        defaultSide(s.direction, fixedPort?.direction ?? (endpoint === 'source' ? 'in' : 'out')),
+        DEFAULT_NODE_WIDTH,
+        DEFAULT_NODE_HEIGHT,
+        s.direction
+      );
+      const candidates = computeReconnectCandidates(s, edgeId, endpoint);
+      const currentWorld = clientToWorld(e.clientX, e.clientY, s.viewport);
+      drag = {
+        kind: 'reconnect',
+        pointerId: e.pointerId,
+        edgeId,
+        endpoint,
+        fixedAnchor: { x: fixedAnchor.x, y: fixedAnchor.y },
+        startClient: { x: e.clientX, y: e.clientY },
+        moved: false,
+        currentWorld,
+        hoveredTarget: null,
+        candidates,
+      };
+      cb.setPreview({
+        portCandidates: candidates,
+        pendingReconnect: { edgeId, endpoint },
+        draftEdge: null,
+      });
+      return;
+    }
 
     const portBtn = target.closest<HTMLElement>('.pf-port');
     if (portBtn && e.button === 0 && s.editable) {
@@ -311,12 +582,20 @@ export function attachFlowInteractions(
       nodeCard.focus({ preventScroll: true });
 
       const nextSelected = new Set(s.selectedNodeIds);
+      let narrowToNodeId: string | undefined;
       if (e.shiftKey || e.metaKey || e.ctrlKey) {
         if (nextSelected.has(nodeId)) nextSelected.delete(nodeId);
         else nextSelected.add(nodeId);
       } else if (!nextSelected.has(nodeId)) {
         nextSelected.clear();
         nextSelected.add(nodeId);
+      } else if (nextSelected.size > 1) {
+        if (!s.editable || node.locked) {
+          nextSelected.clear();
+          nextSelected.add(nodeId);
+        } else {
+          narrowToNodeId = nodeId;
+        }
       }
       cb.setSelection([...nextSelected], []);
 
@@ -340,6 +619,7 @@ export function attachFlowInteractions(
         startClient: { x: e.clientX, y: e.clientY },
         initialPositions,
         moved: false,
+        ...(narrowToNodeId ? { narrowToNodeId } : {}),
       };
       return;
     }
@@ -438,8 +718,39 @@ export function attachFlowInteractions(
           draftPositions.set(id, { x: Math.round(pt.x + align.dx), y: Math.round(pt.y + align.dy) });
         }
       }
-      cb.setPreview({ guides: align.guides });
-      cb.moveNodes(draftPositions, false, 'move');
+      cb.moveNodes(draftPositions, false, 'move', align.guides);
+      return;
+    }
+
+    if (drag.kind === 'resize') {
+      const dxWorld = (e.clientX - drag.startClient.x) / s.viewport.zoom;
+      const dyWorld = (e.clientY - drag.startClient.y) / s.viewport.zoom;
+      if (!drag.moved) {
+        if (Math.abs(dxWorld) <= 0.5 && Math.abs(dyWorld) <= 0.5) return;
+        drag.moved = true;
+        cb.beginDragHistory();
+      }
+      const nextW = Math.max(64, snapValue(drag.initialSize.width + dxWorld, s.snapToGrid, s.gridSize));
+      const nextH = Math.max(40, snapValue(drag.initialSize.height + dyWorld, s.snapToGrid, s.gridSize));
+      drag.currentSize = { width: nextW, height: nextH };
+      cb.resizeNode?.(drag.nodeId, drag.currentSize, false);
+      return;
+    }
+
+    if (drag.kind === 'waypoint') {
+      const dxWorld = (e.clientX - drag.startClient.x) / s.viewport.zoom;
+      const dyWorld = (e.clientY - drag.startClient.y) / s.viewport.zoom;
+      if (!drag.moved) {
+        if (Math.abs(dxWorld) <= 0.5 && Math.abs(dyWorld) <= 0.5) return;
+        drag.moved = true;
+        cb.beginDragHistory();
+      }
+      const nextPt: FlowPoint = {
+        x: snapValue(drag.initialPoint.x + dxWorld, s.snapToGrid, s.gridSize),
+        y: snapValue(drag.initialPoint.y + dyWorld, s.snapToGrid, s.gridSize),
+      };
+      drag.currentPoint = nextPt;
+      cb.moveEdgeWaypoint?.(drag.edgeId, drag.index, nextPt, false);
       return;
     }
 
@@ -517,6 +828,77 @@ export function attachFlowInteractions(
           valid,
         },
       });
+      return;
+    }
+
+    if (drag.kind === 'reconnect') {
+      const reconDrag = drag;
+      const dist = Math.hypot(e.clientX - reconDrag.startClient.x, e.clientY - reconDrag.startClient.y);
+      if (!reconDrag.moved && dist >= 4) {
+        reconDrag.moved = true;
+      }
+      if (!reconDrag.moved) return;
+      const worldPt = clientToWorld(e.clientX, e.clientY, s.viewport);
+      reconDrag.currentWorld = worldPt;
+
+      const doc = dom.root.ownerDocument;
+      const rootNode = typeof dom.root.getRootNode === 'function' ? dom.root.getRootNode() : null;
+      const shadowUnder =
+        rootNode && 'elementFromPoint' in rootNode
+          ? (rootNode as ShadowRoot).elementFromPoint(e.clientX, e.clientY)
+          : null;
+      const under = (shadowUnder ?? doc.elementFromPoint(e.clientX, e.clientY)) as HTMLElement | null;
+      const portEl = under?.closest<HTMLElement>('.pf-port') ?? null;
+      const nodeEl = !portEl ? under?.closest<HTMLElement>('.pf-node[data-node-id]') ?? null : null;
+
+      let hovered: typeof reconDrag.hoveredTarget = null;
+      let snapEnd = worldPt;
+      let valid = true;
+      const edge = s.edges.find((ed) => ed.id === reconDrag.edgeId);
+
+      if (portEl && portEl.dataset.nodeId && edge) {
+        const nodeId = portEl.dataset.nodeId;
+        const portId = portEl.dataset.portId;
+        const res =
+          reconDrag.endpoint === 'source'
+            ? canConnectPorts(s.nodes, s.edges, nodeId, portId, edge.targetNodeId, edge.targetPortId, reconDrag.edgeId)
+            : canConnectPorts(s.nodes, s.edges, edge.sourceNodeId, edge.sourcePortId, nodeId, portId, reconDrag.edgeId);
+        valid = res.compatible;
+        hovered = { nodeId, portId, valid: res.compatible, reason: res.reason };
+        const n = s.nodes.find((nd) => nd.id === nodeId);
+        const p = n?.ports?.find((pt) => pt.id === portId);
+        if (n) {
+          const anchor = resolvePortAnchor(
+            n,
+            portId,
+            defaultSide(s.direction, p?.direction ?? (reconDrag.endpoint === 'source' ? 'out' : 'in')),
+            DEFAULT_NODE_WIDTH,
+            DEFAULT_NODE_HEIGHT,
+            s.direction
+          );
+          snapEnd = { x: anchor.x, y: anchor.y };
+        }
+      } else if (nodeEl && nodeEl.dataset.nodeId && edge) {
+        const nodeId = nodeEl.dataset.nodeId;
+        const res =
+          reconDrag.endpoint === 'source'
+            ? canConnectPorts(s.nodes, s.edges, nodeId, undefined, edge.targetNodeId, edge.targetPortId, reconDrag.edgeId)
+            : canConnectPorts(s.nodes, s.edges, edge.sourceNodeId, edge.sourcePortId, nodeId, undefined, reconDrag.edgeId);
+        valid = res.compatible;
+        hovered = { nodeId, portId: undefined, valid: res.compatible, reason: res.reason };
+      }
+
+      reconDrag.hoveredTarget = hovered;
+      cb.setPreview({
+        portCandidates: reconDrag.candidates,
+        pendingReconnect: { edgeId: reconDrag.edgeId, endpoint: reconDrag.endpoint },
+        draftEdge: {
+          sourceNodeId: edge?.sourceNodeId ?? reconDrag.edgeId,
+          start: reconDrag.endpoint === 'source' ? snapEnd : reconDrag.fixedAnchor,
+          end: reconDrag.endpoint === 'source' ? reconDrag.fixedAnchor : snapEnd,
+          valid,
+        },
+      });
     }
   };
 
@@ -527,16 +909,19 @@ export function attachFlowInteractions(
     const s = cb.getState();
 
     if (session.kind === 'node') {
-      cb.setPreview({ guides: [] });
       if (session.moved) {
         const finalMap = new Map<string, FlowPoint>();
         for (const id of session.initialPositions.keys()) {
           const current = s.nodes.find((n) => n.id === id);
           if (current) finalMap.set(id, { x: current.x, y: current.y });
         }
-        cb.moveNodes(finalMap, true, 'move');
+        cb.moveNodes(finalMap, true, 'move', []);
       } else {
+        cb.setPreview({ guides: [] });
         cb.cancelPendingHistory();
+        if (session.narrowToNodeId) {
+          cb.setSelection([session.narrowToNodeId], []);
+        }
       }
       return;
     }
@@ -583,6 +968,61 @@ export function attachFlowInteractions(
           session.hoveredTarget.portId
         );
       }
+      return;
+    }
+
+    if (session.kind === 'resize') {
+      if (session.moved) {
+        cb.resizeNode?.(session.nodeId, session.currentSize, true);
+      } else {
+        cb.cancelPendingHistory();
+      }
+      return;
+    }
+
+    if (session.kind === 'waypoint') {
+      if (session.moved) {
+        cb.moveEdgeWaypoint?.(session.edgeId, session.index, session.currentPoint, true);
+      } else {
+        cb.cancelPendingHistory();
+      }
+      return;
+    }
+
+    if (session.kind === 'reconnect') {
+      if (!session.moved) {
+        if (pendingReconnect?.edgeId === session.edgeId && pendingReconnect.endpoint === session.endpoint) {
+          clearPendingConnect(true);
+        } else {
+          pendingReconnect = { edgeId: session.edgeId, endpoint: session.endpoint };
+          cb.setPreview({
+            portCandidates: session.candidates,
+            pendingReconnect,
+            draftEdge: null,
+          });
+          const edge = s.edges.find((ed) => ed.id === session.edgeId);
+          cb.announceStatus?.(
+            cb.getMessages().reconnectStarted
+              .replace('{endpoint}', session.endpoint)
+              .replace('{edge}', edge?.label || session.edgeId)
+          );
+        }
+        return;
+      }
+      pendingReconnect = null;
+      cb.setPreview({ draftEdge: null, portCandidates: new Map(), pendingPortKey: null, pendingReconnect: null });
+      if (session.hoveredTarget) {
+        if (!session.hoveredTarget.valid) {
+          cb.rejectPortConnection(session.hoveredTarget.reason ?? 'Ports are incompatible.');
+          return;
+        }
+        commitReconnectToNodePort(
+          session.edgeId,
+          session.endpoint,
+          session.hoveredTarget.nodeId,
+          session.hoveredTarget.portId
+        );
+      }
     }
   };
 
@@ -600,9 +1040,26 @@ export function attachFlowInteractions(
       return;
     }
 
-    if (session.kind === 'connect') {
+    if (session.kind === 'resize') {
+      if (session.moved) {
+        cb.resizeNode?.(session.nodeId, session.initialSize, false);
+      }
+      cb.cancelPendingHistory();
+      return;
+    }
+
+    if (session.kind === 'waypoint') {
+      if (session.moved) {
+        cb.setEdgeWaypoints?.(session.edgeId, session.initialWaypoints, false);
+      }
+      cb.cancelPendingHistory();
+      return;
+    }
+
+    if (session.kind === 'connect' || session.kind === 'reconnect') {
       pendingConnect = null;
-      cb.setPreview({ draftEdge: null, portCandidates: new Map(), pendingPortKey: null });
+      pendingReconnect = null;
+      cb.setPreview({ draftEdge: null, portCandidates: new Map(), pendingPortKey: null, pendingReconnect: null });
       return;
     }
 
@@ -624,6 +1081,19 @@ export function attachFlowInteractions(
 
   const onKeyDown = (e: KeyboardEvent): void => {
     const targetEl = e.target as HTMLElement | null;
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'f') {
+      e.preventDefault();
+      cb.setFindPanelVisible?.(true);
+      const findInput = dom.findPanel.querySelector<HTMLInputElement>('[data-pf-find-input]');
+      findInput?.focus({ preventScroll: true });
+      return;
+    }
+    if (e.key === 'Escape' && targetEl && dom.findPanel.contains(targetEl)) {
+      e.preventDefault();
+      cb.setFindPanelVisible?.(false);
+      dom.viewport.focus({ preventScroll: true });
+      return;
+    }
     const targetTag = targetEl?.tagName?.toUpperCase();
     if (
       targetTag === 'INPUT' ||
@@ -634,6 +1104,77 @@ export function attachFlowInteractions(
       return;
     }
     const s = cb.getState();
+    const targetWaypointAdd = (e.target as Element | null)?.closest<SVGElement>('.pf-edge-waypoint-add');
+    if (targetWaypointAdd && (e.key === 'Enter' || e.key === ' ') && s.editable) {
+      const edgeId = targetWaypointAdd.getAttribute('data-edge-id');
+      if (edgeId) {
+        e.preventDefault();
+        e.stopPropagation();
+        cb.addEdgeWaypoint?.(edgeId);
+      }
+      return;
+    }
+    const targetWaypoint = (e.target as Element | null)?.closest<SVGElement>('.pf-edge-waypoint');
+    if (targetWaypoint && s.editable) {
+      const edgeId = targetWaypoint.getAttribute('data-edge-id');
+      const idx = Number(targetWaypoint.getAttribute('data-waypoint-index') ?? '-1');
+      if (edgeId && idx >= 0) {
+        if (e.key === 'Delete' || e.key === 'Backspace') {
+          e.preventDefault();
+          e.stopPropagation();
+          cb.removeEdgeWaypoint?.(edgeId, idx);
+          return;
+        }
+        if (e.key === 'Escape') {
+          e.preventDefault();
+          e.stopPropagation();
+          cb.focusEdge?.(edgeId);
+          return;
+        }
+      }
+    }
+    const targetEdgeForKey = (e.target as Element | null)?.closest<SVGElement>('.pf-edge-group[data-edge-id]');
+    if (targetEdgeForKey && s.editable) {
+      const edgeId = targetEdgeForKey.dataset.edgeId;
+      if (edgeId) {
+        if (e.key.toLowerCase() === 'b' && !e.ctrlKey && !e.metaKey && !e.altKey) {
+          e.preventDefault();
+          e.stopPropagation();
+          cb.addEdgeWaypoint?.(edgeId);
+          return;
+        }
+        if (e.key.toLowerCase() === 'r' && !e.ctrlKey && !e.metaKey && !e.altKey) {
+          e.preventDefault();
+          e.stopPropagation();
+          cb.resetEdgeWaypoints?.(edgeId);
+          return;
+        }
+      }
+    }
+    const targetHandle = (e.target as Element | null)?.closest<SVGElement>('.pf-edge-handle');
+    if (targetHandle && (e.key === 'Enter' || e.key === ' ') && s.editable) {
+      const edgeId = targetHandle.getAttribute('data-edge-id');
+      const endpoint = targetHandle.getAttribute('data-endpoint') as 'source' | 'target' | null;
+      if (edgeId && (endpoint === 'source' || endpoint === 'target')) {
+        e.preventDefault();
+        e.stopPropagation();
+        if (pendingReconnect?.edgeId === edgeId && pendingReconnect.endpoint === endpoint) {
+          clearPendingConnect(true);
+        } else {
+          pendingConnect = null;
+          pendingReconnect = { edgeId, endpoint };
+          const candidates = computeReconnectCandidates(s, edgeId, endpoint);
+          cb.setPreview({ portCandidates: candidates, pendingReconnect, pendingPortKey: null, draftEdge: null });
+          const edge = s.edges.find((ed) => ed.id === edgeId);
+          cb.announceStatus?.(
+            cb.getMessages().reconnectStarted
+              .replace('{endpoint}', endpoint)
+              .replace('{edge}', edge?.label || edgeId)
+          );
+        }
+        return;
+      }
+    }
     const targetPort = (e.target as HTMLElement | null)?.closest<HTMLElement>('.pf-port');
     if (targetPort && (e.key === 'Enter' || e.key === ' ') && s.editable) {
       const nodeId = targetPort.dataset.nodeId;
@@ -692,6 +1233,28 @@ export function attachFlowInteractions(
       cb.redo();
       return;
     }
+    if (isMeta && e.key.toLowerCase() === 'c' && !e.shiftKey && !e.altKey) {
+      if (s.selectedNodeIds.size > 0) {
+        e.preventDefault();
+        e.stopPropagation();
+        cb.copySelection?.();
+      }
+      return;
+    }
+    if (isMeta && e.key.toLowerCase() === 'v' && !e.shiftKey && !e.altKey && s.editable) {
+      e.preventDefault();
+      e.stopPropagation();
+      cb.pasteClipboard?.();
+      return;
+    }
+    if (isMeta && e.key.toLowerCase() === 'd' && !e.shiftKey && !e.altKey && s.editable) {
+      if (s.selectedNodeIds.size > 0) {
+        e.preventDefault();
+        e.stopPropagation();
+        cb.duplicateSelection?.();
+      }
+      return;
+    }
 
     if (e.key === '+' || e.key === '=') {
       e.preventDefault();
@@ -709,9 +1272,14 @@ export function attachFlowInteractions(
       return;
     }
     if (e.key === 'Escape') {
-      if (pendingConnect) {
+      if (pendingConnect || pendingReconnect) {
         e.preventDefault();
         clearPendingConnect(true);
+        return;
+      }
+      if (!dom.findPanel.hidden) {
+        e.preventDefault();
+        cb.setFindPanelVisible?.(false);
         return;
       }
       if (cb.isFullscreen()) {
@@ -733,33 +1301,127 @@ export function attachFlowInteractions(
     }
 
     if (
-      (e.key === 'ArrowLeft' || e.key === 'ArrowRight' || e.key === 'ArrowUp' || e.key === 'ArrowDown') &&
-      s.editable &&
-      s.selectedNodeIds.size > 0
+      e.key === 'ArrowLeft' ||
+      e.key === 'ArrowRight' ||
+      e.key === 'ArrowUp' ||
+      e.key === 'ArrowDown'
     ) {
+      if (targetEl?.closest('.pf-text-view')) {
+        return;
+      }
+      const waypointEl = targetEl?.closest<SVGElement>('.pf-edge-waypoint');
+      if (waypointEl && s.editable) {
+        const edgeId = waypointEl.getAttribute('data-edge-id');
+        const idx = Number(waypointEl.getAttribute('data-waypoint-index') ?? '-1');
+        const edge = edgeId ? s.edges.find((ed) => ed.id === edgeId) : undefined;
+        const wp = edge?.waypoints?.[idx];
+        if (edgeId && wp) {
+          e.preventDefault();
+          const step = e.shiftKey ? Math.max(20, s.gridSize * 2) : Math.max(8, s.gridSize);
+          const dx = e.key === 'ArrowLeft' ? -step : e.key === 'ArrowRight' ? step : 0;
+          const dy = e.key === 'ArrowUp' ? -step : e.key === 'ArrowDown' ? step : 0;
+          cb.moveEdgeWaypoint?.(edgeId, idx, { x: wp.x + dx, y: wp.y + dy }, true);
+          cb.focusEdgeWaypoint?.(edgeId, idx);
+          return;
+        }
+      }
+      const resizeHandle = targetEl?.closest<HTMLElement>('.pf-resize-handle');
+      if (resizeHandle && s.editable) {
+        const nodeId = resizeHandle.dataset.nodeId;
+        const node = s.nodes.find((n) => n.id === nodeId);
+        if (node && !node.locked) {
+          e.preventDefault();
+          const cur = resolveNodeSize(node, DEFAULT_NODE_WIDTH, DEFAULT_NODE_HEIGHT);
+          const step = e.shiftKey ? Math.max(20, s.gridSize * 2) : Math.max(8, s.gridSize);
+          const dw = e.key === 'ArrowLeft' ? -step : e.key === 'ArrowRight' ? step : 0;
+          const dh = e.key === 'ArrowUp' ? -step : e.key === 'ArrowDown' ? step : 0;
+          cb.resizeNode?.(
+            node.id,
+            {
+              width: Math.max(64, cur.width + dw),
+              height: Math.max(40, cur.height + dh),
+            },
+            true
+          );
+          return;
+        }
+      }
+      if (e.altKey && e.shiftKey && s.editable && s.selectedNodeIds.size > 0) {
+        e.preventDefault();
+        const delta = e.key === 'ArrowUp' || e.key === 'ArrowLeft' ? -1 : 1;
+        cb.moveSelectionBetweenGroups?.(delta);
+        return;
+      }
+      if (e.altKey || !s.editable || s.selectedNodeIds.size === 0) {
+        e.preventDefault();
+        const panStep = e.shiftKey ? 120 : 48;
+        const dx = e.key === 'ArrowLeft' ? panStep : e.key === 'ArrowRight' ? -panStep : 0;
+        const dy = e.key === 'ArrowUp' ? panStep : e.key === 'ArrowDown' ? -panStep : 0;
+        cb.panBy(dx, dy);
+        return;
+      }
       e.preventDefault();
       const step = e.shiftKey ? Math.max(20, s.gridSize * 2) : Math.max(8, s.gridSize);
       const dx = e.key === 'ArrowLeft' ? -step : e.key === 'ArrowRight' ? step : 0;
       const dy = e.key === 'ArrowUp' ? -step : e.key === 'ArrowDown' ? step : 0;
-      const updates = new Map<string, FlowPoint>();
-      for (const id of s.selectedNodeIds) {
-        const node = s.nodes.find((n) => n.id === id);
-        if (!node) continue;
-        if (node.locked) {
-          cb.announceLockedNode(node.label);
-          return;
-        }
-        updates.set(id, { x: node.x + dx, y: node.y + dy });
-      }
-      if (updates.size > 0) {
-        cb.beginDragHistory();
-        cb.moveNodes(updates, true, 'keyboard');
+      cb.nudgeSelection(dx, dy);
+    }
+  };
+
+  const onFindInput = (e: Event): void => {
+    const target = e.target as HTMLElement | null;
+    if (target?.getAttribute('data-pf-find-input') === 'true') {
+      cb.searchNodes?.((target as HTMLInputElement).value);
+    }
+  };
+
+  const onFindClick = (e: MouseEvent): void => {
+    const target = e.target as HTMLElement | null;
+    if (!target) return;
+    if (target.closest('[data-pf-find-close]')) {
+      cb.setFindPanelVisible?.(false);
+      return;
+    }
+    if (target.closest('[data-pf-find-restore]')) {
+      cb.restoreViewportBeforeSearch?.();
+      return;
+    }
+    const hitBtn = target.closest<HTMLButtonElement>('[data-pf-find-hit]');
+    if (hitBtn) {
+      const nodeId = hitBtn.getAttribute('data-pf-find-hit');
+      if (nodeId) cb.focusSearchResult?.(nodeId);
+      return;
+    }
+    const traceBtn = target.closest<HTMLButtonElement>('[data-pf-trace]');
+    if (traceBtn) {
+      const dir = traceBtn.getAttribute('data-pf-trace') as 'incoming' | 'outgoing' | 'both' | 'clear';
+      if (dir === 'clear') {
+        cb.clearHighlight?.();
+      } else {
+        const nodeId = traceBtn.getAttribute('data-pf-trace-node');
+        if (nodeId) cb.traceDependencies?.(nodeId, dir);
       }
     }
   };
 
+  const onDblClick = (e: MouseEvent): void => {
+    const s = cb.getState();
+    if (!s.editable) return;
+    const target = e.target as Element | null;
+    const hit = target?.closest<SVGElement>('.pf-edge-group[data-edge-id], .pf-edge-hit[data-edge-id]');
+    const edgeId = hit?.dataset.edgeId;
+    if (!edgeId) return;
+    e.preventDefault();
+    cb.addEdgeWaypoint?.(edgeId, clientToWorld(e.clientX, e.clientY, s.viewport));
+  };
+
   dom.toolbar.addEventListener('click', onToolbarClick);
+  dom.moveBar.addEventListener('click', onMoveBarClick);
+  dom.textView.addEventListener('click', onTextViewClick);
+  dom.findPanel.addEventListener('input', onFindInput);
+  dom.findPanel.addEventListener('click', onFindClick);
   dom.viewport.addEventListener('pointerdown', onPointerDown);
+  dom.viewport.addEventListener('dblclick', onDblClick);
   dom.viewport.addEventListener('wheel', onWheel, { passive: false });
   dom.root.addEventListener('keydown', onKeyDown);
   win?.addEventListener('pointermove', onPointerMove);
@@ -768,7 +1430,12 @@ export function attachFlowInteractions(
 
   return () => {
     dom.toolbar.removeEventListener('click', onToolbarClick);
+    dom.moveBar.removeEventListener('click', onMoveBarClick);
+    dom.textView.removeEventListener('click', onTextViewClick);
+    dom.findPanel.removeEventListener('input', onFindInput);
+    dom.findPanel.removeEventListener('click', onFindClick);
     dom.viewport.removeEventListener('pointerdown', onPointerDown);
+    dom.viewport.removeEventListener('dblclick', onDblClick);
     dom.viewport.removeEventListener('wheel', onWheel);
     dom.root.removeEventListener('keydown', onKeyDown);
     win?.removeEventListener('pointermove', onPointerMove);

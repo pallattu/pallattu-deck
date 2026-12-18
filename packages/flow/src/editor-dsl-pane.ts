@@ -127,6 +127,32 @@ export function createFlowEditorDslPane(
     opts.onResetValid();
   });
 
+  const setError = (error: FlowDslSyncError | null): void => {
+    currentError = error;
+    const msgs = opts.getMessages();
+    if (error) {
+      statusBadge.setAttribute('data-state', 'error');
+      statusBadge.textContent = msgs.dslErrorBadge;
+      const loc =
+        typeof error.line === 'number'
+          ? typeof error.column === 'number'
+            ? msgs.dslErrorLocationWithColumn
+                .replace('{line}', String(error.line))
+                .replace('{column}', String(error.column))
+            : msgs.dslErrorLocation.replace('{line}', String(error.line))
+          : '';
+      errorBanner.textContent = `${loc}${error.message}`;
+      errorBanner.hidden = false;
+      resetBtn.hidden = false;
+    } else {
+      statusBadge.setAttribute('data-state', 'synced');
+      statusBadge.textContent = msgs.dslSynced;
+      errorBanner.textContent = '';
+      errorBanner.hidden = true;
+      resetBtn.hidden = true;
+    }
+  };
+
   const refreshLabels = (): void => {
     const msgs = opts.getMessages();
     const editable = opts.getEditable();
@@ -138,27 +164,8 @@ export function createFlowEditorDslPane(
     applyBtn.disabled = !editable;
     resetBtn.disabled = !editable;
     statusBadge.textContent = currentError ? msgs.dslErrorBadge : msgs.dslSynced;
-  };
-
-  const setError = (error: FlowDslSyncError | null): void => {
-    currentError = error;
-    const msgs = opts.getMessages();
-    if (error) {
-      statusBadge.setAttribute('data-state', 'error');
-      statusBadge.textContent = msgs.dslErrorBadge;
-      const loc =
-        typeof error.line === 'number'
-          ? `Line ${error.line}${typeof error.column === 'number' ? `:${error.column}` : ''}: `
-          : '';
-      errorBanner.textContent = `${loc}${error.message}`;
-      errorBanner.hidden = false;
-      resetBtn.hidden = false;
-    } else {
-      statusBadge.setAttribute('data-state', 'synced');
-      statusBadge.textContent = msgs.dslSynced;
-      errorBanner.textContent = '';
-      errorBanner.hidden = true;
-      resetBtn.hidden = true;
+    if (currentError) {
+      setError(currentError);
     }
   };
 

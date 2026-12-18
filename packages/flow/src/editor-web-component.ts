@@ -6,7 +6,7 @@ import type {
   PallattuFlowEditorOptions,
 } from './editor-model.js';
 import type { FlowCoreConfig } from './flow-registry.js';
-import type { FlowLayoutDirection } from './types.js';
+import type { FlowGraphConfig, FlowLayoutDirection } from './types.js';
 import type {
   FlowChangeEvent,
   FlowConnectEvent,
@@ -113,7 +113,19 @@ export class PallattuFlowEditorElement extends BaseElement {
       const jsonText = jsonSlot?.textContent?.trim();
       const dslText = dslSlot?.textContent?.trim();
       if (jsonText) {
-        this._options = JSON.parse(jsonText) as Partial<PallattuFlowEditorOptions>;
+        try {
+          const parsed = JSON.parse(jsonText) as unknown;
+          if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+            throw new Error('Expected a JSON object matching PallattuFlowEditorOptions.');
+          }
+          this._options = parsed as Partial<PallattuFlowEditorOptions>;
+        } catch (err) {
+          const msg = err instanceof Error ? err.message : String(err);
+          const error = new Error(
+            `Invalid <pallattu-flow-editor> JSON script: ${msg}.`
+          );
+          this.emitCustomEvent('pf-error', { message: error.message, error });
+        }
         jsonSlot?.remove();
       } else if (dslText) {
         this._dsl = dslText;
@@ -202,7 +214,7 @@ export class PallattuFlowEditorElement extends BaseElement {
 
   private buildEventBridges(): Pick<
     PallattuFlowEditorOptions,
-    'onChange' | 'onSelect' | 'onConnect' | 'onDslChange' | 'onDslError'
+    'onChange' | 'onSelect' | 'onConnect' | 'onDslChange' | 'onDslError' | 'onDirtyChange' | 'onError'
   > {
     return {
       onChange: (event: FlowChangeEvent) => {
@@ -224,6 +236,14 @@ export class PallattuFlowEditorElement extends BaseElement {
       onDslError: (error: FlowDslSyncError | null) => {
         this._options?.onDslError?.(error);
         this.emitCustomEvent('pfe-dsl-error', { error });
+      },
+      onDirtyChange: (dirty: boolean, snapshot: FlowGraphConfig) => {
+        this._options?.onDirtyChange?.(dirty, snapshot);
+        this.emitCustomEvent('pf-dirty', { dirty, snapshot });
+      },
+      onError: (error: Error) => {
+        this._options?.onError?.(error);
+        this.emitCustomEvent('pf-error', { message: error.message, error });
       },
     };
   }

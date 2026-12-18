@@ -135,6 +135,7 @@ export interface FlowGroup {
   label: string;
   variant?: 'default' | 'package' | 'composite';
   parentGroupId?: string;
+  collapsed?: boolean;
   x?: number;
   y?: number;
   width?: number;
@@ -152,6 +153,7 @@ export interface FlowEdge {
   label?: string;
   sourceLabel?: string;
   targetLabel?: string;
+  waypoints?: FlowPoint[];
   routing?: FlowEdgeRouting;
   lineStyle?: FlowEdgeLineStyle;
   strokeWidth?: FlowEdgeStrokeWidth;
@@ -360,6 +362,9 @@ export interface FlowGraphConfig {
   title?: string;
   direction?: FlowLayoutDirection;
   layoutMode?: FlowLayoutMode;
+  diagramKind?: string;
+  metadata?: Record<string, unknown>;
+  viewport?: { x: number; y: number; zoom: number };
   nodes: FlowNode[];
   edges: FlowEdge[];
   groups?: FlowGroup[];
@@ -377,6 +382,10 @@ export interface FlowValidationIssue {
   code: string;
   message: string;
 }
+
+export type FlowJsonImportPreviewResult =
+  | { ok: true; config: FlowGraphConfig }
+  | { ok: false; error: string; issues: FlowValidationIssue[] };
 
 export interface FlowValidationResult {
   valid: boolean;
@@ -431,6 +440,7 @@ export interface FlowAutoLayoutOptions {
   defaultHeight?: number;
   sweeps?: number;
   respectGroups?: boolean;
+  respectLocks?: boolean;
   groupGap?: number;
 }
 
@@ -439,6 +449,7 @@ export interface FlowGroupBounds {
   label: string;
   variant?: 'default' | 'package' | 'composite';
   parentGroupId?: string;
+  collapsed?: boolean;
   x: number;
   y: number;
   width: number;

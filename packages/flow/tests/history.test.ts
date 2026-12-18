@@ -131,4 +131,21 @@ describe('buildFlowSvgMarkup (SSR-safe)', () => {
     expect(svg).toContain('data-edge-id="e1"');
     expect(svg).toContain('#0f172a');
   });
+
+  it('preserves Date objects across FlowHistoryStack push/undo/redo snapshots (FL14.4/FL14.5)', () => {
+    const history = new FlowHistoryStack(100);
+    const createdAt = new Date('2026-02-01T00:00:00.000Z');
+    history.push({
+      nodes: [{ id: 'a', label: 'A', x: 10, y: 20, data: { createdAt } }],
+      edges: [],
+      groups: [],
+    });
+    const undone = history.undo({
+      nodes: [{ id: 'a', label: 'A', x: 40, y: 20, data: { createdAt } }],
+      edges: [],
+      groups: [],
+    });
+    expect(undone?.nodes[0]?.data?.createdAt).toBeInstanceOf(Date);
+    expect((undone?.nodes[0]?.data?.createdAt as Date).toISOString()).toBe('2026-02-01T00:00:00.000Z');
+  });
 });

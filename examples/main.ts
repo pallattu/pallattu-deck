@@ -34,8 +34,8 @@ import { DOC_PAGES } from './docs-content.js';
 import { DocsController, initQuickSearch, type SearchEntry } from './docs-ui.js';
 import { attachDemoCodeDrawers } from './demo-code.js';
 import {
+  DOC_TO_INLINE_TARGET_MAP,
   initInlineComponentDocs,
-  UI_DOC_TO_EXAMPLE_MAP,
   type ComponentViewMode,
 } from './inline-component-docs.js';
 import { initNavDropdowns } from './nav-menus.js';
@@ -4240,17 +4240,14 @@ let activeFocusParentTab: string | null = null;
 const inlineComponentDocs = initInlineComponentDocs({
   onOpenDoc: (docId) => activateDoc(docId),
   onOpenExample: (tab, targetId, label) => activateExamplePage(tab, targetId, label),
-  onFrameworkChange: (_fw, installCmd) => {
-    uiInstallCommand = installCmd;
-    if (activeProduct === 'ui') {
-      activeInstallCommand = installCmd;
-      if (installPillCmdEl) {
-        installPillCmdEl.textContent = installCmd;
-      }
+  onFrameworkChange: () => {
+    const cmd = inlineComponentDocs.getInstallCommandForProduct(activeProduct);
+    activeInstallCommand = cmd;
+    if (installPillCmdEl) {
+      installPillCmdEl.textContent = cmd;
     }
   },
 });
-let uiInstallCommand = inlineComponentDocs.getFrameworkInstallCommand();
 
 function clearExampleFocus(): void {
   document.body.classList.remove('example-focus-mode');
@@ -4356,8 +4353,7 @@ function syncSidebarOverviewHighlight(): void {
 function setActiveProduct(product: SiteProduct): void {
   activeProduct = product;
   document.body.dataset.product = product;
-  activeInstallCommand =
-    product === 'ui' ? uiInstallCommand : PRODUCT_INSTALL_COMMANDS[product];
+  activeInstallCommand = inlineComponentDocs.getInstallCommandForProduct(product);
   if (installPillCmdEl) {
     installPillCmdEl.textContent = activeInstallCommand;
   }
@@ -4386,6 +4382,7 @@ function syncStudioSubpageHeader(templateId: string): void {
 function activateStudioTemplatePage(templateId: string): void {
   document.body.classList.remove('docs-mode', 'subpage-mode');
   clearExampleFocus();
+  inlineComponentDocs.resetStudioToDemos();
   document.body.classList.add('studio-subpage-mode');
   setActiveProduct('studio');
   tabButtons.forEach((b) => b.classList.remove('active'));
@@ -4422,6 +4419,7 @@ function activateTab(target: string, updateHash = true): void {
   document.body.classList.remove('docs-mode', 'studio-subpage-mode');
   document.body.classList.toggle('subpage-mode', product !== 'studio');
   clearExampleFocus();
+  if (product === 'studio') inlineComponentDocs.resetStudioToDemos();
   setActiveProduct(product);
   tabButtons.forEach((b) => b.classList.toggle('active', b.dataset.tab === product));
   templateJumpButtons.forEach((b) => b.classList.remove('active'));
@@ -4466,6 +4464,7 @@ function activateExamplePage(
   const product = tab as SiteProduct;
   document.body.classList.remove('docs-mode', 'studio-subpage-mode');
   clearExampleFocus();
+  if (product === 'studio') inlineComponentDocs.resetStudioToDemos();
   setActiveProduct(product);
   tabButtons.forEach((b) => b.classList.toggle('active', b.dataset.tab === product));
   templateJumpButtons.forEach((b) => b.classList.remove('active'));
@@ -4526,7 +4525,8 @@ function activateExamplePage(
       exampleFocusCrumb.textContent = `${sectionName} / ${heading}`;
     }
 
-    const view = options?.view ?? 'overview';
+    const defaultView: ComponentViewMode = product === 'ui' ? 'overview' : 'demos';
+    const view = options?.view ?? defaultView;
     if (card.hasAttribute('data-inline-docs')) {
       inlineComponentDocs.ensureCardDocsRendered(targetId);
       inlineComponentDocs.setCardView(targetId, view, {
@@ -4538,7 +4538,7 @@ function activateExamplePage(
 
     if (!window.location.hash.startsWith('#deck=')) {
       const nextHash =
-        card.hasAttribute('data-inline-docs') && view !== 'overview'
+        card.hasAttribute('data-inline-docs') && view !== defaultView
           ? `#example/${targetId}/${view}`
           : `#example/${targetId}`;
       window.history.replaceState(null, '', nextHash);
@@ -4561,12 +4561,20 @@ backToGalleryBtn?.addEventListener('click', () => {
 });
 
 function activateDoc(docId: string, sectionId?: string): void {
-  const inlineExampleId = UI_DOC_TO_EXAMPLE_MAP[docId];
-  if (inlineExampleId) {
+  const inlineTarget = DOC_TO_INLINE_TARGET_MAP[docId];
+  if (inlineTarget) {
+    if (inlineTarget.product === 'studio') {
+      activateTab('studio', false);
+      inlineComponentDocs.setStudioView('api', { docId, sectionId });
+      if (!window.location.hash.startsWith('#deck=')) {
+        window.history.replaceState(null, '', `#docs/${docId}`);
+      }
+      return;
+    }
     const matchingBtn = Array.from(jumpButtons).find(
-      (b) => b.dataset.scrollTarget === inlineExampleId
+      (b) => b.dataset.scrollTarget === inlineTarget.mountId
     );
-    activateExamplePage('ui', inlineExampleId, matchingBtn?.textContent?.trim(), {
+    activateExamplePage(inlineTarget.product, inlineTarget.mountId, matchingBtn?.textContent?.trim(), {
       view: 'api',
       docId,
       sectionId,
@@ -4629,8 +4637,11 @@ function syncDocFromHash(): void {
   } else if (hash.startsWith('#example/')) {
     const raw = hash.slice('#example/'.length);
     let targetId = raw;
-    let view: ComponentViewMode = 'overview';
-    if (raw.endsWith('/demos')) {
+    let view: ComponentViewMode | undefined;
+    if (raw.endsWith('/overview')) {
+      targetId = raw.slice(0, -'/overview'.length);
+      view = 'overview';
+    } else if (raw.endsWith('/demos')) {
       targetId = raw.slice(0, -'/demos'.length);
       view = 'demos';
     } else if (raw.endsWith('/api')) {
@@ -5061,6 +5072,30 @@ if (qsDialog && qsInput && qsList) {
       kind: 'Demo',
       keywords: 'flow editor PallattuFlowEditor pallattu-flow-editor palette inspector cardinality dsl bidirectional',
       onSelect: () => activateExamplePage('flow', 'standalone-flow-editor', 'Visual Flow Editor'),
+    },
+    {
+      id: 'demo-flow-er-editor',
+      title: 'ER Schema Visual Editor (@pallattu/flow/editor)',
+      subtitle: 'Edit entity fields, types, PK/FK/UK keys, and nullable flags visually with DSL, undo/redo, and SVG sync',
+      kind: 'Demo',
+      keywords: 'er visual editor fields primary key foreign key PK FK UK nullable entity schema PallattuFlowEditor',
+      onSelect: () => activateExamplePage('flow', 'standalone-flow-er-editor', 'ER Schema Visual Editor'),
+    },
+    {
+      id: 'demo-flow-class-editor',
+      title: 'UML Class Visual Editor (@pallattu/flow/editor)',
+      subtitle: 'Add, reorder, and edit UML class attributes and methods visually without writing DSL',
+      kind: 'Demo',
+      keywords: 'class visual editor attributes methods visibility static parameters uml PallattuFlowEditor',
+      onSelect: () => activateExamplePage('flow', 'standalone-flow-class-editor', 'UML Class Visual Editor'),
+    },
+    {
+      id: 'demo-flow-sequence-editor',
+      title: 'Sequence Visual Editor (@pallattu/flow/editor)',
+      subtitle: 'Manage sequence participants, kinds, messages, and arrow styles with inline reference validation',
+      kind: 'Demo',
+      keywords: 'sequence visual editor participants messages lifelines validation updateSequence PallattuFlowEditor',
+      onSelect: () => activateExamplePage('flow', 'standalone-flow-sequence-editor', 'Sequence Visual Editor'),
     },
     {
       id: 'demo-flow-shapes',

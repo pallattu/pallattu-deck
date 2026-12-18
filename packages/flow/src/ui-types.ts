@@ -1,4 +1,9 @@
 import type {
+  FlowDependencyTrace,
+  FlowNodeSearchMatch,
+  FlowTraceDirection,
+} from './search.js';
+import type {
   FlowEdge,
   FlowEdgeRouting,
   FlowGitGraph,
@@ -14,6 +19,14 @@ import type {
   FlowTimelineDiagram,
   FlowTimingDiagram,
 } from './types.js';
+
+export type { FlowDependencyTrace, FlowNodeSearchMatch, FlowTraceDirection };
+
+export interface FlowReconnectEdgeResult {
+  ok: boolean;
+  edge?: FlowEdge;
+  reason?: string;
+}
 
 export type FlowTheme = 'light' | 'dark';
 
@@ -78,14 +91,68 @@ export interface FlowMessages {
   hideMinimapButton: string;
   minimapShown: string;
   minimapHidden: string;
+  textViewButton: string;
+  textViewLabel: string;
+  textViewShown: string;
+  textViewHidden: string;
+  moveSelectionLabel: string;
+  moveLeft: string;
+  moveRight: string;
+  moveUp: string;
+  moveDown: string;
+  panAnnouncement: string;
   enterFullscreen: string;
   exitFullscreen: string;
   fullscreenEntered: string;
   fullscreenExited: string;
   lockedNode: string;
+  lockedBadge: string;
   movedNodes: string;
   connectedEdge: string;
+  connectionStarted: string;
+  connectionCancelled: string;
+  reconnectStarted: string;
+  reconnectCancelled: string;
+  reconnectedEdge: string;
+  reconnectSourceHandle: string;
+  reconnectTargetHandle: string;
+  waypointHandleLabel: string;
+  addWaypointHandle: string;
+  updatedWaypoints: string;
+  resetWaypoints: string;
+  findButton: string;
+  findLabel: string;
+  findPlaceholder: string;
+  findNoMatches: string;
+  findResultsCount: string;
+  traceIncoming: string;
+  traceOutgoing: string;
+  traceBoth: string;
+  traceClear: string;
+  traceEmpty: string;
+  restoreView: string;
+  restoredView: string;
+  closeFind: string;
+  copiedSelection: string;
+  pastedSelection: string;
+  duplicatedSelection: string;
+  groupCreated: string;
+  groupCollapsed: string;
+  groupExpanded: string;
+  groupUngrouped: string;
+  groupCycleRejected: string;
+  movedLane: string;
+  alignedSelection: string;
+  distributedSelection: string;
+  matchedSelectionSize: string;
+  resizedNode: string;
+  resizeHandleLabel: string;
+  collapseGroupLabel: string;
+  expandGroupLabel: string;
   incompatiblePorts: string;
+  nodesHeading: string;
+  connectionsHeading: string;
+  groupsHeading: string;
   deletedSelection: string;
   layoutApplied: string;
   undone: string;
@@ -115,14 +182,68 @@ export const defaultFlowMessages: FlowMessages = {
   hideMinimapButton: 'Hide minimap',
   minimapShown: 'Minimap shown',
   minimapHidden: 'Minimap hidden',
+  textViewButton: 'Text view',
+  textViewLabel: 'Diagram text outline',
+  textViewShown: 'Text view shown',
+  textViewHidden: 'Text view hidden',
+  moveSelectionLabel: 'Move selected nodes',
+  moveLeft: 'Move left',
+  moveRight: 'Move right',
+  moveUp: 'Move up',
+  moveDown: 'Move down',
+  panAnnouncement: 'Panned canvas',
   enterFullscreen: 'Enter fullscreen',
   exitFullscreen: 'Exit fullscreen',
   fullscreenEntered: 'Entered fullscreen mode',
   fullscreenExited: 'Exited fullscreen mode',
   lockedNode: '{label} is locked',
+  lockedBadge: 'Locked',
   movedNodes: 'Moved {count} nodes',
   connectedEdge: 'Connected {source} to {target}',
+  connectionStarted: 'Connection started. Activate a compatible target port or press Escape to cancel.',
+  connectionCancelled: 'Connection cancelled.',
+  reconnectStarted: 'Reconnecting {endpoint} endpoint of {edge}. Activate a compatible port or press Escape to cancel.',
+  reconnectCancelled: 'Reconnection cancelled.',
+  reconnectedEdge: 'Reconnected connection {label}',
+  reconnectSourceHandle: 'Reconnect source of {label}',
+  reconnectTargetHandle: 'Reconnect target of {label}',
+  waypointHandleLabel: 'Bend point {index} of {label}',
+  addWaypointHandle: 'Add bend to {label}',
+  updatedWaypoints: 'Updated bends on {label}',
+  resetWaypoints: 'Reset bends on {label}',
+  findButton: 'Find',
+  findLabel: 'Find nodes and trace dependencies',
+  findPlaceholder: 'Find by ID, label, type, or field...',
+  findNoMatches: 'No matches',
+  findResultsCount: '{count} matches',
+  traceIncoming: 'Incoming',
+  traceOutgoing: 'Outgoing',
+  traceBoth: 'Both',
+  traceClear: 'Clear',
+  traceEmpty: 'Select a node to trace paths',
+  restoreView: 'Restore view',
+  restoredView: 'Restored prior viewport',
+  closeFind: 'Close',
+  copiedSelection: 'Copied {count} nodes',
+  pastedSelection: 'Pasted {count} nodes',
+  duplicatedSelection: 'Duplicated {count} nodes',
+  groupCreated: 'Created group {label}',
+  groupCollapsed: 'Collapsed group {label}',
+  groupExpanded: 'Expanded group {label}',
+  groupUngrouped: 'Ungrouped {label}',
+  groupCycleRejected: 'Cannot nest group: circular hierarchy is not allowed.',
+  movedLane: 'Moved {count} nodes to {label}',
+  alignedSelection: 'Aligned {count} nodes',
+  distributedSelection: 'Distributed {count} nodes',
+  matchedSelectionSize: 'Matched size for {count} nodes',
+  resizedNode: 'Resized {label}',
+  resizeHandleLabel: 'Resize {label}',
+  collapseGroupLabel: 'Collapse group {label}',
+  expandGroupLabel: 'Expand group {label}',
   incompatiblePorts: 'Cannot connect ports: {reason}',
+  nodesHeading: 'Nodes',
+  connectionsHeading: 'Connections',
+  groupsHeading: 'Groups',
   deletedSelection: 'Deleted selection',
   layoutApplied: 'Auto layout applied',
   undone: 'Undid flow change',
@@ -164,12 +285,16 @@ export interface PallattuFlowOptions {
   minZoom?: number;
   maxZoom?: number;
   viewport?: Partial<FlowViewport>;
+  documentId?: string;
+  documentTitle?: string;
+  documentMetadata?: Record<string, unknown>;
   messages?: Partial<FlowMessages>;
   onChange?: (event: FlowChangeEvent) => void;
   onSelect?: (event: FlowSelectionChangeEvent) => void;
   onConnect?: (event: FlowConnectEvent) => void;
   onViewportChange?: (viewport: FlowViewport) => void;
   onFullscreenChange?: (fullscreen: boolean) => void;
+  onDirtyChange?: (dirty: boolean, snapshot: FlowGraphConfig) => void;
   onError?: (error: Error) => void;
 }
 
@@ -187,6 +312,13 @@ export interface PallattuFlowState {
   layoutMode?: FlowLayoutMode;
   direction: FlowLayoutDirection;
   diagramKind?: string;
+  documentId?: string;
+  documentTitle?: string;
+  documentMetadata?: Record<string, unknown>;
+  dirty: boolean;
+  findPanelOpen: boolean;
+  searchQuery: string;
+  activeTrace: FlowDependencyTrace | null;
   viewport: FlowViewport;
   showMinimap: boolean;
   fullscreen: boolean;
@@ -212,38 +344,46 @@ export interface FlowSnapshot {
   diagramKind?: string;
 }
 
+function deepCloneSnapshotValue<T>(value: T): T {
+  if (value === null || value === undefined || typeof value !== 'object') {
+    return value;
+  }
+  if (value instanceof Date) {
+    return new Date(value.getTime()) as T;
+  }
+  if (Array.isArray(value)) {
+    const arr = new Array<unknown>(value.length);
+    for (let i = 0; i < value.length; i++) {
+      arr[i] = deepCloneSnapshotValue(value[i]);
+    }
+    return arr as T;
+  }
+  const src = value as Record<string, unknown>;
+  const out: Record<string, unknown> = {};
+  for (const key of Object.keys(src)) {
+    if (key === '__proto__' || key === 'constructor' || key === 'prototype') continue;
+    const prop = src[key];
+    if (prop !== undefined) {
+      out[key] = deepCloneSnapshotValue(prop);
+    }
+  }
+  return out as T;
+}
+
 export function cloneFlowSnapshot(snapshot: FlowSnapshot): FlowSnapshot {
-  const config: FlowGraphConfig & { diagramKind?: string } = {
-    schemaVersion: 1,
-    nodes: snapshot.nodes,
-    edges: snapshot.edges,
-    groups: snapshot.groups,
+  return {
+    nodes: deepCloneSnapshotValue(snapshot.nodes),
+    edges: deepCloneSnapshotValue(snapshot.edges),
+    groups: deepCloneSnapshotValue(snapshot.groups ?? []),
     ...(snapshot.direction ? { direction: snapshot.direction } : {}),
     ...(snapshot.diagramKind ? { diagramKind: snapshot.diagramKind } : {}),
     ...(snapshot.layoutMode ? { layoutMode: snapshot.layoutMode } : {}),
-    ...(snapshot.sequence ? { sequence: snapshot.sequence } : {}),
-    ...(snapshot.gitGraph ? { gitGraph: snapshot.gitGraph } : {}),
-    ...(snapshot.timeline ? { timeline: snapshot.timeline } : {}),
-    ...(snapshot.journey ? { journey: snapshot.journey } : {}),
-    ...(snapshot.packet ? { packet: snapshot.packet } : {}),
-    ...(snapshot.quadrant ? { quadrant: snapshot.quadrant } : {}),
-    ...(snapshot.timing ? { timing: snapshot.timing } : {}),
+    ...(snapshot.sequence ? { sequence: deepCloneSnapshotValue(snapshot.sequence) } : {}),
+    ...(snapshot.gitGraph ? { gitGraph: deepCloneSnapshotValue(snapshot.gitGraph) } : {}),
+    ...(snapshot.timeline ? { timeline: deepCloneSnapshotValue(snapshot.timeline) } : {}),
+    ...(snapshot.journey ? { journey: deepCloneSnapshotValue(snapshot.journey) } : {}),
+    ...(snapshot.packet ? { packet: deepCloneSnapshotValue(snapshot.packet) } : {}),
+    ...(snapshot.quadrant ? { quadrant: deepCloneSnapshotValue(snapshot.quadrant) } : {}),
+    ...(snapshot.timing ? { timing: deepCloneSnapshotValue(snapshot.timing) } : {}),
   };
-  return JSON.parse(
-    JSON.stringify({
-      nodes: config.nodes,
-      edges: config.edges,
-      groups: config.groups ?? [],
-      ...(config.direction ? { direction: config.direction } : {}),
-      ...(config.diagramKind ? { diagramKind: config.diagramKind } : {}),
-      ...(config.layoutMode ? { layoutMode: config.layoutMode } : {}),
-      ...(config.sequence ? { sequence: config.sequence } : {}),
-      ...(config.gitGraph ? { gitGraph: config.gitGraph } : {}),
-      ...(config.timeline ? { timeline: config.timeline } : {}),
-      ...(config.journey ? { journey: config.journey } : {}),
-      ...(config.packet ? { packet: config.packet } : {}),
-      ...(config.quadrant ? { quadrant: config.quadrant } : {}),
-      ...(config.timing ? { timing: config.timing } : {}),
-    })
-  ) as FlowSnapshot;
 }

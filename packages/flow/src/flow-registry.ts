@@ -158,6 +158,28 @@ export function detectSpecialDiagramKind(
   return undefined;
 }
 
+const SPECIAL_RENDERER_EXPORTS: Record<FlowSpecialDiagramKind, string> = {
+  sequence: 'sequenceFlowRenderer',
+  gitgraph: 'gitGraphFlowRenderer',
+  timeline: 'timelineFlowRenderer',
+  journey: 'journeyFlowRenderer',
+  packet: 'packetFlowRenderer',
+  quadrant: 'quadrantFlowRenderer',
+  timing: 'timingFlowRenderer',
+};
+
+/** Formats an actionable missing-renderer error including a working registration snippet. */
+export function formatMissingFlowRendererMessage(kind: FlowSpecialDiagramKind | string): string {
+  const exportName =
+    SPECIAL_RENDERER_EXPORTS[kind as FlowSpecialDiagramKind] ?? `${kind}FlowRenderer`;
+  return (
+    `Renderer for "${kind}" diagram is not registered. Register it with: ` +
+    `import { registerFlowRenderers } from '@pallattu/flow'; ` +
+    `import { ${exportName} } from '@pallattu/flow/${kind}'; ` +
+    `registerFlowRenderers([${exportName}]);`
+  );
+}
+
 /** Resolves the matching renderer entry from instance overrides first, then the global registry. */
 export function resolveFlowSpecialRenderer(
   graph: FlowSpecialGraphSlice,

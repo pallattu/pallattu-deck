@@ -1,5 +1,19 @@
 import { PallattuFlow } from './flow.js';
-import type { FlowEdge, FlowGroup, FlowLayoutDirection, FlowNode } from './types.js';
+import type {
+  FlowEdge,
+  FlowGitGraph,
+  FlowGraphConfig,
+  FlowGroup,
+  FlowJourneyDiagram,
+  FlowLayoutDirection,
+  FlowLayoutMode,
+  FlowNode,
+  FlowPacketDiagram,
+  FlowQuadrantDiagram,
+  FlowSequenceDiagram,
+  FlowTimelineDiagram,
+  FlowTimingDiagram,
+} from './types.js';
 import type {
   FlowChangeEvent,
   FlowConnectEvent,
@@ -27,6 +41,16 @@ interface FlowReconnectSnapshot {
   nodes: FlowNode[];
   edges: FlowEdge[];
   groups: FlowGroup[];
+  direction?: FlowLayoutDirection;
+  layoutMode?: FlowLayoutMode;
+  diagramKind?: string;
+  sequence?: FlowSequenceDiagram;
+  gitGraph?: FlowGitGraph;
+  timeline?: FlowTimelineDiagram;
+  journey?: FlowJourneyDiagram;
+  packet?: FlowPacketDiagram;
+  quadrant?: FlowQuadrantDiagram;
+  timing?: FlowTimingDiagram;
   viewport: FlowViewport;
   selectedNodeIds: string[];
   selectedEdgeIds: string[];
@@ -73,6 +97,7 @@ export class PallattuFlowElement extends BaseElement {
   private _edges: FlowEdge[] | undefined;
   private _groups: FlowGroup[] | undefined;
   private _snapshot: FlowReconnectSnapshot | null = null;
+  private _lastFailedOptionsRaw: string | null = null;
 
   get flow(): PallattuFlow | null {
     return this._flow;
@@ -83,7 +108,13 @@ export class PallattuFlowElement extends BaseElement {
   }
 
   set options(value: Partial<PallattuFlowOptions> | string | undefined) {
-    this._options = typeof value === 'string' ? parseJsonOptions(value) : value;
+    if (typeof value === 'string') {
+      const parsed = this.tryParseJsonOptions(value);
+      if (!parsed) return;
+      this._options = parsed;
+    } else {
+      this._options = value;
+    }
     this._snapshot = null;
     if (this._flow) {
       this._flow.update(this.buildResolvedOptions());
@@ -135,14 +166,20 @@ export class PallattuFlowElement extends BaseElement {
     if (!this._options && !this._snapshot) {
       const optionsAttr = this.readAttr('options')?.trim();
       if (optionsAttr) {
-        this._options = parseJsonOptions(optionsAttr);
+        const parsed = this.tryParseJsonOptions(optionsAttr, true);
+        if (parsed) {
+          this._options = parsed;
+        }
       } else if (typeof this.querySelector === 'function') {
         const scriptSlot = this.querySelector<HTMLScriptElement>(
           'script[type="application/json"]'
         );
         const slotJson = scriptSlot?.textContent?.trim();
         if (slotJson) {
-          this._options = parseJsonOptions(slotJson);
+          const parsed = this.tryParseJsonOptions(slotJson, false);
+          if (parsed) {
+            this._options = parsed;
+          }
           scriptSlot?.remove();
         }
       }
@@ -153,6 +190,16 @@ export class PallattuFlowElement extends BaseElement {
       resolved.nodes = this._snapshot.nodes;
       resolved.edges = this._snapshot.edges;
       resolved.groups = this._snapshot.groups;
+      if (this._snapshot.direction) resolved.direction = this._snapshot.direction;
+      if (this._snapshot.layoutMode) resolved.layoutMode = this._snapshot.layoutMode;
+      if (this._snapshot.diagramKind) resolved.diagramKind = this._snapshot.diagramKind;
+      if (this._snapshot.sequence) resolved.sequence = this._snapshot.sequence;
+      if (this._snapshot.gitGraph) resolved.gitGraph = this._snapshot.gitGraph;
+      if (this._snapshot.timeline) resolved.timeline = this._snapshot.timeline;
+      if (this._snapshot.journey) resolved.journey = this._snapshot.journey;
+      if (this._snapshot.packet) resolved.packet = this._snapshot.packet;
+      if (this._snapshot.quadrant) resolved.quadrant = this._snapshot.quadrant;
+      if (this._snapshot.timing) resolved.timing = this._snapshot.timing;
       resolved.viewport = this._snapshot.viewport;
     }
 
@@ -173,6 +220,16 @@ export class PallattuFlowElement extends BaseElement {
       nodes: state.nodes,
       edges: state.edges,
       groups: state.groups,
+      direction: state.direction,
+      layoutMode: state.layoutMode,
+      diagramKind: state.diagramKind,
+      sequence: state.sequence,
+      gitGraph: state.gitGraph,
+      timeline: state.timeline,
+      journey: state.journey,
+      packet: state.packet,
+      quadrant: state.quadrant,
+      timing: state.timing,
       viewport: state.viewport,
       selectedNodeIds: state.selectedNodeIds,
       selectedEdgeIds: state.selectedEdgeIds,
@@ -188,7 +245,9 @@ export class PallattuFlowElement extends BaseElement {
   ): void {
     if (name === 'options') {
       if (newValue && newValue.trim()) {
-        this._options = parseJsonOptions(newValue.trim());
+        const parsed = this.tryParseJsonOptions(newValue.trim());
+        if (!parsed) return;
+        this._options = parsed;
       } else {
         this._options = undefined;
       }
@@ -201,6 +260,33 @@ export class PallattuFlowElement extends BaseElement {
     if (this._flow) {
       this._flow.update(this.buildPresentationOptions());
     }
+  }
+
+  private tryParseJsonOptions(
+    raw: string,
+    skipDuplicateFailure = false
+  ): Partial<PallattuFlowOptions> | null {
+    try {
+      const parsed = parseJsonOptions(raw);
+      this._lastFailedOptionsRaw = null;
+      return parsed;
+    } catch (err) {
+      if (skipDuplicateFailure && this._lastFailedOptionsRaw === raw) {
+        return null;
+      }
+      this._lastFailedOptionsRaw = raw;
+      const msg = err instanceof Error ? err.message : String(err);
+      const actionErr = new Error(
+        `Invalid <pallattu-flow> options JSON: ${msg}. Provide a valid JSON object matching PallattuFlowOptions.`
+      );
+      this.reportElementError(actionErr);
+      return null;
+    }
+  }
+
+  private reportElementError(error: Error): void {
+    this._options?.onError?.(error);
+    this.emitCustomEvent('pf-error', { message: error.message, error });
   }
 
   private emitCustomEvent<T>(name: string, detail: T): void {
@@ -248,6 +334,8 @@ export class PallattuFlowElement extends BaseElement {
     const userOnSelect = base.onSelect;
     const userOnConnect = base.onConnect;
     const userOnViewportChange = base.onViewportChange;
+    const userOnFullscreenChange = base.onFullscreenChange;
+    const userOnDirtyChange = base.onDirtyChange;
     const userOnError = base.onError;
 
     return {
@@ -280,9 +368,17 @@ export class PallattuFlowElement extends BaseElement {
         userOnViewportChange?.(viewport);
         this.emitCustomEvent('pf-viewport', { viewport });
       },
+      onFullscreenChange: (fullscreen: boolean) => {
+        userOnFullscreenChange?.(fullscreen);
+        this.emitCustomEvent('pf-fullscreen', { fullscreen });
+      },
+      onDirtyChange: (dirty: boolean, snapshot: FlowGraphConfig) => {
+        userOnDirtyChange?.(dirty, snapshot);
+        this.emitCustomEvent('pf-dirty', { dirty, snapshot });
+      },
       onError: (error: Error) => {
         userOnError?.(error);
-        this.emitCustomEvent('pf-error', { message: error.message });
+        this.emitCustomEvent('pf-error', { message: error.message, error });
       },
     };
   }

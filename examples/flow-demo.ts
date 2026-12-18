@@ -1234,20 +1234,90 @@ export function initStandaloneFlow(): void {
 
   const allFlows: PallattuFlow[] = [];
   const markdownThemeCallbacks: Array<() => void> = [];
-  let flowEditorInstance: PallattuFlowEditor | null = null;
+  const flowEditors: PallattuFlowEditor[] = [];
 
   const editorHost = document.getElementById('standalone-flow-editor');
   if (editorHost) {
-    flowEditorInstance = new PallattuFlowEditor(editorHost, {
-      theme: currentTheme(),
-      direction: 'LR',
-      initialDsl: `flow LR
+    flowEditors.push(
+      new PallattuFlowEditor(editorHost, {
+        theme: currentTheme(),
+        direction: 'LR',
+        initialDsl: `flow LR
 gateway(API Gateway)::gateway --> auth(Token Validator)::service
 auth -->|verified| orders[(Orders DB)]::db`,
-      showPalette: true,
+        showPalette: true,
+        showInspector: true,
+        showDsl: true,
+      })
+    );
+  }
+
+  const erEditorHost = document.getElementById('standalone-flow-er-editor');
+  if (erEditorHost) {
+    const erEditor = new PallattuFlowEditor(erEditorHost, {
+      theme: currentTheme(),
+      direction: 'LR',
+      initialDsl: `er LR
+entity users "Users" {
+  PK id uuid
+  UK email string
+  created_at timestamp?
+}
+entity orders "Orders" {
+  PK id uuid
+  FK user_id uuid
+  total decimal
+}
+users ||--o{ orders : places`,
+      showPalette: false,
       showInspector: true,
       showDsl: true,
     });
+    erEditor.getFlow().selectNodes(['users']);
+    flowEditors.push(erEditor);
+  }
+
+  const classEditorHost = document.getElementById('standalone-flow-class-editor');
+  if (classEditorHost) {
+    const classEditor = new PallattuFlowEditor(classEditorHost, {
+      theme: currentTheme(),
+      direction: 'LR',
+      initialDsl: `class LR
+class OrderService <<service>> {
+  - repo: OrderRepo
+  + submit(order: Order): boolean
+}
+class Order {
+  + id: string
+  + total: number
+}
+OrderService --> Order : manages`,
+      showPalette: false,
+      showInspector: true,
+      showDsl: true,
+    });
+    classEditor.getFlow().selectNodes(['OrderService']);
+    flowEditors.push(classEditor);
+  }
+
+  const seqEditorHost = document.getElementById('standalone-flow-sequence-editor');
+  if (seqEditorHost) {
+    flowEditors.push(
+      new PallattuFlowEditor(seqEditorHost, {
+        theme: currentTheme(),
+        direction: 'LR',
+        initialDsl: `sequenceDiagram
+participant client as Client
+participant api as Orders API
+database db as Postgres
+client ->> api: POST /orders
+api ->> db: INSERT order
+db -->> api: 201 Created`,
+        showPalette: false,
+        showInspector: true,
+        showDsl: true,
+      })
+    );
   }
 
   // 1. Visual Pipeline Canvas
@@ -1656,8 +1726,8 @@ auth -->|verified| orders[(Orders DB)]::db`,
       if (wcEl) {
         wcEl.setAttribute('theme', theme);
       }
-      if (flowEditorInstance) {
-        flowEditorInstance.update({ theme });
+      for (const ed of flowEditors) {
+        ed.update({ theme });
       }
     });
     obs.observe(document.body, { attributes: true, attributeFilter: ['class'] });

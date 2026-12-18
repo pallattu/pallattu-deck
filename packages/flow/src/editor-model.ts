@@ -94,6 +94,101 @@ export interface FlowEditorMessages {
   deleteSelection: string;
   insertedPaletteNode: string;
   paletteDisabledSpecialized: string;
+  lockedNodeHint: string;
+  paletteCategoryShapes: string;
+  paletteCategoryModeling: string;
+  paletteCategoryIcons: string;
+  paletteInsertItem: string;
+  inspectorDirection: string;
+  inspectorSnapToGrid: string;
+  inspectorLockNode: string;
+  inspectorLabelField: string;
+  inspectorSubtitleField: string;
+  inspectorSubtitlePlaceholder: string;
+  inspectorX: string;
+  inspectorY: string;
+  inspectorMoveNode: string;
+  inspectorMoveLeft: string;
+  inspectorMoveUp: string;
+  inspectorMoveDown: string;
+  inspectorMoveRight: string;
+  inspectorShape: string;
+  inspectorIcon: string;
+  inspectorIconNone: string;
+  inspectorAccentColor: string;
+  inspectorCustomColor: string;
+  inspectorStereotype: string;
+  inspectorStereotypePlaceholder: string;
+  inspectorConnectionLabel: string;
+  inspectorConnectionPlaceholder: string;
+  inspectorCardinality: string;
+  inspectorCustomMarkers: string;
+  inspectorSourceMarker: string;
+  inspectorTargetMarker: string;
+  inspectorSourceMultiplicity: string;
+  inspectorTargetMultiplicity: string;
+  inspectorLineStyle: string;
+  inspectorRouting: string;
+  dslErrorLocation: string;
+  dslErrorLocationWithColumn: string;
+  exportJson: string;
+  importJson: string;
+  saveDocument: string;
+  dirtyBadge: string;
+  savedBadge: string;
+  importedDocument: string;
+  savedDocumentNotice: string;
+  importFailed: string;
+  saveFailed: string;
+  inspectorPortsHeading: string;
+  inspectorAddPort: string;
+  inspectorRemovePort: string;
+  inspectorPortLabel: string;
+  inspectorPortDirection: string;
+  inspectorPortSide: string;
+  inspectorPortSideAuto: string;
+  inspectorPortType: string;
+  inspectorPortCapacity: string;
+  inspectorEndpointsHeading: string;
+  inspectorSourceNode: string;
+  inspectorSourcePort: string;
+  inspectorTargetNode: string;
+  inspectorTargetPort: string;
+  inspectorPortNone: string;
+  inspectorWidth: string;
+  inspectorHeight: string;
+  inspectorGroup: string;
+  inspectorGroupNone: string;
+  inspectorPrevLane: string;
+  inspectorNextLane: string;
+  inspectorGroupsHeading: string;
+  inspectorGroupLabel: string;
+  inspectorParentGroup: string;
+  inspectorParentNone: string;
+  inspectorCollapseGroup: string;
+  inspectorExpandGroup: string;
+  inspectorUngroup: string;
+  inspectorGroupSelection: string;
+  inspectorDuplicateSelection: string;
+  inspectorAlignHeading: string;
+  inspectorDistributeHeading: string;
+  inspectorMatchSizeHeading: string;
+  inspectorBendsHeading: string;
+  inspectorBendsCount: string;
+  inspectorAddBend: string;
+  inspectorResetBends: string;
+  inspectorErFieldsHeading: string;
+  inspectorAddField: string;
+  inspectorClassAttributesHeading: string;
+  inspectorClassMethodsHeading: string;
+  inspectorAddAttribute: string;
+  inspectorAddMethod: string;
+  inspectorSeqParticipantsHeading: string;
+  inspectorSeqMessagesHeading: string;
+  inspectorAddParticipant: string;
+  inspectorAddMessage: string;
+  inspectorMoveUpAction: string;
+  inspectorMoveDownAction: string;
 }
 
 export const defaultFlowEditorMessages: FlowEditorMessages = {
@@ -120,6 +215,101 @@ export const defaultFlowEditorMessages: FlowEditorMessages = {
   deleteSelection: 'Delete selection',
   insertedPaletteNode: 'Inserted {label}',
   paletteDisabledSpecialized: 'Shape insertion is unavailable for {kind} diagrams. Edit this diagram in the DSL pane.',
+  lockedNodeHint: 'Locked: unlock to edit properties, move, delete, or auto-layout.',
+  paletteCategoryShapes: 'Shapes',
+  paletteCategoryModeling: 'Modeling',
+  paletteCategoryIcons: 'Icons',
+  paletteInsertItem: 'Insert {label}',
+  inspectorDirection: 'Direction',
+  inspectorSnapToGrid: 'Snap nodes to grid',
+  inspectorLockNode: 'Lock node position and properties',
+  inspectorLabelField: 'Label',
+  inspectorSubtitleField: 'Subtitle',
+  inspectorSubtitlePlaceholder: 'Optional subtitle',
+  inspectorX: 'X',
+  inspectorY: 'Y',
+  inspectorMoveNode: 'Move node',
+  inspectorMoveLeft: 'Left',
+  inspectorMoveUp: 'Up',
+  inspectorMoveDown: 'Down',
+  inspectorMoveRight: 'Right',
+  inspectorShape: 'Shape',
+  inspectorIcon: 'Icon',
+  inspectorIconNone: 'None',
+  inspectorAccentColor: 'Accent color',
+  inspectorCustomColor: 'Custom hex / CSS color',
+  inspectorStereotype: 'Stereotype',
+  inspectorStereotypePlaceholder: 'e.g. service, interface',
+  inspectorConnectionLabel: 'Connection label',
+  inspectorConnectionPlaceholder: 'Optional label',
+  inspectorCardinality: 'Relationship / Cardinality',
+  inspectorCustomMarkers: 'Custom markers',
+  inspectorSourceMarker: 'Source marker',
+  inspectorTargetMarker: 'Target marker',
+  inspectorSourceMultiplicity: 'Source multiplicity',
+  inspectorTargetMultiplicity: 'Target multiplicity',
+  inspectorLineStyle: 'Line style',
+  inspectorRouting: 'Routing',
+  dslErrorLocation: 'Line {line}: ',
+  dslErrorLocationWithColumn: 'Line {line}:{column}: ',
+  exportJson: 'Export JSON',
+  importJson: 'Import JSON',
+  saveDocument: 'Save',
+  dirtyBadge: 'Unsaved',
+  savedBadge: 'Saved',
+  importedDocument: 'Imported JSON diagram',
+  savedDocumentNotice: 'Saved diagram document',
+  importFailed: 'Import failed: {reason}',
+  saveFailed: 'Save failed: {reason}',
+  inspectorPortsHeading: 'Ports',
+  inspectorAddPort: 'Add port',
+  inspectorRemovePort: 'Remove',
+  inspectorPortLabel: 'Port label',
+  inspectorPortDirection: 'Port direction',
+  inspectorPortSide: 'Port side',
+  inspectorPortSideAuto: 'Auto',
+  inspectorPortType: 'Data type',
+  inspectorPortCapacity: 'Max connections',
+  inspectorEndpointsHeading: 'Connection endpoints',
+  inspectorSourceNode: 'Source node',
+  inspectorSourcePort: 'Source port',
+  inspectorTargetNode: 'Target node',
+  inspectorTargetPort: 'Target port',
+  inspectorPortNone: 'Any / Default',
+  inspectorWidth: 'Width',
+  inspectorHeight: 'Height',
+  inspectorGroup: 'Group / Lane',
+  inspectorGroupNone: 'None',
+  inspectorPrevLane: 'Prev lane',
+  inspectorNextLane: 'Next lane',
+  inspectorGroupsHeading: 'Groups & swimlanes',
+  inspectorGroupLabel: 'Group name',
+  inspectorParentGroup: 'Parent group',
+  inspectorParentNone: 'Top level',
+  inspectorCollapseGroup: 'Collapse',
+  inspectorExpandGroup: 'Expand',
+  inspectorUngroup: 'Ungroup',
+  inspectorGroupSelection: 'Group selection',
+  inspectorDuplicateSelection: 'Duplicate',
+  inspectorAlignHeading: 'Align selection',
+  inspectorDistributeHeading: 'Distribute spacing',
+  inspectorMatchSizeHeading: 'Match size',
+  inspectorBendsHeading: 'Bends & routing waypoints',
+  inspectorBendsCount: '{count} manual bends',
+  inspectorAddBend: 'Add bend',
+  inspectorResetBends: 'Reset bends',
+  inspectorErFieldsHeading: 'Entity fields & keys',
+  inspectorAddField: 'Add field',
+  inspectorClassAttributesHeading: 'Class attributes',
+  inspectorClassMethodsHeading: 'Class methods',
+  inspectorAddAttribute: 'Add attribute',
+  inspectorAddMethod: 'Add method',
+  inspectorSeqParticipantsHeading: 'Participants',
+  inspectorSeqMessagesHeading: 'Messages',
+  inspectorAddParticipant: 'Add participant',
+  inspectorAddMessage: 'Add message',
+  inspectorMoveUpAction: 'Up',
+  inspectorMoveDownAction: 'Down',
 };
 
 export interface PallattuFlowEditorOptions extends Omit<PallattuFlowOptions, 'messages' | 'nodes' | 'edges'> {
@@ -137,6 +327,7 @@ export interface PallattuFlowEditorOptions extends Omit<PallattuFlowOptions, 'me
   editorMessages?: Partial<FlowEditorMessages>;
   onDslChange?: (state: FlowDslSyncState) => void;
   onDslError?: (error: FlowDslSyncError | null) => void;
+  onSave?: (snapshot: FlowGraphConfig, json: string) => void | Promise<void>;
 }
 
 export interface PallattuFlowEditorAttributes {
@@ -339,6 +530,8 @@ function cloneNodeData(data: Record<string, unknown> | undefined): Record<string
 /**
  * Merges a parsed DSL graph with previous visual coordinates, colors, icons, and stereotypes
  * so text edits preserve manual layout and styling that the text syntax omits.
+ * Nodes with `locked: true` retain their lock flag and pinned `(x, y)` coordinates across
+ * DSL edits and direction changes, while explicit DSL label/topology changes still apply.
  */
 export function mergeParsedDslWithVisualState(
   parsedConfig: FlowGraphConfig,

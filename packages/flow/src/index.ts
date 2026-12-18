@@ -17,6 +17,7 @@ export type {
   FlowGroup,
   FlowGroupBounds,
   FlowJourneyDiagram,
+  FlowJsonImportPreviewResult,
   FlowJourneySection,
   FlowJourneyTask,
   FlowLayoutDirection,
@@ -58,11 +59,15 @@ export type {
   FlowChangeAction,
   FlowChangeEvent,
   FlowConnectEvent,
+  FlowDependencyTrace,
   FlowMessages,
+  FlowNodeSearchMatch,
+  FlowReconnectEdgeResult,
   FlowSelectionChangeEvent,
   FlowSnapshot,
   FlowTextDirection,
   FlowTheme,
+  FlowTraceDirection,
   FlowViewport,
   PallattuFlowOptions,
   PallattuFlowState,
@@ -98,9 +103,12 @@ export {
 } from './icons.js';
 
 export {
+  computePolylineMidpoint,
   resolvePortAnchor,
   routeAllFlowEdges,
   routeFlowEdge,
+  type FlowObstacleRect,
+  type FlowRouteEdgeOptions,
 } from './routing.js';
 
 export {
@@ -108,9 +116,83 @@ export {
   FlowConfigError,
   cloneFlowConfig,
   parseFlowConfig,
+  previewFlowJsonImport,
   serializeFlowConfig,
+  type SerializeFlowConfigOptions,
 } from './serialize.js';
+export {
+  searchFlowNodes,
+  traceFlowDependencies,
+  type FlowTracedEdgeSummary,
+} from './search.js';
+export {
+  extractFlowClipboardSelection,
+  instantiateFlowClipboardPaste,
+  type FlowClipboardPayload,
+  type InstantiateClipboardOptions,
+} from './clipboard.js';
+export {
+  wouldCreateGroupCycle,
+  collectCollapsedGroupState,
+  resolveCollapsedRoutingGraph,
+  createGroupFromSelection,
+  renameGroup,
+  nestGroup,
+  setGroupCollapsed,
+  ungroupNodes,
+  moveNodesBetweenGroups,
+  type CollapsedGroupState,
+} from './group-ops.js';
+export {
+  computeAlignedNodes,
+  computeDistributedNodes,
+  computeMatchedSizeNodes,
+  computeResizedNode,
+  type FlowAlignCommand,
+  type FlowDistributeAxis,
+  type FlowMatchSizeMode,
+  type FlowGeometryTransformOptions,
+  type FlowGeometryTransformResult,
+} from './align.js';
+export {
+  validateEntityFields,
+  addEntityField,
+  updateEntityField,
+  removeEntityField,
+  reorderEntityField,
+  validateClassMembers,
+  addClassMember,
+  updateClassMember,
+  removeClassMember,
+  reorderClassMember,
+  addSequenceParticipant,
+  updateSequenceParticipant,
+  removeSequenceParticipant,
+  reorderSequenceParticipant,
+  addSequenceMessage,
+  updateSequenceMessage,
+  removeSequenceMessage,
+  reorderSequenceMessage,
+  type StructuredOpResult,
+} from './structured-ops.js';
 
+export {
+  describeFlowMarker,
+  formatFlowEntityFieldText,
+  formatFlowClassMemberText,
+  formatFlowObjectSlotText,
+  buildFlowNodeAccessibleLabel,
+  buildFlowPortAccessibleLabel,
+  buildFlowEdgeAccessibleLabel,
+  buildFlowAccessibleOutline,
+  buildFlowSvgDescription,
+  type FlowAccessibleNodeItem,
+  type FlowAccessibleEdgeItem,
+  type FlowAccessibleGroupItem,
+  type FlowAccessibleOutlineSection,
+  type FlowAccessibleOutline,
+  type FlowAccessibleGraphInput,
+} from './accessibility.js';
 export { FlowHistoryStack } from './history.js';
 export { FLOW_STYLE_ID, ensureFlowStyles } from './ui-styles.js';
 export { computeAlignmentGuides } from './render-canvas.js';
@@ -124,6 +206,7 @@ export {
   getRegisteredFlowDiagrams,
   hasSpecialDiagram,
   detectSpecialDiagramKind,
+  formatMissingFlowRendererMessage,
   type FlowCoreConfig,
   type FlowSpecialDiagramKind,
   type FlowSpecialGraphSlice,

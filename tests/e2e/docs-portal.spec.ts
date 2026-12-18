@@ -72,7 +72,7 @@ test.describe('Docs Portal, Interactive Theme Builder, and Quick Search', () => 
     await page.locator('#btn-quick-search').click();
     await expect(page.locator('#quick-search-modal')).toBeVisible();
 
-    // Search for an API option and press Enter
+    // Search for an API option and press Enter -> opens Table card inline API Docs tab
     await page.locator('#quick-search-input').fill('remoteRowSource');
     await expect(page.locator('#quick-search-list .qs-item').first()).toContainText(
       'remoteRowSource'
@@ -80,12 +80,14 @@ test.describe('Docs Portal, Interactive Theme Builder, and Quick Search', () => 
     await page.locator('#quick-search-input').press('Enter');
 
     await expect(page.locator('#quick-search-modal')).not.toBeVisible();
-    await expect(page.locator('#docs-content-root h2')).toHaveText('Rows & Data Model API');
+    const remoteCard = page.locator('#standalone-remote-table').locator('xpath=ancestor::div[contains(@class, "demo-card")]');
+    await expect(remoteCard).toHaveClass(/focused-example/);
+    await expect(remoteCard.locator('[data-component-tab="api"]')).toHaveAttribute('aria-selected', 'true');
+    await expect(remoteCard.locator('.component-api-pane .inline-docs-title').first()).toHaveText('Rows & Data Model API');
     await expect(page.locator('body')).toHaveAttribute('data-product', 'table');
-    await expect(page.locator('#app-sidebar [data-doc="table-rows-api"]')).toHaveClass(/active/);
-    await expect(page.locator('#app-sidebar [data-doc="table-rows-api"]')).toBeVisible();
+    await expect(page.locator('#app-sidebar [data-scroll-target="standalone-remote-table"]')).toHaveClass(/active/);
 
-    // Quick search finds Transport middleware API symbols and navigates to Foundations Transport docs
+    // Quick search finds Transport middleware API symbols and opens Transport card on API Docs tab
     await page.locator('#btn-quick-search').click();
     await expect(page.locator('#quick-search-modal')).toBeVisible();
     await page.locator('#quick-search-input').fill('withDedupe');
@@ -93,33 +95,34 @@ test.describe('Docs Portal, Interactive Theme Builder, and Quick Search', () => 
     await page.locator('#quick-search-input').press('Enter');
 
     await expect(page.locator('#quick-search-modal')).not.toBeVisible();
-    await expect(page.locator('#docs-content-root h2')).toHaveText('Middleware & Traffic Control');
+    const dedupeCard = page.locator('#standalone-transport-dedupe').locator('xpath=ancestor::div[contains(@class, "demo-card")]');
+    await expect(dedupeCard.locator('.component-api-pane .inline-docs-title').first()).toHaveText('Middleware & Traffic Control');
     await expect(page.locator('body')).toHaveAttribute('data-product', 'transport');
     await expect(page.locator('#install-pill-cmd')).toHaveText('npm i @pallattu/transport');
-    await expect(page.locator('#app-sidebar [data-doc="transport-middleware-api"]')).toHaveClass(/active/);
 
-    // Quick search finds withCache API symbol and jumps directly to Response Caching & SWR
+    // Quick search finds withCache API symbol and jumps directly to Transport Cache API Docs tab
     await page.locator('#btn-quick-search').click();
     await expect(page.locator('#quick-search-modal')).toBeVisible();
     await page.locator('#quick-search-input').fill('withCache');
     await expect(page.locator('#quick-search-list .qs-item').first()).toContainText('withCache');
     await page.locator('#quick-search-input').press('Enter');
-    await expect(page.locator('#docs-content-root h2')).toHaveText('Response Caching & SWR');
-    await expect(page.locator('#app-sidebar [data-doc="transport-cache-api"]')).toHaveClass(/active/);
+    const cacheCard = page.locator('#standalone-transport-cache').locator('xpath=ancestor::div[contains(@class, "demo-card")]');
+    await expect(cacheCard.locator('.component-api-pane .inline-docs-title').first()).toHaveText('Response Caching & SWR');
 
-    // Quick search finds Ingest symbols and navigates directly to Ingest docs
+    // Quick search finds Ingest symbols and opens Ingest Wizard API Docs tab
     await page.locator('#btn-quick-search').click();
     await expect(page.locator('#quick-search-modal')).toBeVisible();
     await page.locator('#quick-search-input').fill('serializeMappingPreset');
     await expect(page.locator('#quick-search-list .qs-item').first()).toContainText('Column Mapping');
     await page.locator('#quick-search-input').press('Enter');
-    await expect(page.locator('#docs-content-root h2')).toHaveText(
+    const ingestCard = page.locator('#standalone-ingest-wizard').locator('xpath=ancestor::div[contains(@class, "demo-card")]');
+    await expect(ingestCard.locator('.component-api-pane .inline-docs-title').nth(1)).toHaveText(
       'Column Mapping, Coercion & Validation'
     );
     await expect(page.locator('body')).toHaveAttribute('data-product', 'ingest');
     await expect(page.locator('#install-pill-cmd')).toHaveText('npm i @pallattu/ingest');
 
-    // Quick search finds Export symbols and navigates directly to Export docs
+    // Quick search finds Export symbols and opens Export Adapter API Docs tab
     await page.locator('#btn-quick-search').click();
     await expect(page.locator('#quick-search-modal')).toBeVisible();
     await page.locator('#quick-search-input').fill('onServerExport');
@@ -127,7 +130,8 @@ test.describe('Docs Portal, Interactive Theme Builder, and Quick Search', () => 
       'Deck Adapter & Export UI'
     );
     await page.locator('#quick-search-input').press('Enter');
-    await expect(page.locator('#docs-content-root h2')).toHaveText('Deck Adapter & Export UI');
+    const exportDeckCard = page.locator('#standalone-export-deck-adapter');
+    await expect(exportDeckCard.locator('.component-api-pane .inline-docs-title').first()).toHaveText('Deck Adapter & Export UI');
     await expect(page.locator('body')).toHaveAttribute('data-product', 'export');
     await expect(page.locator('#install-pill-cmd')).toHaveText('npm i @pallattu/export');
 
@@ -168,57 +172,73 @@ test.describe('Docs Portal, Interactive Theme Builder, and Quick Search', () => 
     // No collapsible parent group toggles anywhere in the sidebar
     await expect(page.locator('.sidebar-group-toggle')).toHaveCount(0);
 
-    // Deck homepage renders only Deck sidebar items and Deck install pill by default
+    // Deck homepage renders only unified Deck sidebar (Accessibility + Templates + Frameworks), no duplicate Documentation list
     await expect(page.locator('[data-hero-product="studio"]')).toBeVisible();
     await expect(page.locator('[data-hero-product="table"]')).toBeHidden();
     await expect(page.locator('#install-pill-cmd')).toHaveText('npm i @pallattu/deck');
     await expect(page.locator('.sidebar-product-panel[data-sidebar-product="studio"]')).toBeVisible();
     await expect(page.locator('.sidebar-product-panel[data-sidebar-product="table"]')).toBeHidden();
-    await expect(page.locator('#app-sidebar [data-doc="studio-config-persistence-api"]')).toBeVisible();
+    await expect(page.locator('.sidebar-product-panel[data-sidebar-product="studio"] [data-doc$="-api"]')).toHaveCount(0);
+    await expect(page.locator('#app-sidebar [data-doc="studio-accessibility"]')).toBeVisible();
     await expect(page.locator('#app-sidebar [data-doc="studio-react"]')).toBeVisible();
     await expect(page.locator('#app-sidebar [data-doc="studio-vue"]')).toBeVisible();
     await expect(page.locator('#app-sidebar [data-doc="studio-angular"]')).toBeVisible();
     await expect(page.locator('#app-sidebar [data-doc="studio-web-component"]')).toBeVisible();
 
+    // Studio embeds Overview | Demos | API Docs | Accessibility tabs right above the canvas
+    await page.locator('#tab-studio [data-component-tab="overview"]').click();
+    await expect(page.locator('#tab-studio .inline-fw-quickstart pre')).toContainText('PallattuDeck');
+    await page.locator('#tab-studio .component-overview-pane [data-fw-target="react"]').click();
+    await expect(page.locator('#tab-studio .inline-fw-quickstart pre')).toContainText('PallattuDeckView');
+    await page.locator('#tab-studio .component-overview-pane [data-fw-target="typescript"]').click();
+    await page.locator('#tab-studio [data-component-tab="accessibility"]').click();
+    await expect(page.locator('#tab-studio .component-a11y-pane')).toBeVisible();
+    await page.locator('#tab-studio [data-component-tab="demos"]').click();
+    await expect(page.locator('#deck-mount .pd-root')).toBeVisible();
+
     await page.locator('#app-sidebar [data-doc="studio-web-component"]').click();
     await expect(page.locator('#docs-content-root h2')).toHaveText('Studio Web Component (<pallattu-deck>)');
     await expect(page.locator('#docs-content-root .docs-table tbody tr')).toHaveCount(3);
 
-    // Switch to Table in top nav -> dedicated Table homepage, flat Table API links, and @pallattu/table install pill
+    // Switch to Table in top nav -> dedicated Table homepage, Accessibility guide, Frameworks, and inline component tabs
     await selectProduct(page, 'table');
     await expect(page.locator('[data-hero-product="table"]')).toBeVisible();
     await expect(page.locator('[data-hero-product="studio"]')).toBeHidden();
     await expect(page.locator('#install-pill-cmd')).toHaveText('npm i @pallattu/table');
     await expect(page.locator('.sidebar-product-panel[data-sidebar-product="table"]')).toBeVisible();
     await expect(page.locator('.sidebar-product-panel[data-sidebar-product="studio"]')).toBeHidden();
-    await expect(page.locator('#app-sidebar [data-doc="table-columns-api"]')).toBeVisible();
+    await expect(page.locator('.sidebar-product-panel[data-sidebar-product="table"] [data-doc$="-api"]')).toHaveCount(0);
+    await expect(page.locator('#app-sidebar [data-doc="table-accessibility"]')).toBeVisible();
     await expect(page.locator('#app-sidebar [data-doc="table-react"]')).toBeVisible();
     await expect(page.locator('#app-sidebar [data-doc="table-vue"]')).toBeVisible();
     await expect(page.locator('#app-sidebar [data-doc="table-angular"]')).toBeVisible();
     await expect(page.locator('#app-sidebar [data-doc="table-web-component"]')).toBeVisible();
+
+    await page.locator('#app-sidebar [data-doc="table-accessibility"]').click();
+    await expect(page.locator('#docs-content-root h2')).toHaveText('Table Accessibility (WCAG 2.2 AA)');
 
     await page.locator('#app-sidebar [data-doc="table-vue"]').click();
     await expect(page.locator('#docs-content-root h2')).toHaveText('Table in Vue 3');
     await expect(page.locator('#docs-content-root .docs-code-block pre').nth(1)).toContainText('@pallattu/vue/table');
     await expect(page.locator('#docs-content-root .docs-table tbody tr')).toHaveCount(3);
 
-    // Open Table API Overview directly -> shows TS + React code tabs
-    await page.locator('[data-doc="table-api"]').click();
-    await expect(page.locator('#docs-content-root h2')).toHaveText('Table API (@pallattu/table)');
-    await page.locator('.docs-code-tab', { hasText: 'React' }).click();
-    await expect(page.locator('.docs-code-block pre').first()).toContainText('@pallattu/react/table');
+    // Open Table API Overview via Top Docs menu -> opens standalone-table inline API Docs tab with framework switcher
+    await page.locator('#btn-docs-menu').click();
+    await page.locator('#docs-dropdown-menu [data-top-doc="table-api"]').click();
+    const firstTableCard = page.locator('#standalone-table').locator('xpath=ancestor::div[contains(@class, "demo-card")]');
+    await expect(firstTableCard.locator('[data-component-tab="api"]')).toHaveAttribute('aria-selected', 'true');
+    await expect(firstTableCard.locator('.component-api-pane .inline-docs-title').first()).toHaveText('Table API (@pallattu/table)');
+    await firstTableCard.locator('.component-api-pane [data-fw-target="react"]').click();
+    await expect(firstTableCard.locator('.inline-fw-import')).toContainText('@pallattu/react/table');
+    await firstTableCard.locator('.component-api-pane [data-fw-target="typescript"]').click();
 
-    // Navigate directly to Table Columns API subpage
-    await page.locator('#app-sidebar [data-doc="table-columns-api"]').click();
-    await expect(page.locator('#docs-content-root h2')).toHaveText('Columns API');
-    await expect(page.locator('#docs-content-root .docs-breadcrumb')).toContainText('Table API');
-
-    // Switch to Charts in top nav -> dedicated Charts homepage & flat Charts API links
+    // Switch to Charts in top nav -> dedicated Charts homepage, Accessibility + Modular Imports, zero duplicate API section
     await selectProduct(page, 'charts');
     await expect(page.locator('[data-hero-product="charts"]')).toBeVisible();
     await expect(page.locator('#install-pill-cmd')).toHaveText('npm i @pallattu/charts');
+    await expect(page.locator('.sidebar-product-panel[data-sidebar-product="charts"] [data-doc$="-api"]')).toHaveCount(1);
+    await expect(page.locator('#app-sidebar [data-doc="charts-accessibility"]')).toBeVisible();
     await expect(page.locator('#app-sidebar [data-doc="charts-modular-api"]')).toBeVisible();
-    await expect(page.locator('#app-sidebar [data-doc="charts-axes-api"]')).toBeVisible();
     await expect(page.locator('#app-sidebar [data-doc="charts-react"]')).toBeVisible();
     await expect(page.locator('#app-sidebar [data-doc="charts-vue"]')).toBeVisible();
     await expect(page.locator('#app-sidebar [data-doc="charts-angular"]')).toBeVisible();
@@ -230,19 +250,17 @@ test.describe('Docs Portal, Interactive Theme Builder, and Quick Search', () => 
     await page.locator('#app-sidebar [data-doc="charts-angular"]').click();
     await expect(page.locator('#docs-content-root h2')).toHaveText('Charts in Angular');
     await expect(page.locator('#docs-content-root .docs-code-block pre').nth(1)).toContainText('@pallattu/angular/charts');
-    await page.locator('[data-doc="charts-axes-api"]').click();
-    await expect(page.locator('#docs-content-root h2')).toHaveText('Axes, Scales & Formatting API');
 
-    // Deep link directly into Studio Modeling & Widgets subpage auto-switches active product to Deck
+    // Deep link directly into Studio Modeling & Widgets subpage auto-switches to Studio API Docs tab
     await page.goto(`${DEV_BASE}#docs/studio-modeling-widgets-api`);
     await expect(page.locator('body')).toHaveAttribute('data-product', 'studio');
     await expect(page.locator('#install-pill-cmd')).toHaveText('npm i @pallattu/deck');
-    await expect(page.locator('#app-sidebar [data-doc="studio-modeling-widgets-api"]')).toHaveClass(/active/);
-    await expect(page.locator('#docs-content-root h2')).toHaveText(
+    await expect(page.locator('#tab-studio [data-component-tab="api"]')).toHaveAttribute('aria-selected', 'true');
+    await expect(page.locator('#tab-studio .component-api-pane')).toContainText(
       'Semantic Modeling, Async Sources & Custom Widgets'
     );
 
-    // Switch to Transport in top Products dropdown -> Transport hero, split sidebar examples + docs, and @pallattu/transport pill
+    // Switch to Transport in top Products dropdown -> Transport hero, flat examples + inline API tabs, and @pallattu/transport pill
     await selectProduct(page, 'transport');
     await expect(page.locator('[data-hero-product="transport"]')).toBeVisible();
     await expect(page.locator('#products-menu-label')).toHaveText('Transport');
@@ -251,11 +269,7 @@ test.describe('Docs Portal, Interactive Theme Builder, and Quick Search', () => 
     await expect(page.locator('#app-sidebar [data-scroll-target="standalone-transport-dedupe"]')).toBeVisible();
     await expect(page.locator('#app-sidebar [data-scroll-target="standalone-transport-retry"]')).toBeVisible();
     await expect(page.locator('#app-sidebar [data-scroll-target="standalone-transport-stream"]')).toBeVisible();
-    await expect(page.locator('#app-sidebar [data-doc="transport-api"]')).toBeVisible();
-    await expect(page.locator('#app-sidebar [data-doc="transport-cache-api"]')).toBeVisible();
-    await expect(page.locator('#app-sidebar [data-doc="transport-middleware-api"]')).toBeVisible();
-    await expect(page.locator('#app-sidebar [data-doc="transport-streaming-api"]')).toBeVisible();
-    await expect(page.locator('#app-sidebar [data-doc="transport-adapters-api"]')).toBeVisible();
+    await expect(page.locator('.sidebar-product-panel[data-sidebar-product="transport"] [data-doc$="-api"]')).toHaveCount(0);
 
     await page.locator('#btn-transport-dedupe').click();
     await expect(page.locator('#transport-dedupe-summary')).toContainText('6 caller requests -> 3 upstream fetches');
@@ -274,19 +288,22 @@ test.describe('Docs Portal, Interactive Theme Builder, and Quick Search', () => 
     await page.locator('#btn-back-to-gallery').click();
     await expect(page.locator('#standalone-transport-dedupe')).toBeVisible();
 
-    // Open Transport API directly from top Docs dropdown
+    // Open Transport API directly from top Docs dropdown -> opens Transport Cache API Docs tab
     await page.locator('#btn-docs-menu').click();
     await page.locator('#docs-dropdown-menu [data-top-doc="transport-api"]').click();
-    await expect(page.locator('#docs-content-root h2')).toHaveText('Transport API (@pallattu/transport)');
+    const cacheCard2 = page.locator('#standalone-transport-cache').locator('xpath=ancestor::div[contains(@class, "demo-card")]');
+    await expect(cacheCard2.locator('[data-component-tab="api"]')).toHaveAttribute('aria-selected', 'true');
+    await expect(cacheCard2.locator('.component-api-pane')).toContainText('Transport API (@pallattu/transport)');
     await expect(page.locator('body')).toHaveAttribute('data-product', 'transport');
     await expect(page.locator('#install-pill-cmd')).toHaveText('npm i @pallattu/transport');
 
-    // Switch to Ingest in top Products dropdown -> Ingest hero, flat sidebar links, and @pallattu/ingest pill
+    // Switch to Ingest in top Products dropdown -> Ingest hero, Accessibility + Frameworks, no duplicate Documentation
     await selectProduct(page, 'ingest');
     await expect(page.locator('[data-hero-product="ingest"]')).toBeVisible();
     await expect(page.locator('#products-menu-label')).toHaveText('Ingest');
     await expect(page.locator('#install-pill-cmd')).toHaveText('npm i @pallattu/ingest');
-    await expect(page.locator('#app-sidebar [data-doc="ingest-api"]')).toBeVisible();
+    await expect(page.locator('.sidebar-product-panel[data-sidebar-product="ingest"] [data-doc$="-api"]')).toHaveCount(0);
+    await expect(page.locator('#app-sidebar [data-doc="ingest-accessibility"]')).toBeVisible();
     await expect(page.locator('#app-sidebar [data-doc="ingest-react"]')).toBeVisible();
     await expect(page.locator('#app-sidebar [data-doc="ingest-vue"]')).toBeVisible();
     await expect(page.locator('#app-sidebar [data-doc="ingest-angular"]')).toBeVisible();
@@ -296,11 +313,11 @@ test.describe('Docs Portal, Interactive Theme Builder, and Quick Search', () => 
     await expect(page.locator('#docs-content-root h2')).toHaveText('Ingest in React');
     await expect(page.locator('#docs-content-root .docs-code-block pre').nth(1)).toContainText('@pallattu/react/ingest');
 
-    // Open Ingest API directly from top Docs dropdown
+    // Open Ingest API directly from top Docs dropdown -> opens Ingest Wizard API Docs tab
     await page.locator('#btn-docs-menu').click();
     await page.locator('#docs-dropdown-menu [data-top-doc="ingest-api"]').click();
-    await expect(page.locator('#docs-content-root h2')).toHaveText('Ingest API (@pallattu/ingest)');
-    await expect(page.locator('#docs-content-root .docs-table tbody tr')).toHaveCount(7);
+    const ingestCard2 = page.locator('#standalone-ingest-wizard').locator('xpath=ancestor::div[contains(@class, "demo-card")]');
+    await expect(ingestCard2.locator('.component-api-pane .inline-docs-title').first()).toHaveText('Ingest API (@pallattu/ingest)');
     await expect(page.locator('body')).toHaveAttribute('data-product', 'ingest');
   });
 
@@ -444,11 +461,12 @@ test.describe('Docs Portal, Interactive Theme Builder, and Quick Search', () => 
     await expect(page.locator('#standalone-schedule-view .ps-root')).toBeVisible();
     await expect(page.locator('#standalone-schedule-wc .ps-root')).toBeVisible();
 
-    // 7. Quick Search jumps to Schedule API docs
+    // 7. Quick Search jumps to Schedule inline API Docs tab
     await page.locator('#btn-quick-search').click();
     await page.locator('#quick-search-input').fill('computeCriticalPath');
     await page.locator('#quick-search-input').press('Enter');
-    await expect(page.locator('#docs-content-root h2')).toHaveText('Schedule API (@pallattu/schedule)');
+    const scheduleCard = page.locator('#standalone-schedule-view').locator('xpath=ancestor::div[contains(@class, "demo-card")]');
+    await expect(scheduleCard.locator('.component-api-pane .inline-docs-title').first()).toHaveText('Schedule API (@pallattu/schedule)');
 
     // 8. Flow product showcase & <pallattu-flow> render cleanly
     await selectProduct(page, 'flow');
@@ -457,11 +475,21 @@ test.describe('Docs Portal, Interactive Theme Builder, and Quick Search', () => 
     await expect(page.locator('#standalone-flow-canvas .pf-root')).toBeVisible();
     await expect(page.locator('#standalone-flow-wc .pf-root')).toBeVisible();
 
-    // 9. Quick Search jumps to Flow API docs
+    // 9. Quick Search jumps to Flow inline API Docs tab, and Visual Flow Editor switches frameworks cleanly
     await page.locator('#btn-quick-search').click();
     await page.locator('#quick-search-input').fill('autoLayoutFlowGraph');
     await page.locator('#quick-search-input').press('Enter');
-    await expect(page.locator('#docs-content-root h2')).toHaveText('Flow API (@pallattu/flow)');
+    const flowCard = page.locator('#standalone-flow-canvas').locator('xpath=ancestor::div[contains(@class, "demo-card")]');
+    await expect(flowCard.locator('.component-api-pane .inline-docs-title').first()).toHaveText('Flow API (@pallattu/flow)');
+
+    await page.locator('[data-sidebar-product="flow"] [data-scroll-target="standalone-flow-editor"]').click();
+    expect(page.url()).toContain('#example/standalone-flow-editor');
+    const flowEditorCard = page.locator('#standalone-flow-editor').locator('xpath=ancestor::div[contains(@class, "demo-card")]');
+    await flowEditorCard.locator('[data-component-tab="api"]').click();
+    await expect(flowEditorCard.locator('.component-api-pane')).toContainText('PallattuFlowEditor');
+    await flowEditorCard.locator('.component-api-pane [data-fw-target="web-component"]').click();
+    await expect(flowEditorCard.locator('.inline-fw-import')).toContainText('registerPallattuFlowEditorElement');
+    await flowEditorCard.locator('.component-api-pane [data-fw-target="typescript"]').click();
 
     // 10. Query product showcase & <pallattu-query> render cleanly
     await selectProduct(page, 'query');
@@ -470,11 +498,12 @@ test.describe('Docs Portal, Interactive Theme Builder, and Quick Search', () => 
     await expect(page.locator('#standalone-query-builder .pq-root')).toBeVisible();
     await expect(page.locator('#standalone-query-wc .pq-root')).toBeVisible();
 
-    // 11. Quick Search jumps to Query API docs
+    // 11. Quick Search jumps to Query inline API Docs tab
     await page.locator('#btn-quick-search').click();
     await page.locator('#quick-search-input').fill('compileToSql');
     await page.locator('#quick-search-input').press('Enter');
-    await expect(page.locator('#docs-content-root h2')).toHaveText('Query API (@pallattu/query)');
+    const queryCard = page.locator('#standalone-query-builder').locator('xpath=ancestor::div[contains(@class, "demo-card")]');
+    await expect(queryCard.locator('.component-api-pane .inline-docs-title').first()).toHaveText('Query API (@pallattu/query)');
 
     // 12. Diff product showcase & <pallattu-diff> render cleanly
     await selectProduct(page, 'diff');
@@ -483,11 +512,12 @@ test.describe('Docs Portal, Interactive Theme Builder, and Quick Search', () => 
     await expect(page.locator('#standalone-diff-viewer .pdiff-root')).toBeVisible();
     await expect(page.locator('#standalone-diff-wc .pdiff-root')).toBeVisible();
 
-    // 13. Quick Search jumps to Diff API docs
+    // 13. Quick Search jumps to Diff inline API Docs tab
     await page.locator('#btn-quick-search').click();
     await page.locator('#quick-search-input').fill('applyTableDiffDecisions');
     await page.locator('#quick-search-input').press('Enter');
-    await expect(page.locator('#docs-content-root h2')).toHaveText('Diff API (@pallattu/diff)');
+    const diffCard = page.locator('#standalone-diff-viewer').locator('xpath=ancestor::div[contains(@class, "demo-card")]');
+    await expect(diffCard.locator('.component-api-pane .inline-docs-title').first()).toHaveText('Diff API (@pallattu/diff)');
 
     // 14. Forms product showcase & <pallattu-form> render cleanly
     await selectProduct(page, 'forms');
@@ -496,11 +526,12 @@ test.describe('Docs Portal, Interactive Theme Builder, and Quick Search', () => 
     await expect(page.locator('#standalone-forms-wizard .pfm-root')).toBeVisible();
     await expect(page.locator('#standalone-forms-wc .pfm-root')).toBeVisible();
 
-    // 15. Quick Search jumps to Forms API docs
+    // 15. Quick Search jumps to Forms inline API Docs tab
     await page.locator('#btn-quick-search').click();
     await page.locator('#quick-search-input').fill('serializeFormDraft');
     await page.locator('#quick-search-input').press('Enter');
-    await expect(page.locator('#docs-content-root h2')).toHaveText('Forms API (@pallattu/forms)');
+    const formsCard = page.locator('#standalone-forms-wizard').locator('xpath=ancestor::div[contains(@class, "demo-card")]');
+    await expect(formsCard.locator('.component-api-pane .inline-docs-title').first()).toHaveText('Forms API (@pallattu/forms)');
 
     // 16. UI Kit product showcase & all 4 demos render cleanly
     await selectProduct(page, 'ui');

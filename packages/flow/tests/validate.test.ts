@@ -242,4 +242,84 @@ describe('flow graph validation and port compatibility', () => {
     expect(cycles[0]![cycles[0]!.length - 1]).toBe('n0');
     expect(cycles[0]!.length).toBe(count + 1);
   });
+
+  it('rejects conflicting diagram payloads cleanly (FL14.5)', () => {
+    const twoSpecial = validateFlowGraph({
+      nodes: [],
+      edges: [],
+      sequence: { participants: [{ id: 'a', label: 'A' }], messages: [] },
+      timeline: { sections: [{ id: 's1', title: 'S1', periods: [] }] },
+    });
+    expect(twoSpecial.valid).toBe(false);
+    expect(twoSpecial.issues.some((i) => i.code === 'CONFLICTING_DIAGRAM_PAYLOAD' && i.path === 'timeline')).toBe(true);
+
+    const mixedNodesAndSpecial = validateFlowGraph({
+      nodes: [{ id: 'n1', label: 'N1', x: 0, y: 0 }],
+      edges: [],
+      sequence: { participants: [{ id: 'a', label: 'A' }], messages: [] },
+    });
+    expect(mixedNodesAndSpecial.valid).toBe(false);
+    expect(mixedNodesAndSpecial.issues.some((i) => i.code === 'CONFLICTING_DIAGRAM_PAYLOAD' && i.path === 'sequence')).toBe(true);
+  });
+
+  it('validates metadata, viewport, and ignoreEdgeId port capacity reconnection checks (FL15.1, FL15.2)', () => {
+    const badMetaVp = validateFlowGraph({
+      metadata: 'invalid' as unknown as Record<string, unknown>,
+      viewport: { x: 0, y: 0, zoom: 0 },
+      nodes: [],
+      edges: [],
+    });
+    expect(badMetaVp.valid).toBe(false);
+    expect(badMetaVp.issues.some((i) => i.path === 'metadata')).toBe(true);
+    expect(badMetaVp.issues.some((i) => i.path === 'viewport' && i.code === 'INVALID_VIEWPORT')).toBe(true);
+
+    const nodes: FlowNode[] = [
+      { id: 'n1', label: 'Src', x: 0, y: 0, ports: [{ id: 'out1', direction: 'out', dataType: 'rows', maxConnections: 1 }] },
+      { id: 'n2', label: 'Dst A', x: 200, y: 0, ports: [{ id: 'inA', direction: 'in', dataType: 'rows', maxConnections: 1 }] },
+      { id: 'n3', label: 'Dst B', x: 200, y: 120, ports: [{ id: 'inB', direction: 'in', dataType: 'rows', maxConnections: 1 }] },
+    ];
+    const edges: FlowEdge[] = [
+      { id: 'e1', sourceNodeId: 'n1', sourcePortId: 'out1', targetNodeId: 'n2', targetPortId: 'inA' },
+    ];
+    // Reconnecting e1 from n1:out1 -> n3:inB should pass when ignoring e1, even though out1 maxConnections is 1
+    expect(canConnectPorts(nodes, edges, 'n1', 'out1', 'n3', 'inB', 'e1').compatible).toBe(true);
+    // Without ignoring e1, a new edge from out1 is blocked by maxConnections=1
+    expect(canConnectPorts(nodes, edges, 'n1', 'out1', 'n3', 'inB').compatible).toBe(false);
+  });
+
+  it('validates finite manual edge waypoints cleanly (FL15.6)', () => {
+    const validGraph = validateFlowGraph({
+      nodes: [
+        { id: 'n1', label: 'Src', x: 0, y: 0 },
+        { id: 'n2', label: 'Dst', x: 200, y: 0 },
+      ],
+      edges: [
+        {
+          id: 'e1',
+          sourceNodeId: 'n1',
+          targetNodeId: 'n2',
+          routing: 'orthogonal',
+          waypoints: [{ x: 100, y: 80 }],
+        },
+      ],
+    });
+    expect(validGraph.valid).toBe(true);
+
+    const invalidGraph = validateFlowGraph({
+      nodes: [
+        { id: 'n1', label: 'Src', x: 0, y: 0 },
+        { id: 'n2', label: 'Dst', x: 200, y: 0 },
+      ],
+      edges: [
+        {
+          id: 'e1',
+          sourceNodeId: 'n1',
+          targetNodeId: 'n2',
+          waypoints: [{ x: Number.NaN, y: 40 }],
+        },
+      ],
+    });
+    expect(invalidGraph.valid).toBe(false);
+    expect(invalidGraph.issues.some((i) => i.code === 'INVALID_WAYPOINT')).toBe(true);
+  });
 });

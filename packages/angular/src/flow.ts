@@ -12,6 +12,27 @@ import {
 } from '@angular/core';
 import { PallattuFlow, type PallattuFlowOptions } from '@pallattu/flow';
 
+function normalizeFlowUpdateOptions(options: PallattuFlowOptions): Partial<PallattuFlowOptions> {
+  return {
+    ...options,
+    sequence: options.sequence,
+    gitGraph: options.gitGraph,
+    timeline: options.timeline,
+    journey: options.journey,
+    packet: options.packet,
+    quadrant: options.quadrant,
+    timing: options.timing,
+    layoutMode: options.layoutMode,
+    diagramKind: options.diagramKind,
+    onChange: options.onChange,
+    onSelect: options.onSelect,
+    onConnect: options.onConnect,
+    onViewportChange: options.onViewportChange,
+    onFullscreenChange: options.onFullscreenChange,
+    onError: options.onError,
+  };
+}
+
 /** Standalone Angular component wrapping `@pallattu/flow`. */
 @Component({
   selector: 'pallattu-flow-view',
@@ -34,7 +55,7 @@ export class PallattuFlowComponent implements AfterViewInit, OnChanges, OnDestro
   ngOnChanges(): void {
     if (!this.hostRef?.nativeElement) return;
     if (this.instance && this.options) {
-      const next = this.options;
+      const next = normalizeFlowUpdateOptions(this.options);
       this.runOutside(() => this.instance?.update(next));
     } else if (!this.instance && this.options) {
       this.mountOrUpdate();

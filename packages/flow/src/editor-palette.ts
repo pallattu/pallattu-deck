@@ -3,11 +3,11 @@ import { getFlowNodeIconPaths } from './icons.js';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 
-const CATEGORY_TITLES: Record<FlowPaletteCategory, string> = {
-  shapes: 'Shapes',
-  modeling: 'Modeling',
-  icons: 'Icons',
-};
+function resolveCategoryTitle(category: FlowPaletteCategory, msgs: FlowEditorMessages): string {
+  if (category === 'modeling') return msgs.paletteCategoryModeling;
+  if (category === 'icons') return msgs.paletteCategoryIcons;
+  return msgs.paletteCategoryShapes;
+}
 
 const CATEGORY_ORDER: readonly FlowPaletteCategory[] = ['shapes', 'modeling', 'icons'];
 
@@ -208,7 +208,19 @@ export function createFlowEditorPalette(
 
   const itemButtons: HTMLButtonElement[] = [];
 
+  const getActiveElement = (): Element | null => {
+    const rootNode = aside.getRootNode();
+    if (rootNode && 'activeElement' in rootNode) {
+      return (rootNode as Document | ShadowRoot).activeElement;
+    }
+    return doc.activeElement;
+  };
+
   const render = (): void => {
+    const active = getActiveElement();
+    const focusedBtn = active && aside.contains(active) ? active.closest<HTMLElement>('[data-pfe-palette-id]') : null;
+    const focusedPaletteId = focusedBtn?.getAttribute('data-pfe-palette-id') ?? null;
+
     const msgs = opts.getMessages();
     aside.setAttribute('aria-label', msgs.paletteLabel);
     aside.replaceChildren();
@@ -237,7 +249,7 @@ export function createFlowEditorPalette(
       const section = doc.createElement('div');
       const catHeading = doc.createElement('h3');
       catHeading.className = 'pfe-palette-group-title';
-      catHeading.textContent = CATEGORY_TITLES[category];
+      catHeading.textContent = resolveCategoryTitle(category, msgs);
       section.appendChild(catHeading);
 
       const grid = doc.createElement('div');
@@ -253,7 +265,7 @@ export function createFlowEditorPalette(
           btn.setAttribute('aria-disabled', 'true');
         }
         btn.setAttribute('data-pfe-palette-id', item.id);
-        btn.setAttribute('aria-label', `Insert ${item.label}`);
+        btn.setAttribute('aria-label', msgs.paletteInsertItem.replace('{label}', item.label));
         btn.appendChild(buildPalettePreviewSvg(doc, item));
 
         const labelSpan = doc.createElement('span');
@@ -295,6 +307,13 @@ export function createFlowEditorPalette(
 
       section.appendChild(grid);
       aside.appendChild(section);
+    }
+
+    if (focusedPaletteId) {
+      const nextFocus = itemButtons.find(
+        (btn) => btn.getAttribute('data-pfe-palette-id') === focusedPaletteId
+      );
+      nextFocus?.focus({ preventScroll: true });
     }
   };
 

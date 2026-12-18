@@ -5,6 +5,7 @@ import { FLOW_API_PAGES } from './docs-flow-api.js';
 import { DIFF_API_PAGES } from './docs-diff-api.js';
 import { FORMS_API_PAGES } from './docs-forms-api.js';
 import { UI_API_PAGES } from './docs-ui-api.js';
+import { PRODUCT_A11Y_DOC_PAGES } from './docs-product-a11y.js';
 import { QUERY_API_PAGES } from './docs-query-api.js';
 import { FRAMEWORK_DOC_PAGES } from './docs-frameworks.js';
 import { INGEST_API_PAGES } from './docs-ingest-api.js';
@@ -187,6 +188,7 @@ const chart = new PallattuChart(document.getElementById('chart')!, {
   ...DIFF_API_PAGES,
   ...FORMS_API_PAGES,
   ...UI_API_PAGES,
+  ...PRODUCT_A11Y_DOC_PAGES,
   ...EXPORT_API_PAGES,
   ...EXPORT_JAVA_API_PAGES,
   ...FRAMEWORK_DOC_PAGES,

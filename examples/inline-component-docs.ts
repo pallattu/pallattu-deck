@@ -1,13 +1,15 @@
-import { DOC_PAGES, type DocPage } from './docs-content.js';
+import { DOC_PAGES, type DocPage, type DocSection } from './docs-content.js';
 import { renderDocHeaderMeta, renderDocSections } from './docs-ui.js';
-import { UI_COMPONENT_A11Y_DOCS } from './ui-a11y-docs.js';
+import { getComponentA11yDoc } from './product-a11y-docs.js';
 import {
-  UI_COMPONENT_FRAMEWORK_META,
-  UI_FRAMEWORK_TARGETS,
-  generateFrameworkQuickstart,
-  getFrameworkApiSection,
-  type UiFrameworkTarget,
-} from './ui-framework-docs.js';
+  INLINE_DOCS_BY_MOUNT_ID,
+  generateProductQuickstart,
+  getProductFrameworkApiSection,
+  getProductFrameworkTargets,
+  resolveProductFramework,
+  type FrameworkTargetId,
+} from './product-framework-docs.js';
+import { UI_COMPONENT_FRAMEWORK_META } from './ui-framework-docs.js';
 
 export type ComponentViewMode = 'overview' | 'demos' | 'api' | 'accessibility';
 
@@ -34,27 +36,124 @@ export const UI_DOC_TO_EXAMPLE_MAP: Record<string, string> = {
   'ui-transfer-api': 'standalone-ui-transfer',
 };
 
+export interface InlineDocTarget {
+  product: string;
+  mountId: string;
+}
+
+export const DOC_TO_INLINE_TARGET_MAP: Record<string, InlineDocTarget> = {
+  // Studio
+  'studio-api': { product: 'studio', mountId: 'deck-mount' },
+  'studio-config-persistence-api': { product: 'studio', mountId: 'deck-mount' },
+  'studio-modeling-widgets-api': { product: 'studio', mountId: 'deck-mount' },
+
+  // Table
+  'table-api': { product: 'table', mountId: 'standalone-table' },
+  'table-columns-api': { product: 'table', mountId: 'standalone-wide-table' },
+  'table-rows-api': { product: 'table', mountId: 'standalone-remote-table' },
+  'table-editing-api': { product: 'table', mountId: 'standalone-custom-table' },
+  'table-filtering-export-api': { product: 'table', mountId: 'standalone-filters-headers-table' },
+  'table-workspace-api': { product: 'table', mountId: 'standalone-workspace-table' },
+
+  // Charts (charts-modular-api intentionally remains a dedicated standalone doc page)
+  'charts-api': { product: 'charts', mountId: 'standalone-bar' },
+  'charts-series-api': { product: 'charts', mountId: 'standalone-series-styling' },
+  'charts-axes-api': { product: 'charts', mountId: 'standalone-bar' },
+  'charts-interactivity-api': { product: 'charts', mountId: 'standalone-explorer' },
+  'charts-annotations-export-api': { product: 'charts', mountId: 'standalone-explorer' },
+
+  // Transport
+  'transport-api': { product: 'transport', mountId: 'standalone-transport-cache' },
+  'transport-cache-api': { product: 'transport', mountId: 'standalone-transport-cache' },
+  'transport-middleware-api': { product: 'transport', mountId: 'standalone-transport-dedupe' },
+  'transport-streaming-api': { product: 'transport', mountId: 'standalone-transport-stream' },
+  'transport-adapters-api': { product: 'transport', mountId: 'standalone-transport-cache' },
+
+  // Ingest
+  'ingest-api': { product: 'ingest', mountId: 'standalone-ingest-wizard' },
+  'ingest-parsing-api': { product: 'ingest', mountId: 'standalone-ingest-headless' },
+  'ingest-mapping-validation-api': { product: 'ingest', mountId: 'standalone-ingest-wizard' },
+  'ingest-commit-ui-api': { product: 'ingest', mountId: 'standalone-ingest-wc' },
+
+  // Schedule
+  'schedule-api': { product: 'schedule', mountId: 'standalone-schedule-view' },
+  'schedule-scale-layout-api': { product: 'schedule', mountId: 'standalone-schedule-view' },
+  'schedule-dependencies-api': { product: 'schedule', mountId: 'standalone-schedule-view' },
+  'schedule-ui-wc-api': { product: 'schedule', mountId: 'standalone-schedule-wc' },
+
+  // Flow (flow-modular-api intentionally remains a dedicated standalone doc page)
+  'flow-api': { product: 'flow', mountId: 'standalone-flow-canvas' },
+  'flow-editor-api': { product: 'flow', mountId: 'standalone-flow-editor' },
+  'flow-shapes-edges-api': { product: 'flow', mountId: 'standalone-flow-shapes' },
+  'flow-layout-routing-api': { product: 'flow', mountId: 'standalone-flow-canvas' },
+  'flow-dsl-api': { product: 'flow', mountId: 'standalone-flow-dsl-flowchart' },
+  'flow-sequence-swimlane-api': { product: 'flow', mountId: 'standalone-flow-sequence' },
+  'flow-gitgraph-api': { product: 'flow', mountId: 'standalone-flow-gitgraph' },
+  'flow-timeline-api': { product: 'flow', mountId: 'standalone-flow-timeline' },
+  'flow-journey-api': { product: 'flow', mountId: 'standalone-flow-journey' },
+  'flow-c4-api': { product: 'flow', mountId: 'standalone-flow-c4' },
+  'flow-deploy-api': { product: 'flow', mountId: 'standalone-flow-deploy' },
+  'flow-packet-api': { product: 'flow', mountId: 'standalone-flow-packet' },
+  'flow-bpmn-api': { product: 'flow', mountId: 'standalone-flow-bpmn' },
+  'flow-req-api': { product: 'flow', mountId: 'standalone-flow-req' },
+  'flow-quadrant-api': { product: 'flow', mountId: 'standalone-flow-quadrant' },
+  'flow-usecase-api': { product: 'flow', mountId: 'standalone-flow-usecase' },
+  'flow-activity-api': { product: 'flow', mountId: 'standalone-flow-activity' },
+  'flow-component-api': { product: 'flow', mountId: 'standalone-flow-component' },
+  'flow-object-api': { product: 'flow', mountId: 'standalone-flow-object' },
+  'flow-package-api': { product: 'flow', mountId: 'standalone-flow-package' },
+  'flow-timing-api': { product: 'flow', mountId: 'standalone-flow-timing' },
+  'flow-communication-api': { product: 'flow', mountId: 'standalone-flow-communication' },
+  'flow-interaction-api': { product: 'flow', mountId: 'standalone-flow-interaction' },
+  'flow-composite-api': { product: 'flow', mountId: 'standalone-flow-composite' },
+  'flow-profile-api': { product: 'flow', mountId: 'standalone-flow-profile' },
+  'flow-markdown-api': { product: 'flow', mountId: 'standalone-flow-markdown' },
+  'flow-ui-wc-api': { product: 'flow', mountId: 'standalone-flow-wc' },
+
+  // Query, Diff, Forms
+  'query-api': { product: 'query', mountId: 'standalone-query-builder' },
+  'query-compilers-adapters-api': { product: 'query', mountId: 'standalone-query-builder' },
+  'diff-api': { product: 'diff', mountId: 'standalone-diff-viewer' },
+  'forms-api': { product: 'forms', mountId: 'standalone-forms-wizard' },
+
+  // Export (export-java-api intentionally remains a dedicated standalone doc page)
+  'export-api': { product: 'export', mountId: 'standalone-export-panel' },
+  'export-pptx-pdf-api': { product: 'export', mountId: 'standalone-export-native-chart' },
+  'export-ui-deck-api': { product: 'export', mountId: 'standalone-export-deck-adapter' },
+
+  // UI Kit
+  ...Object.fromEntries(
+    Object.entries(UI_DOC_TO_EXAMPLE_MAP).map(([docId, mountId]) => [docId, { product: 'ui', mountId }])
+  ),
+};
+
 export interface InlineComponentDocsController {
   setCardView: (
     mountId: string,
     view: ComponentViewMode,
     opts?: { docId?: string; sectionId?: string; syncHash?: boolean }
   ) => void;
+  setStudioView: (
+    view: ComponentViewMode,
+    opts?: { docId?: string; sectionId?: string }
+  ) => void;
+  resetStudioToDemos: () => void;
   ensureCardDocsRendered: (mountId: string) => void;
   getCardView: (mountId: string) => ComponentViewMode;
   resetAllToDemos: () => void;
-  getFramework: () => UiFrameworkTarget;
+  getFramework: () => FrameworkTargetId;
   getFrameworkInstallCommand: () => string;
-  setFramework: (fw: UiFrameworkTarget) => void;
+  getInstallCommandForProduct: (product: string) => string;
+  setFramework: (fw: FrameworkTargetId) => void;
 }
 
-interface CardRegistryEntry {
-  card: HTMLElement;
+interface InlinePaneEntry {
+  hostEl: HTMLElement;
+  product: string;
   mountId: string;
   docIds: string[];
   overviewPane: HTMLElement;
   overviewInner: HTMLElement;
-  demoPane: HTMLElement;
   apiPane: HTMLElement;
   apiInner: HTMLElement;
   a11yPane: HTMLElement;
@@ -65,11 +164,20 @@ interface CardRegistryEntry {
   syncFrameworkUi: (() => void) | null;
 }
 
-function readSavedFramework(): UiFrameworkTarget {
+const VALID_FRAMEWORK_IDS: ReadonlyArray<FrameworkTargetId> = [
+  'typescript',
+  'react',
+  'vue',
+  'angular',
+  'svelte',
+  'web-component',
+];
+
+function readSavedFramework(): FrameworkTargetId {
   try {
     const saved = window.localStorage.getItem(FRAMEWORK_STORAGE_KEY);
-    if (saved && UI_FRAMEWORK_TARGETS.some((t) => t.id === saved)) {
-      return saved as UiFrameworkTarget;
+    if (saved && VALID_FRAMEWORK_IDS.includes(saved as FrameworkTargetId)) {
+      return saved as FrameworkTargetId;
     }
   } catch {
     // Storage may be unavailable in restricted contexts
@@ -77,7 +185,7 @@ function readSavedFramework(): UiFrameworkTarget {
   return 'typescript';
 }
 
-function saveFramework(fw: UiFrameworkTarget): void {
+function saveFramework(fw: FrameworkTargetId): void {
   try {
     window.localStorage.setItem(FRAMEWORK_STORAGE_KEY, fw);
   } catch {
@@ -85,41 +193,28 @@ function saveFramework(fw: UiFrameworkTarget): void {
   }
 }
 
-function getTargetMeta(fw: UiFrameworkTarget) {
-  return UI_FRAMEWORK_TARGETS.find((t) => t.id === fw) ?? UI_FRAMEWORK_TARGETS[0]!;
+function isApiSection(sec: DocSection): boolean {
+  return Boolean((sec.apiRows && sec.apiRows.length > 0) || sec.table);
 }
 
 export function initInlineComponentDocs(options: {
   onOpenDoc: (docId: string) => void;
   onOpenExample: (tab: string, targetId: string, label?: string) => void;
-  onFrameworkChange?: (framework: UiFrameworkTarget, installCmd: string) => void;
+  onFrameworkChange?: (framework: FrameworkTargetId, installCmd: string) => void;
 }): InlineComponentDocsController {
-  const registry = new Map<string, CardRegistryEntry>();
+  const registry = new Map<string, InlinePaneEntry>();
   const docById = new Map<string, DocPage>(DOC_PAGES.map((p) => [p.id, p]));
-  let activeFramework: UiFrameworkTarget = readSavedFramework();
+  let activeFramework: FrameworkTargetId = readSavedFramework();
+  let studioEntry: InlinePaneEntry | null = null;
 
-  const cards = document.querySelectorAll<HTMLElement>('.demo-card[data-inline-docs]');
-  cards.forEach((card) => {
-    const mountEl = card.querySelector<HTMLElement>('[id^="standalone-"]');
-    const headerEl = card.querySelector<HTMLElement>('.demo-card-header');
-    const tabPanel = card.closest<HTMLElement>('.tab-panel');
-    if (!mountEl || !headerEl || !tabPanel) return;
-
-    const mountId = mountEl.id;
-    const productTab = tabPanel.id.replace(/^tab-/, '');
-    const docIds = (card.dataset.inlineDocs ?? '')
-      .split(',')
-      .map((s) => s.trim())
-      .filter(Boolean);
-
-    const demoPane = document.createElement('div');
-    demoPane.className = 'component-demo-pane';
-    demoPane.setAttribute('role', 'tabpanel');
-    demoPane.setAttribute('aria-labelledby', `cmp-tab-${mountId}-demos`);
-
-    mountEl.replaceWith(demoPane);
-    demoPane.appendChild(mountEl);
-
+  function buildTabStrip(
+    prefixId: string,
+    onSelect: (mode: ComponentViewMode) => void,
+    openPageAction?: () => void
+  ): {
+    viewBar: HTMLElement;
+    tabButtons: Record<ComponentViewMode, HTMLButtonElement>;
+  } {
     const viewBar = document.createElement('div');
     viewBar.className = 'component-view-bar';
 
@@ -142,20 +237,16 @@ export function initInlineComponentDocs(options: {
     for (const spec of tabSpecs) {
       const btn = document.createElement('button');
       btn.type = 'button';
-      btn.id = `cmp-tab-${mountId}-${spec.mode}`;
+      btn.id = `${prefixId}-${spec.mode}`;
       btn.className = 'component-tab';
       btn.setAttribute('role', 'tab');
       btn.dataset.componentTab = spec.mode;
       const isInitial = spec.mode === 'demos';
       btn.setAttribute('aria-selected', String(isInitial));
       btn.tabIndex = isInitial ? 0 : -1;
-      if (isInitial) {
-        btn.setAttribute('focusgroupstart', '');
-      }
+      if (isInitial) btn.setAttribute('focusgroupstart', '');
       btn.textContent = spec.label;
-      btn.addEventListener('click', () => {
-        setCardView(mountId, spec.mode, { syncHash: true });
-      });
+      btn.addEventListener('click', () => onSelect(spec.mode));
       tabButtons[spec.mode] = btn;
       orderedButtons.push(btn);
       tablist.appendChild(btn);
@@ -184,74 +275,30 @@ export function initInlineComponentDocs(options: {
         ev.preventDefault();
         const nextBtn = orderedButtons[targetIdx]!;
         const nextMode = nextBtn.dataset.componentTab as ComponentViewMode;
-        setCardView(mountId, nextMode, { syncHash: true });
+        onSelect(nextMode);
         nextBtn.focus();
       }
     });
 
-    const openPageBtn = document.createElement('button');
-    openPageBtn.type = 'button';
-    openPageBtn.className = 'demo-btn component-open-focus-btn';
-    openPageBtn.textContent = 'Open Page →';
-    openPageBtn.addEventListener('click', () => {
-      const heading = card.querySelector('h2')?.textContent?.trim();
-      options.onOpenExample(productTab, mountId, heading);
-    });
+    viewBar.appendChild(tablist);
 
-    viewBar.append(tablist, openPageBtn);
-    headerEl.insertAdjacentElement('afterend', viewBar);
+    if (openPageAction) {
+      const openPageBtn = document.createElement('button');
+      openPageBtn.type = 'button';
+      openPageBtn.className = 'demo-btn component-open-focus-btn';
+      openPageBtn.textContent = 'Open Page →';
+      openPageBtn.addEventListener('click', openPageAction);
+      viewBar.appendChild(openPageBtn);
+    }
 
-    const overviewPane = createDocPane('component-overview-pane', `cmp-tab-${mountId}-overview`);
-    const overviewInner = overviewPane.firstElementChild as HTMLElement;
-    const apiPane = createDocPane('component-api-pane', `cmp-tab-${mountId}-api`);
-    const apiInner = apiPane.firstElementChild as HTMLElement;
-    const a11yPane = createDocPane('component-a11y-pane', `cmp-tab-${mountId}-accessibility`);
-    const a11yInner = a11yPane.firstElementChild as HTMLElement;
+    return { viewBar, tabButtons };
+  }
 
-    overviewPane.addEventListener('beforematch', () => {
-      if (registry.get(mountId)?.view !== 'overview') {
-        setCardView(mountId, 'overview', { syncHash: true });
-      }
-    });
-    apiPane.addEventListener('beforematch', () => {
-      if (registry.get(mountId)?.view !== 'api') {
-        setCardView(mountId, 'api', { syncHash: true });
-      }
-    });
-    a11yPane.addEventListener('beforematch', () => {
-      if (registry.get(mountId)?.view !== 'accessibility') {
-        setCardView(mountId, 'accessibility', { syncHash: true });
-      }
-    });
-
-    viewBar.insertAdjacentElement('afterend', overviewPane);
-    demoPane.insertAdjacentElement('afterend', apiPane);
-    apiPane.insertAdjacentElement('afterend', a11yPane);
-
-    card.dataset.componentView = 'demos';
-
-    registry.set(mountId, {
-      card,
-      mountId,
-      docIds,
-      overviewPane,
-      overviewInner,
-      demoPane,
-      apiPane,
-      apiInner,
-      a11yPane,
-      a11yInner,
-      tabs: tabButtons,
-      rendered: false,
-      view: 'demos',
-      syncFrameworkUi: null,
-    });
-  });
-
-  function createFrameworkBar(): {
+  function createFrameworkBar(product: string): {
     barEl: HTMLElement;
     syncBar: () => void;
   } {
+    const targets = getProductFrameworkTargets(product);
     const barEl = document.createElement('div');
     barEl.className = 'inline-fw-bar';
 
@@ -261,13 +308,13 @@ export function initInlineComponentDocs(options: {
     pillsWrap.setAttribute('aria-label', 'Target framework');
 
     const buttons: HTMLButtonElement[] = [];
-    for (const target of UI_FRAMEWORK_TARGETS) {
+    for (const target of targets) {
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = 'inline-fw-btn';
       btn.dataset.fwTarget = target.id;
       btn.textContent = target.label;
-      btn.setAttribute('aria-pressed', String(target.id === activeFramework));
+      btn.setAttribute('aria-pressed', String(target.id === resolveProductFramework(product, activeFramework)));
       btn.addEventListener('click', () => setFramework(target.id));
       buttons.push(btn);
       pillsWrap.appendChild(btn);
@@ -280,15 +327,19 @@ export function initInlineComponentDocs(options: {
     installCopyBtn.type = 'button';
     installCopyBtn.className = 'demo-btn inline-fw-copy-btn';
     installCopyBtn.textContent = 'Copy';
-    bindCopyButton(installCopyBtn, () => getTargetMeta(activeFramework).installCmd);
+    bindCopyButton(installCopyBtn, () => {
+      const eff = resolveProductFramework(product, activeFramework);
+      return (targets.find((t) => t.id === eff) ?? targets[0]!).installCmd;
+    });
 
     installWrap.append(installCode, installCopyBtn);
     barEl.append(pillsWrap, installWrap);
 
     function syncBar(): void {
-      const currentMeta = getTargetMeta(activeFramework);
+      const eff = resolveProductFramework(product, activeFramework);
+      const currentMeta = targets.find((t) => t.id === eff) ?? targets[0]!;
       for (const btn of buttons) {
-        btn.setAttribute('aria-pressed', String(btn.dataset.fwTarget === activeFramework));
+        btn.setAttribute('aria-pressed', String(btn.dataset.fwTarget === eff));
       }
       installCode.textContent = currentMeta.installCmd;
     }
@@ -297,13 +348,15 @@ export function initInlineComponentDocs(options: {
     return { barEl, syncBar };
   }
 
-  function createSetupFooter(): { footerEl: HTMLElement; syncFooter: () => void } {
+  function createSetupFooter(product: string): { footerEl: HTMLElement; syncFooter: () => void } {
+    const targets = getProductFrameworkTargets(product);
     const footerEl = document.createElement('div');
     footerEl.className = 'inline-fw-setup-bar';
 
     function syncFooter(): void {
       footerEl.innerHTML = '';
-      const targetMeta = getTargetMeta(activeFramework);
+      const eff = resolveProductFramework(product, activeFramework);
+      const targetMeta = targets.find((t) => t.id === eff) ?? targets[0]!;
       if (targetMeta.setupDocId) {
         const hint = document.createElement('span');
         hint.className = 'inline-docs-fw-label';
@@ -319,7 +372,9 @@ export function initInlineComponentDocs(options: {
         const hint = document.createElement('span');
         hint.className = 'inline-docs-fw-label';
         hint.textContent =
-          'Select React, Vue, Angular, Svelte, or Web Component above to switch all component snippets and API bindings.';
+          targets.length > 1
+            ? 'Select any framework target above to switch quickstart code and binding API tables.'
+            : 'Pure TypeScript package with zero runtime dependencies.';
         footerEl.appendChild(hint);
       }
     }
@@ -328,39 +383,44 @@ export function initInlineComponentDocs(options: {
     return { footerEl, syncFooter };
   }
 
-  function ensureCardDocsRendered(mountId: string): void {
-    const entry = registry.get(mountId);
-    if (!entry || entry.rendered) return;
+  function ensureEntryDocsRendered(entry: InlinePaneEntry): void {
+    if (entry.rendered) return;
     entry.rendered = true;
 
+    const { product, mountId } = entry;
+    const targets = getProductFrameworkTargets(product);
     const pages = entry.docIds
       .map((id) => docById.get(id))
       .filter((p): p is DocPage => Boolean(p));
-    const hasFwMeta = Boolean(UI_COMPONENT_FRAMEWORK_META[entry.mountId]);
 
-    // 1. Overview pane (Summary + Framework Switcher + Reactive Quick Start + Overview extras)
+    const hasFwMeta = product === 'ui' ? Boolean(UI_COMPONENT_FRAMEWORK_META[mountId]) : true;
+
+    // 1. Overview pane
     const primaryPage = pages[0];
-    if (primaryPage) {
+    const subtitleFallback = entry.hostEl.querySelector<HTMLElement>('.demo-card-subtitle')?.textContent?.trim();
+    const heroSummary = primaryPage?.summary ?? subtitleFallback;
+    if (heroSummary) {
       const hero = document.createElement('div');
       hero.className = 'inline-overview-hero';
 
       const heroText = document.createElement('div');
       heroText.className = 'inline-overview-copy';
-      heroText.innerHTML = `<p class="inline-docs-summary">${escapeHtml(primaryPage.summary)}</p>`;
+      heroText.innerHTML = `<p class="inline-docs-summary">${escapeHtml(heroSummary)}</p>`;
 
       const tryDemoBtn = document.createElement('button');
       tryDemoBtn.type = 'button';
       tryDemoBtn.className = 'demo-btn primary inline-try-demo-btn';
       tryDemoBtn.textContent = 'Try Interactive Demo →';
       tryDemoBtn.addEventListener('click', () => {
-        setCardView(mountId, 'demos', { syncHash: true });
+        if (product === 'studio') setStudioView('demos');
+        else setCardView(mountId, 'demos', { syncHash: true });
       });
 
       hero.append(heroText, tryDemoBtn);
       entry.overviewInner.appendChild(hero);
     }
 
-    const overviewFwBar = createFrameworkBar();
+    const overviewFwBar = createFrameworkBar(product);
     entry.overviewInner.appendChild(overviewFwBar.barEl);
 
     let syncQuickstart: (() => void) | null = null;
@@ -386,7 +446,7 @@ export function initInlineComponentDocs(options: {
       copyBtn.textContent = 'Copy';
       bindCopyButton(
         copyBtn,
-        () => generateFrameworkQuickstart(entry.mountId, activeFramework).code
+        () => generateProductQuickstart(product, mountId, activeFramework).code
       );
       codeBar.append(codeLang, copyBtn);
 
@@ -401,8 +461,9 @@ export function initInlineComponentDocs(options: {
       entry.overviewInner.appendChild(qsSec);
 
       syncQuickstart = () => {
-        const fwMeta = getTargetMeta(activeFramework);
-        const snippet = generateFrameworkQuickstart(entry.mountId, activeFramework);
+        const eff = resolveProductFramework(product, activeFramework);
+        const fwMeta = targets.find((t) => t.id === eff) ?? targets[0]!;
+        const snippet = generateProductQuickstart(product, mountId, activeFramework);
         qsHeading.textContent = `Quick Start (${fwMeta.label})`;
         codeLang.textContent = snippet.label;
         codeEl.textContent = snippet.code;
@@ -424,28 +485,24 @@ export function initInlineComponentDocs(options: {
           pages.length > 1 && pageIdx > 0
             ? `<h3 class="inline-docs-title">${escapeHtml(page.title)}</h3>${metaHtml}`
             : metaHtml;
-        if (subHeader.innerHTML) {
-          article.appendChild(subHeader);
-        }
+        if (subHeader.innerHTML) article.appendChild(subHeader);
       }
 
       const { fragment } = renderDocSections(page, {
         headingTag: 'h4',
-        idPrefix: `inline-ov-${entry.mountId}-`,
+        idPrefix: `inline-ov-${mountId}-`,
         sectionFilter: (sec) =>
-          !(sec.apiRows && sec.apiRows.length > 0) &&
+          !isApiSection(sec) &&
           !(pageIdx === 0 && primaryFirstSecId && sec.id === primaryFirstSecId),
       });
       article.appendChild(fragment);
-      if (article.children.length > 0) {
-        entry.overviewInner.appendChild(article);
-      }
+      if (article.children.length > 0) entry.overviewInner.appendChild(article);
     }
-    const overviewSetup = createSetupFooter();
+    const overviewSetup = createSetupFooter(product);
     entry.overviewInner.appendChild(overviewSetup.footerEl);
 
-    // 2. API Docs pane (Framework Switcher + Reactive Framework Binding + Shared Core API)
-    const apiFwBar = createFrameworkBar();
+    // 2. API Docs pane
+    const apiFwBar = createFrameworkBar(product);
     entry.apiInner.appendChild(apiFwBar.barEl);
 
     let syncApiSection: (() => void) | null = null;
@@ -463,7 +520,7 @@ export function initInlineComponentDocs(options: {
       importCopyBtn.textContent = 'Copy';
       bindCopyButton(
         importCopyBtn,
-        () => getFrameworkApiSection(entry.mountId, activeFramework).importStatement
+        () => getProductFrameworkApiSection(product, mountId, activeFramework).importStatement
       );
       importBox.append(importCode, importCopyBtn);
 
@@ -480,7 +537,7 @@ export function initInlineComponentDocs(options: {
       entry.apiInner.appendChild(fwApiSec);
 
       syncApiSection = () => {
-        const apiInfo = getFrameworkApiSection(entry.mountId, activeFramework);
+        const apiInfo = getProductFrameworkApiSection(product, mountId, activeFramework);
         fwHeading.textContent = apiInfo.heading;
         importCode.textContent = apiInfo.importStatement;
         if (apiInfo.companionNote) {
@@ -527,15 +584,16 @@ export function initInlineComponentDocs(options: {
       `;
       article.appendChild(header);
 
+      const hasStructuredApi = page.sections.some(isApiSection);
       const { fragment } = renderDocSections(page, {
         headingTag: 'h4',
-        idPrefix: `inline-api-${entry.mountId}-`,
-        sectionFilter: (sec) => Boolean(sec.apiRows && sec.apiRows.length > 0),
+        idPrefix: `inline-api-${mountId}-`,
+        sectionFilter: hasStructuredApi ? (sec) => isApiSection(sec) : undefined,
       });
       article.appendChild(fragment);
       entry.apiInner.appendChild(article);
     }
-    const apiSetup = createSetupFooter();
+    const apiSetup = createSetupFooter(product);
     entry.apiInner.appendChild(apiSetup.footerEl);
 
     entry.syncFrameworkUi = () => {
@@ -547,79 +605,196 @@ export function initInlineComponentDocs(options: {
       apiSetup.syncFooter();
     };
 
-    // 3. Accessibility pane (WCAG 2.2 AA semantics, keyboard matrix, contrast & host obligations)
-    const a11y = UI_COMPONENT_A11Y_DOCS[entry.mountId];
-    if (a11y) {
-      const badgeRow = document.createElement('div');
-      badgeRow.className = 'inline-a11y-badges';
-      badgeRow.innerHTML = [
-        'WCAG 2.2 AA',
-        '>= 4.5:1 Light & Dark',
-        'Keyboard Navigable',
-        'Reduced Motion Safe',
-      ]
-        .map((label) => `<span class="docs-pill">${escapeHtml(label)}</span>`)
-        .join('');
-      entry.a11yInner.appendChild(badgeRow);
+    // 3. Accessibility pane
+    const a11y = getComponentA11yDoc(product, mountId);
+    const badgeRow = document.createElement('div');
+    badgeRow.className = 'inline-a11y-badges';
+    badgeRow.innerHTML = [
+      'WCAG 2.2 AA',
+      '>= 4.5:1 Light & Dark',
+      'Keyboard Navigable',
+      'Reduced Motion Safe',
+    ]
+      .map((label) => `<span class="docs-pill">${escapeHtml(label)}</span>`)
+      .join('');
+    entry.a11yInner.appendChild(badgeRow);
 
-      const summaryP = document.createElement('p');
-      summaryP.className = 'inline-docs-summary';
-      summaryP.textContent = a11y.summary;
-      entry.a11yInner.appendChild(summaryP);
+    const summaryP = document.createElement('p');
+    summaryP.className = 'inline-docs-summary';
+    summaryP.textContent = a11y.summary;
+    entry.a11yInner.appendChild(summaryP);
 
-      entry.a11yInner.appendChild(buildA11yListSection('Semantics & ARIA', a11y.semantics));
+    entry.a11yInner.appendChild(buildA11yListSection('Semantics & ARIA', a11y.semantics));
 
-      if (a11y.keyboard.length > 0) {
-        const kbSec = document.createElement('section');
-        kbSec.className = 'docs-section';
-        const kbHeading = document.createElement('h4');
-        kbHeading.textContent = 'Keyboard Interaction';
-        const tableWrap = document.createElement('div');
-        tableWrap.className = 'docs-table-wrap';
-        const table = document.createElement('table');
-        table.className = 'docs-table';
-        table.innerHTML = `
-          <thead>
-            <tr>
-              <th>Key</th>
-              <th>Action</th>
-            </tr>
-          </thead>
-          <tbody>
-            ${a11y.keyboard
-              .map(
-                (binding) => `<tr>
-              <td><kbd class="inline-a11y-kbd">${escapeHtml(binding.key)}</kbd></td>
-              <td>${escapeHtml(binding.action)}</td>
-            </tr>`
-              )
-              .join('')}
-          </tbody>
-        `;
-        tableWrap.appendChild(table);
-        kbSec.append(kbHeading, tableWrap);
-        entry.a11yInner.appendChild(kbSec);
-      }
-
-      entry.a11yInner.appendChild(
-        buildA11yListSection('Contrast, Focus & Motion', a11y.visualAndMotion)
-      );
-      entry.a11yInner.appendChild(
-        buildA11yListSection('Host Responsibilities', a11y.hostResponsibilities)
-      );
+    if (a11y.keyboard.length > 0) {
+      const kbSec = document.createElement('section');
+      kbSec.className = 'docs-section';
+      const kbHeading = document.createElement('h4');
+      kbHeading.textContent = 'Keyboard Interaction';
+      const tableWrap = document.createElement('div');
+      tableWrap.className = 'docs-table-wrap';
+      const table = document.createElement('table');
+      table.className = 'docs-table';
+      table.innerHTML = `
+        <thead>
+          <tr>
+            <th>Key</th>
+            <th>Action</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${a11y.keyboard
+            .map(
+              (binding) => `<tr>
+            <td><kbd class="inline-a11y-kbd">${escapeHtml(binding.key)}</kbd></td>
+            <td>${escapeHtml(binding.action)}</td>
+          </tr>`
+            )
+            .join('')}
+        </tbody>
+      `;
+      tableWrap.appendChild(table);
+      kbSec.append(kbHeading, tableWrap);
+      entry.a11yInner.appendChild(kbSec);
     }
+
+    entry.a11yInner.appendChild(
+      buildA11yListSection('Contrast, Focus & Motion', a11y.visualAndMotion)
+    );
+    entry.a11yInner.appendChild(
+      buildA11yListSection('Host Responsibilities', a11y.hostResponsibilities)
+    );
   }
 
-  function setCardView(
-    mountId: string,
-    view: ComponentViewMode,
-    opts?: { docId?: string; sectionId?: string; syncHash?: boolean }
-  ): void {
-    const entry = registry.get(mountId);
-    if (!entry) return;
+  // Register every .demo-card (zero DOM reparenting: children stay direct children of .demo-card)
+  const cards = document.querySelectorAll<HTMLElement>('.demo-card');
+  cards.forEach((card) => {
+    const mountEl = card.id.startsWith('standalone-')
+      ? card
+      : card.querySelector<HTMLElement>('[id^="standalone-"]');
+    const headerEl = card.querySelector<HTMLElement>('.demo-card-header');
+    const tabPanel = card.closest<HTMLElement>('.tab-panel');
+    if (!mountEl || !headerEl || !tabPanel) return;
 
+    const mountId = mountEl.id;
+    const productTab = tabPanel.id.replace(/^tab-/, '');
+    if (productTab === 'docs' || productTab === 'studio') return;
+
+    let docIds = (card.dataset.inlineDocs ?? '')
+      .split(',')
+      .map((s) => s.trim())
+      .filter(Boolean);
+
+    if (docIds.length === 0) {
+      if (!(mountId in INLINE_DOCS_BY_MOUNT_ID)) return;
+      docIds = INLINE_DOCS_BY_MOUNT_ID[mountId]!;
+      card.dataset.inlineDocs = docIds.join(',');
+    }
+
+    const { viewBar, tabButtons } = buildTabStrip(
+      `cmp-tab-${mountId}`,
+      (mode) => setCardView(mountId, mode, { syncHash: true }),
+      () => {
+        const heading = card.querySelector('h2')?.textContent?.trim();
+        options.onOpenExample(productTab, mountId, heading);
+      }
+    );
+    headerEl.insertAdjacentElement('afterend', viewBar);
+
+    const overviewPane = createDocPane('component-overview-pane', `cmp-tab-${mountId}-overview`);
+    const apiPane = createDocPane('component-api-pane', `cmp-tab-${mountId}-api`);
+    const a11yPane = createDocPane('component-a11y-pane', `cmp-tab-${mountId}-accessibility`);
+
+    overviewPane.addEventListener('beforematch', () => {
+      if (registry.get(mountId)?.view !== 'overview') {
+        setCardView(mountId, 'overview', { syncHash: true });
+      }
+    });
+    apiPane.addEventListener('beforematch', () => {
+      if (registry.get(mountId)?.view !== 'api') {
+        setCardView(mountId, 'api', { syncHash: true });
+      }
+    });
+    a11yPane.addEventListener('beforematch', () => {
+      if (registry.get(mountId)?.view !== 'accessibility') {
+        setCardView(mountId, 'accessibility', { syncHash: true });
+      }
+    });
+
+    viewBar.insertAdjacentElement('afterend', overviewPane);
+    overviewPane.insertAdjacentElement('afterend', apiPane);
+    apiPane.insertAdjacentElement('afterend', a11yPane);
+
+    card.dataset.componentView = 'demos';
+
+    registry.set(mountId, {
+      hostEl: card,
+      product: productTab,
+      mountId,
+      docIds,
+      overviewPane,
+      overviewInner: overviewPane.firstElementChild as HTMLElement,
+      apiPane,
+      apiInner: apiPane.firstElementChild as HTMLElement,
+      a11yPane,
+      a11yInner: a11yPane.firstElementChild as HTMLElement,
+      tabs: tabButtons,
+      rendered: false,
+      view: 'demos',
+      syncFrameworkUi: null,
+    });
+  });
+
+  // Register Studio inline 4-tab switcher inside #tab-studio
+  const studioPanel = document.getElementById('tab-studio');
+  const studioAnchor =
+    document.getElementById('returns-guide-banner') ?? document.getElementById('deck-mount');
+  if (studioPanel && studioAnchor && studioAnchor.parentElement === studioPanel) {
+    const { viewBar, tabButtons } = buildTabStrip('studio-tab', (mode) => {
+      setStudioView(mode);
+    });
+    viewBar.classList.add('studio-inline-tabs-bar');
+    studioPanel.insertBefore(viewBar, studioAnchor);
+
+    const overviewPane = createDocPane('component-overview-pane', 'studio-tab-overview');
+    const apiPane = createDocPane('component-api-pane', 'studio-tab-api');
+    const a11yPane = createDocPane('component-a11y-pane', 'studio-tab-accessibility');
+
+    studioPanel.insertBefore(overviewPane, studioAnchor);
+    studioPanel.insertBefore(apiPane, studioAnchor);
+    studioPanel.insertBefore(a11yPane, studioAnchor);
+    studioPanel.dataset.studioView = 'demos';
+
+    studioEntry = {
+      hostEl: studioPanel,
+      product: 'studio',
+      mountId: 'deck-mount',
+      docIds: ['studio-api', 'studio-config-persistence-api', 'studio-modeling-widgets-api'],
+      overviewPane,
+      overviewInner: overviewPane.firstElementChild as HTMLElement,
+      apiPane,
+      apiInner: apiPane.firstElementChild as HTMLElement,
+      a11yPane,
+      a11yInner: a11yPane.firstElementChild as HTMLElement,
+      tabs: tabButtons,
+      rendered: false,
+      view: 'demos',
+      syncFrameworkUi: null,
+    };
+  }
+
+  function applyViewToEntry(
+    entry: InlinePaneEntry,
+    view: ComponentViewMode,
+    datasetKey: 'componentView' | 'studioView',
+    opts?: { docId?: string; sectionId?: string }
+  ): void {
+    const prevView = entry.view;
     entry.view = view;
-    entry.card.dataset.componentView = view;
+    entry.hostEl.dataset[datasetKey] = view;
+    if (datasetKey === 'studioView') {
+      document.body.classList.toggle('studio-doc-view', view !== 'demos');
+    }
 
     (Object.keys(entry.tabs) as ComponentViewMode[]).forEach((mode) => {
       const btn = entry.tabs[mode];
@@ -629,18 +804,13 @@ export function initInlineComponentDocs(options: {
       btn.toggleAttribute('focusgroupstart', active);
     });
 
-    if (view !== 'demos') {
-      ensureCardDocsRendered(mountId);
-    }
-
-    const wasDemoHidden = entry.demoPane.hidden;
-    entry.demoPane.hidden = view !== 'demos';
+    if (view !== 'demos') ensureEntryDocsRendered(entry);
 
     toggleDocPane(entry.overviewPane, view === 'overview');
     toggleDocPane(entry.apiPane, view === 'api');
     toggleDocPane(entry.a11yPane, view === 'accessibility');
 
-    if (wasDemoHidden && view === 'demos') {
+    if (prevView !== 'demos' && view === 'demos') {
       requestAnimationFrame(() => window.dispatchEvent(new Event('resize')));
     }
 
@@ -652,18 +822,47 @@ export function initInlineComponentDocs(options: {
         target?.scrollIntoView({ behavior: 'smooth', block: 'start' });
       });
     }
+  }
+
+  function ensureCardDocsRendered(mountId: string): void {
+    const entry = registry.get(mountId);
+    if (entry) ensureEntryDocsRendered(entry);
+  }
+
+  function setCardView(
+    mountId: string,
+    view: ComponentViewMode,
+    opts?: { docId?: string; sectionId?: string; syncHash?: boolean }
+  ): void {
+    const entry = registry.get(mountId);
+    if (!entry) return;
+
+    applyViewToEntry(entry, view, 'componentView', opts);
 
     if (
       opts?.syncHash &&
-      entry.card.classList.contains('focused-example') &&
+      entry.hostEl.classList.contains('focused-example') &&
       !window.location.hash.startsWith('#deck=')
     ) {
+      const defaultView: ComponentViewMode = entry.product === 'ui' ? 'overview' : 'demos';
       const nextHash =
-        view === 'overview' ? `#example/${mountId}` : `#example/${mountId}/${view}`;
+        view === defaultView ? `#example/${mountId}` : `#example/${mountId}/${view}`;
       if (window.location.hash !== nextHash) {
         window.history.replaceState(null, '', nextHash);
       }
     }
+  }
+
+  function setStudioView(
+    view: ComponentViewMode,
+    opts?: { docId?: string; sectionId?: string }
+  ): void {
+    if (!studioEntry) return;
+    applyViewToEntry(studioEntry, view, 'studioView', opts);
+  }
+
+  function resetStudioToDemos(): void {
+    setStudioView('demos');
   }
 
   function getCardView(mountId: string): ComponentViewMode {
@@ -676,30 +875,40 @@ export function initInlineComponentDocs(options: {
     }
   }
 
-  function getFramework(): UiFrameworkTarget {
+  function getFramework(): FrameworkTargetId {
     return activeFramework;
   }
 
-  function getFrameworkInstallCommand(): string {
-    return getTargetMeta(activeFramework).installCmd;
+  function getInstallCommandForProduct(product: string): string {
+    const targets = getProductFrameworkTargets(product);
+    const eff = resolveProductFramework(product, activeFramework);
+    return (targets.find((t) => t.id === eff) ?? targets[0]!).installCmd;
   }
 
-  function setFramework(nextFw: UiFrameworkTarget): void {
+  function getFrameworkInstallCommand(): string {
+    return getInstallCommandForProduct('ui');
+  }
+
+  function setFramework(nextFw: FrameworkTargetId): void {
     activeFramework = nextFw;
     saveFramework(nextFw);
     for (const entry of registry.values()) {
       entry.syncFrameworkUi?.();
     }
-    options.onFrameworkChange?.(nextFw, getTargetMeta(nextFw).installCmd);
+    studioEntry?.syncFrameworkUi?.();
+    options.onFrameworkChange?.(nextFw, getInstallCommandForProduct('ui'));
   }
 
   return {
     setCardView,
+    setStudioView,
+    resetStudioToDemos,
     ensureCardDocsRendered,
     getCardView,
     resetAllToDemos,
     getFramework,
     getFrameworkInstallCommand,
+    getInstallCommandForProduct,
     setFramework,
   };
 }
@@ -755,8 +964,8 @@ function buildA11yListSection(headingText: string, items: string[]): HTMLElement
   return sec;
 }
 
-function escapeHtml(text: string): string {
-  return text
+function escapeHtml(text: string | undefined | null): string {
+  return String(text ?? '')
     .replace(/&/g, '&amp;')
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;')

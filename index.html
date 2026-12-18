@@ -271,6 +271,7 @@
           <div class="sidebar-product-panel" data-sidebar-product="studio">
             <div class="sidebar-heading"><span>Pallattu Deck</span><code>@pallattu/deck</code></div>
             <button type="button" class="sidebar-item active" data-product-home="studio">Deck Overview</button>
+            <button type="button" class="sidebar-item" data-doc="studio-accessibility">Accessibility</button>
 
             <div class="sidebar-heading" style="margin-top:10px;"><span>Studio Demos</span><code>Templates</code></div>
             <button type="button" class="sidebar-item" data-template-jump="default">Sales Analytics</button>
@@ -286,11 +287,6 @@
             <button type="button" class="sidebar-item" data-template-jump="workspace-ops">Operations Workspace &amp; Flow</button>
             <button type="button" class="sidebar-item" data-template-jump="blank">Blank Canvas</button>
 
-            <div class="sidebar-heading" style="margin-top:12px;"><span>Documentation</span><code>Studio API</code></div>
-            <button type="button" class="sidebar-item" data-doc="studio-api">Studio API Overview</button>
-            <button type="button" class="sidebar-item" data-doc="studio-config-persistence-api">Config, Pages &amp; Saving</button>
-            <button type="button" class="sidebar-item" data-doc="studio-modeling-widgets-api">Modeling &amp; Widgets</button>
-
             <div class="sidebar-heading" style="margin-top:12px;"><span>Frameworks</span><code>Adapters</code></div>
             <button type="button" class="sidebar-item" data-doc="studio-react">React</button>
             <button type="button" class="sidebar-item" data-doc="studio-vue">Vue</button>
@@ -303,6 +299,7 @@
           <div class="sidebar-product-panel" data-sidebar-product="table">
             <div class="sidebar-heading"><span>Data Grid</span><code>@pallattu/table</code></div>
             <button type="button" class="sidebar-item" data-product-home="table">Table Overview</button>
+            <button type="button" class="sidebar-item" data-doc="table-accessibility">Accessibility</button>
 
             <div class="sidebar-heading" style="margin-top:10px;"><span>Interactive Examples</span><code>Zero Deps</code></div>
             <button type="button" class="sidebar-item" data-tab-jump="table" data-scroll-target="standalone-table">50K Row Table</button>
@@ -322,14 +319,6 @@
             <button type="button" class="sidebar-item" data-tab-jump="table" data-scroll-target="standalone-spanning-table">Auto Height &amp; Cell Spanning</button>
             <button type="button" class="sidebar-item" data-tab-jump="table" data-scroll-target="standalone-range-chart-table">Chart from Selected Range</button>
 
-            <div class="sidebar-heading" style="margin-top:12px;"><span>Documentation</span><code>Table API</code></div>
-            <button type="button" class="sidebar-item" data-doc="table-api">Table API Overview</button>
-            <button type="button" class="sidebar-item" data-doc="table-columns-api">Columns API</button>
-            <button type="button" class="sidebar-item" data-doc="table-rows-api">Rows &amp; Data Model</button>
-            <button type="button" class="sidebar-item" data-doc="table-editing-api">Editing &amp; Clipboard</button>
-            <button type="button" class="sidebar-item" data-doc="table-filtering-export-api">Filtering, Menus &amp; Export</button>
-            <button type="button" class="sidebar-item" data-doc="table-workspace-api">Workspace, Panels &amp; Sparklines</button>
-
             <div class="sidebar-heading" style="margin-top:12px;"><span>Frameworks</span><code>Adapters</code></div>
             <button type="button" class="sidebar-item" data-doc="table-react">React</button>
             <button type="button" class="sidebar-item" data-doc="table-vue">Vue</button>
@@ -342,6 +331,8 @@
           <div class="sidebar-product-panel" data-sidebar-product="charts">
             <div class="sidebar-heading"><span>Charts &amp; KPIs</span><code>@pallattu/charts</code></div>
             <button type="button" class="sidebar-item" data-product-home="charts">Charts Overview</button>
+            <button type="button" class="sidebar-item" data-doc="charts-accessibility">Accessibility</button>
+            <button type="button" class="sidebar-item" data-doc="charts-modular-api">Modular Imports</button>
 
             <div class="sidebar-heading" style="margin-top:10px;"><span>Charts</span><code>33 SVG Types</code></div>
             <div class="sidebar-charts-list" data-charts-list="true" role="group" aria-label="All 33 SVG charts">
@@ -387,14 +378,6 @@
             <button type="button" class="sidebar-item" data-tab-jump="charts" data-scroll-target="standalone-incremental">Incremental Updates</button>
             <button type="button" class="sidebar-item" data-tab-jump="charts" data-scroll-target="standalone-canvas-plot">100K Canvas Plot Layer</button>
 
-            <div class="sidebar-heading" style="margin-top:12px;"><span>Documentation</span><code>Charts API</code></div>
-            <button type="button" class="sidebar-item" data-doc="charts-api">Charts API Overview</button>
-            <button type="button" class="sidebar-item" data-doc="charts-modular-api">Modular Imports &amp; Subpaths</button>
-            <button type="button" class="sidebar-item" data-doc="charts-series-api">Data &amp; Series</button>
-            <button type="button" class="sidebar-item" data-doc="charts-axes-api">Axes, Scales &amp; Format</button>
-            <button type="button" class="sidebar-item" data-doc="charts-interactivity-api">Zoom, Brush &amp; Sync</button>
-            <button type="button" class="sidebar-item" data-doc="charts-annotations-export-api">Annotations &amp; Export</button>
-
             <div class="sidebar-heading" style="margin-top:12px;"><span>Frameworks</span><code>Adapters</code></div>
             <button type="button" class="sidebar-item" data-doc="charts-react">React</button>
             <button type="button" class="sidebar-item" data-doc="charts-vue">Vue</button>
@@ -413,30 +396,18 @@
             <button type="button" class="sidebar-item" data-tab-jump="transport" data-scroll-target="standalone-transport-dedupe">Dedupe &amp; Concurrency</button>
             <button type="button" class="sidebar-item" data-tab-jump="transport" data-scroll-target="standalone-transport-retry">Retry, Backoff &amp; Timeout</button>
             <button type="button" class="sidebar-item" data-tab-jump="transport" data-scroll-target="standalone-transport-stream">POST SSE &amp; NDJSON Streams</button>
-
-            <div class="sidebar-heading" style="margin-top:12px;"><span>Documentation</span><code>Transport API</code></div>
-            <button type="button" class="sidebar-item" data-doc="transport-api">Transport API Overview</button>
-            <button type="button" class="sidebar-item" data-doc="transport-cache-api">Response Caching &amp; SWR</button>
-            <button type="button" class="sidebar-item" data-doc="transport-middleware-api">Middleware &amp; Traffic Control</button>
-            <button type="button" class="sidebar-item" data-doc="transport-streaming-api">SSE &amp; NDJSON Streaming</button>
-            <button type="button" class="sidebar-item" data-doc="transport-adapters-api">Table, Deck &amp; Chart Adapters</button>
           </div>
 
           <!-- Ingest Scoped Sidebar -->
           <div class="sidebar-product-panel" data-sidebar-product="ingest">
             <div class="sidebar-heading"><span>Pallattu Ingest</span><code>@pallattu/ingest</code></div>
             <button type="button" class="sidebar-item" data-product-home="ingest">Ingest Overview</button>
+            <button type="button" class="sidebar-item" data-doc="ingest-accessibility">Accessibility</button>
 
             <div class="sidebar-heading" style="margin-top:10px;"><span>Interactive Examples</span><code>Zero Deps</code></div>
             <button type="button" class="sidebar-item" data-tab-jump="ingest" data-scroll-target="standalone-ingest-wizard">Import Wizard UI</button>
             <button type="button" class="sidebar-item" data-tab-jump="ingest" data-scroll-target="standalone-ingest-headless">Headless Pipeline</button>
             <button type="button" class="sidebar-item" data-tab-jump="ingest" data-scroll-target="standalone-ingest-wc">&lt;pallattu-ingest&gt; Element</button>
-
-            <div class="sidebar-heading" style="margin-top:12px;"><span>Documentation</span><code>Ingest API</code></div>
-            <button type="button" class="sidebar-item" data-doc="ingest-api">Ingest API Overview</button>
-            <button type="button" class="sidebar-item" data-doc="ingest-parsing-api">CSV, TSV &amp; XLSX Parsing</button>
-            <button type="button" class="sidebar-item" data-doc="ingest-mapping-validation-api">Mapping &amp; Validation</button>
-            <button type="button" class="sidebar-item" data-doc="ingest-commit-ui-api">Batch Commit &amp; UI</button>
 
             <div class="sidebar-heading" style="margin-top:12px;"><span>Frameworks</span><code>Adapters</code></div>
             <button type="button" class="sidebar-item" data-doc="ingest-react">React</button>
@@ -450,16 +421,11 @@
           <div class="sidebar-product-panel" data-sidebar-product="schedule">
             <div class="sidebar-heading"><span>Pallattu Schedule</span><code>@pallattu/schedule</code></div>
             <button type="button" class="sidebar-item" data-product-home="schedule">Schedule Overview</button>
+            <button type="button" class="sidebar-item" data-doc="schedule-accessibility">Accessibility</button>
 
             <div class="sidebar-heading" style="margin-top:10px;"><span>Interactive Examples</span><code>Zero Deps</code></div>
             <button type="button" class="sidebar-item" data-tab-jump="schedule" data-scroll-target="standalone-schedule-view">Gantt &amp; Resource Timeline</button>
             <button type="button" class="sidebar-item" data-tab-jump="schedule" data-scroll-target="standalone-schedule-wc">&lt;pallattu-schedule&gt; Element</button>
-
-            <div class="sidebar-heading" style="margin-top:12px;"><span>Documentation</span><code>Schedule API</code></div>
-            <button type="button" class="sidebar-item" data-doc="schedule-api">Schedule API Overview</button>
-            <button type="button" class="sidebar-item" data-doc="schedule-scale-layout-api">Scales &amp; Lane Layout</button>
-            <button type="button" class="sidebar-item" data-doc="schedule-dependencies-api">CPM &amp; Cascading</button>
-            <button type="button" class="sidebar-item" data-doc="schedule-ui-wc-api">UI &amp; Web Component</button>
 
             <div class="sidebar-heading" style="margin-top:12px;"><span>Frameworks</span><code>Adapters</code></div>
             <button type="button" class="sidebar-item" data-doc="schedule-react">React</button>
@@ -473,10 +439,15 @@
           <div class="sidebar-product-panel" data-sidebar-product="flow">
             <div class="sidebar-heading"><span>Pallattu Flow</span><code>@pallattu/flow</code></div>
             <button type="button" class="sidebar-item" data-product-home="flow">Flow Overview</button>
+            <button type="button" class="sidebar-item" data-doc="flow-accessibility">Accessibility</button>
+            <button type="button" class="sidebar-item" data-doc="flow-modular-api">Modular Imports</button>
 
             <div class="sidebar-heading" style="margin-top:10px;"><span>Interactive Examples</span><code>Zero Deps</code></div>
             <button type="button" class="sidebar-item" data-tab-jump="flow" data-scroll-target="standalone-flow-canvas">Visual Pipeline Canvas</button>
             <button type="button" class="sidebar-item" data-tab-jump="flow" data-scroll-target="standalone-flow-editor">Visual Flow Editor</button>
+            <button type="button" class="sidebar-item" data-tab-jump="flow" data-scroll-target="standalone-flow-er-editor">ER Schema Visual Editor</button>
+            <button type="button" class="sidebar-item" data-tab-jump="flow" data-scroll-target="standalone-flow-class-editor">UML Class Visual Editor</button>
+            <button type="button" class="sidebar-item" data-tab-jump="flow" data-scroll-target="standalone-flow-sequence-editor">Sequence Visual Editor</button>
             <button type="button" class="sidebar-item" data-tab-jump="flow" data-scroll-target="standalone-flow-shapes">Diagram Shapes &amp; Edge Markers</button>
             <button type="button" class="sidebar-item" data-tab-jump="flow" data-scroll-target="standalone-flow-dsl-flowchart">Flowchart Diagram</button>
             <button type="button" class="sidebar-item" data-tab-jump="flow" data-scroll-target="standalone-flow-dsl-state">State Machine Diagram</button>
@@ -509,36 +480,6 @@
             <button type="button" class="sidebar-item" data-tab-jump="flow" data-scroll-target="standalone-flow-markdown">Markdown Embedding</button>
             <button type="button" class="sidebar-item" data-tab-jump="flow" data-scroll-target="standalone-flow-wc">&lt;pallattu-flow&gt; Element</button>
 
-            <div class="sidebar-heading" style="margin-top:12px;"><span>Documentation</span><code>Flow API</code></div>
-            <button type="button" class="sidebar-item" data-doc="flow-api">Flow API Overview</button>
-            <button type="button" class="sidebar-item" data-doc="flow-editor-api">Visual Editor (@pallattu/flow/editor)</button>
-            <button type="button" class="sidebar-item" data-doc="flow-modular-api">Modular Imports &amp; Subpaths</button>
-            <button type="button" class="sidebar-item" data-doc="flow-shapes-edges-api">Diagram Shapes &amp; Edge Markers</button>
-            <button type="button" class="sidebar-item" data-doc="flow-layout-routing-api">Auto-Layout &amp; Routing</button>
-            <button type="button" class="sidebar-item" data-doc="flow-dsl-api">Flow DSL (@pallattu/flow/dsl)</button>
-            <button type="button" class="sidebar-item" data-doc="flow-sequence-swimlane-api">Sequence, Swimlanes &amp; Fullscreen</button>
-            <button type="button" class="sidebar-item" data-doc="flow-gitgraph-api">Git Branch Graph</button>
-            <button type="button" class="sidebar-item" data-doc="flow-timeline-api">Timeline Roadmap</button>
-            <button type="button" class="sidebar-item" data-doc="flow-journey-api">User Journey Map</button>
-            <button type="button" class="sidebar-item" data-doc="flow-c4-api">C4 Architecture</button>
-            <button type="button" class="sidebar-item" data-doc="flow-deploy-api">Cloud &amp; K8s Deploy</button>
-            <button type="button" class="sidebar-item" data-doc="flow-packet-api">Packet Bit-Field</button>
-            <button type="button" class="sidebar-item" data-doc="flow-bpmn-api">BPMN 2.0 Process</button>
-            <button type="button" class="sidebar-item" data-doc="flow-req-api">Requirement &amp; Block</button>
-            <button type="button" class="sidebar-item" data-doc="flow-quadrant-api">Quadrant Priority Matrix</button>
-            <button type="button" class="sidebar-item" data-doc="flow-usecase-api">UML Use-Case</button>
-            <button type="button" class="sidebar-item" data-doc="flow-activity-api">UML Activity</button>
-            <button type="button" class="sidebar-item" data-doc="flow-component-api">UML Component</button>
-            <button type="button" class="sidebar-item" data-doc="flow-object-api">UML Object</button>
-            <button type="button" class="sidebar-item" data-doc="flow-package-api">UML Package</button>
-            <button type="button" class="sidebar-item" data-doc="flow-timing-api">UML Timing</button>
-            <button type="button" class="sidebar-item" data-doc="flow-communication-api">UML Communication</button>
-            <button type="button" class="sidebar-item" data-doc="flow-interaction-api">UML Interaction Overview</button>
-            <button type="button" class="sidebar-item" data-doc="flow-composite-api">UML Composite Structure</button>
-            <button type="button" class="sidebar-item" data-doc="flow-profile-api">UML Profile</button>
-            <button type="button" class="sidebar-item" data-doc="flow-markdown-api">Markdown (@pallattu/flow/markdown)</button>
-            <button type="button" class="sidebar-item" data-doc="flow-ui-wc-api">Canvas &amp; Web Component</button>
-
             <div class="sidebar-heading" style="margin-top:12px;"><span>Frameworks</span><code>Adapters</code></div>
             <button type="button" class="sidebar-item" data-doc="flow-react">React</button>
             <button type="button" class="sidebar-item" data-doc="flow-vue">Vue</button>
@@ -551,14 +492,11 @@
           <div class="sidebar-product-panel" data-sidebar-product="query">
             <div class="sidebar-heading"><span>Pallattu Query</span><code>@pallattu/query</code></div>
             <button type="button" class="sidebar-item" data-product-home="query">Query Overview</button>
+            <button type="button" class="sidebar-item" data-doc="query-accessibility">Accessibility</button>
 
             <div class="sidebar-heading" style="margin-top:10px;"><span>Interactive Examples</span><code>Zero Deps</code></div>
             <button type="button" class="sidebar-item" data-tab-jump="query" data-scroll-target="standalone-query-builder">Visual Rule Builder</button>
             <button type="button" class="sidebar-item" data-tab-jump="query" data-scroll-target="standalone-query-wc">&lt;pallattu-query&gt; Element</button>
-
-            <div class="sidebar-heading" style="margin-top:12px;"><span>Documentation</span><code>Query API</code></div>
-            <button type="button" class="sidebar-item" data-doc="query-api">Query API Overview</button>
-            <button type="button" class="sidebar-item" data-doc="query-compilers-adapters-api">Compilers &amp; Adapters</button>
 
             <div class="sidebar-heading" style="margin-top:12px;"><span>Frameworks</span><code>Adapters</code></div>
             <button type="button" class="sidebar-item" data-doc="query-react">React</button>
@@ -572,13 +510,11 @@
           <div class="sidebar-product-panel" data-sidebar-product="diff">
             <div class="sidebar-heading"><span>Pallattu Diff</span><code>@pallattu/diff</code></div>
             <button type="button" class="sidebar-item" data-product-home="diff">Diff Overview</button>
+            <button type="button" class="sidebar-item" data-doc="diff-accessibility">Accessibility</button>
 
             <div class="sidebar-heading" style="margin-top:10px;"><span>Interactive Examples</span><code>Zero Deps</code></div>
             <button type="button" class="sidebar-item" data-tab-jump="diff" data-scroll-target="standalone-diff-viewer">Import &amp; Diff Viewer</button>
             <button type="button" class="sidebar-item" data-tab-jump="diff" data-scroll-target="standalone-diff-wc">&lt;pallattu-diff&gt; Element</button>
-
-            <div class="sidebar-heading" style="margin-top:12px;"><span>Documentation</span><code>Diff API</code></div>
-            <button type="button" class="sidebar-item" data-doc="diff-api">Diff API Overview</button>
 
             <div class="sidebar-heading" style="margin-top:12px;"><span>Frameworks</span><code>Adapters</code></div>
             <button type="button" class="sidebar-item" data-doc="diff-react">React</button>
@@ -592,13 +528,11 @@
           <div class="sidebar-product-panel" data-sidebar-product="forms">
             <div class="sidebar-heading"><span>Pallattu Forms</span><code>@pallattu/forms</code></div>
             <button type="button" class="sidebar-item" data-product-home="forms">Forms Overview</button>
+            <button type="button" class="sidebar-item" data-doc="forms-accessibility">Accessibility</button>
 
             <div class="sidebar-heading" style="margin-top:10px;"><span>Interactive Examples</span><code>Zero Deps</code></div>
             <button type="button" class="sidebar-item" data-tab-jump="forms" data-scroll-target="standalone-forms-wizard">Onboarding Wizard</button>
             <button type="button" class="sidebar-item" data-tab-jump="forms" data-scroll-target="standalone-forms-wc">&lt;pallattu-form&gt; Element</button>
-
-            <div class="sidebar-heading" style="margin-top:12px;"><span>Documentation</span><code>Forms API</code></div>
-            <button type="button" class="sidebar-item" data-doc="forms-api">Forms API Overview</button>
 
             <div class="sidebar-heading" style="margin-top:12px;"><span>Frameworks</span><code>Adapters</code></div>
             <button type="button" class="sidebar-item" data-doc="forms-react">React</button>
@@ -681,18 +615,13 @@
           <div class="sidebar-product-panel" data-sidebar-product="export">
             <div class="sidebar-heading"><span>Pallattu Export</span><code>@pallattu/export</code></div>
             <button type="button" class="sidebar-item" data-product-home="export">Export Overview</button>
+            <button type="button" class="sidebar-item" data-doc="export-java-api">Java / JVM Companion</button>
 
             <div class="sidebar-heading" style="margin-top:10px;"><span>Interactive Examples</span><code>Zero Deps</code></div>
             <button type="button" class="sidebar-item" data-tab-jump="export" data-scroll-target="standalone-export-panel">Export Controls UI</button>
             <button type="button" class="sidebar-item" data-tab-jump="export" data-scroll-target="standalone-export-deck-adapter">Deck Snapshot Adapter</button>
             <button type="button" class="sidebar-item" data-tab-jump="export" data-scroll-target="standalone-export-wc">&lt;pallattu-export&gt; Element</button>
             <button type="button" class="sidebar-item" data-tab-jump="export" data-scroll-target="standalone-export-native-chart">Native PPTX Chart &amp; Unicode PDF</button>
-
-            <div class="sidebar-heading" style="margin-top:12px;"><span>Documentation</span><code>Export API</code></div>
-            <button type="button" class="sidebar-item" data-doc="export-api">Export API Overview</button>
-            <button type="button" class="sidebar-item" data-doc="export-pptx-pdf-api">PPTX &amp; PDF Writers</button>
-            <button type="button" class="sidebar-item" data-doc="export-ui-deck-api">Deck Adapter &amp; UI</button>
-            <button type="button" class="sidebar-item" data-doc="export-java-api">Java / JVM Companion</button>
           </div>
 
           <!-- Foundations (Layout & Data) Scoped Sidebar -->
@@ -3183,6 +3112,48 @@ const table = new PallattuTable(document.querySelector('#table')!, {
             </div>
           </div>
           <div id="standalone-flow-editor"></div>
+        </div>
+
+        <div class="demo-card" style="margin-bottom:16px;">
+          <div class="demo-card-header">
+            <div>
+              <h2>ER Schema Visual Editor (@pallattu/flow/editor)</h2>
+              <p class="demo-card-subtitle">Edit entity fields, types, primary/foreign/unique keys, and nullable flags visually in the inspector without writing DSL, with live DSL sync, undo/redo, and SVG export.</p>
+            </div>
+            <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+              <button type="button" class="demo-btn" data-doc="flow-editor-api">Editor API →</button>
+              <span class="badge">@pallattu/flow/editor</span>
+            </div>
+          </div>
+          <div id="standalone-flow-er-editor"></div>
+        </div>
+
+        <div class="demo-card" style="margin-bottom:16px;">
+          <div class="demo-card-header">
+            <div>
+              <h2>UML Class Visual Editor (@pallattu/flow/editor)</h2>
+              <p class="demo-card-subtitle">Add, edit, reorder, and validate UML class attributes and methods (visibility, types, parameters, static flags) directly in the inspector with full DSL and undo sync.</p>
+            </div>
+            <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+              <button type="button" class="demo-btn" data-doc="flow-editor-api">Editor API →</button>
+              <span class="badge">@pallattu/flow/editor</span>
+            </div>
+          </div>
+          <div id="standalone-flow-class-editor"></div>
+        </div>
+
+        <div class="demo-card" style="margin-bottom:16px;">
+          <div class="demo-card-header">
+            <div>
+              <h2>Sequence Visual Editor (@pallattu/flow/editor)</h2>
+              <p class="demo-card-subtitle">Author sequence participants, kinds, message participants, arrow styles, and labels visually with inline reference validation, DSL round-tripping, undo/redo, and SVG export.</p>
+            </div>
+            <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+              <button type="button" class="demo-btn" data-doc="flow-editor-api">Editor API →</button>
+              <span class="badge">@pallattu/flow/editor</span>
+            </div>
+          </div>
+          <div id="standalone-flow-sequence-editor"></div>
         </div>
 
         <div class="demo-card" style="margin-bottom:16px;">

@@ -735,7 +735,22 @@ function buildBrowserHarness(consumersDir) {
     #mount { height: 420px; width: 920px; margin-top: 8px; }
   </style>
   <script type="importmap">
-    { "imports": { "@pallattu/flow": "/flow-only/node_modules/@pallattu/flow/dist/index.es.js" } }
+    {
+      "imports": {
+        "@pallattu/flow": "/flow-only/node_modules/@pallattu/flow/dist/index.es.js",
+        "@pallattu/flow/core": "/flow-only/node_modules/@pallattu/flow/dist/core.es.js",
+        "@pallattu/flow/editor": "/flow-only/node_modules/@pallattu/flow/dist/editor.es.js",
+        "@pallattu/flow/dsl": "/flow-only/node_modules/@pallattu/flow/dist/dsl.es.js",
+        "@pallattu/flow/markdown": "/flow-only/node_modules/@pallattu/flow/dist/markdown.es.js",
+        "@pallattu/flow/sequence": "/flow-only/node_modules/@pallattu/flow/dist/sequence.es.js",
+        "@pallattu/flow/gitgraph": "/flow-only/node_modules/@pallattu/flow/dist/gitgraph.es.js",
+        "@pallattu/flow/timeline": "/flow-only/node_modules/@pallattu/flow/dist/timeline.es.js",
+        "@pallattu/flow/journey": "/flow-only/node_modules/@pallattu/flow/dist/journey.es.js",
+        "@pallattu/flow/packet": "/flow-only/node_modules/@pallattu/flow/dist/packet.es.js",
+        "@pallattu/flow/quadrant": "/flow-only/node_modules/@pallattu/flow/dist/quadrant.es.js",
+        "@pallattu/flow/timing": "/flow-only/node_modules/@pallattu/flow/dist/timing.es.js"
+      }
+    }
   </script>
 </head>
 <body>
@@ -2467,14 +2482,43 @@ import {
   PallattuFlowCore,
   buildFlowSvgMarkup as buildCoreFlowSvgMarkup,
   createFlow,
+  getRegisteredFlowDiagrams,
   registerFlowRenderers,
   unregisterFlowRenderers,
 } from '@pallattu/flow/core';
+import {
+  PallattuFlowEditor,
+  createFlowEditor,
+} from '@pallattu/flow/editor';
 import {
   createSequenceFlow,
   sequenceFlowRenderer,
   buildSequenceSvgMarkup as buildSubSequenceSvgMarkup,
 } from '@pallattu/flow/sequence';
+import {
+  createGitGraphFlow,
+  gitGraphFlowRenderer,
+} from '@pallattu/flow/gitgraph';
+import {
+  createTimelineFlow,
+  timelineFlowRenderer,
+} from '@pallattu/flow/timeline';
+import {
+  createJourneyFlow,
+  journeyFlowRenderer,
+} from '@pallattu/flow/journey';
+import {
+  createPacketFlow,
+  packetFlowRenderer,
+} from '@pallattu/flow/packet';
+import {
+  createQuadrantFlow,
+  quadrantFlowRenderer,
+} from '@pallattu/flow/quadrant';
+import {
+  createTimingFlow,
+  timingFlowRenderer,
+} from '@pallattu/flow/timing';
 import {
   FlowDslError,
   parseFlowDsl,
@@ -2544,7 +2588,27 @@ const svgMarkup = buildFlowSvgMarkup({ nodes: layout.nodes, edges: config.edges 
 const _FlowCtor: typeof PallattuFlow = PallattuFlow;
 const _FlowElCtor: typeof PallattuFlowElement = PallattuFlowElement;
 registerPallattuFlowElement();
-void [validation, compat, routed, bounds, cycles, restored, history, guides, svgMarkup, _FlowCtor, _FlowElCtor];
+const _EditorCtor: typeof PallattuFlowEditor = PallattuFlowEditor;
+const _createEditorFn: typeof createFlowEditor = createFlowEditor;
+const _subRenderers = [
+  sequenceFlowRenderer,
+  gitGraphFlowRenderer,
+  timelineFlowRenderer,
+  journeyFlowRenderer,
+  packetFlowRenderer,
+  quadrantFlowRenderer,
+  timingFlowRenderer,
+];
+const _subFactories = [
+  createSequenceFlow,
+  createGitGraphFlow,
+  createTimelineFlow,
+  createJourneyFlow,
+  createPacketFlow,
+  createQuadrantFlow,
+  createTimingFlow,
+];
+void [validation, compat, routed, bounds, cycles, restored, history, guides, svgMarkup, _FlowCtor, _FlowElCtor, _EditorCtor, _createEditorFn, _subRenderers, _subFactories, getRegisteredFlowDiagrams, PallattuFlowCore, buildCoreFlowSvgMarkup, createFlow, registerFlowRenderers, unregisterFlowRenderers, buildSubSequenceSvgMarkup];
 `
   );
   run(TSC_BIN, ['-p', join(flowDir, 'tsconfig.json')], flowDir);

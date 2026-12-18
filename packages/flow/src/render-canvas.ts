@@ -1,10 +1,19 @@
 import {
+  buildFlowAccessibleOutline,
+  buildFlowEdgeAccessibleLabel,
+  buildFlowNodeAccessibleLabel,
+  buildFlowPortAccessibleLabel,
+  buildFlowSvgDescription,
+} from './accessibility.js';
+import {
   detectSpecialDiagramKind,
+  formatMissingFlowRendererMessage,
   hasSpecialDiagram,
   resolveFlowSpecialRenderer,
   type FlowSpecialRendererEntry,
 } from './flow-registry.js';
 import { getFlowNodeIconPaths } from './icons.js';
+import { resolveCollapsedRoutingGraph } from './group-ops.js';
 import {
   DEFAULT_NODE_HEIGHT,
   DEFAULT_NODE_WIDTH,
@@ -24,6 +33,7 @@ import type {
   FlowEdge,
   FlowGitGraph,
   FlowGroup,
+  FlowGroupBounds,
   FlowJourneyDiagram,
   FlowLayoutDirection,
   FlowLayoutMode,
@@ -40,7 +50,9 @@ import type {
 } from './types.js';
 import type {
   FlowAlignmentGuide,
+  FlowDependencyTrace,
   FlowMessages,
+  FlowNodeSearchMatch,
   FlowTextDirection,
   FlowTheme,
   FlowViewport,
@@ -80,6 +92,7 @@ export interface FlowRenderContext {
   showGrid: boolean;
   gridSize: number;
   showMinimap: boolean;
+  showTextView: boolean;
   showToolbar: boolean;
   showFullscreen: boolean;
   fullscreen: boolean;
@@ -94,7 +107,16 @@ export interface FlowRenderContext {
   draftEdge: DraftEdgePreview | null;
   portCandidates: ReadonlyMap<string, 'valid' | 'invalid'>;
   pendingPortKey?: string | null;
+  pendingReconnect?: { edgeId: string; endpoint: 'source' | 'target' } | null;
   marqueeRect: FlowRect | null;
+  findPanelOpen?: boolean;
+  searchQuery?: string;
+  searchMatches?: readonly FlowNodeSearchMatch[];
+  highlightedNodeIds?: ReadonlySet<string>;
+  highlightedEdgeIds?: ReadonlySet<string>;
+  activeTrace?: FlowDependencyTrace | null;
+  hasSavedViewportBeforeSearch?: boolean;
+  previewRects?: readonly FlowRect[];
 }
 
 export interface FlowDomHandles {
@@ -107,7 +129,11 @@ export interface FlowDomHandles {
   edgesSvg: SVGSVGElement;
   nodesLayer: HTMLElement;
   marqueeEl: HTMLElement;
+  moveBar: HTMLElement;
   minimap: HTMLElement;
+  findPanel: HTMLElement;
+  textView: HTMLElement;
+  srSummary: HTMLElement;
   liveRegion: HTMLElement;
 }
 
@@ -233,6 +259,9 @@ function createSvgEl<K extends keyof SVGElementTagNameMap>(
 }
 
 export function createFlowDom(doc: Document): FlowDomHandles {
+  domInstanceCounter += 1;
+  const instanceNum = domInstanceCounter;
+
   const root = doc.createElement('div');
   root.className = 'pf-root';
 
@@ -268,8 +297,28 @@ export function createFlowDom(doc: Document): FlowDomHandles {
   marqueeEl.className = 'pf-marquee';
   marqueeEl.hidden = true;
 
+  const moveBar = doc.createElement('div');
+  moveBar.className = 'pf-node-controls';
+  moveBar.setAttribute('role', 'group');
+  moveBar.hidden = true;
+
   const minimap = doc.createElement('div');
   minimap.className = 'pf-minimap';
+
+  const findPanel = doc.createElement('section');
+  findPanel.className = 'pf-find-panel';
+  findPanel.setAttribute('role', 'region');
+  findPanel.hidden = true;
+
+  const textView = doc.createElement('section');
+  textView.className = 'pf-text-view';
+  textView.setAttribute('role', 'region');
+  textView.hidden = true;
+
+  const srSummary = doc.createElement('div');
+  srSummary.className = 'pf-sr-summary';
+  srSummary.id = `pf-sr-${instanceNum}`;
+  viewport.setAttribute('aria-describedby', srSummary.id);
 
   const liveRegion = doc.createElement('div');
   liveRegion.className = 'pf-sr-only';
@@ -278,15 +327,18 @@ export function createFlowDom(doc: Document): FlowDomHandles {
 
   viewport.appendChild(stage);
   viewport.appendChild(marqueeEl);
+  viewport.appendChild(moveBar);
+  viewport.appendChild(findPanel);
   viewport.appendChild(minimap);
 
   root.appendChild(toolbar);
   root.appendChild(viewport);
+  root.appendChild(textView);
+  root.appendChild(srSummary);
   root.appendChild(liveRegion);
 
-  domInstanceCounter += 1;
   return {
-    svgIdPrefix: `pf-m-${domInstanceCounter}-`,
+    svgIdPrefix: `pf-m-${instanceNum}-`,
     root,
     toolbar,
     viewport,
@@ -295,7 +347,11 @@ export function createFlowDom(doc: Document): FlowDomHandles {
     edgesSvg,
     nodesLayer,
     marqueeEl,
+    moveBar,
     minimap,
+    findPanel,
+    textView,
+    srSummary,
     liveRegion,
   };
 }
@@ -371,6 +427,52 @@ function renderToolbar(doc: Document, dom: FlowDomHandles, ctx: FlowRenderContex
   addButton(dom.toolbar, 'undo', ctx.messages.undo, !ctx.editable || isSpecialMode || !ctx.canUndo);
   addButton(dom.toolbar, 'redo', ctx.messages.redo, !ctx.editable || isSpecialMode || !ctx.canRedo);
   addButton(dom.toolbar, 'export-svg', ctx.messages.exportSvg);
+
+  const findBtn = doc.createElement('button');
+  findBtn.type = 'button';
+  findBtn.className = 'pf-btn pf-btn-icon';
+  findBtn.dataset.action = 'toggle-find';
+  findBtn.dataset.pfFocusKey = 'toolbar:toggle-find';
+  findBtn.setAttribute('aria-pressed', ctx.findPanelOpen ? 'true' : 'false');
+  findBtn.setAttribute('aria-expanded', ctx.findPanelOpen ? 'true' : 'false');
+  findBtn.setAttribute('aria-label', ctx.messages.findButton);
+  findBtn.title = ctx.messages.findButton;
+  findBtn.disabled = isSpecialMode;
+  const findSvg = createSvgEl(doc, 'svg', {
+    viewBox: '0 0 14 14',
+    fill: 'none',
+    stroke: 'currentColor',
+    'stroke-width': '1.5',
+    'stroke-linecap': 'round',
+    'aria-hidden': 'true',
+  });
+  findSvg.appendChild(createSvgEl(doc, 'circle', { cx: '6', cy: '6', r: '3.75' }));
+  findSvg.appendChild(createSvgEl(doc, 'line', { x1: '8.8', y1: '8.8', x2: '12', y2: '12' }));
+  findBtn.appendChild(findSvg);
+  dom.toolbar.appendChild(findBtn);
+
+  const tvBtn = doc.createElement('button');
+  tvBtn.type = 'button';
+  tvBtn.className = 'pf-btn pf-btn-icon';
+  tvBtn.dataset.action = 'toggle-text-view';
+  tvBtn.dataset.pfFocusKey = 'toolbar:toggle-text-view';
+  tvBtn.setAttribute('aria-pressed', ctx.showTextView ? 'true' : 'false');
+  tvBtn.setAttribute('aria-expanded', ctx.showTextView ? 'true' : 'false');
+  tvBtn.setAttribute('aria-label', ctx.messages.textViewButton);
+  tvBtn.title = ctx.messages.textViewButton;
+  const tvSvg = createSvgEl(doc, 'svg', {
+    viewBox: '0 0 14 14',
+    fill: 'none',
+    stroke: 'currentColor',
+    'stroke-width': '1.5',
+    'stroke-linecap': 'round',
+    'aria-hidden': 'true',
+  });
+  tvSvg.appendChild(createSvgEl(doc, 'line', { x1: '2', y1: '3.5', x2: '12', y2: '3.5' }));
+  tvSvg.appendChild(createSvgEl(doc, 'line', { x1: '2', y1: '7', x2: '12', y2: '7' }));
+  tvSvg.appendChild(createSvgEl(doc, 'line', { x1: '2', y1: '10.5', x2: '9', y2: '10.5' }));
+  tvBtn.appendChild(tvSvg);
+  dom.toolbar.appendChild(tvBtn);
 
   const mmBtn = doc.createElement('button');
   mmBtn.type = 'button';
@@ -528,21 +630,181 @@ export function updateFlowViewport(dom: FlowDomHandles, ctx: FlowRenderContext):
   vpRectEl.setAttribute('height', String(vpH));
 }
 
-export function renderFlowCanvas(dom: FlowDomHandles, ctx: FlowRenderContext): void {
-  const doc = dom.root.ownerDocument;
-  const focusKey = captureFocusKey(dom.root);
+function renderMoveBar(doc: Document, dom: FlowDomHandles, ctx: FlowRenderContext): void {
+  const showControls =
+    ctx.editable && !hasSpecialDiagram(ctx) && ctx.selectedNodeIds.size > 0;
+  dom.moveBar.hidden = !showControls;
+  if (!showControls) {
+    dom.moveBar.replaceChildren();
+    return;
+  }
 
-  dom.root.dataset.theme = ctx.theme;
-  dom.root.dataset.fullscreen = ctx.fullscreen ? 'true' : 'false';
-  dom.root.dir = ctx.dir;
-  dom.viewport.setAttribute('aria-label', ctx.messages.canvasRegion);
-  dom.viewport.dataset.pfGrid = ctx.showGrid ? 'true' : 'false';
+  dom.moveBar.setAttribute('aria-label', ctx.messages.moveSelectionLabel);
+  dom.moveBar.replaceChildren();
 
-  applyViewportTransform(dom, ctx);
+  const nodeById = new Map(ctx.nodes.map((n) => [n.id, n]));
+  const allLocked = [...ctx.selectedNodeIds].every((id) => nodeById.get(id)?.locked);
 
-  renderToolbar(doc, dom, ctx);
+  const dirs: Array<{
+    dir: 'left' | 'up' | 'down' | 'right';
+    label: string;
+    path: string;
+  }> = [
+    { dir: 'left', label: ctx.messages.moveLeft, path: 'M 9 3 L 4 7 L 9 11' },
+    { dir: 'up', label: ctx.messages.moveUp, path: 'M 3 9 L 7 4 L 11 9' },
+    { dir: 'down', label: ctx.messages.moveDown, path: 'M 3 5 L 7 10 L 11 5' },
+    { dir: 'right', label: ctx.messages.moveRight, path: 'M 5 3 L 10 7 L 5 11' },
+  ];
 
-  // Groups
+  for (const item of dirs) {
+    const btn = doc.createElement('button');
+    btn.type = 'button';
+    btn.className = 'pf-btn pf-btn-icon';
+    btn.dataset.moveDir = item.dir;
+    btn.dataset.pfFocusKey = `move:${item.dir}`;
+    btn.disabled = allLocked;
+    btn.setAttribute('aria-label', item.label);
+    btn.title = item.label;
+    const svg = createSvgEl(doc, 'svg', {
+      viewBox: '0 0 14 14',
+      fill: 'none',
+      stroke: 'currentColor',
+      'stroke-width': '1.6',
+      'stroke-linecap': 'round',
+      'stroke-linejoin': 'round',
+      'aria-hidden': 'true',
+    });
+    svg.appendChild(createSvgEl(doc, 'path', { d: item.path }));
+    btn.appendChild(svg);
+    dom.moveBar.appendChild(btn);
+  }
+}
+
+function renderTextView(doc: Document, dom: FlowDomHandles, ctx: FlowRenderContext): void {
+  dom.srSummary.textContent = buildFlowSvgDescription(ctx, {
+    direction: ctx.direction,
+    messages: ctx.messages,
+  });
+
+  dom.textView.hidden = !ctx.showTextView;
+  if (!ctx.showTextView) {
+    dom.textView.replaceChildren();
+    return;
+  }
+
+  dom.textView.setAttribute('aria-label', ctx.messages.textViewLabel);
+  dom.textView.replaceChildren();
+
+  const outline = buildFlowAccessibleOutline(ctx, {
+    direction: ctx.direction,
+    messages: ctx.messages,
+  });
+
+  const summaryEl = doc.createElement('p');
+  summaryEl.className = 'pf-text-summary';
+  summaryEl.textContent = outline.summary;
+  dom.textView.appendChild(summaryEl);
+
+  if (outline.kind === 'flow') {
+    if (outline.nodes.length > 0) {
+      const h = doc.createElement('h3');
+      h.className = 'pf-text-heading';
+      h.textContent = ctx.messages.nodesHeading;
+      dom.textView.appendChild(h);
+
+      const ul = doc.createElement('ul');
+      ul.className = 'pf-text-list';
+      for (const item of outline.nodes) {
+        const li = doc.createElement('li');
+        li.className = 'pf-text-item';
+        const btn = doc.createElement('button');
+        btn.type = 'button';
+        btn.className = 'pf-text-link';
+        btn.dataset.pfOutlineNode = item.id;
+        btn.dataset.pfFocusKey = `outline-node:${item.id}`;
+        btn.setAttribute('aria-pressed', ctx.selectedNodeIds.has(item.id) ? 'true' : 'false');
+        btn.textContent = item.accessibleLabel;
+        li.appendChild(btn);
+
+        if (item.ports.length > 0) {
+          const portUl = doc.createElement('ul');
+          portUl.className = 'pf-text-sublist';
+          for (const portText of item.ports) {
+            const pLi = doc.createElement('li');
+            pLi.textContent = portText;
+            portUl.appendChild(pLi);
+          }
+          li.appendChild(portUl);
+        }
+        ul.appendChild(li);
+      }
+      dom.textView.appendChild(ul);
+    }
+
+    if (outline.edges.length > 0) {
+      const h = doc.createElement('h3');
+      h.className = 'pf-text-heading';
+      h.textContent = ctx.messages.connectionsHeading;
+      dom.textView.appendChild(h);
+
+      const ol = doc.createElement('ol');
+      ol.className = 'pf-text-list';
+      for (const edge of outline.edges) {
+        const li = doc.createElement('li');
+        li.className = 'pf-text-item';
+        const btn = doc.createElement('button');
+        btn.type = 'button';
+        btn.className = 'pf-text-link';
+        btn.dataset.pfOutlineEdge = edge.id;
+        btn.dataset.pfFocusKey = `outline-edge:${edge.id}`;
+        btn.setAttribute('aria-pressed', ctx.selectedEdgeIds.has(edge.id) ? 'true' : 'false');
+        btn.textContent = edge.label;
+        li.appendChild(btn);
+        ol.appendChild(li);
+      }
+      dom.textView.appendChild(ol);
+    }
+
+    if (outline.groups.length > 0) {
+      const h = doc.createElement('h3');
+      h.className = 'pf-text-heading';
+      h.textContent = ctx.messages.groupsHeading;
+      dom.textView.appendChild(h);
+
+      const ul = doc.createElement('ul');
+      ul.className = 'pf-text-list';
+      for (const group of outline.groups) {
+        const li = doc.createElement('li');
+        li.className = 'pf-text-item';
+        li.textContent = `${group.label} (${group.nodeIds.length} nodes)`;
+        ul.appendChild(li);
+      }
+      dom.textView.appendChild(ul);
+    }
+    return;
+  }
+
+  for (const sec of outline.sections) {
+    if (sec.items.length === 0) continue;
+    const h = doc.createElement('h3');
+    h.className = 'pf-text-heading';
+    h.textContent = sec.title;
+    dom.textView.appendChild(h);
+
+    const list = doc.createElement(sec.ordered ? 'ol' : 'ul');
+    list.className = 'pf-text-list';
+    for (const itemText of sec.items) {
+      const li = doc.createElement('li');
+      li.className = 'pf-text-item';
+      li.tabIndex = 0;
+      li.textContent = itemText;
+      list.appendChild(li);
+    }
+    dom.textView.appendChild(list);
+  }
+}
+
+function renderGroupsLayer(doc: Document, dom: FlowDomHandles, ctx: FlowRenderContext): FlowGroupBounds[] {
   dom.groupsLayer.replaceChildren();
   const groupBounds = hasSpecialDiagram(ctx)
     ? []
@@ -560,6 +822,9 @@ export function renderFlowCanvas(dom: FlowDomHandles, ctx: FlowRenderContext): v
     if (ctx.layoutMode === 'swimlane') {
       groupEl.dataset.lane = 'true';
     }
+    if (gb.collapsed) {
+      groupEl.dataset.collapsed = 'true';
+    }
     groupEl.style.left = `${gb.x}px`;
     groupEl.style.top = `${gb.y}px`;
     groupEl.style.width = `${gb.width}px`;
@@ -567,13 +832,34 @@ export function renderFlowCanvas(dom: FlowDomHandles, ctx: FlowRenderContext): v
 
     const labelEl = doc.createElement('span');
     labelEl.className = 'pf-group-label';
-    labelEl.textContent = gb.label;
-    groupEl.appendChild(labelEl);
+    labelEl.textContent = gb.collapsed ? `${gb.label} (${gb.nodeIds.length})` : gb.label;
+
+    const collapseBtn = doc.createElement('button');
+    collapseBtn.type = 'button';
+    collapseBtn.className = 'pf-group-collapse-btn';
+    collapseBtn.dataset.groupCollapse = gb.groupId;
+    collapseBtn.dataset.pfFocusKey = `group-collapse:${gb.groupId}`;
+    collapseBtn.setAttribute('aria-expanded', gb.collapsed ? 'false' : 'true');
+    collapseBtn.setAttribute(
+      'aria-label',
+      (gb.collapsed ? ctx.messages.expandGroupLabel : ctx.messages.collapseGroupLabel).replace(
+        '{label}',
+        gb.label
+      )
+    );
+    collapseBtn.textContent = gb.collapsed ? '+' : '−';
+
+    groupEl.append(labelEl, collapseBtn);
     dom.groupsLayer.appendChild(groupEl);
   }
+  return groupBounds;
+}
 
-  // Edges SVG + Draft + Guides
-  dom.edgesSvg.replaceChildren();
+function ensureEdgeMarkerDefs(doc: Document, dom: FlowDomHandles): SVGDefsElement {
+  const existing = dom.edgesSvg.querySelector('defs');
+  if (existing) {
+    return existing;
+  }
   const defs = createSvgEl(doc, 'defs');
   const appendMarkerSet = (idSuffix: string, strokeColor: string): void => {
     for (const kind of FLOW_EDGE_MARKER_TYPES) {
@@ -608,6 +894,19 @@ export function renderFlowCanvas(dom: FlowDomHandles, ctx: FlowRenderContext): v
   appendMarkerSet('', 'var(--pf-edge-stroke)');
   appendMarkerSet('sel-', 'var(--pf-edge-selected)');
   dom.edgesSvg.appendChild(defs);
+  return defs;
+}
+
+function renderEdgesAndGuides(
+  doc: Document,
+  dom: FlowDomHandles,
+  ctx: FlowRenderContext,
+  nodeById: ReadonlyMap<string, FlowNode>,
+  routingNodes: readonly FlowNode[] = ctx.nodes,
+  routingEdges: readonly FlowEdge[] = ctx.edges
+): void {
+  const defs = ensureEdgeMarkerDefs(doc, dom);
+  dom.edgesSvg.replaceChildren(defs);
 
   const renderEdgePillLabel = (
     g: SVGGElement,
@@ -635,42 +934,22 @@ export function renderFlowCanvas(dom: FlowDomHandles, ctx: FlowRenderContext): v
     g.appendChild(labelEl);
   };
 
-  if (hasSpecialDiagram(ctx)) {
-    dom.nodesLayer.replaceChildren();
-    dom.marqueeEl.hidden = true;
-    const renderer = ctx.specialRenderer ?? resolveFlowSpecialRenderer(ctx);
-    if (renderer) {
-      renderer.renderCanvas(doc, dom.edgesSvg, ctx, dom.svgIdPrefix);
-    } else {
-      const kind = detectSpecialDiagramKind(ctx) ?? 'special';
-      const msgEl = createSvgEl(doc, 'text', {
-        class: 'pf-seq-text',
-        x: 24,
-        y: 36,
-      });
-      msgEl.textContent = `Renderer for "${kind}" diagram is not registered. Import "@pallattu/flow/${kind}" or registerFlowRenderers().`;
-      dom.edgesSvg.appendChild(msgEl);
-    }
-    renderMinimap(doc, dom, ctx);
-    restoreFocusKey(dom.root, focusKey);
-    return;
-  }
-
-  const routed = routeAllFlowEdges(ctx.nodes, ctx.edges, { direction: ctx.direction });
-  const nodeLabelById = new Map(ctx.nodes.map((n) => [n.id, n.label || n.id]));
-  const edgeById = new Map(ctx.edges.map((e) => [e.id, e]));
+  const routed = routeAllFlowEdges(routingNodes, routingEdges, { direction: ctx.direction });
+  const edgeById = new Map(routingEdges.map((e) => [e.id, e]));
+  const hasActiveHighlights =
+    (ctx.highlightedNodeIds?.size ?? 0) > 0 || (ctx.highlightedEdgeIds?.size ?? 0) > 0;
   for (const r of routed) {
     const edge = edgeById.get(r.edgeId);
     const selected = ctx.selectedEdgeIds.has(r.edgeId);
+    const highlighted = Boolean(ctx.highlightedEdgeIds?.has(r.edgeId));
+    const dimmed = hasActiveHighlights && !highlighted && !selected;
     const lineStyle = edge?.lineStyle ?? 'solid';
     const strokeWidth = edge?.strokeWidth ?? 'normal';
     const markerStart = edge?.markerStart ?? 'none';
     const markerEnd = edge?.markerEnd ?? 'arrow';
-    const srcLabel = edge ? (nodeLabelById.get(edge.sourceNodeId) ?? edge.sourceNodeId) : 'source';
-    const tgtLabel = edge ? (nodeLabelById.get(edge.targetNodeId) ?? edge.targetNodeId) : 'target';
-    const edgeAriaLabel = edge?.label
-      ? `${edge.label}: Connection from ${srcLabel} to ${tgtLabel}`
-      : `Connection from ${srcLabel} to ${tgtLabel}`;
+    const edgeAriaLabel = edge
+      ? buildFlowEdgeAccessibleLabel(edge, nodeById)
+      : `Connection ${r.edgeId}`;
     const g = createSvgEl(doc, 'g', {
       class: 'pf-edge-group',
       tabindex: '0',
@@ -680,6 +959,8 @@ export function renderFlowCanvas(dom: FlowDomHandles, ctx: FlowRenderContext): v
       'data-edge-id': r.edgeId,
       'data-pf-focus-key': `edge:${r.edgeId}`,
       'data-selected': selected ? 'true' : 'false',
+      ...(highlighted ? { 'data-highlighted': 'true' } : {}),
+      ...(dimmed ? { 'data-dimmed': 'true' } : {}),
       'data-animated': edge?.animated ? 'true' : 'false',
       'data-line-style': lineStyle,
       'data-stroke-width': strokeWidth,
@@ -722,6 +1003,88 @@ export function renderFlowCanvas(dom: FlowDomHandles, ctx: FlowRenderContext): v
     dom.edgesSvg.appendChild(g);
   }
 
+  if (ctx.editable && ctx.selectedEdgeIds.size === 1 && ctx.selectedNodeIds.size === 0) {
+    const selEdgeId = [...ctx.selectedEdgeIds][0]!;
+    const selRouted = routed.find((r) => r.edgeId === selEdgeId);
+    const selEdge = edgeById.get(selEdgeId);
+    if (selRouted && selEdge) {
+      const edgeDesc = selEdge.label || selEdge.id;
+      const appendHandle = (
+        endpoint: 'source' | 'target',
+        pt: FlowPoint,
+        ariaLabel: string
+      ): void => {
+        const isPending =
+          ctx.pendingReconnect?.edgeId === selEdgeId &&
+          ctx.pendingReconnect.endpoint === endpoint;
+        const handle = createSvgEl(doc, 'circle', {
+          class: 'pf-edge-handle',
+          cx: pt.x,
+          cy: pt.y,
+          r: 6,
+          tabindex: '0',
+          role: 'button',
+          'aria-label': ariaLabel,
+          'aria-pressed': isPending ? 'true' : 'false',
+          'data-edge-id': selEdgeId,
+          'data-endpoint': endpoint,
+          'data-pf-focus-key': `edge-handle:${selEdgeId}:${endpoint}`,
+          ...(isPending ? { 'data-pending': 'true' } : {}),
+        });
+        dom.edgesSvg.appendChild(handle);
+      };
+      appendHandle(
+        'source',
+        selRouted.source,
+        ctx.messages.reconnectSourceHandle.replace('{label}', edgeDesc)
+      );
+      appendHandle(
+        'target',
+        selRouted.target,
+        ctx.messages.reconnectTargetHandle.replace('{label}', edgeDesc)
+      );
+
+      const waypoints = selEdge.waypoints ?? [];
+      for (let wi = 0; wi < waypoints.length; wi++) {
+        const wp = waypoints[wi]!;
+        dom.edgesSvg.appendChild(
+          createSvgEl(doc, 'circle', {
+            class: 'pf-edge-waypoint',
+            cx: wp.x,
+            cy: wp.y,
+            r: 5.5,
+            tabindex: '0',
+            role: 'button',
+            'aria-label': ctx.messages.waypointHandleLabel
+              .replace('{index}', String(wi + 1))
+              .replace('{label}', edgeDesc),
+            'data-edge-id': selEdgeId,
+            'data-waypoint-index': wi,
+            'data-pf-focus-key': `edge-wp:${selEdgeId}:${wi}`,
+          })
+        );
+      }
+
+      const addPt: FlowPoint = selEdge.label
+        ? { x: selRouted.labelPosition.x, y: selRouted.labelPosition.y + 20 }
+        : selRouted.labelPosition;
+      dom.edgesSvg.appendChild(
+        createSvgEl(doc, 'circle', {
+          class: 'pf-edge-waypoint-add',
+          cx: addPt.x,
+          cy: addPt.y,
+          r: 5,
+          tabindex: '0',
+          role: 'button',
+          'aria-label': ctx.messages.addWaypointHandle.replace('{label}', edgeDesc),
+          'data-edge-id': selEdgeId,
+          'data-waypoint-add': 'true',
+          'data-pf-focus-key': `edge-wp-add:${selEdgeId}`,
+        })
+      );
+    }
+  }
+
   for (const guide of ctx.guides) {
     dom.edgesSvg.appendChild(
       createSvgEl(doc, 'line', {
@@ -747,6 +1110,124 @@ export function renderFlowCanvas(dom: FlowDomHandles, ctx: FlowRenderContext): v
     );
   }
 
+  for (const rect of ctx.previewRects ?? []) {
+    dom.edgesSvg.appendChild(
+      createSvgEl(doc, 'rect', {
+        class: 'pf-preview-box',
+        x: rect.x,
+        y: rect.y,
+        width: rect.width,
+        height: rect.height,
+        rx: 6,
+      })
+    );
+  }
+}
+
+export function updateFlowDragFrame(
+  dom: FlowDomHandles,
+  ctx: FlowRenderContext,
+  movedNodeIds: ReadonlySet<string>
+): void {
+  if (hasSpecialDiagram(ctx)) {
+    renderFlowCanvas(dom, ctx);
+    return;
+  }
+
+  const doc = dom.root.ownerDocument;
+  const nodeById = new Map(ctx.nodes.map((n) => [n.id, n]));
+
+  for (const nodeId of movedNodeIds) {
+    const node = nodeById.get(nodeId);
+    if (!node) {
+      renderFlowCanvas(dom, ctx);
+      return;
+    }
+    const escaped = nodeId.replace(/"/g, '\\"');
+    const wrapper = dom.nodesLayer.querySelector<HTMLElement>(`.pf-node-wrapper[data-node-group="${escaped}"]`);
+    const card = wrapper?.querySelector<HTMLElement>(`.pf-node[data-node-id="${escaped}"]`);
+    if (!wrapper || !card) {
+      renderFlowCanvas(dom, ctx);
+      return;
+    }
+    card.style.left = `${node.x}px`;
+    card.style.top = `${node.y}px`;
+    for (const port of node.ports ?? []) {
+      const escapedPort = port.id.replace(/"/g, '\\"');
+      const portEl = wrapper.querySelector<HTMLElement>(`.pf-port[data-port-id="${escapedPort}"]`);
+      if (!portEl) continue;
+      const anchor = resolvePortAnchor(
+        node,
+        port.id,
+        defaultSide(ctx.direction, port.direction),
+        DEFAULT_NODE_WIDTH,
+        DEFAULT_NODE_HEIGHT,
+        ctx.direction
+      );
+      portEl.style.left = `${anchor.x}px`;
+      portEl.style.top = `${anchor.y}px`;
+    }
+  }
+
+  if (ctx.groups.length > 0) {
+    renderGroupsLayer(doc, dom, ctx);
+  }
+  renderEdgesAndGuides(doc, dom, ctx, nodeById);
+  renderMinimap(doc, dom, ctx);
+}
+
+export function renderFlowCanvas(dom: FlowDomHandles, ctx: FlowRenderContext): void {
+  const doc = dom.root.ownerDocument;
+  const focusKey = captureFocusKey(dom.root);
+
+  dom.root.dataset.theme = ctx.theme;
+  dom.root.dataset.fullscreen = ctx.fullscreen ? 'true' : 'false';
+  dom.root.dir = ctx.dir;
+  dom.viewport.setAttribute('aria-label', ctx.messages.canvasRegion);
+  dom.viewport.dataset.pfGrid = ctx.showGrid ? 'true' : 'false';
+
+  applyViewportTransform(dom, ctx);
+
+  renderToolbar(doc, dom, ctx);
+
+  const groupBounds = renderGroupsLayer(doc, dom, ctx);
+
+  if (hasSpecialDiagram(ctx)) {
+    const defs = ensureEdgeMarkerDefs(doc, dom);
+    dom.edgesSvg.replaceChildren(defs);
+    dom.nodesLayer.replaceChildren();
+    dom.marqueeEl.hidden = true;
+    const renderer = ctx.specialRenderer ?? resolveFlowSpecialRenderer(ctx);
+    if (renderer) {
+      renderer.renderCanvas(doc, dom.edgesSvg, ctx, dom.svgIdPrefix);
+    } else {
+      const kind = detectSpecialDiagramKind(ctx) ?? 'special';
+      const msgEl = createSvgEl(doc, 'text', {
+        class: 'pf-seq-text',
+        x: 24,
+        y: 36,
+      });
+      msgEl.textContent = formatMissingFlowRendererMessage(kind);
+      dom.edgesSvg.appendChild(msgEl);
+    }
+    renderMinimap(doc, dom, ctx);
+    renderMoveBar(doc, dom, ctx);
+    renderTextView(doc, dom, ctx);
+    restoreFocusKey(dom.root, focusKey);
+    return;
+  }
+
+  const collapsedRouting = resolveCollapsedRoutingGraph(ctx.nodes, ctx.edges, ctx.groups, groupBounds);
+  const nodeById = new Map(ctx.nodes.map((n) => [n.id, n]));
+  renderEdgesAndGuides(
+    doc,
+    dom,
+    ctx,
+    nodeById,
+    collapsedRouting.routingNodes,
+    collapsedRouting.visibleEdges
+  );
+
   // Nodes & Ports
   dom.nodesLayer.replaceChildren();
   const vectorShapes = new Set<FlowNodeShape>([
@@ -760,9 +1241,13 @@ export function renderFlowCanvas(dom: FlowDomHandles, ctx: FlowRenderContext): v
     'acceptEvent',
     'syncBar',
   ]);
-  for (const node of ctx.nodes) {
+  const hasActiveNodeHighlight =
+    (ctx.highlightedNodeIds?.size ?? 0) > 0 || (ctx.highlightedEdgeIds?.size ?? 0) > 0;
+  for (const node of collapsedRouting.visibleNodes) {
     const { width: nw, height: nh } = resolveNodeSize(node, DEFAULT_NODE_WIDTH, DEFAULT_NODE_HEIGHT);
     const selected = ctx.selectedNodeIds.has(node.id);
+    const highlighted = Boolean(ctx.highlightedNodeIds?.has(node.id));
+    const dimmed = hasActiveNodeHighlight && !highlighted && !selected;
     const shape: FlowNodeShape = node.shape ?? 'rounded';
     const accentColor = sanitizeFlowColor(node.color);
 
@@ -772,6 +1257,8 @@ export function renderFlowCanvas(dom: FlowDomHandles, ctx: FlowRenderContext): v
     card.dataset.nodeId = node.id;
     card.dataset.pfFocusKey = `node:${node.id}`;
     card.dataset.selected = selected ? 'true' : 'false';
+    if (highlighted) card.dataset.highlighted = 'true';
+    if (dimmed) card.dataset.dimmed = 'true';
     card.dataset.locked = node.locked ? 'true' : 'false';
     card.dataset.shape = shape;
     if (node.icon) {
@@ -821,7 +1308,7 @@ export function renderFlowCanvas(dom: FlowDomHandles, ctx: FlowRenderContext): v
     card.setAttribute('role', 'button');
     card.setAttribute('aria-roledescription', ctx.messages.nodeAriaRoleDescription);
     card.setAttribute('aria-pressed', selected ? 'true' : 'false');
-    card.setAttribute('aria-label', node.label);
+    card.setAttribute('aria-label', buildFlowNodeAccessibleLabel(node, ctx.messages));
     const isActivityControlGlyph =
       shape === 'syncBar' ||
       node.type === 'activity_initial' ||
@@ -1120,7 +1607,7 @@ export function renderFlowCanvas(dom: FlowDomHandles, ctx: FlowRenderContext): v
         if (node.locked) {
           const lockEl = doc.createElement('span');
           lockEl.className = 'pf-node-lock';
-          lockEl.textContent = 'Locked';
+          lockEl.textContent = ctx.messages.lockedBadge;
           metaEl.appendChild(lockEl);
         }
         content.appendChild(metaEl);
@@ -1129,15 +1616,50 @@ export function renderFlowCanvas(dom: FlowDomHandles, ctx: FlowRenderContext): v
       card.appendChild(content);
     }
 
-    for (const port of node.ports ?? []) {
-      const anchor = resolvePortAnchor(
+    const wrapper = doc.createElement('div');
+    wrapper.className = 'pf-node-wrapper';
+    wrapper.setAttribute('role', 'group');
+    wrapper.dataset.nodeGroup = node.id;
+    wrapper.setAttribute('aria-label', node.label || node.id);
+    if (card.dataset.umlComponent) {
+      wrapper.dataset.umlComponent = card.dataset.umlComponent;
+    }
+    if (card.dataset.umlComposite) {
+      wrapper.dataset.umlComposite = card.dataset.umlComposite;
+    }
+    wrapper.appendChild(card);
+
+    const ports = node.ports ?? [];
+    const resolvedPorts = ports.map((port) => ({
+      port,
+      anchor: resolvePortAnchor(
         node,
         port.id,
         defaultSide(ctx.direction, port.direction),
         DEFAULT_NODE_WIDTH,
         DEFAULT_NODE_HEIGHT,
         ctx.direction
-      );
+      ),
+    }));
+    const sideBuckets = new Map<FlowPortSide, Array<{ portId: string; coord: number }>>();
+    for (const item of resolvedPorts) {
+      const coord = item.anchor.side === 'left' || item.anchor.side === 'right' ? item.anchor.y : item.anchor.x;
+      const list = sideBuckets.get(item.anchor.side) ?? [];
+      list.push({ portId: item.port.id, coord });
+      sideBuckets.set(item.anchor.side, list);
+    }
+    const minDistByPortId = new Map<string, number>();
+    for (const bucket of sideBuckets.values()) {
+      bucket.sort((a, b) => a.coord - b.coord);
+      for (let i = 0; i < bucket.length; i++) {
+        let minD = Number.POSITIVE_INFINITY;
+        if (i > 0) minD = Math.min(minD, Math.abs(bucket[i]!.coord - bucket[i - 1]!.coord));
+        if (i + 1 < bucket.length) minD = Math.min(minD, Math.abs(bucket[i + 1]!.coord - bucket[i]!.coord));
+        minDistByPortId.set(bucket[i]!.portId, minD);
+      }
+    }
+
+    for (const { port, anchor } of resolvedPorts) {
       const portBtn = doc.createElement('button');
       portBtn.type = 'button';
       portBtn.className = 'pf-port';
@@ -1156,17 +1678,42 @@ export function renderFlowCanvas(dom: FlowDomHandles, ctx: FlowRenderContext): v
       if (candidate) {
         portBtn.dataset.portCandidate = candidate;
       }
-      portBtn.style.left = `${anchor.x - node.x}px`;
-      portBtn.style.top = `${anchor.y - node.y}px`;
-      const ariaPortLabel = ctx.messages.portLabel
-        .replace('{direction}', port.direction)
-        .replace('{label}', port.label ?? port.id);
-      portBtn.setAttribute('aria-label', ariaPortLabel);
+      const neighborDist = minDistByPortId.get(port.id) ?? Number.POSITIVE_INFINITY;
+      const alongSideHit = Number.isFinite(neighborDist)
+        ? Math.min(24, Math.max(14, Math.floor(neighborDist) - 2))
+        : 24;
+      const isVerticalSide = anchor.side === 'left' || anchor.side === 'right';
+      portBtn.style.setProperty('--pf-port-hit-w', `${isVerticalSide ? 24 : alongSideHit}px`);
+      portBtn.style.setProperty('--pf-port-hit-h', `${isVerticalSide ? alongSideHit : 24}px`);
+      portBtn.style.left = `${anchor.x}px`;
+      portBtn.style.top = `${anchor.y}px`;
+      portBtn.setAttribute('aria-label', buildFlowPortAccessibleLabel(node, port, ctx.messages));
       portBtn.title = port.dataType ? `${port.label ?? port.id} (${port.dataType})` : (port.label ?? port.id);
-      card.appendChild(portBtn);
+      wrapper.appendChild(portBtn);
     }
 
-    dom.nodesLayer.appendChild(card);
+    if (
+      ctx.editable &&
+      !node.locked &&
+      selected &&
+      ctx.selectedNodeIds.size === 1 &&
+      ctx.selectedEdgeIds.size === 0
+    ) {
+      const resizeHandle = doc.createElement('button');
+      resizeHandle.type = 'button';
+      resizeHandle.className = 'pf-resize-handle';
+      resizeHandle.dataset.nodeId = node.id;
+      resizeHandle.dataset.pfFocusKey = `resize:${node.id}`;
+      resizeHandle.style.left = `${node.x + nw}px`;
+      resizeHandle.style.top = `${node.y + nh}px`;
+      resizeHandle.setAttribute(
+        'aria-label',
+        ctx.messages.resizeHandleLabel.replace('{label}', node.label || node.id)
+      );
+      wrapper.appendChild(resizeHandle);
+    }
+
+    dom.nodesLayer.appendChild(wrapper);
   }
 
   // Marquee selection rectangle
@@ -1181,5 +1728,149 @@ export function renderFlowCanvas(dom: FlowDomHandles, ctx: FlowRenderContext): v
   }
 
   renderMinimap(doc, dom, ctx);
+  renderMoveBar(doc, dom, ctx);
+  renderFindPanel(doc, dom, ctx);
+  renderTextView(doc, dom, ctx);
   restoreFocusKey(dom.root, focusKey);
+}
+
+function renderFindPanel(doc: Document, dom: FlowDomHandles, ctx: FlowRenderContext): void {
+  const open = Boolean(ctx.findPanelOpen) && !hasSpecialDiagram(ctx);
+  dom.findPanel.hidden = !open;
+  if (!open) return;
+
+  dom.findPanel.setAttribute('aria-label', ctx.messages.findLabel);
+
+  if (dom.findPanel.dataset.built !== 'true') {
+    dom.findPanel.dataset.built = 'true';
+
+    const header = doc.createElement('div');
+    header.className = 'pf-find-header';
+
+    const input = doc.createElement('input');
+    input.type = 'search';
+    input.className = 'pf-find-input';
+    input.setAttribute('data-pf-find-input', 'true');
+    input.setAttribute('data-pf-focus-key', 'find:input');
+
+    const closeBtn = doc.createElement('button');
+    closeBtn.type = 'button';
+    closeBtn.className = 'pf-btn pf-btn-icon';
+    closeBtn.setAttribute('data-pf-find-close', 'true');
+    closeBtn.textContent = '×';
+
+    header.append(input, closeBtn);
+
+    const status = doc.createElement('div');
+    status.className = 'pf-find-status';
+    status.setAttribute('data-pf-find-status', 'true');
+
+    const list = doc.createElement('div');
+    list.className = 'pf-find-list';
+    list.setAttribute('data-pf-find-list', 'true');
+
+    const traceBar = doc.createElement('div');
+    traceBar.className = 'pf-trace-bar';
+    traceBar.setAttribute('data-pf-trace-bar', 'true');
+
+    const traceEdges = doc.createElement('div');
+    traceEdges.className = 'pf-trace-edges';
+    traceEdges.setAttribute('data-pf-trace-edges', 'true');
+
+    const footer = doc.createElement('div');
+    footer.className = 'pf-find-footer';
+
+    const restoreBtn = doc.createElement('button');
+    restoreBtn.type = 'button';
+    restoreBtn.className = 'pf-btn';
+    restoreBtn.setAttribute('data-pf-find-restore', 'true');
+    footer.appendChild(restoreBtn);
+
+    dom.findPanel.append(header, status, list, traceBar, traceEdges, footer);
+  }
+
+  const input = dom.findPanel.querySelector<HTMLInputElement>('[data-pf-find-input]')!;
+  input.placeholder = ctx.messages.findPlaceholder;
+  input.setAttribute('aria-label', ctx.messages.findLabel);
+  const activeEl = getActiveElementInRoot(dom.root);
+  const nextQuery = ctx.searchQuery ?? '';
+  if (activeEl !== input && input.value !== nextQuery) {
+    input.value = nextQuery;
+  }
+
+  const closeBtn = dom.findPanel.querySelector<HTMLButtonElement>('[data-pf-find-close]')!;
+  closeBtn.setAttribute('aria-label', ctx.messages.closeFind);
+  closeBtn.title = ctx.messages.closeFind;
+
+  const matches = ctx.searchMatches ?? [];
+  const statusEl = dom.findPanel.querySelector<HTMLElement>('[data-pf-find-status]')!;
+  if (nextQuery.trim().length === 0) {
+    statusEl.textContent = ctx.activeTrace ? ctx.activeTrace.summaryText : ctx.messages.traceEmpty;
+  } else if (matches.length === 0) {
+    statusEl.textContent = ctx.messages.findNoMatches;
+  } else {
+    statusEl.textContent = ctx.messages.findResultsCount.replace('{count}', String(matches.length));
+  }
+
+  const listEl = dom.findPanel.querySelector<HTMLElement>('[data-pf-find-list]')!;
+  listEl.replaceChildren();
+  for (const m of matches) {
+    const btn = doc.createElement('button');
+    btn.type = 'button';
+    btn.className = 'pf-find-hit';
+    btn.setAttribute('data-pf-find-hit', m.nodeId);
+    btn.setAttribute('data-pf-focus-key', `find-hit:${m.nodeId}`);
+    btn.setAttribute('aria-pressed', ctx.selectedNodeIds.has(m.nodeId) ? 'true' : 'false');
+    btn.textContent = `${m.label} (${m.nodeId})`;
+    listEl.appendChild(btn);
+  }
+
+  const traceBar = dom.findPanel.querySelector<HTMLElement>('[data-pf-trace-bar]')!;
+  traceBar.replaceChildren();
+  const targetNodeId =
+    [...ctx.selectedNodeIds][0] ??
+    ctx.activeTrace?.originNodeId ??
+    matches[0]?.nodeId ??
+    '';
+  const traceDirs: Array<{ dir: 'incoming' | 'outgoing' | 'both' | 'clear'; label: string }> = [
+    { dir: 'incoming', label: ctx.messages.traceIncoming },
+    { dir: 'outgoing', label: ctx.messages.traceOutgoing },
+    { dir: 'both', label: ctx.messages.traceBoth },
+    { dir: 'clear', label: ctx.messages.traceClear },
+  ];
+  for (const t of traceDirs) {
+    const btn = doc.createElement('button');
+    btn.type = 'button';
+    btn.className = 'pf-btn';
+    btn.setAttribute('data-pf-trace', t.dir);
+    if (targetNodeId) btn.setAttribute('data-pf-trace-node', targetNodeId);
+    btn.textContent = t.label;
+    btn.disabled = t.dir !== 'clear' ? !targetNodeId : (!ctx.activeTrace && !nextQuery.trim());
+    if (t.dir !== 'clear' && ctx.activeTrace?.direction === t.dir) {
+      btn.setAttribute('aria-pressed', 'true');
+    }
+    traceBar.appendChild(btn);
+  }
+
+  const traceEdgesEl = dom.findPanel.querySelector<HTMLElement>('[data-pf-trace-edges]')!;
+  traceEdgesEl.replaceChildren();
+  if (ctx.activeTrace) {
+    if (ctx.activeTrace.edges.length === 0) {
+      traceEdgesEl.textContent = ctx.activeTrace.summaryText;
+    } else {
+      const nodeMap = new Map(ctx.nodes.map((n) => [n.id, n.label]));
+      for (const edgeItem of ctx.activeTrace.edges) {
+        const row = doc.createElement('div');
+        row.className = 'pf-trace-edge-item';
+        const src = nodeMap.get(edgeItem.sourceNodeId) ?? edgeItem.sourceNodeId;
+        const tgt = nodeMap.get(edgeItem.targetNodeId) ?? edgeItem.targetNodeId;
+        row.textContent = `${src} -> ${tgt}${edgeItem.label ? `: ${edgeItem.label}` : ''}`;
+        traceEdgesEl.appendChild(row);
+      }
+    }
+  }
+
+  const restoreBtn = dom.findPanel.querySelector<HTMLButtonElement>('[data-pf-find-restore]')!;
+  restoreBtn.textContent = ctx.messages.restoreView;
+  restoreBtn.disabled = !ctx.hasSavedViewportBeforeSearch;
 }
