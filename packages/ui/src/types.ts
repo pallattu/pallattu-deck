@@ -39,7 +39,12 @@ export type UiIconName =
   | 'menu'
   | 'panelLeft'
   | 'help'
-  | 'file';
+  | 'file'
+  | 'chevronLeft'
+  | 'moreVertical'
+  | 'star'
+  | 'palette'
+  | 'lock';
 
 export interface UiActionSpec {
   id?: string;
@@ -283,6 +288,7 @@ export interface UiMenuItemSpec {
   id: string;
   kind?: UiMenuItemKind;
   label?: string;
+  icon?: UiIconName;
   href?: string;
   formAction?: string;
   formMethod?: 'get' | 'post';
@@ -838,6 +844,171 @@ export interface UiAppShellSpec {
   mainHtml?: string;
   mainText?: string;
   minHeight?: number;
+  theme?: UiTheme;
+  dir?: UiDirection;
+}
+
+export interface UiKbdSpec {
+  id?: string;
+  keys: string[];
+  separator?: string;
+  size?: 'sm' | 'md';
+  theme?: UiTheme;
+  dir?: UiDirection;
+}
+
+export interface UiDividerSpec {
+  id?: string;
+  label?: string;
+  orientation?: 'horizontal' | 'vertical';
+  align?: 'start' | 'center' | 'end';
+  theme?: UiTheme;
+  dir?: UiDirection;
+}
+
+export interface UiBannerSpec {
+  id?: string;
+  title?: string;
+  message: string;
+  tone?: UiTone;
+  icon?: UiIconName;
+  action?: UiActionSpec;
+  dismissible?: boolean;
+  dismissLabel?: string;
+  sticky?: boolean;
+  theme?: UiTheme;
+  dir?: UiDirection;
+}
+
+export interface UiCarouselSlideSpec {
+  id: string;
+  title: string;
+  subtitle?: string;
+  body?: string;
+  badge?: UiBadgeSpec;
+  meta?: { label: string; value: string }[];
+  action?: UiActionSpec;
+  markerLabel?: string;
+}
+
+export interface UiCarouselSpec {
+  id?: string;
+  ariaLabel?: string;
+  slides: UiCarouselSlideSpec[];
+  loop?: boolean;
+  showMarkers?: boolean;
+  previousLabel?: string;
+  nextLabel?: string;
+  theme?: UiTheme;
+  dir?: UiDirection;
+}
+
+export interface UiToolbarItemSpec {
+  id: string;
+  label: string;
+  icon?: UiIconName;
+  iconOnly?: boolean;
+  kind?: 'action' | 'toggle';
+  pressed?: boolean;
+  disabled?: boolean;
+  shortcut?: string;
+}
+
+export interface UiToolbarGroupSpec {
+  id: string;
+  ariaLabel: string;
+  exclusive?: boolean;
+  items: UiToolbarItemSpec[];
+}
+
+export interface UiToolbarSpec {
+  id?: string;
+  ariaLabel?: string;
+  ariaControls?: string;
+  orientation?: 'horizontal' | 'vertical';
+  groups: UiToolbarGroupSpec[];
+  theme?: UiTheme;
+  dir?: UiDirection;
+}
+
+export interface UiContextMenuSpec {
+  id?: string;
+  targetTitle: string;
+  targetDescription?: string;
+  triggerAriaLabel?: string;
+  menuAriaLabel?: string;
+  items: UiMenuItemSpec[];
+  theme?: UiTheme;
+  dir?: UiDirection;
+}
+
+export interface UiRatingSpec {
+  id?: string;
+  name?: string;
+  label: string;
+  value?: number;
+  max?: number;
+  step?: 0.5 | 1;
+  readOnly?: boolean;
+  average?: number;
+  showValue?: boolean;
+  disabled?: boolean;
+  theme?: UiTheme;
+  dir?: UiDirection;
+}
+
+export interface UiOtpInputSpec {
+  id?: string;
+  name?: string;
+  label: string;
+  hint?: string;
+  length?: number;
+  value?: string;
+  alphanumeric?: boolean;
+  submitLabel?: string;
+  formAction?: string;
+  webOtp?: boolean;
+  disabled?: boolean;
+  required?: boolean;
+  theme?: UiTheme;
+  dir?: UiDirection;
+}
+
+export interface UiColorSwatchSpec {
+  value: string;
+  label: string;
+}
+
+export interface UiColorPickerSpec {
+  id?: string;
+  name?: string;
+  label: string;
+  value?: string;
+  swatches?: UiColorSwatchSpec[];
+  showHexInput?: boolean;
+  showNativePicker?: boolean;
+  showContrast?: boolean;
+  disabled?: boolean;
+  theme?: UiTheme;
+  dir?: UiDirection;
+}
+
+export interface UiTransferItemSpec {
+  id: string;
+  label: string;
+  description?: string;
+  disabled?: boolean;
+}
+
+export interface UiTransferSpec {
+  id?: string;
+  ariaLabel?: string;
+  availableTitle?: string;
+  selectedTitle?: string;
+  items: UiTransferItemSpec[];
+  selectedIds?: string[];
+  searchable?: boolean;
+  searchPlaceholder?: string;
   theme?: UiTheme;
   dir?: UiDirection;
 }

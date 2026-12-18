@@ -122,6 +122,41 @@
       "types": "./dist/app-shell.d.ts",
       "import": "./dist/app-shell.es.js",
       "require": "./dist/app-shell.cjs"
+    },
+    "./carousel": {
+      "types": "./dist/carousel.d.ts",
+      "import": "./dist/carousel.es.js",
+      "require": "./dist/carousel.cjs"
+    },
+    "./toolbar": {
+      "types": "./dist/toolbar.d.ts",
+      "import": "./dist/toolbar.es.js",
+      "require": "./dist/toolbar.cjs"
+    },
+    "./context-menu": {
+      "types": "./dist/context-menu.d.ts",
+      "import": "./dist/context-menu.es.js",
+      "require": "./dist/context-menu.cjs"
+    },
+    "./rating": {
+      "types": "./dist/rating.d.ts",
+      "import": "./dist/rating.es.js",
+      "require": "./dist/rating.cjs"
+    },
+    "./otp": {
+      "types": "./dist/otp.d.ts",
+      "import": "./dist/otp.es.js",
+      "require": "./dist/otp.cjs"
+    },
+    "./color-picker": {
+      "types": "./dist/color-picker.d.ts",
+      "import": "./dist/color-picker.es.js",
+      "require": "./dist/color-picker.cjs"
+    },
+    "./transfer": {
+      "types": "./dist/transfer.d.ts",
+      "import": "./dist/transfer.es.js",
+      "require": "./dist/transfer.cjs"
     }
   },
   "files": [

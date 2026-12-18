@@ -1,7 +1,7 @@
 # Pallattu Release Evidence & Benchmark Report
 
-Generated at: `2026-12-18T06:51:57.185Z`
-Git revision: `7ef45c8`
+Generated at: `2026-12-18T07:12:45.036Z`
+Git revision: `ed3a081`
 Runtime: Node `v22.23.2` on `darwin-arm64`
 
 Repeat this verification locally with `npm run verify:bench` (or regenerate this report with `node scripts/verify-bench.mjs --write`). Include `PW_CROSS_BROWSER=1` when Firefox and WebKit Playwright binaries are installed.
@@ -9,7 +9,7 @@ Repeat this verification locally with `npm run verify:bench` (or regenerate this
 ## 1. Foundation Policy & Bundle Measurements
 
 - All 13 foundation packages (`@pallattu/data`, `@pallattu/layout`, `@pallattu/transport`, `@pallattu/ingest`, `@pallattu/export`, `@pallattu/schedule`, `@pallattu/flow`, `@pallattu/query`, `@pallattu/diff`, `@pallattu/forms`, `@pallattu/ui`, `@pallattu/charts`, `@pallattu/table`) verified with `"dependencies": {}` (zero external runtime dependencies).
-- Demo production build (`dist-demo`): max JS chunk `pallattu-flow-BZ-pmhUY.js` at `355.00 kB` raw (`88.60 kB` gzip), under the 500 kB Vite warning limit.
+- Demo production build (`dist-demo`): max JS chunk `pallattu-ui-vtdEGQWm.js` at `357.84 kB` raw (`75.63 kB` gzip), under the 500 kB Vite warning limit.
 
 | Artifact | Raw Size | Gzip Size |
 | --- | ---: | ---: |
@@ -37,29 +37,36 @@ Repeat this verification locally with `npm run verify:bench` (or regenerate this
 | `@pallattu/query` | 69.55 kB | 17.36 kB |
 | `@pallattu/diff` | 49.67 kB | 12.28 kB |
 | `@pallattu/forms` | 48.45 kB | 12.12 kB |
-| `@pallattu/ui (root + chunks)` | 430.55 kB | 114.72 kB |
-| `@pallattu/ui/tokens (+ chunks)` | 76.32 kB | 12.17 kB |
-| `@pallattu/ui/primitives (+ chunks)` | 113.51 kB | 22.31 kB |
-| `@pallattu/ui/tabs (+ chunks)` | 90.40 kB | 16.85 kB |
-| `@pallattu/ui/accordion (+ chunks)` | 93.15 kB | 17.96 kB |
-| `@pallattu/ui/stepper (+ chunks)` | 92.76 kB | 17.86 kB |
-| `@pallattu/ui/dialog (+ chunks)` | 94.15 kB | 18.07 kB |
-| `@pallattu/ui/menu (+ chunks)` | 92.98 kB | 17.57 kB |
-| `@pallattu/ui/toast (+ chunks)` | 96.34 kB | 18.63 kB |
-| `@pallattu/ui/kanban (+ chunks)` | 111.48 kB | 22.19 kB |
-| `@pallattu/ui/calendar (+ chunks)` | 111.53 kB | 23.33 kB |
-| `@pallattu/ui/timeline (+ chunks)` | 93.38 kB | 18.14 kB |
-| `@pallattu/ui/command (+ chunks)` | 99.88 kB | 19.75 kB |
-| `@pallattu/ui/split-pane (+ chunks)` | 95.42 kB | 18.42 kB |
-| `@pallattu/ui/date-picker (+ chunks)` | 106.89 kB | 22.20 kB |
-| `@pallattu/ui/combobox (+ chunks)` | 97.75 kB | 18.60 kB |
-| `@pallattu/ui/tree (+ chunks)` | 98.87 kB | 19.24 kB |
-| `@pallattu/ui/popover (+ chunks)` | 96.15 kB | 17.54 kB |
-| `@pallattu/ui/segmented (+ chunks)` | 98.67 kB | 18.74 kB |
-| `@pallattu/ui/navigation (+ chunks)` | 96.35 kB | 18.36 kB |
-| `@pallattu/ui/slider (+ chunks)` | 90.96 kB | 16.89 kB |
-| `@pallattu/ui/file-upload (+ chunks)` | 126.54 kB | 26.31 kB |
-| `@pallattu/ui/app-shell (+ chunks)` | 94.17 kB | 18.13 kB |
+| `@pallattu/ui (root + chunks)` | 524.83 kB | 141.78 kB |
+| `@pallattu/ui/tokens (+ chunks)` | 90.80 kB | 14.39 kB |
+| `@pallattu/ui/primitives (+ chunks)` | 135.39 kB | 25.84 kB |
+| `@pallattu/ui/tabs (+ chunks)` | 104.88 kB | 19.07 kB |
+| `@pallattu/ui/accordion (+ chunks)` | 108.45 kB | 20.39 kB |
+| `@pallattu/ui/stepper (+ chunks)` | 108.06 kB | 20.28 kB |
+| `@pallattu/ui/dialog (+ chunks)` | 109.45 kB | 20.50 kB |
+| `@pallattu/ui/menu (+ chunks)` | 107.46 kB | 19.79 kB |
+| `@pallattu/ui/toast (+ chunks)` | 111.64 kB | 21.06 kB |
+| `@pallattu/ui/kanban (+ chunks)` | 126.79 kB | 24.62 kB |
+| `@pallattu/ui/calendar (+ chunks)` | 126.83 kB | 25.76 kB |
+| `@pallattu/ui/timeline (+ chunks)` | 108.68 kB | 20.57 kB |
+| `@pallattu/ui/command (+ chunks)` | 115.18 kB | 22.18 kB |
+| `@pallattu/ui/split-pane (+ chunks)` | 110.72 kB | 20.85 kB |
+| `@pallattu/ui/date-picker (+ chunks)` | 122.19 kB | 24.63 kB |
+| `@pallattu/ui/combobox (+ chunks)` | 112.23 kB | 20.82 kB |
+| `@pallattu/ui/tree (+ chunks)` | 114.17 kB | 21.67 kB |
+| `@pallattu/ui/popover (+ chunks)` | 110.63 kB | 19.76 kB |
+| `@pallattu/ui/segmented (+ chunks)` | 113.97 kB | 21.17 kB |
+| `@pallattu/ui/navigation (+ chunks)` | 111.65 kB | 20.79 kB |
+| `@pallattu/ui/slider (+ chunks)` | 105.44 kB | 19.11 kB |
+| `@pallattu/ui/file-upload (+ chunks)` | 148.41 kB | 29.84 kB |
+| `@pallattu/ui/app-shell (+ chunks)` | 109.47 kB | 20.56 kB |
+| `@pallattu/ui/carousel (+ chunks)` | 146.76 kB | 29.57 kB |
+| `@pallattu/ui/toolbar (+ chunks)` | 108.46 kB | 20.30 kB |
+| `@pallattu/ui/context-menu (+ chunks)` | 109.35 kB | 20.72 kB |
+| `@pallattu/ui/rating (+ chunks)` | 101.90 kB | 18.37 kB |
+| `@pallattu/ui/otp (+ chunks)` | 101.57 kB | 18.44 kB |
+| `@pallattu/ui/color-picker (+ chunks)` | 106.81 kB | 20.11 kB |
+| `@pallattu/ui/transfer (+ chunks)` | 108.50 kB | 20.29 kB |
 | `@pallattu/charts (root + chunks)` | 453.83 kB | 143.60 kB |
 | `@pallattu/charts/core (+ chunks)` | 89.72 kB | 25.96 kB |
 | `@pallattu/charts/pie (+ chunks)` | 88.22 kB | 25.44 kB |
@@ -87,30 +94,30 @@ Repeat this verification locally with `npm run verify:bench` (or regenerate this
 | `@pallattu/table/xlsx` | 20.57 kB | 6.19 kB |
 | `@pallattu/deck` | 412.05 kB | 91.53 kB |
 | `@pallattu/deck/style.css` | 25.19 kB | 4.58 kB |
-| `@pallattu/react` | 2.14 kB | 0.61 kB |
-| `@pallattu/vue` | 2.14 kB | 0.61 kB |
+| `@pallattu/react` | 2.58 kB | 0.71 kB |
+| `@pallattu/vue` | 2.58 kB | 0.71 kB |
 | `@pallattu/angular` | 0.52 kB | 0.19 kB |
-| `@pallattu/svelte` | 1.95 kB | 0.62 kB |
+| `@pallattu/svelte` | 2.33 kB | 0.73 kB |
 
 ## 2. Browser Performance Benchmarks (Chromium 159.0.8154.6, 3 Measured Trials)
 
 | Workload | Metric | Median | P95 | Result |
 | --- | --- | ---: | ---: | --- |
-| 100K-Point Canvas Scatter (`@pallattu/charts`) | Initial render | 66.6 ms | 82 ms | 1 canvas layer, 22 SVG axis nodes |
-| 100K-Point Canvas Scatter (`@pallattu/charts`) | Pointer hit-test hover | 33.1 ms | 34.4 ms | 0 console errors |
-| 100K-Point Canvas Scatter (`@pallattu/charts`) | Zoom rerender | 34.6 ms | 34.8 ms | Frame budget passed |
-| 100K-Row x 8-Col Grid (`@pallattu/table`) | Initial mount | 34.1 ms | 34.7 ms | Max 29 rendered DOM rows |
-| 100K-Row x 8-Col Grid (`@pallattu/table`) | 10 full-height scroll jumps | 32.1 ms | 34 ms | Virtualized window bounded |
-| 100K-Row x 8-Col Grid (`@pallattu/table`) | Numeric descending sort | 67.8 ms | 68.3 ms | Passed |
-| 100K-Row x 8-Col Grid (`@pallattu/table`) | Search filter | 33.4 ms | 33.4 ms | Passed |
-| 120-Column x 2K-Row Virtual Grid | Initial mount | 31.7 ms | 33.1 ms | Max 16 DOM header cells |
-| 120-Column x 2K-Row Virtual Grid | 5 horizontal scroll jumps | 34.1 ms | 34.7 ms | Column virtualization active |
-| 6-Widget Studio Deck (2K rows) | Initial mount | 33 ms | 33 ms | 0 leaked roots over 4 remounts |
-| 6-Widget Studio Deck (2K rows) | Cross-filter propagation | 33.3 ms | 33.4 ms | Passed |
-| Flow Pan & Zoom (50n / 80e, 108 frames) | Viewport update / rAF frame | 0.1 ms / 16.7 ms | 0.2 ms / 17.9 ms | 25 frames > 16.7ms (0 > 33.3ms), 0 DOM rebuilds (full render 1.8 ms) |
-| Flow Pan & Zoom (250n / 400e, 108 frames) | Viewport update / rAF frame | 0.1 ms / 16.7 ms | 0.6 ms / 18.3 ms | 33 frames > 16.7ms (0 > 33.3ms), 0 DOM rebuilds (full render 5.2 ms) |
+| 100K-Point Canvas Scatter (`@pallattu/charts`) | Initial render | 67.1 ms | 100.2 ms | 1 canvas layer, 22 SVG axis nodes |
+| 100K-Point Canvas Scatter (`@pallattu/charts`) | Pointer hit-test hover | 33.2 ms | 33.7 ms | 0 console errors |
+| 100K-Point Canvas Scatter (`@pallattu/charts`) | Zoom rerender | 33.5 ms | 34.4 ms | Frame budget passed |
+| 100K-Row x 8-Col Grid (`@pallattu/table`) | Initial mount | 33.7 ms | 33.8 ms | Max 29 rendered DOM rows |
+| 100K-Row x 8-Col Grid (`@pallattu/table`) | 10 full-height scroll jumps | 33.4 ms | 33.8 ms | Virtualized window bounded |
+| 100K-Row x 8-Col Grid (`@pallattu/table`) | Numeric descending sort | 66.9 ms | 67.2 ms | Passed |
+| 100K-Row x 8-Col Grid (`@pallattu/table`) | Search filter | 33.1 ms | 33.4 ms | Passed |
+| 120-Column x 2K-Row Virtual Grid | Initial mount | 33.2 ms | 33.5 ms | Max 16 DOM header cells |
+| 120-Column x 2K-Row Virtual Grid | 5 horizontal scroll jumps | 33.6 ms | 34.2 ms | Column virtualization active |
+| 6-Widget Studio Deck (2K rows) | Initial mount | 33.3 ms | 33.4 ms | 0 leaked roots over 4 remounts |
+| 6-Widget Studio Deck (2K rows) | Cross-filter propagation | 33.1 ms | 33.5 ms | Passed |
+| Flow Pan & Zoom (50n / 80e, 108 frames) | Viewport update / rAF frame | 0.1 ms / 16.7 ms | 0.3 ms / 17.5 ms | 47 frames > 16.7ms (0 > 33.3ms), 0 DOM rebuilds (full render 1.7 ms) |
+| Flow Pan & Zoom (250n / 400e, 108 frames) | Viewport update / rAF frame | 0.1 ms / 16.7 ms | 0.6 ms / 17.5 ms | 53 frames > 16.7ms (0 > 33.3ms), 0 DOM rebuilds (full render 5.3 ms) |
 
-> **Flow Pan & Zoom Profile Note:** Prior to viewport-only fast-path updates (`updateFlowViewport()`), `setViewport()` invoked full `renderFlowCanvas()` on every frame, spending 1.3 ms median (50n/80e) and 4.1 ms median / 4.7 ms P95 (250n/400e) rebuilding all DOM/SVG nodes across all 72/72 measured baseline frames (2 trials). With `updateFlowViewport()`, 0/108 frames tear down canvas nodes while full canvas rebuild cost remains 1.8 ms (50n/80e) and 5.2 ms (250n/400e).
+> **Flow Pan & Zoom Profile Note:** Prior to viewport-only fast-path updates (`updateFlowViewport()`), `setViewport()` invoked full `renderFlowCanvas()` on every frame, spending 1.3 ms median (50n/80e) and 4.1 ms median / 4.7 ms P95 (250n/400e) rebuilding all DOM/SVG nodes across all 72/72 measured baseline frames (2 trials). With `updateFlowViewport()`, 0/108 frames tear down canvas nodes while full canvas rebuild cost remains 1.7 ms (50n/80e) and 5.3 ms (250n/400e).
 
 ## 3. Accessibility & Theme Contrast Verification Matrix
 

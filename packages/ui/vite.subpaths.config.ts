@@ -28,6 +28,13 @@ export default defineConfig({
         slider: resolve(__dirname, 'src/slider.ts'),
         'file-upload': resolve(__dirname, 'src/file-upload.ts'),
         'app-shell': resolve(__dirname, 'src/app-shell.ts'),
+        carousel: resolve(__dirname, 'src/carousel.ts'),
+        toolbar: resolve(__dirname, 'src/toolbar.ts'),
+        'context-menu': resolve(__dirname, 'src/context-menu.ts'),
+        rating: resolve(__dirname, 'src/rating.ts'),
+        otp: resolve(__dirname, 'src/otp.ts'),
+        'color-picker': resolve(__dirname, 'src/color-picker.ts'),
+        transfer: resolve(__dirname, 'src/transfer.ts'),
       },
       formats: ['es', 'cjs'],
       fileName: (format, entryName) =>

@@ -12,19 +12,25 @@ import {
 import {
   PallattuAccordion,
   PallattuAppShell,
+  PallattuBanner,
   PallattuBreadcrumbs,
   PallattuCalendar,
+  PallattuCarousel,
   PallattuChipGroup,
   PallattuCodeSnippet,
+  PallattuColorPicker,
   PallattuCombobox,
   PallattuCommand,
+  PallattuContextMenu,
   PallattuDatePicker,
   PallattuDialog,
   PallattuFileUpload,
   PallattuKanban,
   PallattuMenu,
+  PallattuOtpInput,
   PallattuPagination,
   PallattuPopover,
+  PallattuRating,
   PallattuSegmented,
   PallattuSlider,
   PallattuSplitPane,
@@ -33,23 +39,31 @@ import {
   PallattuTabs,
   PallattuTimeline,
   PallattuToastRegion,
+  PallattuToolbar,
   PallattuTooltip,
+  PallattuTransfer,
   PallattuTree,
   type PallattuAccordionOptions,
   type PallattuAppShellOptions,
+  type PallattuBannerOptions,
   type PallattuBreadcrumbsOptions,
   type PallattuCalendarOptions,
+  type PallattuCarouselOptions,
   type PallattuChipGroupOptions,
   type PallattuCodeSnippetOptions,
+  type PallattuColorPickerOptions,
   type PallattuComboboxOptions,
   type PallattuCommandOptions,
+  type PallattuContextMenuOptions,
   type PallattuDatePickerOptions,
   type PallattuDialogOptions,
   type PallattuFileUploadOptions,
   type PallattuKanbanOptions,
   type PallattuMenuOptions,
+  type PallattuOtpInputOptions,
   type PallattuPaginationOptions,
   type PallattuPopoverOptions,
+  type PallattuRatingOptions,
   type PallattuSegmentedOptions,
   type PallattuSliderOptions,
   type PallattuSplitPaneOptions,
@@ -58,7 +72,9 @@ import {
   type PallattuTabsOptions,
   type PallattuTimelineOptions,
   type PallattuToastRegionOptions,
+  type PallattuToolbarOptions,
   type PallattuTooltipOptions,
+  type PallattuTransferOptions,
   type PallattuTreeOptions,
 } from '@pallattu/ui';
 
@@ -151,3 +167,11 @@ export const PallattuPaginationView = createVueUiView<PallattuPagination, Pallat
 export const PallattuSliderView = createVueUiView<PallattuSlider, PallattuSliderOptions>(PallattuSlider, 'PallattuSliderView');
 export const PallattuFileUploadView = createVueUiView<PallattuFileUpload, PallattuFileUploadOptions>(PallattuFileUpload, 'PallattuFileUploadView');
 export const PallattuAppShellView = createVueUiView<PallattuAppShell, PallattuAppShellOptions>(PallattuAppShell, 'PallattuAppShellView');
+export const PallattuBannerView = createVueUiView<PallattuBanner, PallattuBannerOptions>(PallattuBanner, 'PallattuBannerView');
+export const PallattuCarouselView = createVueUiView<PallattuCarousel, PallattuCarouselOptions>(PallattuCarousel, 'PallattuCarouselView');
+export const PallattuToolbarView = createVueUiView<PallattuToolbar, PallattuToolbarOptions>(PallattuToolbar, 'PallattuToolbarView');
+export const PallattuContextMenuView = createVueUiView<PallattuContextMenu, PallattuContextMenuOptions>(PallattuContextMenu, 'PallattuContextMenuView');
+export const PallattuRatingView = createVueUiView<PallattuRating, PallattuRatingOptions>(PallattuRating, 'PallattuRatingView');
+export const PallattuOtpInputView = createVueUiView<PallattuOtpInput, PallattuOtpInputOptions>(PallattuOtpInput, 'PallattuOtpInputView');
+export const PallattuColorPickerView = createVueUiView<PallattuColorPicker, PallattuColorPickerOptions>(PallattuColorPicker, 'PallattuColorPickerView');
+export const PallattuTransferView = createVueUiView<PallattuTransfer, PallattuTransferOptions>(PallattuTransfer, 'PallattuTransferView');

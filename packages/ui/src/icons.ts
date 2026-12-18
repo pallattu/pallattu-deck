@@ -29,6 +29,11 @@ const ICON_PATHS: Record<UiIconName, string> = {
   panelLeft: '<rect x="2" y="2.5" width="12" height="11" rx="1.6"/><path d="M6.2 2.5v11"/>',
   help: '<circle cx="8" cy="8" r="6"/><path d="M6.3 6.2a1.8 1.8 0 0 1 3.4.6c0 1.2-1.7 1.5-1.7 2.6"/><path d="M8 11.6h.01"/>',
   file: '<path d="M4 2.2h5.2L12.5 5.5v8.3a1 1 0 0 1-1 1h-7.5a1 1 0 0 1-1-1V3.2a1 1 0 0 1 1-1Z"/><path d="M9 2.2v3.5h3.5"/>',
+  chevronLeft: '<path d="m10 4-4 4 4 4"/>',
+  moreVertical: '<circle cx="8" cy="3.5" r="1.2" fill="currentColor" stroke="none"/><circle cx="8" cy="8" r="1.2" fill="currentColor" stroke="none"/><circle cx="8" cy="12.5" r="1.2" fill="currentColor" stroke="none"/>',
+  star: '<path d="m8 2 1.85 3.75L14 6.35l-3 2.92.71 4.13L8 11.45 4.29 13.4 5 9.27 2 6.35l4.15-.6L8 2Z"/>',
+  palette: '<path d="M8 2.2a5.8 5.8 0 1 0 0 11.6c1 0 1.5-.6 1.5-1.3 0-.4-.2-.8-.5-1.1-.3-.3-.2-.9.3-.9h1.3A3.4 3.4 0 0 0 14 7.1 5.6 5.6 0 0 0 8 2.2Z"/><circle cx="5.2" cy="6.5" r=".7" fill="currentColor" stroke="none"/><circle cx="8" cy="4.8" r=".7" fill="currentColor" stroke="none"/><circle cx="10.8" cy="6.5" r=".7" fill="currentColor" stroke="none"/>',
+  lock: '<rect x="3.2" y="7.2" width="9.6" height="6.6" rx="1.5"/><path d="M5.2 7.2V5.3a2.8 2.8 0 0 1 5.6 0v1.9"/>',
 };
 
 /**

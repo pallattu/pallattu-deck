@@ -637,6 +637,14 @@
             <button type="button" class="sidebar-item" data-tab-jump="ui" data-scroll-target="standalone-ui-slider">Range Slider</button>
             <button type="button" class="sidebar-item" data-tab-jump="ui" data-scroll-target="standalone-ui-file-upload">File Upload Dropzone</button>
             <button type="button" class="sidebar-item" data-tab-jump="ui" data-scroll-target="standalone-ui-app-shell">Responsive App Shell</button>
+            <button type="button" class="sidebar-item" data-tab-jump="ui" data-scroll-target="standalone-ui-banners">Banner, Kbd &amp; Dividers</button>
+            <button type="button" class="sidebar-item" data-tab-jump="ui" data-scroll-target="standalone-ui-carousel">Accessible Carousel</button>
+            <button type="button" class="sidebar-item" data-tab-jump="ui" data-scroll-target="standalone-ui-toolbar">Keyboard Toolbar</button>
+            <button type="button" class="sidebar-item" data-tab-jump="ui" data-scroll-target="standalone-ui-context-menu">Context Menu</button>
+            <button type="button" class="sidebar-item" data-tab-jump="ui" data-scroll-target="standalone-ui-rating">Star Rating</button>
+            <button type="button" class="sidebar-item" data-tab-jump="ui" data-scroll-target="standalone-ui-otp">SMS OTP Input</button>
+            <button type="button" class="sidebar-item" data-tab-jump="ui" data-scroll-target="standalone-ui-color-picker">Color Swatch Picker</button>
+            <button type="button" class="sidebar-item" data-tab-jump="ui" data-scroll-target="standalone-ui-transfer">Dual-List Transfer</button>
 
             <div class="sidebar-heading" style="margin-top:12px;"><span>Documentation</span><code>UI API</code></div>
             <button type="button" class="sidebar-item" data-doc="ui-tokens-api">Tokens &amp; Theme Bridge</button>
@@ -652,6 +660,11 @@
             <button type="button" class="sidebar-item" data-doc="ui-nav-pagination-api">Breadcrumbs &amp; Pagination</button>
             <button type="button" class="sidebar-item" data-doc="ui-slider-upload-api">Range Slider &amp; File Upload</button>
             <button type="button" class="sidebar-item" data-doc="ui-app-shell-api">Responsive App Shell</button>
+            <button type="button" class="sidebar-item" data-doc="ui-carousel-api">Accessible Carousel</button>
+            <button type="button" class="sidebar-item" data-doc="ui-toolbar-context-api">Toolbar &amp; Context Menu</button>
+            <button type="button" class="sidebar-item" data-doc="ui-rating-otp-api">Star Rating &amp; SMS OTP</button>
+            <button type="button" class="sidebar-item" data-doc="ui-color-picker-api">Color Swatch Picker</button>
+            <button type="button" class="sidebar-item" data-doc="ui-transfer-api">Dual-List Transfer</button>
 
             <div class="sidebar-heading" style="margin-top:12px;"><span>Frameworks</span><code>Adapters</code></div>
             <button type="button" class="sidebar-item" data-doc="ui-react">React</button>
@@ -3991,6 +4004,118 @@ const table = new PallattuTable(document.querySelector('#table')!, {
             </div>
           </div>
           <div id="standalone-ui-app-shell"></div>
+        </div>
+
+        <div class="demo-card">
+          <div class="demo-card-header">
+            <div>
+              <h2>Banner, Keyboard Shortcuts &amp; Dividers (@pallattu/ui/primitives)</h2>
+              <p class="demo-card-subtitle">Dismissible top announcement banners with restore action, native &lt;kbd&gt; keycaps, and horizontal/vertical dividers.</p>
+            </div>
+            <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+              <button type="button" class="demo-btn" data-doc="ui-primitives-api">Primitives API →</button>
+              <span class="badge">PallattuBanner</span>
+            </div>
+          </div>
+          <div id="standalone-ui-banners"></div>
+        </div>
+
+        <div class="demo-card">
+          <div class="demo-card-header">
+            <div>
+              <h2>Accessible Scroll-Snap Carousel (@pallattu/ui/carousel)</h2>
+              <p class="demo-card-subtitle">CSS scroll-snap slide track, previous/next buttons, marker dots with 24px targets, and polite screen-reader status.</p>
+            </div>
+            <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+              <button type="button" class="demo-btn" data-doc="ui-carousel-api">Carousel API →</button>
+              <span class="badge">PallattuCarousel</span>
+            </div>
+          </div>
+          <div id="standalone-ui-carousel"></div>
+        </div>
+
+        <div class="demo-card">
+          <div class="demo-card-header">
+            <div>
+              <h2>Single-Tab-Stop Keyboard Toolbar (@pallattu/ui/toolbar)</h2>
+              <p class="demo-card-subtitle">Grouped toggle/exclusive/action buttons using focusgroup with RTL arrow roving-tabindex fallback and aria-disabled support.</p>
+            </div>
+            <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+              <button type="button" class="demo-btn" data-doc="ui-toolbar-context-api">Toolbar API →</button>
+              <span class="badge">PallattuToolbar</span>
+            </div>
+          </div>
+          <div id="standalone-ui-toolbar"></div>
+        </div>
+
+        <div class="demo-card">
+          <div class="demo-card-header">
+            <div>
+              <h2>Context Menu with Cursor &amp; Button Triggers (@pallattu/ui/context-menu)</h2>
+              <p class="demo-card-subtitle">Right-click cursor anchor and always-visible menu button sharing a top-layer popover menu with Shift+F10 keyboard trigger.</p>
+            </div>
+            <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+              <button type="button" class="demo-btn" data-doc="ui-toolbar-context-api">Context Menu API →</button>
+              <span class="badge">PallattuContextMenu</span>
+            </div>
+          </div>
+          <div id="standalone-ui-context-menu"></div>
+        </div>
+
+        <div class="demo-card">
+          <div class="demo-card-header">
+            <div>
+              <h2>Read-Only &amp; Half-Star Rating (@pallattu/ui/rating)</h2>
+              <p class="demo-card-subtitle">Semantic &lt;meter&gt; score display and interactive native &lt;input type="range"&gt; half-star picker with pointer hover preview.</p>
+            </div>
+            <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+              <button type="button" class="demo-btn" data-doc="ui-rating-otp-api">Rating &amp; OTP API →</button>
+              <span class="badge">PallattuRating</span>
+            </div>
+          </div>
+          <div id="standalone-ui-rating"></div>
+        </div>
+
+        <div class="demo-card">
+          <div class="demo-card-header">
+            <div>
+              <h2>Single-Input SMS OTP Verification (@pallattu/ui/otp)</h2>
+              <p class="demo-card-subtitle">Native autocomplete="one-time-code" + inputmode="numeric" field, hint placed above input, digit sanitization, and WebOTP hook.</p>
+            </div>
+            <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+              <button type="button" class="demo-btn" data-doc="ui-rating-otp-api">Rating &amp; OTP API →</button>
+              <span class="badge">PallattuOtpInput</span>
+            </div>
+          </div>
+          <div id="standalone-ui-otp"></div>
+        </div>
+
+        <div class="demo-card">
+          <div class="demo-card-header">
+            <div>
+              <h2>WCAG Contrast Color Swatch Picker (@pallattu/ui/color-picker)</h2>
+              <p class="demo-card-subtitle">Swatch radiogroup with non-color selection check, hex validator, native color input sync, and live AA contrast ratio badges.</p>
+            </div>
+            <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+              <button type="button" class="demo-btn" data-doc="ui-color-picker-api">Color Picker API →</button>
+              <span class="badge">PallattuColorPicker</span>
+            </div>
+          </div>
+          <div id="standalone-ui-color-picker"></div>
+        </div>
+
+        <div class="demo-card">
+          <div class="demo-card-header">
+            <div>
+              <h2>Searchable Dual-List Transfer (@pallattu/ui/transfer)</h2>
+              <p class="demo-card-subtitle">Side-by-side Available/Selected assignment panes with per-pane live filters, disabled item preservation, and batch move buttons.</p>
+            </div>
+            <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+              <button type="button" class="demo-btn" data-doc="ui-transfer-api">Transfer API →</button>
+              <span class="badge">PallattuTransfer</span>
+            </div>
+          </div>
+          <div id="standalone-ui-transfer"></div>
         </div>
       </section>
 

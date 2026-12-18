@@ -529,6 +529,14 @@ test.describe('Docs Portal, Interactive Theme Builder, and Quick Search', () => 
     await expect(page.locator('#ui-slider-single-mount .pui-slider')).toBeVisible();
     await expect(page.locator('#ui-upload-mount .pui-upload')).toBeVisible();
     await expect(page.locator('#ui-shell-mount .pui-shell')).toBeVisible();
+    await expect(page.locator('#ui-banner-mount .pui-banner')).toBeVisible();
+    await expect(page.locator('#ui-carousel-mount .pui-carousel')).toBeVisible();
+    await expect(page.locator('#ui-toolbar-mount .pui-toolbar')).toBeVisible();
+    await expect(page.locator('#ui-ctx-mount .pui-ctx-card')).toBeVisible();
+    await expect(page.locator('#ui-rating-interactive-mount .pui-rating')).toBeVisible();
+    await expect(page.locator('#ui-otp-mount .pui-otp-form')).toBeVisible();
+    await expect(page.locator('#ui-color-mount .pui-color')).toBeVisible();
+    await expect(page.locator('#ui-transfer-mount .pui-transfer')).toBeVisible();
 
     // 17. UI Kit flat Framework sidebar links work cleanly
     await page.locator('[data-sidebar-product="ui"] [data-doc="ui-react"]').click();
@@ -536,7 +544,7 @@ test.describe('Docs Portal, Interactive Theme Builder, and Quick Search', () => 
     await page.locator('[data-sidebar-product="ui"] [data-doc="ui-web-component"]').click();
     await expect(page.locator('#docs-content-root h2')).toHaveText('UI Kit Web Component (<pallattu-tabs>)');
 
-    // 18. Quick Search jumps to UI Inputs API docs & UI Popover API docs
+    // 18. Quick Search jumps to UI Inputs API docs, UI Popover API docs & UI Carousel API docs
     await page.locator('#btn-quick-search').click();
     await page.locator('#quick-search-input').fill('UI Date Picker, Combobox & Tree');
     await page.locator('#quick-search-input').press('Enter');
@@ -546,6 +554,11 @@ test.describe('Docs Portal, Interactive Theme Builder, and Quick Search', () => 
     await page.locator('#quick-search-input').fill('UI Popover & Tooltip');
     await page.locator('#quick-search-input').press('Enter');
     await expect(page.locator('#docs-content-root h2')).toHaveText('UI Popover & Tooltip (@pallattu/ui/popover)');
+
+    await page.locator('#btn-quick-search').click();
+    await page.locator('#quick-search-input').fill('UI Accessible Carousel');
+    await page.locator('#quick-search-input').press('Enter');
+    await expect(page.locator('#docs-content-root h2')).toHaveText('UI Accessible Carousel (@pallattu/ui/carousel)');
 
     expect(errors).toEqual([]);
   });

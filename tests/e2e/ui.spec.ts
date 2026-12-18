@@ -675,4 +675,109 @@ test.describe('@pallattu/ui Primitives, Tabs, Accordion, Stepper & WCAG 2.2 AA',
     expect(consoleErrors).toEqual([]);
     expect(pageErrors).toEqual([]);
   });
+
+  test('UI10 Banner, Kbd, Divider, Carousel, Toolbar, ContextMenu, Rating, OTP, ColorPicker & Transfer', async ({
+    page,
+  }) => {
+    const consoleErrors: string[] = [];
+    const pageErrors: string[] = [];
+    page.on('console', (msg) => {
+      if (msg.type() === 'error') consoleErrors.push(msg.text());
+    });
+    page.on('pageerror', (err) => pageErrors.push(err.message));
+
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await page.goto(`${DEV_BASE}/#ui`);
+
+    // 1. Banner, Kbd & Dividers
+    const bannersHost = page.locator('#standalone-ui-banners');
+    await bannersHost.scrollIntoViewIfNeeded();
+    await expect(bannersHost.locator('.pui-kbd').first()).toBeVisible();
+    await expect(bannersHost.locator('.pui-divider').first()).toBeVisible();
+    await bannersHost.locator('#ui-banner-mount [data-pui-banner-dismiss]').click();
+    await expect(page.locator('#ui-banner-status')).toHaveText('Banner dismissed');
+    await page.locator('#ui-banner-restore').click();
+    await expect(page.locator('#ui-banner-status')).toHaveText('Banner restored');
+
+    // 2. Carousel
+    const carouselHost = page.locator('#standalone-ui-carousel');
+    await carouselHost.scrollIntoViewIfNeeded();
+    await carouselHost.locator('#ui-carousel-mount [data-pui-carousel-next]').click();
+    await expect(page.locator('#ui-carousel-status')).toHaveText('Slide 2 of 3 (gw)');
+    await carouselHost.locator('#ui-carousel-mount [data-pui-carousel-marker="2"]').click();
+    await expect(page.locator('#ui-carousel-status')).toHaveText('Slide 3 of 3 (sw)');
+
+    // 3. Toolbar
+    const toolbarHost = page.locator('#standalone-ui-toolbar');
+    await toolbarHost.scrollIntoViewIfNeeded();
+    const lockBtn = toolbarHost.locator('#ui-toolbar-mount [data-pui-tb-item="lock"]');
+    await lockBtn.click();
+    await expect(lockBtn).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('#ui-toolbar-status')).toHaveText('Toolbar lock: pressed');
+    await toolbarHost.locator('#ui-toolbar-mount [data-pui-tb-item="center"]').click();
+    await expect(toolbarHost.locator('#ui-toolbar-mount [data-pui-tb-item="left"]')).toHaveAttribute('aria-pressed', 'false');
+    await toolbarHost.locator('#ui-toolbar-mount [data-pui-tb-item="export"]').click();
+    await expect(page.locator('#ui-toolbar-status')).toHaveText('Toolbar action: export');
+
+    // 4. Context Menu
+    const ctxHost = page.locator('#standalone-ui-context-menu');
+    await ctxHost.scrollIntoViewIfNeeded();
+    await ctxHost.locator('#ui-ctx-mount [data-pui-ctx-trigger]').click();
+    await expect(ctxHost.locator('#ui-ctx-mount [data-pui-ctx-item="inspect"]')).toBeVisible();
+    await ctxHost.locator('#ui-ctx-mount [data-pui-ctx-item="inspect"]').click();
+    await expect(page.locator('#ui-ctx-status')).toContainText('Context action: inspect');
+
+    // 5. Star Rating
+    const ratingHost = page.locator('#standalone-ui-rating');
+    await ratingHost.scrollIntoViewIfNeeded();
+    await expect(ratingHost.locator('#ui-rating-readonly-mount meter.pui-rating')).toBeVisible();
+    await ratingHost.locator('#ui-rating-interactive-mount [data-pui-rating-input]').evaluate((el) => {
+      const input = el as HTMLInputElement;
+      input.value = '4.5';
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    await expect(page.locator('#ui-rating-status')).toHaveText('Your Rating: 4.5 / 5');
+
+    // 6. SMS OTP Input
+    const otpHost = page.locator('#standalone-ui-otp');
+    await otpHost.scrollIntoViewIfNeeded();
+    await otpHost.locator('#ui-otp-mount [data-pui-otp-input]').fill('482910');
+    await expect(page.locator('#ui-otp-status')).toHaveText('Entered (6/6): 482910');
+    await otpHost.locator('#ui-otp-mount button[type="submit"]').click();
+    await expect(page.locator('#ui-otp-status')).toHaveText('Submitted OTP: 482910');
+
+    // 7. Color Picker
+    const colorHost = page.locator('#standalone-ui-color-picker');
+    await colorHost.scrollIntoViewIfNeeded();
+    await colorHost.locator('#ui-color-mount [data-pui-swatch="#047857"]').click();
+    await expect(page.locator('#ui-color-status')).toContainText('Accent hex: #047857');
+    await colorHost.locator('#ui-color-mount [data-pui-color-hex]').fill('#4338ca');
+    await expect(page.locator('#ui-color-status')).toContainText('Accent hex: #4338ca');
+
+    // 8. Dual-List Transfer
+    const transferHost = page.locator('#standalone-ui-transfer');
+    await transferHost.scrollIntoViewIfNeeded();
+    await transferHost.locator('#ui-transfer-mount [data-pui-transfer-id="units"]').click();
+    await transferHost.locator('#ui-transfer-mount [data-pui-transfer-move="to-selected"]').click();
+    await expect(page.locator('#ui-transfer-status')).toContainText('revenue, units');
+
+    // 9. Light & Dark Theme WCAG 2.2 AA Contrast Checks
+    const checkContrast = async (): Promise<void> => {
+      await expectContrastAtLeast(bannersHost.locator('.pui-kbd').first());
+      await expectContrastAtLeast(bannersHost.locator('#ui-banner-mount .pui-banner-message').first());
+      await expectContrastAtLeast(carouselHost.locator('.pui-carousel-slide-title').first());
+      await expectContrastAtLeast(toolbarHost.locator('.pui-toolbar-btn[aria-pressed="true"]').first());
+      await expectContrastAtLeast(ctxHost.locator('.pui-ctx-title').first());
+      await expectContrastAtLeast(otpHost.locator('.pui-otp-input').first());
+      await expectContrastAtLeast(colorHost.locator('.pui-color-hex').first());
+      await expectContrastAtLeast(transferHost.locator('.pui-transfer-item-label').first());
+    };
+
+    await checkContrast();
+    await page.locator('#btn-toggle-theme').click();
+    await checkContrast();
+
+    expect(consoleErrors).toEqual([]);
+    expect(pageErrors).toEqual([]);
+  });
 });

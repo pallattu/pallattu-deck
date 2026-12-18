@@ -208,6 +208,13 @@ function auditBundlesAndFoundations() {
             'slider',
             'file-upload',
             'app-shell',
+            'carousel',
+            'toolbar',
+            'context-menu',
+            'rating',
+            'otp',
+            'color-picker',
+            'transfer',
           ]
             .filter((sub) => existsSync(join(ROOT, 'packages/ui/dist', `${sub}.es.js`)))
             .map((sub) =>

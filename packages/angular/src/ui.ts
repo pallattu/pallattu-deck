@@ -14,19 +14,25 @@ import {
 import {
   PallattuAccordion,
   PallattuAppShell,
+  PallattuBanner,
   PallattuBreadcrumbs,
   PallattuCalendar,
+  PallattuCarousel,
   PallattuChipGroup,
   PallattuCodeSnippet,
+  PallattuColorPicker,
   PallattuCombobox,
   PallattuCommand,
+  PallattuContextMenu,
   PallattuDatePicker,
   PallattuDialog,
   PallattuFileUpload,
   PallattuKanban,
   PallattuMenu,
+  PallattuOtpInput,
   PallattuPagination,
   PallattuPopover,
+  PallattuRating,
   PallattuSegmented,
   PallattuSlider,
   PallattuSplitPane,
@@ -35,23 +41,31 @@ import {
   PallattuTabs,
   PallattuTimeline,
   PallattuToastRegion,
+  PallattuToolbar,
   PallattuTooltip,
+  PallattuTransfer,
   PallattuTree,
   type PallattuAccordionOptions,
   type PallattuAppShellOptions,
+  type PallattuBannerOptions,
   type PallattuBreadcrumbsOptions,
   type PallattuCalendarOptions,
+  type PallattuCarouselOptions,
   type PallattuChipGroupOptions,
   type PallattuCodeSnippetOptions,
+  type PallattuColorPickerOptions,
   type PallattuComboboxOptions,
   type PallattuCommandOptions,
+  type PallattuContextMenuOptions,
   type PallattuDatePickerOptions,
   type PallattuDialogOptions,
   type PallattuFileUploadOptions,
   type PallattuKanbanOptions,
   type PallattuMenuOptions,
+  type PallattuOtpInputOptions,
   type PallattuPaginationOptions,
   type PallattuPopoverOptions,
+  type PallattuRatingOptions,
   type PallattuSegmentedOptions,
   type PallattuSliderOptions,
   type PallattuSplitPaneOptions,
@@ -60,7 +74,9 @@ import {
   type PallattuTabsOptions,
   type PallattuTimelineOptions,
   type PallattuToastRegionOptions,
+  type PallattuToolbarOptions,
   type PallattuTooltipOptions,
+  type PallattuTransferOptions,
   type PallattuTreeOptions,
 } from '@pallattu/ui';
 
@@ -274,4 +290,52 @@ export class PallattuFileUploadComponent extends BasePallattuUiComponent<Pallatt
 export class PallattuAppShellComponent extends BasePallattuUiComponent<PallattuAppShell, PallattuAppShellOptions> {
   constructor(@Optional() ngZone?: NgZone) { super(ngZone); }
   protected createController(host: HTMLElement, options: PallattuAppShellOptions): PallattuAppShell { return new PallattuAppShell(host, options); }
+}
+
+@Component({ selector: 'pallattu-banner-view', standalone: true, changeDetection: ChangeDetectionStrategy.OnPush, template: '<div #host style="width:100%"></div>' })
+export class PallattuBannerComponent extends BasePallattuUiComponent<PallattuBanner, PallattuBannerOptions> {
+  constructor(@Optional() ngZone?: NgZone) { super(ngZone); }
+  protected createController(host: HTMLElement, options: PallattuBannerOptions): PallattuBanner { return new PallattuBanner(host, options); }
+}
+
+@Component({ selector: 'pallattu-carousel-view', standalone: true, changeDetection: ChangeDetectionStrategy.OnPush, template: '<div #host style="width:100%"></div>' })
+export class PallattuCarouselComponent extends BasePallattuUiComponent<PallattuCarousel, PallattuCarouselOptions> {
+  constructor(@Optional() ngZone?: NgZone) { super(ngZone); }
+  protected createController(host: HTMLElement, options: PallattuCarouselOptions): PallattuCarousel { return new PallattuCarousel(host, options); }
+}
+
+@Component({ selector: 'pallattu-toolbar-view', standalone: true, changeDetection: ChangeDetectionStrategy.OnPush, template: '<div #host style="width:100%"></div>' })
+export class PallattuToolbarComponent extends BasePallattuUiComponent<PallattuToolbar, PallattuToolbarOptions> {
+  constructor(@Optional() ngZone?: NgZone) { super(ngZone); }
+  protected createController(host: HTMLElement, options: PallattuToolbarOptions): PallattuToolbar { return new PallattuToolbar(host, options); }
+}
+
+@Component({ selector: 'pallattu-context-menu-view', standalone: true, changeDetection: ChangeDetectionStrategy.OnPush, template: '<div #host style="width:100%"></div>' })
+export class PallattuContextMenuComponent extends BasePallattuUiComponent<PallattuContextMenu, PallattuContextMenuOptions> {
+  constructor(@Optional() ngZone?: NgZone) { super(ngZone); }
+  protected createController(host: HTMLElement, options: PallattuContextMenuOptions): PallattuContextMenu { return new PallattuContextMenu(host, options); }
+}
+
+@Component({ selector: 'pallattu-rating-view', standalone: true, changeDetection: ChangeDetectionStrategy.OnPush, template: '<div #host style="width:100%"></div>' })
+export class PallattuRatingComponent extends BasePallattuUiComponent<PallattuRating, PallattuRatingOptions> {
+  constructor(@Optional() ngZone?: NgZone) { super(ngZone); }
+  protected createController(host: HTMLElement, options: PallattuRatingOptions): PallattuRating { return new PallattuRating(host, options); }
+}
+
+@Component({ selector: 'pallattu-otp-input-view', standalone: true, changeDetection: ChangeDetectionStrategy.OnPush, template: '<div #host style="width:100%"></div>' })
+export class PallattuOtpInputComponent extends BasePallattuUiComponent<PallattuOtpInput, PallattuOtpInputOptions> {
+  constructor(@Optional() ngZone?: NgZone) { super(ngZone); }
+  protected createController(host: HTMLElement, options: PallattuOtpInputOptions): PallattuOtpInput { return new PallattuOtpInput(host, options); }
+}
+
+@Component({ selector: 'pallattu-color-picker-view', standalone: true, changeDetection: ChangeDetectionStrategy.OnPush, template: '<div #host style="width:100%"></div>' })
+export class PallattuColorPickerComponent extends BasePallattuUiComponent<PallattuColorPicker, PallattuColorPickerOptions> {
+  constructor(@Optional() ngZone?: NgZone) { super(ngZone); }
+  protected createController(host: HTMLElement, options: PallattuColorPickerOptions): PallattuColorPicker { return new PallattuColorPicker(host, options); }
+}
+
+@Component({ selector: 'pallattu-transfer-view', standalone: true, changeDetection: ChangeDetectionStrategy.OnPush, template: '<div #host style="width:100%"></div>' })
+export class PallattuTransferComponent extends BasePallattuUiComponent<PallattuTransfer, PallattuTransferOptions> {
+  constructor(@Optional() ngZone?: NgZone) { super(ngZone); }
+  protected createController(host: HTMLElement, options: PallattuTransferOptions): PallattuTransfer { return new PallattuTransfer(host, options); }
 }

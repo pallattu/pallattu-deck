@@ -6,13 +6,16 @@ import type {
   UiAvatarGroupSpec,
   UiAvatarSpec,
   UiBadgeSpec,
+  UiBannerSpec,
   UiCalloutSpec,
   UiCardGridSpec,
   UiCardSpec,
   UiCodeSnippetSpec,
   UiDescriptionListSpec,
+  UiDividerSpec,
   UiEmptyStateSpec,
   UiIconName,
+  UiKbdSpec,
   UiProgressSpec,
   UiSkeletonSpec,
   UiStatStripSpec,
@@ -28,6 +31,7 @@ export type {
   UiAvatarStatus,
   UiBadgeIconName,
   UiBadgeSpec,
+  UiBannerSpec,
   UiCalloutSpec,
   UiCardGridSpec,
   UiCardMetaItem,
@@ -36,9 +40,11 @@ export type {
   UiDescriptionListItemSpec,
   UiDescriptionListSpec,
   UiDirection,
+  UiDividerSpec,
   UiEmptyStateIconName,
   UiEmptyStateSpec,
   UiIconName,
+  UiKbdSpec,
   UiProgressSpec,
   UiSkeletonSpec,
   UiSkeletonVariant,
@@ -56,12 +62,15 @@ export {
   validateAvatarGroupSpec,
   validateAvatarSpec,
   validateBadgeSpec,
+  validateBannerSpec,
   validateCalloutSpec,
   validateCardGridSpec,
   validateCardSpec,
   validateCodeSnippetSpec,
   validateDescriptionListSpec,
+  validateDividerSpec,
   validateEmptyStateSpec,
+  validateKbdSpec,
   validateProgressSpec,
   validateSkeletonSpec,
   validateStatStripSpec,
@@ -872,4 +881,207 @@ export class PallattuCodeSnippetElement extends (typeof HTMLElement !== 'undefin
 export function registerPallattuCodeSnippetElement(tagName = 'pallattu-code-snippet'): void {
   if (typeof customElements === 'undefined' || customElements.get(tagName)) return;
   customElements.define(tagName, PallattuCodeSnippetElement);
+}
+
+/**
+ * Renders an accessible keyboard shortcut group using native <kbd> elements.
+ */
+export function renderKbdHtml(spec: UiKbdSpec): string {
+  const keys = Array.isArray(spec.keys) ? spec.keys : [];
+  const sep = spec.separator ?? '+';
+  const sizeClass = spec.size === 'sm' ? ' pui-kbd-group--sm' : '';
+  const itemsHtml = keys
+    .map((key, idx) => {
+      const sepHtml = idx > 0 && sep ? `<span class="pui-kbd-sep" aria-hidden="true">${escapeHtml(sep)}</span>` : '';
+      return `${sepHtml}<kbd class="pui-kbd">${escapeHtml(key)}</kbd>`;
+    })
+    .join('');
+  return (
+    `<span${renderAttrs({
+      ...surfaceWrapperAttrs(spec),
+      class: `pui-surface pui-kbd-group${sizeClass}`,
+    })}>${itemsHtml}</span>`
+  );
+}
+
+/**
+ * Renders a semantic horizontal or vertical section divider with optional inline label.
+ */
+export function renderDividerHtml(spec: UiDividerSpec): string {
+  const orientation = spec.orientation === 'vertical' ? 'vertical' : 'horizontal';
+  const align = spec.align === 'start' || spec.align === 'end' ? spec.align : 'center';
+  if (orientation === 'vertical') {
+    return (
+      `<span${renderAttrs({
+        ...surfaceWrapperAttrs(spec),
+        class: 'pui-surface pui-divider pui-divider--vertical',
+        role: 'separator',
+        'aria-orientation': 'vertical',
+      })}></span>`
+    );
+  }
+  const labelHtml = spec.label ? `<span class="pui-divider-label">${escapeHtml(spec.label)}</span>` : '';
+  return (
+    `<div${renderAttrs({
+      ...surfaceWrapperAttrs(spec),
+      class: `pui-surface pui-divider pui-divider--${align}`,
+      role: 'separator',
+      'aria-orientation': 'horizontal',
+    })}>${labelHtml}</div>`
+  );
+}
+
+/**
+ * Renders a full-width notification banner with optional action button and dismiss trigger.
+ */
+export function renderBannerHtml(spec: UiBannerSpec): string {
+  const tone = resolveTone(spec.tone);
+  const iconName = spec.icon ?? (tone === 'success' ? 'check' : tone === 'warning' ? 'warning' : tone === 'danger' ? 'error' : 'info');
+  const titleHtml = spec.title ? `<strong class="pui-banner-title">${escapeHtml(spec.title)}</strong>` : '';
+  const actionHtml = spec.action ? `<div class="pui-banner-actions">${renderActionHtml(spec.action)}</div>` : '';
+  const dismissHtml = spec.dismissible
+    ? `<button type="button" class="pui-btn pui-btn--ghost pui-banner-dismiss" aria-label="${escapeHtml(spec.dismissLabel ?? 'Dismiss banner')}" data-pui-banner-dismiss="true">${renderUiIconSvg('close', 14)}</button>`
+    : '';
+  const stickyClass = spec.sticky ? ' pui-banner--sticky' : '';
+  const role = tone === 'danger' || tone === 'warning' ? 'alert' : 'status';
+  return (
+    `<div${renderAttrs({
+      ...surfaceWrapperAttrs(spec),
+      class: `pui-surface pui-banner pui-tone-${tone}${stickyClass}`,
+      role,
+      'data-pui-banner': 'true',
+    })}>` +
+    `<span class="pui-banner-icon" aria-hidden="true">${renderUiIconSvg(iconName, 16)}</span>` +
+    `<div class="pui-banner-body">${titleHtml}<span class="pui-banner-message">${escapeHtml(spec.message)}</span></div>` +
+    `${actionHtml}${dismissHtml}` +
+    `<span class="pui-sr-only" aria-live="polite" data-pui-banner-live="true"></span>` +
+    `</div>`
+  );
+}
+
+export interface PallattuBannerOptions extends UiBannerSpec {
+  onDismiss?: () => void;
+}
+
+export interface PallattuBannerHandle {
+  dismiss: () => void;
+  restore: () => void;
+  destroy: () => void;
+}
+
+export function enhanceBanner(
+  root: HTMLElement,
+  options?: { onDismiss?: () => void },
+): PallattuBannerHandle {
+  const banner = root.matches('[data-pui-banner]') ? root : root.querySelector<HTMLElement>('[data-pui-banner]');
+  const btn = banner?.querySelector<HTMLButtonElement>('[data-pui-banner-dismiss]') ?? null;
+  const live = banner?.querySelector<HTMLElement>('[data-pui-banner-live]') ?? null;
+  const dismiss = (): void => {
+    if (!banner) return;
+    banner.hidden = true;
+    banner.setAttribute('data-dismissed', 'true');
+    if (live) live.textContent = 'Banner dismissed';
+    options?.onDismiss?.();
+  };
+  const restore = (): void => {
+    if (!banner) return;
+    banner.hidden = false;
+    banner.removeAttribute('data-dismissed');
+  };
+  const onClick = (): void => dismiss();
+  btn?.addEventListener('click', onClick);
+  return {
+    dismiss,
+    restore,
+    destroy() {
+      btn?.removeEventListener('click', onClick);
+    },
+  };
+}
+
+export class PallattuBanner {
+  private container: HTMLElement;
+  private options: PallattuBannerOptions;
+  private handle: PallattuBannerHandle | null = null;
+
+  constructor(container: HTMLElement | string, options: PallattuBannerOptions) {
+    const el = typeof container === 'string' ? document.querySelector<HTMLElement>(container) : container;
+    if (!el) throw new Error('PallattuBanner: container element not found.');
+    this.container = el;
+    this.options = { ...options };
+    this.render();
+  }
+
+  private render(): void {
+    this.handle?.destroy();
+    if (typeof document !== 'undefined') injectUiStyles(this.container.getRootNode() as Document | ShadowRoot);
+    this.container.innerHTML = renderBannerHtml(this.options);
+    this.handle = enhanceBanner(this.container, { onDismiss: this.options.onDismiss });
+  }
+
+  dismiss(): void {
+    this.handle?.dismiss();
+  }
+
+  restore(): void {
+    this.handle?.restore();
+  }
+
+  update(nextOptions: Partial<PallattuBannerOptions>): void {
+    this.options = { ...this.options, ...nextOptions };
+    this.render();
+  }
+
+  destroy(): void {
+    this.handle?.destroy();
+    this.handle = null;
+    this.container.innerHTML = '';
+  }
+}
+
+export class PallattuBannerElement extends (typeof HTMLElement !== 'undefined' ? HTMLElement : class {} as typeof HTMLElement) {
+  static get observedAttributes(): string[] {
+    return ['title', 'message', 'tone', 'dismissible', 'sticky', 'theme', 'dir', 'config'];
+  }
+  private _ctrl: PallattuBanner | null = null;
+  private _opts: PallattuBannerOptions | null = null;
+  set options(next: PallattuBannerOptions) {
+    this._opts = next;
+    if (this._ctrl) this._ctrl.update(next);
+    else if (this.isConnected) this.mount();
+  }
+  get options(): PallattuBannerOptions | null {
+    return this._opts;
+  }
+  connectedCallback(): void {
+    this.mount();
+  }
+  disconnectedCallback(): void {
+    this._ctrl?.destroy();
+    this._ctrl = null;
+  }
+  attributeChangedCallback(): void {
+    if (this.isConnected) this.mount();
+  }
+  private mount(): void {
+    const rawCfg = this.getAttribute('config');
+    const cfg = rawCfg ? parseUiSpec<Partial<UiBannerSpec>>(rawCfg) : null;
+    const toneAttr = this.getAttribute('tone');
+    const opts: PallattuBannerOptions = {
+      ...(cfg ?? {}),
+      ...(this._opts ?? {}),
+      message: this._opts?.message ?? cfg?.message ?? this.getAttribute('message') ?? '',
+      ...(this.getAttribute('title') ? { title: this.getAttribute('title')! } : {}),
+      ...(toneAttr ? { tone: toneAttr as UiTone } : {}),
+      ...(this.hasAttribute('dismissible') ? { dismissible: this.getAttribute('dismissible') !== 'false' } : {}),
+      ...(this.hasAttribute('sticky') ? { sticky: this.getAttribute('sticky') !== 'false' } : {}),
+    };
+    if (this._ctrl) this._ctrl.update(opts);
+    else this._ctrl = new PallattuBanner(this, opts);
+  }
+}
+
+export function registerPallattuBannerElement(tagName = 'pallattu-banner'): void {
+  if (typeof customElements === 'undefined' || customElements.get(tagName)) return;
+  customElements.define(tagName, PallattuBannerElement);
 }

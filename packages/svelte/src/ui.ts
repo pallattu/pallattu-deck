@@ -1,19 +1,25 @@
 import {
   PallattuAccordion,
   PallattuAppShell,
+  PallattuBanner,
   PallattuBreadcrumbs,
   PallattuCalendar,
+  PallattuCarousel,
   PallattuChipGroup,
   PallattuCodeSnippet,
+  PallattuColorPicker,
   PallattuCombobox,
   PallattuCommand,
+  PallattuContextMenu,
   PallattuDatePicker,
   PallattuDialog,
   PallattuFileUpload,
   PallattuKanban,
   PallattuMenu,
+  PallattuOtpInput,
   PallattuPagination,
   PallattuPopover,
+  PallattuRating,
   PallattuSegmented,
   PallattuSlider,
   PallattuSplitPane,
@@ -22,23 +28,31 @@ import {
   PallattuTabs,
   PallattuTimeline,
   PallattuToastRegion,
+  PallattuToolbar,
   PallattuTooltip,
+  PallattuTransfer,
   PallattuTree,
   type PallattuAccordionOptions,
   type PallattuAppShellOptions,
+  type PallattuBannerOptions,
   type PallattuBreadcrumbsOptions,
   type PallattuCalendarOptions,
+  type PallattuCarouselOptions,
   type PallattuChipGroupOptions,
   type PallattuCodeSnippetOptions,
+  type PallattuColorPickerOptions,
   type PallattuComboboxOptions,
   type PallattuCommandOptions,
+  type PallattuContextMenuOptions,
   type PallattuDatePickerOptions,
   type PallattuDialogOptions,
   type PallattuFileUploadOptions,
   type PallattuKanbanOptions,
   type PallattuMenuOptions,
+  type PallattuOtpInputOptions,
   type PallattuPaginationOptions,
   type PallattuPopoverOptions,
+  type PallattuRatingOptions,
   type PallattuSegmentedOptions,
   type PallattuSliderOptions,
   type PallattuSplitPaneOptions,
@@ -47,7 +61,9 @@ import {
   type PallattuTabsOptions,
   type PallattuTimelineOptions,
   type PallattuToastRegionOptions,
+  type PallattuToolbarOptions,
   type PallattuTooltipOptions,
+  type PallattuTransferOptions,
   type PallattuTreeOptions,
 } from '@pallattu/ui';
 import { isBrowserDom, type InstanceCallback, type SvelteActionReturn } from './types.js';
@@ -119,6 +135,14 @@ export type PallattuPaginationActionParams = SvelteUiActionParams<PallattuPagina
 export type PallattuSliderActionParams = SvelteUiActionParams<PallattuSlider, PallattuSliderOptions>;
 export type PallattuFileUploadActionParams = SvelteUiActionParams<PallattuFileUpload, PallattuFileUploadOptions>;
 export type PallattuAppShellActionParams = SvelteUiActionParams<PallattuAppShell, PallattuAppShellOptions>;
+export type PallattuBannerActionParams = SvelteUiActionParams<PallattuBanner, PallattuBannerOptions>;
+export type PallattuCarouselActionParams = SvelteUiActionParams<PallattuCarousel, PallattuCarouselOptions>;
+export type PallattuToolbarActionParams = SvelteUiActionParams<PallattuToolbar, PallattuToolbarOptions>;
+export type PallattuContextMenuActionParams = SvelteUiActionParams<PallattuContextMenu, PallattuContextMenuOptions>;
+export type PallattuRatingActionParams = SvelteUiActionParams<PallattuRating, PallattuRatingOptions>;
+export type PallattuOtpInputActionParams = SvelteUiActionParams<PallattuOtpInput, PallattuOtpInputOptions>;
+export type PallattuColorPickerActionParams = SvelteUiActionParams<PallattuColorPicker, PallattuColorPickerOptions>;
+export type PallattuTransferActionParams = SvelteUiActionParams<PallattuTransfer, PallattuTransferOptions>;
 
 export const pallattuTabs = createSvelteUiAction<PallattuTabs, PallattuTabsOptions>(PallattuTabs);
 export const pallattuAccordion = createSvelteUiAction<PallattuAccordion, PallattuAccordionOptions>(PallattuAccordion);
@@ -145,3 +169,11 @@ export const pallattuPagination = createSvelteUiAction<PallattuPagination, Palla
 export const pallattuSlider = createSvelteUiAction<PallattuSlider, PallattuSliderOptions>(PallattuSlider);
 export const pallattuFileUpload = createSvelteUiAction<PallattuFileUpload, PallattuFileUploadOptions>(PallattuFileUpload);
 export const pallattuAppShell = createSvelteUiAction<PallattuAppShell, PallattuAppShellOptions>(PallattuAppShell);
+export const pallattuBanner = createSvelteUiAction<PallattuBanner, PallattuBannerOptions>(PallattuBanner);
+export const pallattuCarousel = createSvelteUiAction<PallattuCarousel, PallattuCarouselOptions>(PallattuCarousel);
+export const pallattuToolbar = createSvelteUiAction<PallattuToolbar, PallattuToolbarOptions>(PallattuToolbar);
+export const pallattuContextMenu = createSvelteUiAction<PallattuContextMenu, PallattuContextMenuOptions>(PallattuContextMenu);
+export const pallattuRating = createSvelteUiAction<PallattuRating, PallattuRatingOptions>(PallattuRating);
+export const pallattuOtpInput = createSvelteUiAction<PallattuOtpInput, PallattuOtpInputOptions>(PallattuOtpInput);
+export const pallattuColorPicker = createSvelteUiAction<PallattuColorPicker, PallattuColorPickerOptions>(PallattuColorPicker);
+export const pallattuTransfer = createSvelteUiAction<PallattuTransfer, PallattuTransferOptions>(PallattuTransfer);

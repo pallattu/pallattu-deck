@@ -2917,6 +2917,69 @@ const loadingHtml = renderSkeletonHtml({ variant: 'card' }) + renderProgressHtml
 void loadingHtml;
 ```
 
+---
+
+### 58. Banner, Carousel, Keyboard Toolbar, Context Menu, Rating, OTP, Color Picker & Transfer (`@pallattu/ui`)
+
+Compose dismissible announcement banners, scroll-snap carousels, single-tab-stop toolbars, context menus, half-star ratings, SMS OTP forms, WCAG contrast color pickers, and searchable dual-list transfers standalone with zero dependencies:
+
+```ts
+import { PallattuCarousel } from '@pallattu/ui/carousel';
+import { PallattuColorPicker } from '@pallattu/ui/color-picker';
+import { PallattuContextMenu } from '@pallattu/ui/context-menu';
+import { PallattuOtpInput } from '@pallattu/ui/otp';
+import { PallattuBanner, renderDividerHtml, renderKbdHtml } from '@pallattu/ui/primitives';
+import { PallattuRating } from '@pallattu/ui/rating';
+import { PallattuToolbar } from '@pallattu/ui/toolbar';
+import { PallattuTransfer } from '@pallattu/ui/transfer';
+
+new PallattuBanner('#banner-host', {
+  title: 'Firmware Update',
+  message: 'Scheduled rollout starts Saturday at 02:00 UTC.',
+  tone: 'info',
+  dismissible: true,
+});
+
+const kbdAndDividerHtml = renderKbdHtml({ keys: ['Cmd', 'K'] }) + renderDividerHtml({ label: 'OR' });
+void kbdAndDividerHtml;
+
+new PallattuCarousel('#carousel-host', {
+  ariaLabel: 'Featured devices',
+  slides: [
+    { id: 'cam', title: 'Thermal Camera #104', body: 'Calibrated for field deployment.' },
+    { id: 'gw', title: 'Gateway Sensor #209', body: 'Battery check scheduled.' },
+    { id: 'sw', title: 'Edge Switch #301', body: '10GbE uplink verified.' },
+  ],
+});
+
+new PallattuToolbar('#toolbar-host', {
+  ariaLabel: 'Editor formatting',
+  groups: [
+    { id: 'style', ariaLabel: 'Style', items: [{ id: 'pin', label: 'Pin', kind: 'toggle', pressed: true }] },
+    { id: 'ops', ariaLabel: 'Actions', items: [{ id: 'save', label: 'Save', kind: 'action' }] },
+  ],
+});
+
+new PallattuContextMenu('#context-host', {
+  targetTitle: 'Q4 Telemetry Snapshot.csv',
+  items: [
+    { id: 'inspect', label: 'Inspect Schema' },
+    { id: 'pin', label: 'Pin Widget', kind: 'checkbox', checked: true },
+  ],
+});
+
+new PallattuRating('#rating-host', { label: 'Reliability', value: 4.5, max: 5, step: 0.5 });
+new PallattuOtpInput('#otp-host', { label: 'SMS Code', length: 6, submitLabel: 'Verify' });
+new PallattuColorPicker('#color-host', { label: 'Accent Color', value: '#1d4ed8', showContrast: true });
+new PallattuTransfer('#transfer-host', {
+  items: [
+    { id: 'rev', label: 'Net Revenue' },
+    { id: 'units', label: 'Units Sold' },
+  ],
+  selectedIds: ['rev'],
+});
+```
+
 
 
 

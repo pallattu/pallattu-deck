@@ -217,6 +217,16 @@ const html =
             signature: '(spec: UiCodeSnippetSpec) => string | PallattuCodeSnippet',
             description: 'Accessible monospace inline or block code snippet with clipboard copy button and status announcement.',
           },
+          {
+            name: 'renderKbdHtml / renderDividerHtml',
+            signature: '(spec: UiKbdSpec | UiDividerSpec) => string',
+            description: 'Renders native <kbd> shortcut key combinations and horizontal/vertical ARIA separators with optional labels.',
+          },
+          {
+            name: 'renderBannerHtml / enhanceBanner / PallattuBanner / <pallattu-banner>',
+            signature: '(spec: UiBannerSpec) => string | PallattuBanner',
+            description: 'Full-width status or alert banner with optional action, sticky positioning, and accessible dismiss control.',
+          },
         ],
       },
     ],
@@ -1097,6 +1107,260 @@ const shell = new PallattuAppShell('#shell-host', {
             name: 'validateAppShellSpec(spec)',
             signature: '(spec: UiAppShellSpec) => UiValidationResult',
             description: 'Validates brandTitle, navGroups, safe hrefs, and icon/theme enums.',
+          },
+        ],
+      },
+    ],
+  },
+  {
+    id: 'ui-carousel-api',
+    title: 'UI Accessible Carousel (@pallattu/ui/carousel)',
+    category: 'API Reference',
+    summary:
+      'CSS scroll-snap carousel with previous/next controls, 24px marker dots, reduced-motion smooth scroll, and polite slide announcements.',
+    keywords: ['carousel', 'slides', 'scroll snap', 'PallattuCarousel', 'pallattu-carousel', 'renderCarouselHtml'],
+    sections: [
+      {
+        id: 'ui-carousel-quickstart',
+        heading: 'Scroll-Snap Carousel with Live Slide Announcements',
+        paragraphs: [
+          'Import @pallattu/ui/carousel standalone. Uses native horizontal scroll snapping (scroll-snap-type: x mandatory), overscroll-behavior-x: contain, semantic slide group labels, and synchronized markers.',
+        ],
+        code: {
+          label: 'TypeScript',
+          language: 'ts',
+          content: `import { PallattuCarousel } from '@pallattu/ui/carousel';
+
+const carousel = new PallattuCarousel('#carousel-host', {
+  ariaLabel: 'Featured hardware',
+  slides: [
+    { id: 'cam', title: 'Thermal Camera #104', subtitle: 'North Hub', body: 'Calibrated and field ready.' },
+    { id: 'gw', title: 'Gateway Sensor #209', subtitle: 'West Hub', body: 'Scheduled check next week.' },
+    { id: 'sw', title: 'Edge Switch #301', subtitle: 'Core Rack', body: '10GbE uplink verified.' },
+  ],
+  onSlideChange: ({ index, slide }) => console.log('Active slide:', index, slide.id),
+});`,
+        },
+      },
+      {
+        id: 'ui-carousel-api-table',
+        heading: 'Carousel API Reference',
+        apiTable: [
+          {
+            name: 'renderCarouselHtml / enhanceCarousel / PallattuCarousel / <pallattu-carousel>',
+            signature: '@pallattu/ui/carousel',
+            description: 'Scroll-snap carousel exposing goTo(), next(), previous(), getActiveIndex(), update(), and destroy().',
+          },
+          {
+            name: 'resolveCarouselStepIndex / validateCarouselSpec',
+            signature: '@pallattu/ui/carousel',
+            description: 'Pure step index calculator with looping support and spec validator.',
+          },
+        ],
+      },
+    ],
+  },
+  {
+    id: 'ui-toolbar-context-api',
+    title: 'UI Toolbar & Context Menu (@pallattu/ui/toolbar, /context-menu)',
+    category: 'API Reference',
+    summary:
+      'Single-tab-stop keyboard formatting toolbars (focusgroup + RTL fallback) and cursor/button-triggered top-layer context menus.',
+    keywords: ['toolbar', 'focusgroup', 'context-menu', 'right click', 'PallattuToolbar', 'PallattuContextMenu', 'pallattu-toolbar', 'pallattu-context-menu'],
+    sections: [
+      {
+        id: 'ui-toolbar-context-quickstart',
+        heading: 'Keyboard Toolbar & Accessible Context Menu',
+        paragraphs: [
+          'Import @pallattu/ui/toolbar and @pallattu/ui/context-menu standalone. Toolbars group toggle, exclusive, and action buttons under one tab stop with aria-disabled safety; ContextMenu pairs right-click cursor anchoring with an always-visible trigger button and Shift+F10 support.',
+        ],
+        code: {
+          label: 'TypeScript',
+          language: 'ts',
+          content: `import { PallattuToolbar } from '@pallattu/ui/toolbar';
+import { PallattuContextMenu } from '@pallattu/ui/context-menu';
+
+new PallattuToolbar('#toolbar-host', {
+  ariaLabel: 'Formatting tools',
+  groups: [
+    { id: 'style', ariaLabel: 'Text style', items: [{ id: 'bold', label: 'Bold', kind: 'toggle', pressed: true }] },
+    { id: 'actions', ariaLabel: 'Actions', items: [{ id: 'save', label: 'Save', kind: 'action' }] },
+  ],
+});
+
+new PallattuContextMenu('#ctx-host', {
+  targetTitle: 'Sensor Report.csv',
+  items: [
+    { id: 'inspect', label: 'Inspect Schema' },
+    { id: 'pin', label: 'Pin Widget', kind: 'checkbox', checked: true },
+    { id: 'sep', kind: 'separator' },
+    { id: 'remove', label: 'Remove', danger: true },
+  ],
+});`,
+        },
+      },
+      {
+        id: 'ui-toolbar-context-api-table',
+        heading: 'Toolbar & ContextMenu API Reference',
+        apiTable: [
+          {
+            name: 'renderToolbarHtml / enhanceToolbar / PallattuToolbar / <pallattu-toolbar>',
+            signature: '@pallattu/ui/toolbar',
+            description: 'Horizontal or vertical ARIA toolbar with grouped controls, exclusive radio-like toggle groups, and roving-tabindex fallback.',
+          },
+          {
+            name: 'renderContextMenuHtml / enhanceContextMenu / PallattuContextMenu / <pallattu-context-menu>',
+            signature: '@pallattu/ui/context-menu',
+            description: 'Top-layer popover menu supporting pointerup cursor coordinates, visible button trigger, Shift+F10, and checkbox/radio items.',
+          },
+        ],
+      },
+    ],
+  },
+  {
+    id: 'ui-rating-otp-api',
+    title: 'UI Star Rating & SMS OTP (@pallattu/ui/rating, /otp)',
+    category: 'API Reference',
+    summary:
+      'Accessible half-star ratings (<meter> read-only + native <input type="range">) and single-field SMS OTP verification forms with autocomplete="one-time-code".',
+    keywords: ['rating', 'stars', 'meter', 'otp', 'sms', 'one-time-code', 'PallattuRating', 'PallattuOtpInput', 'pallattu-rating', 'pallattu-otp-input'],
+    sections: [
+      {
+        id: 'ui-rating-otp-quickstart',
+        heading: 'Half-Star Rating & Single-Input OTP Verification',
+        paragraphs: [
+          'Import @pallattu/ui/rating and @pallattu/ui/otp standalone. Rating renders <meter> for display scores or a range input for editable 0.5/1.0 ratings; OtpInput renders one semantic <input autocomplete="one-time-code"> with instructional hint above the input.',
+        ],
+        code: {
+          label: 'TypeScript',
+          language: 'ts',
+          content: `import { PallattuRating } from '@pallattu/ui/rating';
+import { PallattuOtpInput } from '@pallattu/ui/otp';
+
+new PallattuRating('#rating-host', {
+  label: 'Device Reliability',
+  value: 4.5,
+  max: 5,
+  step: 0.5,
+  onChange: ({ value }) => console.log('Rated:', value),
+});
+
+new PallattuOtpInput('#otp-host', {
+  label: 'Verification Code',
+  length: 6,
+  submitLabel: 'Verify',
+  onSubmit: (code) => console.log('Submitted OTP:', code),
+});`,
+        },
+      },
+      {
+        id: 'ui-rating-otp-api-table',
+        heading: 'Rating & OTP API Reference',
+        apiTable: [
+          {
+            name: 'renderRatingHtml / enhanceRating / PallattuRating / <pallattu-rating>',
+            signature: '@pallattu/ui/rating',
+            description: 'Read-only <meter> and interactive <input type="range"> star rating with pointer preview and RTL/forced-colors CSS.',
+          },
+          {
+            name: 'renderOtpInputHtml / enhanceOtpInput / PallattuOtpInput / <pallattu-otp-input>',
+            signature: '@pallattu/ui/otp',
+            description: 'Single-field OTP verification form with normalizeOtpValue() stripping and AbortController-guarded WebOTP listener.',
+          },
+        ],
+      },
+    ],
+  },
+  {
+    id: 'ui-color-picker-api',
+    title: 'UI Color Swatch Picker (@pallattu/ui/color-picker)',
+    category: 'API Reference',
+    summary:
+      'Accessible swatch radiogroup, native <input type="color"> sync, validated hex editor, and live WCAG 2.2 AA contrast ratio badges.',
+    keywords: ['color', 'swatch', 'hex', 'contrast', 'PallattuColorPicker', 'pallattu-color-picker', 'normalizeHexColor', 'computeColorContrastRatio'],
+    sections: [
+      {
+        id: 'ui-color-picker-quickstart',
+        heading: 'Swatches, Hex Input & Live Contrast Check',
+        paragraphs: [
+          'Import @pallattu/ui/color-picker standalone. Lets users pick curated theme tokens or custom hex values while verifying WCAG contrast ratios against light and dark surfaces in real time.',
+        ],
+        code: {
+          label: 'TypeScript',
+          language: 'ts',
+          content: `import { PallattuColorPicker } from '@pallattu/ui/color-picker';
+
+new PallattuColorPicker('#color-host', {
+  label: 'Brand Accent',
+  value: '#1d4ed8',
+  showContrast: true,
+  onChange: ({ value, contrastWhite }) => console.log(value, contrastWhite),
+});`,
+        },
+      },
+      {
+        id: 'ui-color-picker-api-table',
+        heading: 'ColorPicker API Reference',
+        apiTable: [
+          {
+            name: 'renderColorPickerHtml / enhanceColorPicker / PallattuColorPicker / <pallattu-color-picker>',
+            signature: '@pallattu/ui/color-picker',
+            description: 'Swatch radiogroup + hex input + native color input controller exposing getValue(), setValue(), update(), and destroy().',
+          },
+          {
+            name: 'normalizeHexColor / computeColorContrastRatio / validateColorPickerSpec',
+            signature: '@pallattu/ui/color-picker',
+            description: 'Pure 3/6-digit hex normalization, WCAG relative luminance contrast calculator, and spec validator.',
+          },
+        ],
+      },
+    ],
+  },
+  {
+    id: 'ui-transfer-api',
+    title: 'UI Dual-List Transfer (@pallattu/ui/transfer)',
+    category: 'API Reference',
+    summary:
+      'Accessible two-pane Available/Selected item transfer builder with live search filters, disabled item rules, and batch move controls.',
+    keywords: ['transfer', 'dual listbox', 'shuttle', 'PallattuTransfer', 'pallattu-transfer', 'moveTransferItems', 'renderTransferHtml'],
+    sections: [
+      {
+        id: 'ui-transfer-quickstart',
+        heading: 'Searchable Dual-List Assignment',
+        paragraphs: [
+          'Import @pallattu/ui/transfer standalone for column choosers, role permissions, or dataset field mapping.',
+        ],
+        code: {
+          label: 'TypeScript',
+          language: 'ts',
+          content: `import { PallattuTransfer } from '@pallattu/ui/transfer';
+
+new PallattuTransfer('#transfer-host', {
+  availableTitle: 'Available Metrics',
+  selectedTitle: 'Visible Columns',
+  items: [
+    { id: 'rev', label: 'Revenue', description: 'USD net total' },
+    { id: 'units', label: 'Units Sold', description: 'Count per order' },
+    { id: 'margin', label: 'Gross Margin' },
+  ],
+  selectedIds: ['rev'],
+  onChange: ({ selectedIds }) => console.log('Selected columns:', selectedIds),
+});`,
+        },
+      },
+      {
+        id: 'ui-transfer-api-table',
+        heading: 'Transfer API Reference',
+        apiTable: [
+          {
+            name: 'renderTransferHtml / PallattuTransfer / <pallattu-transfer>',
+            signature: '@pallattu/ui/transfer',
+            description: 'Responsive dual-listbox exposing getSelectedIds(), setSelectedIds(), update(), and destroy().',
+          },
+          {
+            name: 'moveTransferItems / validateTransferSpec',
+            signature: '@pallattu/ui/transfer',
+            description: 'Pure order-preserving item move helper (ignoring disabled items) and spec validator.',
           },
         ],
       },

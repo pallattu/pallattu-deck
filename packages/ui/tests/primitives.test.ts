@@ -4,12 +4,15 @@ import {
   renderAvatarGroupHtml,
   renderAvatarHtml,
   renderBadgeHtml,
+  renderBannerHtml,
   renderCalloutHtml,
   renderCardGridHtml,
   renderCardHtml,
   renderCodeSnippetHtml,
   renderDescriptionListHtml,
+  renderDividerHtml,
   renderEmptyStateHtml,
+  renderKbdHtml,
   renderProgressHtml,
   renderSkeletonHtml,
   renderStatStripHtml,
@@ -18,12 +21,15 @@ import {
   validateAvatarGroupSpec,
   validateAvatarSpec,
   validateBadgeSpec,
+  validateBannerSpec,
   validateCalloutSpec,
   validateCardGridSpec,
   validateCardSpec,
   validateCodeSnippetSpec,
   validateDescriptionListSpec,
+  validateDividerSpec,
   validateEmptyStateSpec,
+  validateKbdSpec,
   validateProgressSpec,
   validateSkeletonSpec,
   validateStatStripSpec,
@@ -238,5 +244,31 @@ describe('@pallattu/ui SSR primitives and validators', () => {
     const snippetHtml = renderCodeSnippetHtml({ code: 'npm i @pallattu/ui && <bad>', label: 'Install' });
     expect(snippetHtml).toContain('&lt;bad&gt;');
     expect(snippetHtml).toContain('data-pui-copy="true"');
+  });
+
+  it('validates and renders kbd, divider, and banner primitives', () => {
+    expect(validateKbdSpec({ keys: ['Cmd', 'K'] }).valid).toBe(true);
+    expect(validateKbdSpec({ keys: [] }).valid).toBe(false);
+    const kbdHtml = renderKbdHtml({ keys: ['Cmd', 'Shift', '<P>'], size: 'sm' });
+    expect(kbdHtml).toContain('<kbd class="pui-kbd">Cmd</kbd>');
+    expect(kbdHtml).toContain('&lt;P&gt;');
+
+    expect(validateDividerSpec({ label: 'OR', align: 'center' }).valid).toBe(true);
+    expect(validateDividerSpec({ orientation: 'diagonal' as never }).valid).toBe(false);
+    expect(renderDividerHtml({ label: 'Details' })).toContain('role="separator"');
+    expect(renderDividerHtml({ orientation: 'vertical' })).toContain('aria-orientation="vertical"');
+
+    expect(validateBannerSpec({ message: 'Scheduled maintenance at 02:00 UTC.', tone: 'warning' }).valid).toBe(true);
+    expect(validateBannerSpec({ message: 'Notice', action: { label: 'Open', href: 'javascript:bad()' } }).valid).toBe(false);
+    const bannerHtml = renderBannerHtml({
+      title: 'Release v1.9',
+      message: 'New components ready.',
+      tone: 'info',
+      dismissible: true,
+      sticky: true,
+    });
+    expect(bannerHtml).toContain('role="status"');
+    expect(bannerHtml).toContain('data-pui-banner-dismiss="true"');
+    expect(bannerHtml).toContain('pui-banner--sticky');
   });
 });

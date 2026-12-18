@@ -4,12 +4,15 @@ import type {
   UiAvatarGroupSpec,
   UiAvatarSpec,
   UiBadgeSpec,
+  UiBannerSpec,
   UiCalloutSpec,
   UiCardGridSpec,
   UiCardSpec,
   UiCodeSnippetSpec,
   UiDescriptionListSpec,
+  UiDividerSpec,
   UiEmptyStateSpec,
+  UiKbdSpec,
   UiProgressSpec,
   UiSkeletonSpec,
   UiStatStripSpec,
@@ -389,5 +392,56 @@ export function validateCodeSnippetSpec(spec: UiCodeSnippetSpec): UiValidationRe
   }
   checkOptionalEnum(spec.theme, THEMES, 'codeSnippet.theme', issues);
   checkOptionalEnum(spec.dir, DIRS, 'codeSnippet.dir', issues);
+  return result(issues);
+}
+
+const DIVIDER_ORIENTATIONS = new Set(['horizontal', 'vertical']);
+const DIVIDER_ALIGNMENTS = new Set(['start', 'center', 'end']);
+
+export function validateKbdSpec(spec: UiKbdSpec): UiValidationResult {
+  const issues: UiValidationIssue[] = [];
+  if (!isRecord(spec)) {
+    pushIssue(issues, 'kbd', 'INVALID_OBJECT', 'Kbd spec must be an object.');
+    return result(issues);
+  }
+  if (!Array.isArray(spec.keys) || spec.keys.length === 0) {
+    pushIssue(issues, 'kbd.keys', 'REQUIRED_ARRAY', 'Kbd keys must be a non-empty array.');
+  } else {
+    spec.keys.forEach((key, idx) => checkNonEmptyString(key, `kbd.keys[${idx}]`, issues, 'Key label'));
+  }
+  if (spec.size !== undefined && spec.size !== 'sm' && spec.size !== 'md') {
+    pushIssue(issues, 'kbd.size', 'INVALID_ENUM', 'size must be "sm" or "md".');
+  }
+  checkOptionalEnum(spec.theme, THEMES, 'kbd.theme', issues);
+  checkOptionalEnum(spec.dir, DIRS, 'kbd.dir', issues);
+  return result(issues);
+}
+
+export function validateDividerSpec(spec: UiDividerSpec): UiValidationResult {
+  const issues: UiValidationIssue[] = [];
+  if (!isRecord(spec)) {
+    pushIssue(issues, 'divider', 'INVALID_OBJECT', 'Divider spec must be an object.');
+    return result(issues);
+  }
+  checkOptionalEnum(spec.orientation, DIVIDER_ORIENTATIONS, 'divider.orientation', issues);
+  checkOptionalEnum(spec.align, DIVIDER_ALIGNMENTS, 'divider.align', issues);
+  checkOptionalEnum(spec.theme, THEMES, 'divider.theme', issues);
+  checkOptionalEnum(spec.dir, DIRS, 'divider.dir', issues);
+  return result(issues);
+}
+
+export function validateBannerSpec(spec: UiBannerSpec): UiValidationResult {
+  const issues: UiValidationIssue[] = [];
+  if (!isRecord(spec)) {
+    pushIssue(issues, 'banner', 'INVALID_OBJECT', 'Banner spec must be an object.');
+    return result(issues);
+  }
+  checkNonEmptyString(spec.message, 'banner.message', issues, 'Banner message');
+  checkOptionalEnum(spec.tone, TONES, 'banner.tone', issues);
+  checkOptionalEnum(spec.theme, THEMES, 'banner.theme', issues);
+  checkOptionalEnum(spec.dir, DIRS, 'banner.dir', issues);
+  if (spec.action !== undefined) {
+    checkActionInto(spec.action, 'banner.action', issues);
+  }
   return result(issues);
 }
