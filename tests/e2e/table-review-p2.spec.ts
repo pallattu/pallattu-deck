@@ -1537,4 +1537,139 @@ test.describe('Table review P2 regressions', () => {
     expect(res.allIds).toEqual(['A2', 'A3', 'B1']);
     expect(errors).toEqual([]);
   });
+
+  test('TB54: getState, state/filter callbacks, and shared views return detached snapshots', async ({ page }) => {
+    const errors: string[] = [];
+    page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
+    page.on('pageerror', (e) => errors.push(e.message));
+
+    await page.goto(DEV_BASE);
+    await page.waitForSelector('.pd-root');
+
+    const res = await page.evaluate(async () => {
+      const { PallattuTable, mountTableAnalysisControls } = await import('/packages/table/src/index.ts');
+      const host = document.createElement('div');
+      host.id = 'tb54-host';
+      host.style.cssText = 'position:fixed;left:0;top:0;width:620px;height:280px;background:#fff;z-index:9999;';
+      const controlsHost = document.createElement('div');
+      document.body.append(controlsHost, host);
+
+      const stateCallbackFilters: string[][] = [];
+      const listener1Seen: string[][] = [];
+      const listener2Seen: string[][] = [];
+      const filterCallbackValues: string[][] = [];
+
+      const initialGroup = ['team'];
+      const table = new PallattuTable(host, {
+        rowKey: 'id',
+        searchable: false,
+        exportable: false,
+        groupBy: initialGroup,
+        rows: [
+          { id: '1', team: 'Alpha', role: 'Eng' },
+          { id: '2', team: 'Beta', role: 'Design' },
+          { id: '3', team: 'Alpha', role: 'PM' },
+        ],
+        columns: [
+          { key: 'id', label: 'ID', width: 90 },
+          { key: 'team', label: 'Team', width: 150 },
+          { key: 'role', label: 'Role', width: 150 },
+        ],
+        onStateChange: (snap) => {
+          const f = snap.columnFilters.team;
+          if (typeof f === 'object' && f.type === 'set') {
+            stateCallbackFilters.push([...f.values].map(String));
+            f.values.push('MUTATED_ON_STATE_CHANGE');
+          }
+          if (Array.isArray(snap.groupBy)) snap.groupBy.push('MUTATED_GROUP');
+        },
+        onFilterChange: (filters) => {
+          const f = filters.team;
+          if (typeof f === 'object' && f.type === 'set') {
+            filterCallbackValues.push([...f.values].map(String));
+            f.values.push('MUTATED_ON_FILTER_CHANGE');
+          }
+        },
+      });
+      initialGroup.push('MUTATED_CONSTRUCTOR_GROUP');
+
+      table.subscribeState((snap) => {
+        const f = snap.columnFilters.team;
+        if (typeof f === 'object' && f.type === 'set') {
+          listener1Seen.push([...f.values].map(String));
+          f.values.push('MUTATED_IN_LISTENER_1');
+        }
+        if (Array.isArray(snap.groupBy)) snap.groupBy.push('MUTATED_LISTENER_1');
+      });
+      table.subscribeState((snap) => {
+        const f = snap.columnFilters.team;
+        if (typeof f === 'object' && f.type === 'set') {
+          listener2Seen.push([...f.values].map(String));
+        }
+        if (Array.isArray(snap.groupBy)) {
+          listener2Seen.push([...snap.groupBy]);
+        }
+      });
+
+      const callerSetFilter = { type: 'set' as const, values: ['Alpha'] };
+      table.setColumnFilter('team', callerSetFilter);
+      callerSetFilter.values.push('Beta');
+
+      // Mutate snapshot returned by getState()
+      const snap = table.getState();
+      if (typeof snap.columnFilters.team === 'object' && snap.columnFilters.team.type === 'set') {
+        snap.columnFilters.team.values.push('Beta');
+      }
+      if (Array.isArray(snap.groupBy)) {
+        snap.groupBy.push('role');
+      }
+
+      const stateAfterMutations = table.getState();
+      const visibleRowKeys = Array.from(host.querySelectorAll('[data-pt-row-key]'))
+        .map((el) => el.getAttribute('data-pt-row-key'));
+      const callbacksBeforeViews = {
+        stateCallbackFilters: [...stateCallbackFilters],
+        listener1Seen: [...listener1Seen],
+        listener2Seen: [...listener2Seen],
+        filterCallbackValues: [...filterCallbackValues],
+      };
+
+      // Shared saved view stays isolated from mutations to table.getState()
+      let savedViews = [{ name: 'AlphaOnly', state: table.getState() }];
+      const cleanupControls = mountTableAnalysisControls(controlsHost, table, {
+        load: () => savedViews,
+        save: (v) => { savedViews = v; },
+      });
+      const select = controlsHost.querySelector('select');
+      const openBtn = Array.from(controlsHost.querySelectorAll('button')).find((b) => /open/i.test(b.textContent ?? ''));
+      table.clearAllFilters();
+      table.setGroupBy(['role']);
+      if (select && openBtn) {
+        select.value = 'AlphaOnly';
+        openBtn.click();
+      }
+      const restoredState = table.getState();
+
+      cleanupControls();
+      controlsHost.remove();
+      host.remove();
+      return {
+        ...callbacksBeforeViews,
+        stateAfterMutations,
+        visibleRowKeys,
+        restoredState,
+      };
+    });
+
+    expect(res.stateCallbackFilters).toEqual([['Alpha']]);
+    expect(res.listener1Seen).toEqual([['Alpha']]);
+    expect(res.listener2Seen).toEqual([['Alpha'], ['team']]);
+    expect(res.filterCallbackValues).toEqual([['Alpha']]);
+    expect(res.stateAfterMutations.columnFilters.team).toEqual({ type: 'set', values: ['Alpha'] });
+    expect(res.stateAfterMutations.groupBy).toEqual(['team']);
+    expect(res.visibleRowKeys).toEqual(['1', '3']);
+    expect(res.restoredState.columnFilters.team).toEqual({ type: 'set', values: ['Alpha'] });
+    expect(res.restoredState.groupBy).toEqual(['team']);
+    expect(errors).toEqual([]);
+  });
 });

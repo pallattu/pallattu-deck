@@ -573,7 +573,7 @@ export function getTableSelectionDescriptor(
 ): TableSelectionDescriptor {
   if (enforce) enforceTableSelectionRules(rt);
   const columnFilters: Record<string, TableColumnFilter> = {};
-  for (const [k, v] of rt.columnFilterValues.entries()) columnFilters[k] = v;
+  for (const [k, v] of rt.columnFilterValues.entries()) columnFilters[k] = structuredClone(v);
   const groupKeys = rt.groupBy ? (Array.isArray(rt.groupBy) ? [...rt.groupBy] : [rt.groupBy]) : undefined;
   const remoteEligibility = rt.remoteModel ? rt.options.selectionEligibility : undefined;
   const remoteSelectableTotal =

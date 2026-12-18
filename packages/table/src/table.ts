@@ -307,14 +307,13 @@ export class Table {
       buildControls: () => buildTableControlsUi(this.rt, this.hooks),
       closePopups: () => closeTablePopups(this.rt),
       emitStateChange: () => {
-        const snapshot = this.getState();
-        this.rt.options.onStateChange?.(snapshot);
-        for (const listener of this.rt.stateListeners) listener(snapshot);
+        if (this.rt.options.onStateChange) this.rt.options.onStateChange(this.getState());
+        for (const listener of this.rt.stateListeners) listener(this.getState());
       },
       emitSelectionChange: () => emitTableSelectionChange(this.rt, this.hooks),
       emitFilterChange: () => {
         const filters: Record<string, TableColumnFilter> = {};
-        for (const [k, v] of this.rt.columnFilterValues.entries()) filters[k] = v;
+        for (const [k, v] of this.rt.columnFilterValues.entries()) filters[k] = structuredClone(v);
         this.rt.options.onFilterChange?.(filters, this.rt.searchQuery);
         this.hooks.emitStateChange();
       },
@@ -430,7 +429,9 @@ export class Table {
     const rowsChanged = nextOptions.rows !== this.rt.options.rows;
     const remoteSourceChanged = nextOptions.remoteRowSource !== this.rt.options.remoteRowSource;
     const datasetChanged = rowsChanged || remoteSourceChanged;
-    if (nextOptions.groupBy !== this.rt.options.groupBy) this.rt.groupBy = nextOptions.groupBy;
+    if (nextOptions.groupBy !== this.rt.options.groupBy) {
+      this.rt.groupBy = Array.isArray(nextOptions.groupBy) ? [...nextOptions.groupBy] : nextOptions.groupBy;
+    }
     if (nextOptions.calculatedColumns !== this.rt.options.calculatedColumns) {
       this.rt.calculatedColumns = structuredClone(nextOptions.calculatedColumns ?? []);
     }

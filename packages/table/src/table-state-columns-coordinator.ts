@@ -219,7 +219,7 @@ export function setTableColumnFilter(
   if (filter === null || (typeof filter === 'string' && filter.trim() === '')) {
     rt.columnFilterValues.delete(key);
   } else {
-    rt.columnFilterValues.set(key, filter);
+    rt.columnFilterValues.set(key, structuredClone(filter));
   }
   applyFilterQueryChange(rt, hooks, { syncPanels: true });
 }
@@ -482,7 +482,11 @@ export function applyTableStatePatch(
   if ('filterExpression' in patch) rt.filterExpression = structuredClone(patch.filterExpression ?? null);
   if (patch.sorts) rt.sorts = patch.sorts.map((s) => ({ ...s }));
   if (patch.searchQuery !== undefined) rt.searchQuery = patch.searchQuery.trim().toLowerCase();
-  if (patch.columnFilters) rt.columnFilterValues = new Map(Object.entries(patch.columnFilters));
+  if (patch.columnFilters) {
+    rt.columnFilterValues = new Map(
+      Object.entries(patch.columnFilters).map(([k, v]) => [k, structuredClone(v)])
+    );
+  }
   if (patch.columnOrder) {
     rt.columnOrder = [...patch.columnOrder];
     hooks.syncColumnOrderWithColumns();
@@ -516,7 +520,9 @@ export function applyTableStatePatch(
   if (patch.focusedRowKey !== undefined) rt.focusedRowKey = patch.focusedRowKey;
   if (patch.collapsedGroups) rt.collapsedGroups = new Set(patch.collapsedGroups);
   if (patch.collapsedColumnGroups) rt.collapsedColumnGroups = new Set(patch.collapsedColumnGroups);
-  if ('groupBy' in patch) rt.groupBy = patch.groupBy;
+  if ('groupBy' in patch) {
+    rt.groupBy = Array.isArray(patch.groupBy) ? [...patch.groupBy] : patch.groupBy;
+  }
   if ('pivot' in patch) {
     rt.pivotConfig = patch.pivot ? normalizePivotConfig(patch.pivot) : null;
     if (!rt.pivotConfig?.enabled) rt.pivotResult = null;

@@ -23,6 +23,7 @@ import {
   getTableSelectedCount,
   getTableSelectedRangeData,
   getTableSelectedRows,
+  getTableSelectionDescriptor,
   getTableSelectionSummary,
   goToTableFindMatch,
   isTableRowSelected,
@@ -31,7 +32,14 @@ import {
   recomputeTableFindMatches,
   smartFillTableSelection,
 } from '../src/table-selection-find-coordinator.js';
-import { fitTableColumnsToViewport, resolveTableColumnsState } from '../src/table-state-columns-coordinator.js';
+import {
+  applyTableStatePatch,
+  fitTableColumnsToViewport,
+  resolveTableColumnsState,
+  setTableColumnFilter,
+  setTableGroupBy,
+} from '../src/table-state-columns-coordinator.js';
+import { buildTableStateSnapshot } from '../src/table-state-helpers.js';
 import {
   buildTableDisplayRowsForPage,
   ensureTableColumnVisible,
@@ -1221,5 +1229,111 @@ describe('Table review P2 regressions', () => {
     expect(await deleteTableRows(rt, hooks)).toBe(0);
     expect(requestedDeletes.length).toBe(beforeRemoteRequests);
     expect(rt.selectionMode).toBe('allMatching');
+  });
+
+  it('TB54: returns detached state snapshots and isolates caller-mutated filters and groupBy arrays', () => {
+    const inputFilter = { type: 'set' as const, values: ['Alpha'] };
+    const inputGroupBy = ['team'];
+
+    const rt = {
+      options: {
+        rowKey: 'id',
+        selectable: true,
+        rows: [{ id: '1', team: 'Alpha' }],
+        columns: [
+          { key: 'id', label: 'ID' },
+          { key: 'team', label: 'Team' },
+        ],
+      },
+      columns: [
+        { key: 'id', label: 'ID' },
+        { key: 'team', label: 'Team' },
+      ],
+      columnFilterValues: new Map(),
+      calculatedColumns: [],
+      conditionalFormats: [],
+      columnOrder: ['id', 'team'],
+      columnWidths: new Map(),
+      hiddenColumns: new Set<string>(),
+      pinnedColumns: new Map(),
+      pinnedRowKeys: new Set<string>(),
+      rowOrder: [],
+      selectedRowKeys: new Set<string>(),
+      selectionMode: 'explicit' as const,
+      excludedRowKeys: new Set<string>(),
+      focusedRowKey: null,
+      collapsedGroups: new Set<string>(),
+      expandedGroups: new Set<string>(),
+      collapsedColumnGroups: new Set<string>(),
+      sorts: [],
+      searchQuery: '',
+      filterExpression: null,
+      groupBy: [...inputGroupBy],
+      pivotConfig: null,
+      pivotResult: null,
+      processedRows: [{ id: '1', team: 'Alpha' }],
+      remoteModel: null,
+      dom: { scrollerEl: { scrollTop: 0 } },
+    } as unknown as TableRuntime;
+
+    const hooks = {
+      resolveColumns: () => {},
+      syncColumnOrderWithColumns: () => {},
+      recomputeRows: () => {},
+      renderHeader: () => {},
+      renderVisibleRows: () => {},
+      syncPanels: () => {},
+      emitSelectionChange: () => {},
+      emitFilterChange: () => {},
+      emitStateChange: () => {},
+    } as unknown as TableCoordinatorHooks;
+
+    // Input isolation via setTableColumnFilter and setTableGroupBy
+    setTableColumnFilter(rt, hooks, 'team', inputFilter);
+    inputFilter.values.push('Beta');
+    const mutableGroupInput = ['team'];
+    setTableGroupBy(rt, hooks, mutableGroupInput);
+    mutableGroupInput.push('id');
+
+    const snapshot = buildTableStateSnapshot(rt);
+    expect(snapshot.columnFilters.team).toEqual({ type: 'set', values: ['Alpha'] });
+    expect(snapshot.groupBy).toEqual(['team']);
+
+    // Mutating returned snapshot does not corrupt live runtime state
+    const teamFilter = snapshot.columnFilters.team;
+    if (typeof teamFilter === 'object' && teamFilter.type === 'set') {
+      teamFilter.values.push('Injected');
+    }
+    if (Array.isArray(snapshot.groupBy)) {
+      snapshot.groupBy.push('InjectedCol');
+    }
+
+    const secondSnapshot = buildTableStateSnapshot(rt);
+    expect(secondSnapshot.columnFilters.team).toEqual({ type: 'set', values: ['Alpha'] });
+    expect(secondSnapshot.groupBy).toEqual(['team']);
+
+    // Mutating descriptor does not corrupt live runtime state
+    const desc = getTableSelectionDescriptor(rt, hooks, false);
+    const descFilter = desc.query.columnFilters.team;
+    if (typeof descFilter === 'object' && descFilter.type === 'set') {
+      descFilter.values.push('FromDesc');
+    }
+    expect(buildTableStateSnapshot(rt).columnFilters.team).toEqual({ type: 'set', values: ['Alpha'] });
+
+    // Input isolation via applyTableStatePatch
+    const patchFilter = { type: 'set' as const, values: ['Gamma'] };
+    const patchGroups = ['id'];
+    applyTableStatePatch(
+      rt,
+      hooks,
+      { columnFilters: { team: patchFilter }, groupBy: patchGroups },
+      false
+    );
+    patchFilter.values.push('MutatedAfterPatch');
+    patchGroups.push('team');
+
+    const afterPatch = buildTableStateSnapshot(rt);
+    expect(afterPatch.columnFilters.team).toEqual({ type: 'set', values: ['Gamma'] });
+    expect(afterPatch.groupBy).toEqual(['id']);
   });
 });

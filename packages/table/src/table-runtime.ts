@@ -335,7 +335,7 @@ export function createTableRuntimeState(
     sorts: [],
     searchQuery: '',
     filterExpression: null,
-    groupBy: options.groupBy,
+    groupBy: Array.isArray(options.groupBy) ? [...options.groupBy] : options.groupBy,
     processedRows: [],
     displayRows: [],
     collapsedGroups: new Set(),

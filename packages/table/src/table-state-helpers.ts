@@ -43,7 +43,7 @@ export interface TableSnapshotInput {
 export function buildTableStateSnapshot(input: TableSnapshotInput): TableState {
   const columnFilters: Record<string, TableColumnFilter> = {};
   for (const [k, v] of input.columnFilterValues.entries()) {
-    columnFilters[k] = v;
+    columnFilters[k] = structuredClone(v);
   }
   const columnWidths: Record<string, number> = {};
   for (const [k, v] of input.columnWidths.entries()) {
@@ -80,7 +80,9 @@ export function buildTableStateSnapshot(input: TableSnapshotInput): TableState {
     ...(input.collapsedColumnGroups && (input.collapsedColumnGroups.size > 0 || input.options.columnGroups?.length)
       ? { collapsedColumnGroups: [...input.collapsedColumnGroups] }
       : {}),
-    ...(input.groupBy !== undefined ? { groupBy: input.groupBy } : {}),
+    ...(input.groupBy !== undefined
+      ? { groupBy: Array.isArray(input.groupBy) ? [...input.groupBy] : input.groupBy }
+      : {}),
     ...(input.pivotConfig ? { pivot: normalizePivotConfig(input.pivotConfig) } : {}),
     ...(input.conditionalFormats && (input.conditionalFormats.length > 0 || input.options.conditionalFormats)
       ? { conditionalFormats: structuredClone(input.conditionalFormats) }
