@@ -2866,4 +2866,88 @@ test.describe('Table review P1 regressions', () => {
     expect(result.editedCells.every((c) => c.rowKey === 'C')).toBe(true);
     expect(errors).toEqual([]);
   });
+
+  test('TB25: keeps multiline, tabbed, and quoted clipboard values inside one cell on copy/paste and undo', async ({
+    page,
+  }) => {
+    const errors: string[] = [];
+    page.on('console', (msg) => {
+      if (msg.type() === 'error') errors.push(msg.text());
+    });
+    page.on('pageerror', (err) => errors.push(err.message));
+
+    await page.goto(DEV_BASE);
+    await page.waitForSelector('.pd-root');
+
+    const result = await page.evaluate(async () => {
+      const { PallattuTable } = await import('/packages/table/src/index.ts');
+      const host = document.createElement('div');
+      host.id = 'tb25-host';
+      host.style.cssText = 'position:fixed;inset:0;height:360px;background:#fff;z-index:10000;';
+      document.body.appendChild(host);
+
+      const table = new PallattuTable(host, {
+        rows: [
+          { id: 'A', name: 'Line 1\nLine 2', notes: 'Tab\t"Quote"' },
+          { id: 'B', name: 'Old B', notes: 'Note B' },
+          { id: 'C', name: 'Keep C', notes: 'Keep Note C' },
+        ],
+        rowKey: 'id',
+        editable: true,
+        searchable: false,
+        exportable: false,
+        columns: [
+          { key: 'id', label: 'ID', width: 80, editable: false },
+          { key: 'name', label: 'Name', width: 160, editable: true },
+          { key: 'notes', label: 'Notes', width: 160, editable: true },
+        ],
+      });
+
+      // Copy two-line name from A and paste into B -> C stays untouched
+      table.setCellRange({ rowKey: 'A', columnKey: 'name' }, { rowKey: 'A', columnKey: 'name' });
+      const copiedName = table.copySelectionToTsv();
+      table.setCellRange({ rowKey: 'B', columnKey: 'name' }, { rowKey: 'B', columnKey: 'name' });
+      const pasteNameRes = await table.pasteTsv(`${copiedName}\r\n`);
+      const bNameAfterPaste = table.getRows()[1]?.name;
+      const cNameAfterPaste = table.getRows()[2]?.name;
+
+      // Copy tabbed/quoted cell from A:notes and paste into B:notes
+      table.setCellRange({ rowKey: 'A', columnKey: 'notes' }, { rowKey: 'A', columnKey: 'notes' });
+      const copiedNotes = table.copySelectionToTsv();
+      table.setCellRange({ rowKey: 'B', columnKey: 'notes' }, { rowKey: 'B', columnKey: 'notes' });
+      const pasteNotesRes = await table.pasteTsv(copiedNotes);
+      const bNotesAfterPaste = table.getRows()[1]?.notes;
+      const cNotesAfterPaste = table.getRows()[2]?.notes;
+
+      await table.undoEdit();
+      const bNotesAfterUndo1 = table.getRows()[1]?.notes;
+      await table.undoEdit();
+      const bNameAfterUndo2 = table.getRows()[1]?.name;
+
+      table.destroy();
+      return {
+        copiedName,
+        pasteNameRes,
+        bNameAfterPaste,
+        cNameAfterPaste,
+        copiedNotes,
+        pasteNotesRes,
+        bNotesAfterPaste,
+        cNotesAfterPaste,
+        bNotesAfterUndo1,
+        bNameAfterUndo2,
+      };
+    });
+
+    expect(result.copiedName).toBe('"Line 1\nLine 2"');
+    expect(result.pasteNameRes).toEqual({ applied: 1, rejected: [] });
+    expect(result.bNameAfterPaste).toBe('Line 1\nLine 2');
+    expect(result.cNameAfterPaste).toBe('Keep C');
+    expect(result.pasteNotesRes).toEqual({ applied: 1, rejected: [] });
+    expect(result.bNotesAfterPaste).toBe('Tab\t"Quote"');
+    expect(result.cNotesAfterPaste).toBe('Keep Note C');
+    expect(result.bNotesAfterUndo1).toBe('Note B');
+    expect(result.bNameAfterUndo2).toBe('Old B');
+    expect(errors).toEqual([]);
+  });
 });

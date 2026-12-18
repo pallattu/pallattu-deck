@@ -205,13 +205,78 @@ export function invertChanges(changes: TableCellChange[]): TableCellChange[] {
 export function parseTsvClipboard(text: string): string[][] {
   if (!text) return [];
   const normalized = text.replace(/\r\n/g, '\n').replace(/\r/g, '\n');
-  const lines = normalized.endsWith('\n') ? normalized.slice(0, -1).split('\n') : normalized.split('\n');
-  return lines.map((line) => line.split('\t'));
+  const rows: string[][] = [];
+  let row: string[] = [];
+  let cell = '';
+  let inQuotes = false;
+  let atCellStart = true;
+  let endedWithNewline = false;
+
+  for (let i = 0; i < normalized.length; i++) {
+    const ch = normalized[i]!;
+    endedWithNewline = false;
+
+    if (inQuotes) {
+      if (ch === '"') {
+        if (normalized[i + 1] === '"') {
+          cell += '"';
+          i += 1;
+        } else {
+          inQuotes = false;
+        }
+      } else {
+        cell += ch;
+      }
+      continue;
+    }
+
+    if (atCellStart && ch === '"') {
+      inQuotes = true;
+      atCellStart = false;
+      continue;
+    }
+
+    if (ch === '\t') {
+      row.push(cell);
+      cell = '';
+      atCellStart = true;
+      continue;
+    }
+
+    if (ch === '\n') {
+      row.push(cell);
+      rows.push(row);
+      row = [];
+      cell = '';
+      atCellStart = true;
+      endedWithNewline = true;
+      continue;
+    }
+
+    cell += ch;
+    atCellStart = false;
+  }
+
+  if (!endedWithNewline) {
+    row.push(cell);
+    rows.push(row);
+  }
+
+  return rows;
+}
+
+function formatTsvCell(cell: unknown): string {
+  if (cell === null || cell === undefined) return '';
+  const str = String(cell);
+  if (/[\t\n\r"]/.test(str)) {
+    return `"${str.replace(/"/g, '""')}"`;
+  }
+  return str;
 }
 
 export function serializeGridToTsv(grid: unknown[][]): string {
   return grid
-    .map((row) => row.map((cell) => (cell === null || cell === undefined ? '' : String(cell))).join('\t'))
+    .map((row) => row.map(formatTsvCell).join('\t'))
     .join('\n');
 }
 

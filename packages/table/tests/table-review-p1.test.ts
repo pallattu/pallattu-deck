@@ -7,7 +7,13 @@ import {
   resolveSelectedCellRange,
 } from '../src/cell-range.js';
 import { buildSmartFillChanges } from '../src/fill-series.js';
-import { EditHistoryStack, applyChangesToRows, isColumnEditable } from '../src/edit-engine.js';
+import {
+  EditHistoryStack,
+  applyChangesToRows,
+  isColumnEditable,
+  parseTsvClipboard,
+  serializeGridToTsv,
+} from '../src/edit-engine.js';
 import { resolveTableMessages } from '../src/messages.js';
 import { AsyncTransactionBatcher } from '../src/async-transactions.js';
 import { applyRowTransaction, applyRowTransactionSequence } from '../src/remote-row-model.js';
@@ -1680,5 +1686,31 @@ describe('@pallattu/table review P1 helpers', () => {
     ]);
     expect(pasted).toEqual([{ rowKey: 'C', columnKey: 'val', text: '77' }]);
     expect(cleared).toEqual([{ rowKey: 'C', columnKey: 'val' }]);
+  });
+
+  it('TB25: round-trips multiline, tabbed, quoted, trailing-blank, and mixed-ending TSV cells in one cell', () => {
+    const grid = [
+      ['Line 1\nLine 2', 'a\tb', 'Say "hi"'],
+      ['x\r\ny', '', ''],
+    ];
+    const tsv = serializeGridToTsv(grid);
+    expect(parseTsvClipboard(tsv)).toEqual([
+      ['Line 1\nLine 2', 'a\tb', 'Say "hi"'],
+      ['x\ny', '', ''],
+    ]);
+    // With spreadsheet EOF newline
+    expect(parseTsvClipboard(`${tsv}\r\n`)).toEqual([
+      ['Line 1\nLine 2', 'a\tb', 'Say "hi"'],
+      ['x\ny', '', ''],
+    ]);
+    // Trailing empty cell and intentional blank row
+    expect(parseTsvClipboard('a\t\n')).toEqual([['a', '']]);
+    expect(parseTsvClipboard('a\n\n')).toEqual([['a'], ['']]);
+    // Mixed CRLF and CR outside quotes
+    expect(parseTsvClipboard('first\r"two\rlines"\r\nthird')).toEqual([
+      ['first'],
+      ['two\nlines'],
+      ['third'],
+    ]);
   });
 });
