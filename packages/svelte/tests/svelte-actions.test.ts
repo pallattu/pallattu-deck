@@ -322,4 +322,64 @@ describe('@pallattu/svelte actions', () => {
     expect(mockSpies.uiTabsUpdate).toHaveBeenCalledTimes(2);
     expect(mockSpies.uiTabsDestroy).toHaveBeenCalledTimes(2);
   });
+
+  it('forwards stable rowKey, edit rejection/persistence callbacks, update, and destroy via table action', () => {
+    globalThis.document = {} as Document;
+    const node = {} as HTMLElement;
+    const onInstance = vi.fn();
+    const initialRows = [
+      { id: 'ORD-1', account: 'Northstar', amount: 1200 },
+      { id: 'ORD-2', account: 'Harbor', amount: 850 },
+    ];
+    const onBeforeEditCommit = vi.fn(async (changes: Array<{ columnKey: string; nextValue: unknown }>) =>
+      !changes.some((c) => c.columnKey === 'amount' && Number(c.nextValue) < 0)
+    );
+    const onCellEdit = vi.fn();
+
+    const action = pallattuTable(node, {
+      rows: initialRows,
+      rowKey: 'id',
+      editable: true,
+      onBeforeEditCommit,
+      onCellEdit,
+      onInstance,
+    });
+
+    expect(onInstance).toHaveBeenCalledTimes(1);
+    // Presentation update keeps same rows reference
+    action.update?.({
+      rows: initialRows,
+      rowKey: 'id',
+      editable: true,
+      density: 'compact',
+      onBeforeEditCommit,
+      onCellEdit,
+      onInstance,
+    });
+    expect(mockSpies.tableUpdate).toHaveBeenLastCalledWith(
+      expect.objectContaining({ rows: initialRows, rowKey: 'id', density: 'compact' })
+    );
+
+    // Controlled refresh replaces rows reference
+    const refreshedRows = [
+      { id: 'ORD-1', account: 'Northstar', amount: 1450 },
+      { id: 'ORD-2', account: 'Harbor', amount: 850 },
+    ];
+    action.update?.({
+      rows: refreshedRows,
+      rowKey: 'id',
+      editable: true,
+      onBeforeEditCommit,
+      onCellEdit,
+      onInstance,
+    });
+    expect(mockSpies.tableUpdate).toHaveBeenLastCalledWith(
+      expect.objectContaining({ rows: refreshedRows, rowKey: 'id' })
+    );
+
+    action.destroy?.();
+    expect(mockSpies.tableDestroy).toHaveBeenCalledTimes(1);
+    expect(onInstance).toHaveBeenLastCalledWith(null);
+  });
+
 });

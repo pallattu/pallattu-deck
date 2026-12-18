@@ -54,6 +54,7 @@ export interface TableRuntime {
   container: HTMLElement;
   dom: TableDomScaffold;
   options: TableOptions;
+  lastExternalRows: TableRow[];
   messages: ResolvedTableMessages;
   columns: TableColumn[];
   baseColumns: TableColumn[];
@@ -281,6 +282,7 @@ export function createTableRuntimeState(
     container,
     dom,
     options,
+    lastExternalRows: options.rows,
     messages: resolveTableMessages(options.messages),
     columns: [],
     baseColumns: [],

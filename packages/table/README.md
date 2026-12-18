@@ -131,6 +131,117 @@ Set `editable: true` to enable cell editing, or set `editable: true` on individu
 
 Use `onBeforeEditCommit(changes)` to save edits through the host. Return `false` or reject the promise if the save fails. The grid rolls the affected edit back, shows an error, and offers **Retry**. Use `onCellEdit(changes)` to react to accepted edits. The host supplies the latest saved rows when it mounts the grid again.
 
+## Row replacement, lifecycle, and edit ownership
+
+The host application owns durable persistence, authorization, and the authoritative record store. The table owns transient editing buffers (active cell/row editors, staged `batch` drafts, optimistic commit tracks, and the local undo/redo stack).
+
+Always configure a stable, unique `rowKey` (such as `'id'` or a composite key function) and keep that identifier immutable during edits. Array indices shift on sort, filter, or refresh and must not be used for editable or controlled tables.
+
+### What survives lifecycle transitions
+
+| Operation | Rows & Committed Edits | Unsaved Drafts (`batch`) | Undo / Redo History | Active Editor & In-Flight Save | Selection & Focus | Sorts, Filters & Layout | Remote Cache |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| `update(opts)` with same `rows` ref | Preserved | Preserved | Preserved | Preserved | Preserved | Updated from `opts` | Preserved unless `remoteRowSource` or query changes |
+| `update(opts)` with new `rows` ref | Replaced by `opts.rows` | Discarded (`onDraftsChange([])`) | Cleared | Closed; stale commits ignored | Kept for surviving keys; removed keys pruned | Kept (unless `opts.state` passed) | N/A (local mode) |
+| `setRows(nextRows)` | Replaced by `nextRows` | Discarded (`onDraftsChange([])`) | Cleared | Closed; stale commits ignored | Kept for surviving keys; removed keys pruned | Preserved | N/A (local mode) |
+| `applyTransaction()` / `applyTransactionAsync()` | Updated incrementally | Untouched rows kept; deleted rows pruned | Untouched rows kept; deleted rows pruned | Untouched kept; updated/removed row editors closed | Untouched kept; deleted keys pruned | Recomputed cleanly | Patches loaded blocks; groups remain query-owned |
+| `<pallattu-table>` disconnect / reconnect | Live committed rows preserved (unless `options` attr changed/removed) | Cleared (host persists drafts if needed) | Cleared | Closed | Restored via `TableState` snapshot | Restored via `TableState` snapshot | Re-fetched on reconnect |
+| `destroy()` and remount | Fresh instance loads host `rows` | Must come from host store | Reset | Closed | Fresh or from host `initialState` | Fresh or from host `initialState` | Fresh `RemoteRowModel` |
+| `remoteRowSource` swap in `update()` | Replaced by new source | Remote mode is read-only | N/A | N/A | Reset | Preserved unless `opts.state` passed | Destroyed and reset (`scrollTop = 0`) |
+
+In local/controlled apps:
+- Call `update({ ...currentOptions, rows: currentOptions.rows })` (keeping the exact same external `rows` array reference) for density, theme, column, or callback updates so live copy-on-write edits, active drafts, and undo history survive parent re-renders.
+- Pass a new `rows` array reference to `update()` or `setRows()` when refreshing from the host. The grid advances an internal data epoch, ignores any stale in-flight `onBeforeEditCommit` or `onSaveDrafts` responses from the previous snapshot, and clears transient edit buffers.
+- In `<pallattu-table>`, detaching and reattaching the element preserves the live committed `rows` and serializable `TableState`. Removing or replacing the JSON `options` attribute clears attribute-supplied rows so the updated attribute takes effect.
+
+### Host persistence examples with stable keys and rejection
+
+Each example below uses `rowKey: 'id'`, rejects negative amounts in `onBeforeEditCommit`, persists accepted edits to a host store, and refreshes rows cleanly through the framework's native update path:
+
+**Standalone TypeScript (`@pallattu/table`)**
+
+```ts
+import { Table, type TableCellChange, type TableRow } from '@pallattu/table';
+
+let hostRows: TableRow[] = [
+  { id: 'ORD-1', account: 'Northstar', amount: 1200 },
+  { id: 'ORD-2', account: 'Harbor', amount: 850 },
+];
+
+const table = new Table(document.getElementById('orders')!, {
+  rows: hostRows,
+  rowKey: 'id',
+  editable: true,
+  columns: [
+    { key: 'id', label: 'Order', width: 100 },
+    { key: 'account', label: 'Account', width: 160, editable: true },
+    { key: 'amount', label: 'Amount', width: 120, editor: 'number', editable: true },
+  ],
+  onBeforeEditCommit: async (changes: TableCellChange[]) => {
+    for (const ch of changes) {
+      if (ch.columnKey === 'amount' && Number(ch.nextValue) < 0) return false;
+    }
+    return true;
+  },
+  onCellEdit: (changes) => {
+    const byKey = new Map(changes.map((c) => [`${c.rowKey}:${c.columnKey}`, c.nextValue]));
+    hostRows = hostRows.map((row) => ({
+      ...row,
+      ...(byKey.has(`${row.id}:amount`) ? { amount: byKey.get(`${row.id}:amount`) } : {}),
+    }));
+  },
+});
+```
+
+**Web Component (`<pallattu-table>`)**
+
+```ts
+import { registerTableElement, type TableCellChange, type TableElement } from '@pallattu/table';
+
+registerTableElement();
+const el = document.createElement('pallattu-table') as TableElement;
+el.options = {
+  rows: [{ id: 'ORD-1', account: 'Northstar', amount: 1200 }],
+  rowKey: 'id',
+  editable: true,
+  columns: [
+    { key: 'id', label: 'Order' },
+    { key: 'amount', label: 'Amount', editor: 'number', editable: true },
+  ],
+  onBeforeEditCommit: async (changes: TableCellChange[]) =>
+    !changes.some((c) => c.columnKey === 'amount' && Number(c.nextValue) < 0),
+  onCellEdit: (changes) => {
+    // Persist changes to host store; committed rows also survive disconnect/reconnect.
+    localStorage.setItem('orders.lastEdit', JSON.stringify(changes));
+  },
+};
+```
+
+**React (`@pallattu/react/table`), Vue (`@pallattu/vue/table`), Angular (`@pallattu/angular/table`), and Svelte (`@pallattu/svelte/table`)**
+
+```tsx
+// React (@pallattu/react/table)
+<Table
+  rows={rows}
+  rowKey="id"
+  editable
+  columns={columns}
+  onBeforeEditCommit={saveToHostOrReturnFalse}
+  onCellEdit={applyToHostState}
+/>
+```
+
+```ts
+// Vue (@pallattu/vue/table)
+h(Table, { options: { rows: rows.value, rowKey: 'id', editable: true, columns, onBeforeEditCommit, onCellEdit } });
+
+// Angular (@pallattu/angular/table)
+tableComponent.options = { rows, rowKey: 'id', editable: true, columns, onBeforeEditCommit, onCellEdit };
+
+// Svelte (@pallattu/svelte/table)
+<div use:table={{ rows, rowKey: 'id', editable: true, columns, onBeforeEditCommit, onCellEdit }}></div>
+```
+
 ## Cross-column filters and named views
 
 Call `table.setFilterExpression(expression)` to combine field comparisons in nested `and` and `or` groups. Pass `null` to clear it. Search and per-column filters still apply. Text comparisons support `equals` and `contains`. Numeric comparisons support `eq`, `lt`, and `gt`. Remote sources receive the same expression on block and group requests. A JavaScript host can reuse `compileTableFilter(expression, columns)` as an array predicate.

@@ -427,46 +427,52 @@ export class Table {
   }
 
   update(nextOptions: TableOptions): void {
-    const rowsChanged = nextOptions.rows !== this.rt.options.rows;
-    const remoteSourceChanged = nextOptions.remoteRowSource !== this.rt.options.remoteRowSource;
+    const rowsChanged =
+      nextOptions.rows !== this.rt.options.rows &&
+      nextOptions.rows !== this.rt.lastExternalRows;
+    if (rowsChanged) this.rt.lastExternalRows = nextOptions.rows;
+    const effectiveOptions = rowsChanged
+      ? nextOptions
+      : { ...nextOptions, rows: this.rt.options.rows };
+    const remoteSourceChanged = effectiveOptions.remoteRowSource !== this.rt.options.remoteRowSource;
     const datasetChanged = rowsChanged || remoteSourceChanged;
     const prevPagination = this.rt.options.pagination;
-    if (nextOptions.groupBy !== this.rt.options.groupBy) {
-      this.rt.groupBy = Array.isArray(nextOptions.groupBy) ? [...nextOptions.groupBy] : nextOptions.groupBy;
+    if (effectiveOptions.groupBy !== this.rt.options.groupBy) {
+      this.rt.groupBy = Array.isArray(effectiveOptions.groupBy) ? [...effectiveOptions.groupBy] : effectiveOptions.groupBy;
     }
-    if (nextOptions.calculatedColumns !== this.rt.options.calculatedColumns) {
-      this.rt.calculatedColumns = structuredClone(nextOptions.calculatedColumns ?? []);
+    if (effectiveOptions.calculatedColumns !== this.rt.options.calculatedColumns) {
+      this.rt.calculatedColumns = structuredClone(effectiveOptions.calculatedColumns ?? []);
     }
-    if (nextOptions.conditionalFormats !== this.rt.options.conditionalFormats) {
-      this.rt.conditionalFormats = structuredClone(nextOptions.conditionalFormats ?? []);
+    if (effectiveOptions.conditionalFormats !== this.rt.options.conditionalFormats) {
+      this.rt.conditionalFormats = structuredClone(effectiveOptions.conditionalFormats ?? []);
     }
-    if (nextOptions.pivot !== this.rt.options.pivot) {
-      this.rt.pivotConfig = nextOptions.pivot ? normalizePivotConfig(nextOptions.pivot) : null;
+    if (effectiveOptions.pivot !== this.rt.options.pivot) {
+      this.rt.pivotConfig = effectiveOptions.pivot ? normalizePivotConfig(effectiveOptions.pivot) : null;
     }
-    if (typeof nextOptions.sideBar === 'object' && nextOptions.sideBar?.defaultPanel !== undefined && !this.rt.sideBarActivePanel) {
-      this.rt.sideBarActivePanel = nextOptions.sideBar.defaultPanel ?? null;
+    if (typeof effectiveOptions.sideBar === 'object' && effectiveOptions.sideBar?.defaultPanel !== undefined && !this.rt.sideBarActivePanel) {
+      this.rt.sideBarActivePanel = effectiveOptions.sideBar.defaultPanel ?? null;
     }
-    this.rt.options = nextOptions;
+    this.rt.options = effectiveOptions;
     if (remoteSourceChanged) {
-      this.replaceRemoteModel(nextOptions.remoteRowSource);
+      this.replaceRemoteModel(effectiveOptions.remoteRowSource);
     }
-    this.rt.messages = resolveTableMessages(nextOptions.messages);
+    this.rt.messages = resolveTableMessages(effectiveOptions.messages);
     this.rt.dom.scrollerEl.setAttribute('aria-label', this.rt.messages.gridLabel);
     this.rt.dom.pinnedRecordsEl.setAttribute('aria-label', this.rt.messages.pinnedRecords);
     const hadDrafts = datasetChanged ? resetTableEditStateForDatasetReplacement(this.rt, this.hooks) : false;
-    resolveTableColumnsState(this.rt, Boolean(nextOptions.columns));
+    resolveTableColumnsState(this.rt, Boolean(effectiveOptions.columns));
     this.hooks.syncColumnOrderWithColumns();
-    if (nextOptions.columns && !nextOptions.state?.hiddenColumns) {
+    if (effectiveOptions.columns && !effectiveOptions.state?.hiddenColumns) {
       for (const col of this.rt.columns) {
         if (col.hidden === true) this.rt.hiddenColumns.add(col.key);
         else if (col.hidden === false) this.rt.hiddenColumns.delete(col.key);
       }
     }
-    if (nextOptions.columns && !nextOptions.state?.pinnedColumns) {
+    if (effectiveOptions.columns && !effectiveOptions.state?.pinnedColumns) {
       syncColumnPinDefinitions(this.rt.columns, this.rt.pinnedColumns);
     }
-    if (nextOptions.state) applyTableStatePatch(this.rt, this.hooks, nextOptions.state, false);
-    reconcileTablePaginationOptions(this.rt, prevPagination, nextOptions.pagination);
+    if (effectiveOptions.state) applyTableStatePatch(this.rt, this.hooks, effectiveOptions.state, false);
+    reconcileTablePaginationOptions(this.rt, prevPagination, effectiveOptions.pagination);
     const selectionChanged = enforceTableSelectionRules(this.rt);
     applyTableThemeAndDensity(this.rt);
     this.hooks.buildControls();
@@ -482,6 +488,7 @@ export class Table {
 
   setRows(rows: TableRow[]): void {
     const hadDrafts = resetTableEditStateForDatasetReplacement(this.rt, this.hooks);
+    this.rt.lastExternalRows = rows;
     this.rt.options = { ...this.rt.options, rows };
     this.hooks.resolveColumns();
     this.hooks.syncColumnOrderWithColumns();
