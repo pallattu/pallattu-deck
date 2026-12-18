@@ -409,6 +409,8 @@ export async function commitTableRowEdit(rt: TableRuntime, hooks: TableCoordinat
     hooks.cancelRowEdit();
     return true;
   }
+  const epoch = rt.dataEpoch;
+  const isCurrentSession = () => !rt.destroyed && rt.dataEpoch === epoch && rt.rowEditSession === session;
   if (rt.options.onRowEditCommit) {
     session.saving = true;
     hooks.syncPanels();
@@ -416,15 +418,18 @@ export async function commitTableRowEdit(rt: TableRuntime, hooks: TableCoordinat
       const colByKey = new Map(rt.columns.map((c) => [c.key, c]));
       const nextRow = applyChangesToRows([session.originalRow], rt.options, changes, false, colByKey)[0]!;
       const allowed = await rt.options.onRowEditCommit(session.rowKey, changes, nextRow);
+      if (!isCurrentSession()) return false;
       if (allowed === false) throw new Error(rt.messages.editRejected);
     } catch (err) {
       session.saving = false;
+      if (!isCurrentSession()) return false;
       rt.lastEditError = err instanceof Error ? err.message : String(err);
       hooks.renderEditBanner();
       hooks.syncPanels();
       return false;
     }
   }
+  if (!isCurrentSession()) return false;
   rt.rowEditSession = null;
   hooks.syncPanels();
   return hooks.commitCellChanges(changes, true);

@@ -17,6 +17,7 @@ import {
 import {
   applyLocalRowMutation,
   commitTableBulkRowEditChanges,
+  commitTableRowEdit,
   resetTableEditStateForDatasetReplacement,
   retryLastFailedTableEdit,
 } from '../src/table-editing-coordinator.js';
@@ -725,5 +726,98 @@ describe('@pallattu/table review P1 helpers', () => {
     ]);
     expect(focusedKey).toBe('NEW3');
     expect(rowEditStarted).toBe(1);
+  });
+
+  it('TB12: commitTableRowEdit ignores stale approvals or rejections after cancel, newer session, replacement, or destroy', async () => {
+    const columns: TableColumn[] = [
+      { key: 'id', label: 'ID', editable: false },
+      { key: 'val', label: 'Val', editable: true, editor: 'number' },
+    ];
+    let resolvers: Array<(ok: boolean) => void> = [];
+    let rejectors: Array<(err: Error) => void> = [];
+    let committed = 0;
+    let bannerRenders = 0;
+
+    const makeSession = (rowKey: string, originalVal: number, nextVal: number) => ({
+      rowKey,
+      originalRow: { id: rowKey, val: originalVal },
+      rowIndex: 0,
+      draftValues: new Map<string, unknown>([['val', nextVal]]),
+      errors: new Map<string, string>(),
+      saving: false,
+    });
+
+    const rt = {
+      destroyed: false,
+      dataEpoch: 1,
+      columns,
+      lastEditError: null as string | null,
+      rowEditSession: makeSession('A', 10, 44),
+      messages: resolveTableMessages(),
+      options: {
+        rows: [{ id: 'A', val: 10 }, { id: 'B', val: 20 }],
+        rowKey: 'id',
+        onRowEditCommit: () =>
+          new Promise<boolean>((res, rej) => {
+            resolvers.push(res);
+            rejectors.push(rej);
+          }),
+      },
+    } as unknown as TableRuntime;
+
+    const hooks = {
+      syncPanels: () => {},
+      renderVisibleRows: () => {},
+      cancelRowEdit: () => {},
+      renderEditBanner: () => {
+        bannerRenders += 1;
+      },
+      commitCellChanges: async () => {
+        committed += 1;
+        return true;
+      },
+    } as unknown as TableCoordinatorHooks;
+
+    // 1. Replacement dataset clears session / bumps dataEpoch
+    const pReplace = commitTableRowEdit(rt, hooks);
+    rt.dataEpoch = 2;
+    rt.rowEditSession = null;
+    resolvers[0]!(true);
+    expect(await pReplace).toBe(false);
+    expect(committed).toBe(0);
+    expect(bannerRenders).toBe(0);
+
+    // 2. Cancelled session rejects late without setting error banner
+    const sCancel = makeSession('A', 10, 44);
+    rt.rowEditSession = sCancel;
+    const pCancel = commitTableRowEdit(rt, hooks);
+    rt.rowEditSession = null;
+    rejectors[1]!(new Error('Late cancel error'));
+    expect(await pCancel).toBe(false);
+    expect(rt.lastEditError).toBeNull();
+    expect(bannerRenders).toBe(0);
+
+    // 3. Replaced by newer session on row B: old rejection must not clear B's session or errors
+    const sOldA = makeSession('A', 10, 44);
+    rt.rowEditSession = sOldA;
+    const pReplacedSession = commitTableRowEdit(rt, hooks);
+    const sNewB = makeSession('B', 20, 88);
+    sNewB.errors.set('val', 'Invalid B');
+    rt.rowEditSession = sNewB;
+    rejectors[2]!(new Error('Old A failed'));
+    expect(await pReplacedSession).toBe(false);
+    expect(rt.rowEditSession).toBe(sNewB);
+    expect(sNewB.errors.get('val')).toBe('Invalid B');
+    expect(rt.lastEditError).toBeNull();
+    expect(bannerRenders).toBe(0);
+
+    // 4. Destroy while awaiting approval
+    const sDestroy = makeSession('B', 20, 88);
+    rt.rowEditSession = sDestroy;
+    const pDestroy = commitTableRowEdit(rt, hooks);
+    rt.destroyed = true;
+    resolvers[3]!(true);
+    expect(await pDestroy).toBe(false);
+    expect(committed).toBe(0);
   });
 });

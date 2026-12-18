@@ -1516,4 +1516,142 @@ test.describe('Table review P1 regressions', () => {
     expect(result.added3).toBeNull();
     expect(errors).toEqual([]);
   });
+
+  test('TB12: binds row approval to its active edit session and ignores stale completions', async ({
+    page,
+  }) => {
+    const errors: string[] = [];
+    page.on('console', (msg) => {
+      if (msg.type() === 'error') errors.push(msg.text());
+    });
+    page.on('pageerror', (err) => errors.push(err.message));
+
+    await page.goto(DEV_BASE);
+    await page.waitForSelector('.pd-root');
+
+    const result = await page.evaluate(async () => {
+      const { PallattuTable } = await import('/packages/table/src/index.ts');
+      const host = document.createElement('div');
+      host.id = 'tb12-host';
+      host.style.cssText = 'position:fixed;inset:0;height:360px;background:#fff;z-index:10000;';
+      document.body.appendChild(host);
+
+      const resolvers: Array<(ok: boolean) => void> = [];
+      const rejectors: Array<(err: Error) => void> = [];
+
+      const table = new PallattuTable(host, {
+        rows: [
+          { id: 'A', val: 10 },
+          { id: 'B', val: 20 },
+        ],
+        rowKey: 'id',
+        editable: true,
+        editMode: 'row',
+        searchable: false,
+        exportable: false,
+        columns: [
+          { key: 'id', label: 'ID', width: 80, editable: false },
+          {
+            key: 'val',
+            label: 'Val',
+            width: 120,
+            editable: true,
+            editor: 'number',
+            validate: (v) => (typeof v === 'number' && v < 0 ? 'Must be non-negative' : null),
+          },
+        ],
+        onRowEditCommit: () =>
+          new Promise<boolean>((res, rej) => {
+            resolvers.push(res);
+            rejectors.push(rej);
+          }),
+      });
+
+      const setRowInput = (val: string) => {
+        const input = host.querySelector<HTMLInputElement>('[data-pt-row-edit-field="val"]')!;
+        input.focus();
+        input.value = val;
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+        input.dispatchEvent(new Event('change', { bubbles: true }));
+        return input;
+      };
+
+      // 1. Submit A=44, replace rows with A=500, resolve old commit -> A must stay 500, canUndoEdit=false
+      table.startRowEdit('A', 'val');
+      setRowInput('44');
+      const commit1 = table.commitRowEdit();
+      table.setRows([
+        { id: 'A', val: 500 },
+        { id: 'B', val: 20 },
+      ]);
+      resolvers[0]!(true);
+      const ok1 = await commit1;
+      const valAfterReplace = table.getRows().find((r) => r.id === 'A')?.val;
+      const canUndoAfterReplace = table.canUndoEdit;
+
+      // 2. Submit A=66, cancelRowEdit, reject old commit -> no error banner, A stays 500
+      table.startRowEdit('A', 'val');
+      setRowInput('66');
+      const commit2 = table.commitRowEdit();
+      table.cancelRowEdit();
+      rejectors[1]!(new Error('Stale cancel rejection'));
+      const ok2 = await commit2;
+      const bannerElAfterCancel = host.querySelector('.pt-table-edit-banner') as HTMLElement | null;
+      const bannerAfterCancel = bannerElAfterCancel ? getComputedStyle(bannerElAfterCancel).display : 'missing';
+      const valAfterCancel = table.getRows().find((r) => r.id === 'A')?.val;
+
+      // 3. Submit A=77, start new session on B with validation error & focus, reject old A commit -> B's error & focus stay intact
+      table.startRowEdit('A', 'val');
+      setRowInput('77');
+      const commit3 = table.commitRowEdit();
+      table.startRowEdit('B', 'val');
+      setRowInput('-5');
+      await table.commitRowEdit();
+      const liveBInput = host.querySelector<HTMLInputElement>('[data-pt-row-edit-field="val"]')!;
+      liveBInput.focus();
+      rejectors[2]!(new Error('Stale A failure'));
+      const ok3 = await commit3;
+      const editingKeyDuringB = table.getEditingRowKey();
+      const rowEditBarTextDuringB = host.querySelector('.pt-table-row-edit-bar')?.textContent ?? '';
+      const bStillFocused = document.activeElement === liveBInput;
+      const bannerElDuringB = host.querySelector('.pt-table-edit-banner') as HTMLElement | null;
+      const bannerDuringB = bannerElDuringB ? getComputedStyle(bannerElDuringB).display : 'missing';
+
+      // 4. Submit B=99, destroy table, resolve old commit -> returns false, no errors
+      setRowInput('99');
+      const commit4 = table.commitRowEdit();
+      table.destroy();
+      resolvers[3]!(true);
+      const ok4 = await commit4;
+
+      return {
+        ok1,
+        valAfterReplace,
+        canUndoAfterReplace,
+        ok2,
+        bannerAfterCancel,
+        valAfterCancel,
+        ok3,
+        editingKeyDuringB,
+        rowEditBarTextDuringB,
+        bStillFocused,
+        bannerDuringB,
+        ok4,
+      };
+    });
+
+    expect(result.ok1).toBe(false);
+    expect(result.valAfterReplace).toBe(500);
+    expect(result.canUndoAfterReplace).toBe(false);
+    expect(result.ok2).toBe(false);
+    expect(result.bannerAfterCancel).toBe('none');
+    expect(result.valAfterCancel).toBe(500);
+    expect(result.ok3).toBe(false);
+    expect(result.editingKeyDuringB).toBe('B');
+    expect(result.rowEditBarTextDuringB).toContain('Must be non-negative');
+    expect(result.bStillFocused).toBe(true);
+    expect(result.bannerDuringB).toBe('none');
+    expect(result.ok4).toBe(false);
+    expect(errors).toEqual([]);
+  });
 });
