@@ -81,6 +81,8 @@ export const defaultTableMessages = {
   saveChanges: 'Save Changes',
   retryFailed: 'Retry Failed',
   discardAll: 'Discard All',
+  goToFirstError: 'Go to first error',
+  draftStatusRegion: 'Unsaved changes',
   fixValidationErrors: (count: number) => `Fix ${count} validation ${plural(count, 'error')} before saving.`,
   draftSaving: 'Saving draft changes...',
   draftCount: (changes: number, rows: number, errors: number) => {

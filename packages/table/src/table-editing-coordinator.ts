@@ -27,6 +27,7 @@ import type {
   TableCellChange,
   TableCellCoords,
   TableColumn,
+  TableDraftCellChange,
   TableOperationError,
   TableOptions,
   TableRow,
@@ -543,11 +544,142 @@ export function stageTableDraftChanges(
   return stagedCount;
 }
 
+export function announceTableStatus(rt: TableRuntime, text: string | null): void {
+  const el = rt.dom?.liveAnnouncerEl;
+  if (!el) return;
+  if (!text) {
+    rt.lastAnnouncedStatus = null;
+    el.textContent = '';
+    return;
+  }
+  if (rt.lastAnnouncedStatus === text) return;
+  rt.lastAnnouncedStatus = text;
+  el.textContent = text;
+}
+
+export function getInvalidTableDraftCells(rt: TableRuntime): TableDraftCellChange[] {
+  const invalid = Array.from(rt.draftChanges.values())
+    .filter((d) => d.validationError !== null || d.saveError !== null)
+    .map((d) => ({ ...d }));
+  if (invalid.length <= 1) return invalid;
+
+  const sourceRows = rt.processedRows.length > 0 ? rt.processedRows : rt.options.rows;
+  const sourceIndexMap = new Map<TableRow, number>();
+  for (let i = 0; i < rt.options.rows.length; i++) sourceIndexMap.set(rt.options.rows[i]!, i);
+  const rowOrder = new Map<string, number>();
+  for (let i = 0; i < sourceRows.length; i++) {
+    const row = sourceRows[i]!;
+    const key = getTableDisplayRowKey(rt, row, sourceIndexMap.get(row) ?? i);
+    if (!rowOrder.has(key)) rowOrder.set(key, i);
+  }
+  const colOrder = new Map<string, number>();
+  getTableVisibleColumns(rt).forEach((col, idx) => colOrder.set(col.key, idx));
+
+  invalid.sort((a, b) => {
+    const ra = rowOrder.get(a.rowKey) ?? Number.MAX_SAFE_INTEGER;
+    const rb = rowOrder.get(b.rowKey) ?? Number.MAX_SAFE_INTEGER;
+    if (ra !== rb) return ra - rb;
+    const ca = colOrder.get(a.columnKey) ?? Number.MAX_SAFE_INTEGER;
+    const cb = colOrder.get(b.columnKey) ?? Number.MAX_SAFE_INTEGER;
+    if (ca !== cb) return ca - cb;
+    return a.rowKey.localeCompare(b.rowKey) || a.columnKey.localeCompare(b.columnKey);
+  });
+  return invalid;
+}
+
+export function focusFirstInvalidTableCell(
+  rt: TableRuntime,
+  hooks: TableCoordinatorHooks,
+  options?: { startEdit?: boolean }
+): TableCellCoords | null {
+  let visibleCols = getTableVisibleColumns(rt);
+  if (rt.rowEditSession && rt.rowEditSession.errors.size > 0) {
+    const session = rt.rowEditSession;
+    const colKey =
+      visibleCols.find((col) => session.errors.has(col.key))?.key ??
+      Array.from(session.errors.keys())[0];
+    if (!colKey) return null;
+    if (!visibleCols.some((col) => col.key === colKey)) {
+      hooks.setColumnVisibility(colKey, true);
+      visibleCols = getTableVisibleColumns(rt);
+    }
+    const displayIndex = findVisibleDisplayRowIndex(rt, session.rowKey);
+    if (displayIndex >= 0) {
+      revealEditTarget(rt, hooks, displayIndex, colKey, visibleCols);
+      rt.focusedDisplayIndex = displayIndex;
+    }
+    rt.focusedRowKey = session.rowKey;
+    const coords: TableCellCoords = { rowKey: session.rowKey, columnKey: colKey };
+    rt.activeCell = coords;
+    rt.rangeAnchor = coords;
+    rt.cellRanges = [{ start: coords, end: coords }];
+    hooks.renderVisibleRows();
+    const fields = rt.dom?.viewportEl?.querySelectorAll<HTMLElement>('[data-pt-row-edit-field]');
+    if (fields) {
+      for (const field of fields) {
+        if (field.dataset.ptRowEditField === colKey) {
+          field.focus();
+          break;
+        }
+      }
+    }
+    return coords;
+  }
+
+  const invalid = getInvalidTableDraftCells(rt);
+  if (invalid.length === 0) return null;
+  const target =
+    invalid.find((d) => visibleCols.some((col) => col.key === d.columnKey)) ?? invalid[0]!;
+
+  if (!visibleCols.some((col) => col.key === target.columnKey)) {
+    hooks.setColumnVisibility(target.columnKey, true);
+    visibleCols = getTableVisibleColumns(rt);
+  }
+
+  if (Boolean(rt.options.pagination) && !rt.remoteModel && rt.pageSize > 0) {
+    const sourceIndexMap = new Map<TableRow, number>();
+    for (let i = 0; i < rt.options.rows.length; i++) sourceIndexMap.set(rt.options.rows[i]!, i);
+    const procIdx = rt.processedRows.findIndex(
+      (row, idx) => getTableDisplayRowKey(rt, row, sourceIndexMap.get(row) ?? idx) === target.rowKey
+    );
+    if (procIdx >= 0) {
+      const targetPage = Math.floor(procIdx / rt.pageSize);
+      if (targetPage !== rt.currentPage) {
+        hooks.setPage(targetPage);
+      }
+    }
+  }
+
+  let displayIndex = findVisibleDisplayRowIndex(rt, target.rowKey);
+  if (displayIndex < 0 && !rt.remoteModel && (rt.groupBy || rt.options.treeData)) {
+    hooks.expandAllGroups();
+    displayIndex = findVisibleDisplayRowIndex(rt, target.rowKey);
+  }
+  if (displayIndex < 0) return null;
+
+  revealEditTarget(rt, hooks, displayIndex, target.columnKey, visibleCols);
+  rt.focusedDisplayIndex = displayIndex;
+  rt.focusedRowKey = target.rowKey;
+  const coords: TableCellCoords = { rowKey: target.rowKey, columnKey: target.columnKey };
+  rt.activeCell = coords;
+  rt.rangeAnchor = coords;
+  rt.cellRanges = [{ start: coords, end: coords }];
+
+  if (options?.startEdit !== false) {
+    hooks.startCellEdit(target.rowKey, target.columnKey);
+  } else {
+    hooks.renderVisibleRows();
+    rt.dom?.scrollerEl?.focus();
+  }
+  return coords;
+}
+
 export async function saveTableDrafts(rt: TableRuntime, hooks: TableCoordinatorHooks) {
   if (rt.remoteModel) {
     reportRemoteEditUnsupported(rt, hooks);
     return { savedRowKeys: [], rejectedRows: {}, validationErrors: 0 };
   }
+  rt.lastAnnouncedStatus = null;
   return commitDraftChanges({
     allDrafts: getTableDraftChanges(rt),
     draftChanges: rt.draftChanges,
@@ -565,6 +697,7 @@ export async function saveTableDrafts(rt: TableRuntime, hooks: TableCoordinatorH
       const id = ++rt.draftSaveSeq;
       rt.activeDraftSaveId = id;
       rt.savingDrafts = true;
+      rt.lastAnnouncedStatus = null;
       return id;
     },
     getActiveSaveId: () => rt.activeDraftSaveId,
@@ -575,6 +708,7 @@ export async function saveTableDrafts(rt: TableRuntime, hooks: TableCoordinatorH
       }
     },
     setStatusText: (text) => { rt.lastDraftStatusText = text; },
+    announceStatus: (text) => announceTableStatus(rt, text),
     findDataRowByKey: (rk) => findTableDataRowByKey(rt, rk),
     recomputeRows: hooks.recomputeRows,
     renderDraftBar: hooks.renderDraftBar,
@@ -597,6 +731,9 @@ export function renderTableDraftBarUi(rt: TableRuntime, hooks: TableCoordinatorH
       onDismissStatus: () => {
         rt.lastDraftStatusText = null;
         hooks.renderDraftBar();
+      },
+      onFocusFirstInvalidCell: () => {
+        hooks.focusFirstInvalidCell?.();
       },
     }
   );

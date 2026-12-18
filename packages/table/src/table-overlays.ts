@@ -23,6 +23,7 @@ export function renderTableDraftBar(
     onSaveDrafts: () => void;
     onDiscardDrafts: () => void;
     onDismissStatus: () => void;
+    onFocusFirstInvalidCell?: () => void;
   }
 ): void {
   const { drafts, lastDraftStatusText, savingDrafts } = state;
@@ -33,6 +34,7 @@ export function renderTableDraftBar(
   }
 
   draftBarEl.innerHTML = '';
+  draftBarEl.setAttribute('aria-label', messages.draftStatusRegion);
   draftBarEl.style.display = 'flex';
   const rowKeys = new Set(drafts.map((d) => d.rowKey));
   const valErrCount = drafts.filter((d) => d.validationError !== null).length;
@@ -40,15 +42,15 @@ export function renderTableDraftBar(
   const hasError = valErrCount > 0 || saveErrCount > 0;
 
   draftBarEl.style.border = hasError
-    ? '1px solid rgba(220, 38, 38, 0.35)'
+    ? '1px solid #ef4444'
     : drafts.length > 0
-      ? '1px solid rgba(217, 119, 6, 0.35)'
-      : '1px solid rgba(22, 163, 74, 0.35)';
+      ? '1px solid rgba(217, 119, 6, 0.45)'
+      : '1px solid rgba(22, 163, 74, 0.45)';
   draftBarEl.style.background = hasError
-    ? 'rgba(220, 38, 38, 0.08)'
+    ? 'color-mix(in srgb, #dc2626 12%, var(--pd-surface, #ffffff))'
     : drafts.length > 0
-      ? 'rgba(245, 158, 11, 0.1)'
-      : 'rgba(22, 163, 74, 0.08)';
+      ? 'color-mix(in srgb, #f59e0b 12%, var(--pd-surface, #ffffff))'
+      : 'color-mix(in srgb, #16a34a 10%, var(--pd-surface, #ffffff))';
 
   const msg = document.createElement('span');
   if (lastDraftStatusText) {
@@ -62,6 +64,17 @@ export function renderTableDraftBar(
   actions.style.gap = '6px';
 
   if (drafts.length > 0) {
+    if (hasError && callbacks.onFocusFirstInvalidCell) {
+      const goBtn = document.createElement('button');
+      goBtn.type = 'button';
+      goBtn.className = 'pd-btn';
+      goBtn.setAttribute('data-pt-draft-first-error', 'true');
+      goBtn.textContent = messages.goToFirstError;
+      goBtn.disabled = savingDrafts;
+      goBtn.addEventListener('click', callbacks.onFocusFirstInvalidCell);
+      actions.appendChild(goBtn);
+    }
+
     const saveBtn = document.createElement('button');
     saveBtn.type = 'button';
     saveBtn.className = 'pd-btn';

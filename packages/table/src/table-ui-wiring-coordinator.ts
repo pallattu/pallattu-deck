@@ -167,6 +167,7 @@ export function syncTablePanelsUi(rt: TableRuntime, hooks: TableCoordinatorHooks
     onClearAllFilters: hooks.clearAllFilters,
     onCommitRowEdit: () => { void hooks.commitRowEdit(); },
     onCancelRowEdit: hooks.cancelRowEdit,
+    onFocusFirstRowError: () => { hooks.focusFirstInvalidCell?.(); },
     onSelectSidePanel: hooks.setSideBarPanel,
     onSetColumnVisibility: hooks.setColumnVisibility,
     onMoveColumn: hooks.moveColumn,

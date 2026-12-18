@@ -112,6 +112,7 @@ export async function commitDraftChanges(params: {
   getActiveSaveId?: () => number | null;
   endSave?: (saveId: number) => void;
   setStatusText: (text: string | null) => void;
+  announceStatus?: (text: string | null) => void;
   findDataRowByKey: (rowKey: string) => { row: TableRow; index: number } | null;
   recomputeRows: () => void;
   renderDraftBar: () => void;
@@ -132,6 +133,7 @@ export async function commitDraftChanges(params: {
     const errText = messages.fixValidationErrors(validationErrors);
     params.setStatusText(errText);
     params.renderDraftBar();
+    params.announceStatus?.(errText);
     params.reportOperationError?.({
       operation: 'draft-save',
       reason: 'validation',
@@ -169,6 +171,7 @@ export async function commitDraftChanges(params: {
     }
     params.setStatusText(errMsg);
     params.renderDraftBar();
+    params.announceStatus?.(errMsg);
     params.renderVisibleRows();
     params.getOptions().onDraftsChange?.(params.getDraftChangesSnapshot());
     params.reportOperationError?.({
@@ -185,6 +188,17 @@ export async function commitDraftChanges(params: {
   params.setSaving(true);
   params.setStatusText(messages.draftSaving);
   params.renderDraftBar();
+
+  let didRenderOutcome = false;
+  const finishSaveState = () => {
+    if (!params.getActiveSaveId || params.getActiveSaveId() === saveId) {
+      if (params.endSave) {
+        params.endSave(saveId);
+      } else {
+        params.setSaving(false);
+      }
+    }
+  };
 
   const epoch = params.getDataEpoch();
   const isCurrentSave = () =>
@@ -276,6 +290,7 @@ export async function commitDraftChanges(params: {
 
     const savedRowKeys = Array.from(acceptedSet);
     const rejectedEntries = Object.entries(rejectedRows);
+    let announcementText: string | null = null;
     if (rejectedEntries.length > 0) {
       const summary = rejectedEntries.map(([rk, msg]) => messages.draftRowError(rk, msg)).join('; ');
       const errText =
@@ -283,6 +298,7 @@ export async function commitDraftChanges(params: {
           ? messages.draftsPartiallySaved(savedRowKeys.length, rejectedEntries.length, summary)
           : messages.draftRowsFailed(rejectedEntries.length, summary);
       params.setStatusText(errText);
+      announcementText = errText;
       params.reportOperationError?.({
         operation: 'draft-save',
         reason: 'rejected',
@@ -293,12 +309,17 @@ export async function commitDraftChanges(params: {
     } else if (draftChanges.size > 0) {
       params.setStatusText(null);
     } else {
-      params.setStatusText(messages.draftsSaved(savedRowKeys.length));
+      const savedText = messages.draftsSaved(savedRowKeys.length);
+      params.setStatusText(savedText);
+      announcementText = savedText;
     }
 
+    finishSaveState();
+    didRenderOutcome = true;
     params.renderDraftBar();
     params.renderVisibleRows();
     params.getOptions().onDraftsChange?.(params.getDraftChangesSnapshot());
+    if (announcementText) params.announceStatus?.(announcementText);
     return { savedRowKeys, rejectedRows, validationErrors: 0 };
   } catch (err) {
     if (!isCurrentSave()) {
@@ -320,6 +341,8 @@ export async function commitDraftChanges(params: {
     }
     const errText = messages.draftSaveError(msg);
     params.setStatusText(errText);
+    finishSaveState();
+    didRenderOutcome = true;
     params.renderDraftBar();
     params.renderVisibleRows();
     params.getOptions().onDraftsChange?.(params.getDraftChangesSnapshot());
@@ -331,15 +354,12 @@ export async function commitDraftChanges(params: {
       cause: err,
       rowKeys: Array.from(new Set(allDrafts.map((d) => d.rowKey))),
     });
+    params.announceStatus?.(errText);
     return { savedRowKeys: [], rejectedRows, validationErrors: 0 };
   } finally {
     if (!params.getActiveSaveId || params.getActiveSaveId() === saveId) {
-      if (params.endSave) {
-        params.endSave(saveId);
-      } else {
-        params.setSaving(false);
-      }
-      if (!params.isDestroyed()) {
+      finishSaveState();
+      if (!didRenderOutcome && !params.isDestroyed()) {
         params.renderDraftBar();
       }
     }

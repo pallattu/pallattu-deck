@@ -685,4 +685,347 @@ test.describe('Pallattu Table T5 workflows', () => {
     expect(result.abortedByNewQuery).toBe(true);
     expect(result.finalTotalRows).toBe(40);
   });
+
+  test('T5.5: associates rich editor errors with controls, jumps across pages by keyboard, and announces saves once in light and dark themes', async ({
+    page,
+  }) => {
+    const errors: string[] = [];
+    page.on('console', (msg) => {
+      if (msg.type() === 'error') errors.push(msg.text());
+    });
+    page.on('pageerror', (err) => errors.push(err.message));
+
+    await page.goto(ADAPTERS_HARNESS_URL);
+
+    // 1. Rich editors (autocomplete + textarea) accessibility & error linkage in light and dark themes
+    const richResult = await page.evaluate(async () => {
+      const { Table } = await import('/packages/table/src/index.ts');
+      const results: Array<Record<string, unknown>> = [];
+
+      for (const themeMode of ['light', 'dark'] as const) {
+        document.documentElement.dataset.theme = themeMode;
+        const themeTokens =
+          themeMode === 'dark'
+            ? {
+                bg: '#0f172a',
+                surface: '#1e293b',
+                surfaceSubtle: '#334155',
+                border: '#475569',
+                text: '#f8fafc',
+                textMuted: '#cbd5e1',
+                accent: '#3b82f6',
+              }
+            : {
+                bg: '#ffffff',
+                surface: '#ffffff',
+                surfaceSubtle: '#f8fafc',
+                border: '#cbd5e1',
+                text: '#0f172a',
+                textMuted: '#475569',
+                accent: '#2563eb',
+              };
+        for (const [k, v] of Object.entries(themeTokens)) {
+          const cssProp = `--pd-${k.replace(/[A-Z]/g, (m) => `-${m.toLowerCase()}`)}`;
+          document.documentElement.style.setProperty(cssProp, v);
+        }
+
+        const host = document.createElement('div');
+        host.style.cssText = 'height:240px;margin:12px;position:relative;';
+        document.body.appendChild(host);
+
+        const table = new Table(host, {
+          rows: [
+            { id: 'R-1', status: 'Open', notes: 'Approved item' },
+            { id: 'R-2', status: 'Blocked', notes: 'Review needed' },
+          ],
+          rowKey: 'id',
+          editable: true,
+          editMode: 'cell',
+          theme: themeTokens,
+          columns: [
+            { key: 'id', label: 'ID', width: 80 },
+            {
+              key: 'status',
+              label: 'Status',
+              width: 140,
+              editable: true,
+              editor: 'autocomplete',
+              editorOptions: ['Open', 'Closed', 'Pending'],
+              validate: (val) =>
+                ['Open', 'Closed', 'Pending'].includes(String(val))
+                  ? null
+                  : 'Choose Open, Closed, or Pending',
+            },
+            {
+              key: 'notes',
+              label: 'Notes',
+              width: 180,
+              editable: true,
+              editor: 'textarea',
+              validate: (val) => (String(val).trim().length >= 5 ? null : 'Notes must be at least 5 characters'),
+            },
+          ],
+        });
+
+        // Test autocomplete combobox ARIA & validation error badge
+        table.startCellEdit('R-1', 'status');
+        const combo = host.querySelector<HTMLInputElement>('input[role="combobox"]')!;
+        const initialControls = combo.getAttribute('aria-controls');
+        const initialExpanded = combo.getAttribute('aria-expanded');
+        const initialActive = combo.getAttribute('aria-activedescendant');
+        const hasControls = Boolean(initialControls && document.getElementById(initialControls));
+        const hasActiveDescendant = Boolean(initialActive && document.getElementById(initialActive));
+        combo.value = 'Unknown';
+        combo.dispatchEvent(new Event('input', { bubbles: true }));
+        combo.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+
+        const comboInvalid = combo.getAttribute('aria-invalid');
+        const comboDescId = combo.getAttribute('aria-describedby');
+        const comboErrEl = comboDescId ? document.getElementById(comboDescId) : null;
+        const comboErrRole = comboErrEl?.getAttribute('role');
+        const comboErrText = comboErrEl?.textContent?.trim() ?? '';
+        const comboErrColor = comboErrEl ? getComputedStyle(comboErrEl).color : '';
+        table.cancelCellEdit();
+
+        // Test textarea editor validation error & popup theme styling
+        table.startCellEdit('R-1', 'notes');
+        const textarea = document.querySelector<HTMLTextAreaElement>('[data-pt-editor-popup="textarea"] textarea')!;
+        textarea.value = 'Hi';
+        textarea.dispatchEvent(
+          new KeyboardEvent('keydown', { key: 'Enter', ctrlKey: true, bubbles: true })
+        );
+        const taInvalid = textarea.getAttribute('aria-invalid');
+        const taDescId = textarea.getAttribute('aria-describedby');
+        const taErrEl = taDescId ? document.getElementById(taDescId) : null;
+        const taErrText = taErrEl?.textContent?.trim() ?? '';
+        table.cancelCellEdit();
+
+        table.destroy();
+        host.remove();
+        results.push({
+          themeMode,
+          hasControls,
+          initialExpanded,
+          hasActiveDescendant,
+          comboInvalid,
+          comboErrRole,
+          comboErrText,
+          comboErrColor,
+          taInvalid,
+          taErrText,
+        });
+      }
+      return results;
+    });
+
+    for (const r of richResult) {
+      expect(r.hasControls).toBe(true);
+      expect(r.initialExpanded).toBe('true');
+      expect(r.hasActiveDescendant).toBe(true);
+      expect(r.comboInvalid).toBe('true');
+      expect(r.comboErrRole).toBe('alert');
+      expect(r.comboErrText).toBe('"Unknown" is not an allowed option.');
+      expect(r.taInvalid).toBe('true');
+      expect(r.taErrText).toBe('Notes must be at least 5 characters');
+    }
+    expect(richResult[0]!.comboErrColor).not.toBe(richResult[1]!.comboErrColor);
+
+    // 2. Cross-page keyboard recovery, single live announcement per save outcome, Retry Failed, and row-edit validation
+    await page.evaluate(async () => {
+      const { Table } = await import('/packages/table/src/index.ts');
+      document.documentElement.dataset.theme = 'light';
+      const host = document.createElement('div');
+      host.id = 't55-batch-host';
+      host.style.cssText = 'height:260px;margin:12px;';
+      document.body.appendChild(host);
+
+      let saveAttempt = 0;
+      const rows = [
+        { id: 'R-1', notes: 'Page one first', budget: 100 },
+        { id: 'R-2', notes: 'Page one second', budget: 200 },
+        { id: 'R-3', notes: 'Page two first', budget: 300 },
+        { id: 'R-4', notes: 'Page two second', budget: 400 },
+      ];
+      const table = new Table(host, {
+        rows,
+        rowKey: 'id',
+        editable: true,
+        editMode: 'batch',
+        pagination: { pageSize: 2, currentPage: 0 },
+        columns: [
+          { key: 'id', label: 'ID', width: 70 },
+          {
+            key: 'budget',
+            label: 'Budget',
+            width: 110,
+            editable: true,
+            editor: 'number',
+            validate: (v) => (Number(v) >= 0 ? null : 'Budget must be zero or more'),
+          },
+          {
+            key: 'notes',
+            label: 'Notes',
+            width: 180,
+            editable: true,
+            editor: 'textarea',
+            validate: (v) => (String(v).trim().length >= 3 ? null : 'At least 3 characters'),
+          },
+        ],
+        onSaveDrafts: async (drafts) => {
+          saveAttempt += 1;
+          const rejectedRows: Record<string, string> = {};
+          if (saveAttempt === 1) {
+            for (const d of drafts) {
+              if (d.rowKey === 'R-4') rejectedRows['R-4'] = 'Approval limit exceeded';
+            }
+          }
+          return {
+            acceptedRowKeys: drafts.map((d) => d.rowKey).filter((rk) => !rejectedRows[rk]),
+            rejectedRows,
+          };
+        },
+      });
+
+      // Stage valid draft on R-1 (page 1) and invalid draft on R-4 (page 2)
+      table.setPage(1);
+      table.startCellEdit('R-4', 'budget');
+      const editorOnPage2 = host.querySelector<HTMLInputElement>('[data-pt-row-key="R-4"] input')!;
+      editorOnPage2.value = '-25';
+      editorOnPage2.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+
+      // Return to page 1 so invalid cell is off-page
+      table.setPage(0);
+      table.startCellEdit('R-1', 'budget');
+      const editorOnPage1 = host.querySelector<HTMLInputElement>('[data-pt-row-key="R-1"] input')!;
+      editorOnPage1.value = '150';
+      editorOnPage1.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+
+      const announcements: string[] = [];
+      const announcer = host.querySelector<HTMLElement>('[data-pt-live-announcer="true"]')!;
+      const observer = new MutationObserver(() => {
+        const text = announcer.textContent?.trim();
+        if (text) announcements.push(text);
+      });
+      observer.observe(announcer, { childList: true, characterData: true, subtree: true });
+
+      (window as any).__t55 = { table, host, announcements, observer };
+    });
+
+    // Activate "Go to first error" button via keyboard (Enter) from page 1
+    const goToErrorBtn = page.locator('#t55-batch-host [data-pt-draft-first-error="true"]');
+    await expect(goToErrorBtn).toBeVisible();
+    await goToErrorBtn.focus();
+    await page.keyboard.press('Enter');
+
+    // Should navigate to page 2 and focus R-4 budget editor with linked error message
+    await expect(page.locator('#t55-batch-host [data-pt-row-key="R-4"]')).toBeVisible();
+    const focusedAfterJump = await page.evaluate(() => {
+      const active = document.activeElement as HTMLInputElement | null;
+      const errId = active?.getAttribute('aria-describedby');
+      return {
+        tag: active?.tagName,
+        invalid: active?.getAttribute('aria-invalid'),
+        errText: errId ? document.getElementById(errId)?.textContent?.trim() : null,
+      };
+    });
+    expect(focusedAfterJump).toEqual({
+      tag: 'INPUT',
+      invalid: 'true',
+      errText: 'Budget must be zero or more',
+    });
+
+    // Correct the invalid cell value with keyboard
+    await page.keyboard.press('ControlOrMeta+a');
+    await page.keyboard.type('450');
+    await page.keyboard.press('Enter');
+
+    // Save batch -> R-1 succeeds, R-4 fails on attempt 1 -> strictly 1 live announcement
+    await page.locator('#t55-batch-host [data-pt-draft-save="true"]').click();
+    await expect(page.locator('#t55-batch-host [data-pt-draft-save="true"]')).toHaveText('Retry Failed');
+
+    const afterPartial = await page.evaluate(() => {
+      const s = (window as any).__t55;
+      return {
+        announcements: [...s.announcements],
+        invalidCells: s.table.getInvalidDraftCells().map((d: any) => `${d.rowKey}:${d.saveError}`),
+      };
+    });
+    expect(afterPartial.announcements).toHaveLength(1);
+    expect(afterPartial.announcements[0]).toContain('Saved 1 row');
+    expect(afterPartial.announcements[0]).toContain('1 failed');
+    expect(afterPartial.invalidCells).toEqual(['R-4:Approval limit exceeded']);
+
+    // Retry Failed -> succeeds, strictly 1 additional live announcement, drafts cleared
+    await page.evaluate(() => {
+      (window as any).__t55.announcements.length = 0;
+    });
+    await page.locator('#t55-batch-host [data-pt-draft-save="true"]').click();
+    await expect(page.locator('#t55-batch-host [data-pt-draft-save="true"]')).toHaveCount(0);
+
+    const afterRetry = await page.evaluate(() => {
+      const s = (window as any).__t55;
+      const a = [...s.announcements];
+      s.observer.disconnect();
+      s.table.destroy();
+      s.host.remove();
+      delete (window as any).__t55;
+      return a;
+    });
+    expect(afterRetry).toHaveLength(1);
+    expect(afterRetry[0]).toContain('Saved 1');
+
+    // 3. Row-edit validation ARIA association and "Go to first error" button
+    const rowEditResult = await page.evaluate(async () => {
+      const { Table } = await import('/packages/table/src/index.ts');
+      const host = document.createElement('div');
+      host.style.cssText = 'height:220px;margin:12px;';
+      document.body.appendChild(host);
+
+      const table = new Table(host, {
+        rows: [{ id: 'RE-1', amount: 50, notes: 'ok' }],
+        rowKey: 'id',
+        editable: true,
+        editMode: 'row',
+        columns: [
+          { key: 'id', label: 'ID', width: 70 },
+          {
+            key: 'amount',
+            label: 'Amount',
+            width: 110,
+            editable: true,
+            editor: 'number',
+            validate: (v) => (Number(v) >= 10 ? null : 'Minimum is 10'),
+          },
+          { key: 'notes', label: 'Notes', width: 120, editable: true },
+        ],
+      });
+
+      table.startRowEdit('RE-1', 'notes');
+      const amountInput = host.querySelector<HTMLInputElement>('[data-pt-row-edit-field="amount"]')!;
+      amountInput.value = '2';
+      amountInput.dispatchEvent(new Event('input', { bubbles: true }));
+      await table.commitRowEdit();
+
+      const firstErrBtn = host.querySelector<HTMLButtonElement>('[data-pt-row-edit-first-error="true"]');
+      firstErrBtn?.click();
+
+      const focusedEl = document.activeElement as HTMLElement | null;
+      const focusedField = focusedEl?.getAttribute('data-pt-row-edit-field');
+      const invalidAttr = focusedEl?.getAttribute('aria-invalid');
+      const descId = focusedEl?.getAttribute('aria-describedby');
+      const errBadge = descId ? document.getElementById(descId)?.textContent?.trim() : null;
+
+      table.destroy();
+      host.remove();
+      return { focusedField, invalidAttr, errBadge };
+    });
+
+    expect(rowEditResult).toEqual({
+      focusedField: 'amount',
+      invalidAttr: 'true',
+      errBadge: 'Minimum is 10',
+    });
+
+    expect(errors).toEqual([]);
+  });
 });

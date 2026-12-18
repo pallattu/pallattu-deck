@@ -751,7 +751,10 @@ function renderTableViewportInner(ctx: TableViewportContext): void {
         });
         cell.appendChild(rowInput);
         if (col.key === ctx.activeCell?.columnKey) {
-          focusEditorFn = () => rowInput.focus();
+          const focusTarget = rowInput.matches('input, select, textarea, button')
+            ? rowInput
+            : rowInput.querySelector<HTMLElement>('[data-pt-row-edit-field]') ?? rowInput;
+          focusEditorFn = () => focusTarget.focus();
         }
       } else if (isEditing && canEdit) {
         if (
@@ -771,6 +774,7 @@ function renderTableViewportInner(ctx: TableViewportContext): void {
                 ctx.onEditorCommit(actionRowKey, col.key, nextValue, move),
               cancel: () => ctx.onEditorCancel(),
               allowInvalidCommit: ctx.options.editMode === 'batch',
+              validationError: draft?.validationError ?? draft?.saveError ?? null,
             },
             ctx.messages,
             {

@@ -19,6 +19,8 @@ import {
   deleteTableRows,
   discardTableDrafts,
   flashTableCells,
+  focusFirstInvalidTableCell,
+  getInvalidTableDraftCells,
   getTableDraftChanges,
   redoTableEdit,
   renderTableDraftBarUi,
@@ -408,6 +410,7 @@ export class Table {
       startRowEdit: (rk, ck) => this.startRowEdit(rk, ck),
       cancelRowEdit: () => this.cancelRowEdit(),
       commitRowEdit: () => this.commitRowEdit(),
+      focusFirstInvalidCell: (opts) => this.focusFirstInvalidCell(opts),
       addRow: (r) => this.addRow(r),
       deleteRows: (keys) => this.deleteRows(keys),
       focusDisplayIndex: (i, ext) => focusTableDisplayIndex(this.rt, this.hooks, i, ext),
@@ -802,6 +805,10 @@ export class Table {
   get canUndoEdit(): boolean { return this.rt.editHistory.canUndo; }
   get canRedoEdit(): boolean { return this.rt.editHistory.canRedo; }
   getDraftChanges(): TableDraftCellChange[] { return getTableDraftChanges(this.rt); }
+  getInvalidDraftCells(): TableDraftCellChange[] { return getInvalidTableDraftCells(this.rt); }
+  focusFirstInvalidCell(options?: { startEdit?: boolean }): TableCellCoords | null {
+    return focusFirstInvalidTableCell(this.rt, this.hooks, options);
+  }
   hasDraftChanges(): boolean { return this.rt.draftChanges.size > 0; }
   discardDrafts(): void { discardTableDrafts(this.rt, this.hooks); }
   async saveDrafts() { return saveTableDrafts(this.rt, this.hooks); }

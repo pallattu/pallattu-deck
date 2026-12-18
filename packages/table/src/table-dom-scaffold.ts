@@ -29,6 +29,7 @@ export interface TableDomScaffold {
   paginationEl: HTMLElement;
   pinnedRecordsEl: HTMLElement;
   rowActionStatus: HTMLElement;
+  liveAnnouncerEl: HTMLElement;
 }
 
 /** Creates and wires the standalone Table DOM skeleton with accessibility roles and fallback tokens. */
@@ -98,8 +99,8 @@ export function createTableDomScaffold(messages: ResolvedTableMessages): TableDo
   const draftBarEl = document.createElement('div');
   draftBarEl.className = 'pt-table-draft-bar';
   draftBarEl.setAttribute('data-pt-draft-bar', 'true');
-  draftBarEl.setAttribute('role', 'status');
-  draftBarEl.setAttribute('aria-live', 'polite');
+  draftBarEl.setAttribute('role', 'region');
+  draftBarEl.setAttribute('aria-label', messages.draftStatusRegion);
   draftBarEl.style.display = 'none';
   draftBarEl.style.alignItems = 'center';
   draftBarEl.style.justifyContent = 'space-between';
@@ -236,6 +237,14 @@ export function createTableDomScaffold(messages: ResolvedTableMessages): TableDo
   const rowActionStatus = document.createElement('span');
   rowActionStatus.setAttribute('role', 'status');
 
+  const liveAnnouncerEl = document.createElement('div');
+  liveAnnouncerEl.setAttribute('data-pt-live-announcer', 'true');
+  liveAnnouncerEl.setAttribute('role', 'status');
+  liveAnnouncerEl.setAttribute('aria-live', 'polite');
+  liveAnnouncerEl.setAttribute('aria-atomic', 'true');
+  liveAnnouncerEl.style.cssText =
+    'position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap';
+
   rootEl.append(
     controlsEl,
     groupPanelEl,
@@ -248,7 +257,8 @@ export function createTableDomScaffold(messages: ResolvedTableMessages): TableDo
     pinnedRecordsEl,
     bodyWrapEl,
     paginationEl,
-    statusBarEl
+    statusBarEl,
+    liveAnnouncerEl
   );
 
   return {
@@ -278,5 +288,6 @@ export function createTableDomScaffold(messages: ResolvedTableMessages): TableDo
     paginationEl,
     pinnedRecordsEl,
     rowActionStatus,
+    liveAnnouncerEl,
   };
 }

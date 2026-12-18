@@ -285,6 +285,8 @@ export interface TableCellEditorContext extends TableCellRenderContext {
   cancel: () => void;
   /** When true (batch draft mode), editors forward invalid values to commit() so drafts can be reviewed together. */
   allowInvalidCommit?: boolean;
+  /** Initial validation or save error associated with the cell when opening an editor. */
+  validationError?: string | null;
   /** Initial printable character when editing started via type-to-edit. */
   initialChar?: string;
   /** Commits the current editor value and moves focus to an adjacent editable cell. */

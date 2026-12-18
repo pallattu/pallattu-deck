@@ -108,6 +108,32 @@ export function buildRowEditChanges(
   return changes;
 }
 
+let nextRowEditErrorId = 0;
+
+function createRowEditFeedback(columnKey: string): HTMLElement {
+  const span = document.createElement('span');
+  span.id = `pt-row-edit-err-${++nextRowEditErrorId}`;
+  span.dataset.ptRowEditError = columnKey;
+  span.setAttribute('role', 'alert');
+  span.style.cssText =
+    'position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap';
+  return span;
+}
+
+function syncRowEditError(control: HTMLElement, feedback: HTMLElement, err: string | undefined): void {
+  if (err) {
+    control.title = err;
+    control.setAttribute('aria-invalid', 'true');
+    control.setAttribute('aria-describedby', feedback.id);
+    feedback.textContent = err;
+  } else {
+    control.removeAttribute('title');
+    control.removeAttribute('aria-invalid');
+    control.removeAttribute('aria-describedby');
+    feedback.textContent = '';
+  }
+}
+
 export function renderRowEditInput(params: {
   column: TableColumn;
   session: RowEditSession;
@@ -122,7 +148,10 @@ export function renderRowEditInput(params: {
     : getTableCellValue(session.originalRow, column);
   const editorType = resolveEditorType(column, currentVal);
   const err = session.errors.get(column.key);
-  const borderColor = err ? '#dc2626' : 'var(--pd-accent, #2563eb)';
+  const borderColor = err ? '#ef4444' : 'var(--pd-accent, #2563eb)';
+  const wrap = document.createElement('span');
+  wrap.style.cssText = 'display:block;width:100%';
+  const feedback = createRowEditFeedback(column.key);
 
   if (editorType === 'boolean') {
     const chk = document.createElement('input');
@@ -130,7 +159,11 @@ export function renderRowEditInput(params: {
     chk.checked = Boolean(currentVal);
     chk.dataset.ptRowEditField = column.key;
     chk.setAttribute('aria-label', messages.editCell(column.label ?? column.key));
-    chk.addEventListener('change', () => params.onFieldChange(column.key, chk.checked));
+    syncRowEditError(chk, feedback, err);
+    chk.addEventListener('change', () => {
+      params.onFieldChange(column.key, chk.checked);
+      syncRowEditError(chk, feedback, session.errors.get(column.key));
+    });
     chk.addEventListener('keydown', (ev) => {
       ev.stopPropagation();
       if (ev.key === 'Enter') {
@@ -141,7 +174,8 @@ export function renderRowEditInput(params: {
         params.onCancel();
       }
     });
-    return chk;
+    wrap.append(chk, feedback);
+    return wrap;
   }
 
   if (editorType === 'select' || editorType === 'autocomplete') {
@@ -158,7 +192,13 @@ export function renderRowEditInput(params: {
       if (String(currentVal ?? '') === val) optionEl.selected = true;
       select.appendChild(optionEl);
     }
-    select.addEventListener('change', () => params.onFieldChange(column.key, select.value));
+    syncRowEditError(select, feedback, err);
+    select.addEventListener('change', () => {
+      params.onFieldChange(column.key, select.value);
+      const nextErr = session.errors.get(column.key);
+      select.style.borderColor = nextErr ? '#ef4444' : 'var(--pd-accent, #2563eb)';
+      syncRowEditError(select, feedback, nextErr);
+    });
     select.addEventListener('keydown', (ev) => {
       ev.stopPropagation();
       if (ev.key === 'Enter') {
@@ -169,7 +209,8 @@ export function renderRowEditInput(params: {
         params.onCancel();
       }
     });
-    return select;
+    wrap.append(select, feedback);
+    return wrap;
   }
 
   const input = document.createElement('input');
@@ -177,29 +218,19 @@ export function renderRowEditInput(params: {
   input.dataset.ptRowEditField = column.key;
   input.setAttribute('aria-label', messages.editCell(column.label ?? column.key));
   input.value = currentVal === null || currentVal === undefined ? '' : String(currentVal);
-  if (err) {
-    input.title = err;
-    input.setAttribute('aria-invalid', 'true');
-  }
+  syncRowEditError(input, feedback, err);
   input.style.cssText = `width:100%;box-sizing:border-box;padding:2px 6px;font-size:12px;border:1px solid ${borderColor};border-radius:4px;background:var(--pd-surface, #ffffff);color:var(--pd-text, #0f172a)`;
   input.addEventListener('input', () => {
     const parsed = parseValueForColumn(input.value, column, session.originalRow, currentVal, messages);
     if (parsed.ok) {
       params.onFieldChange(column.key, parsed.value);
       const nextErr = session.errors.get(column.key);
-      input.style.borderColor = nextErr ? '#dc2626' : 'var(--pd-accent, #2563eb)';
-      if (nextErr) {
-        input.title = nextErr;
-        input.setAttribute('aria-invalid', 'true');
-      } else {
-        input.removeAttribute('title');
-        input.removeAttribute('aria-invalid');
-      }
+      input.style.borderColor = nextErr ? '#ef4444' : 'var(--pd-accent, #2563eb)';
+      syncRowEditError(input, feedback, nextErr);
     } else {
       session.errors.set(column.key, parsed.error);
-      input.style.borderColor = '#dc2626';
-      input.title = parsed.error;
-      input.setAttribute('aria-invalid', 'true');
+      input.style.borderColor = '#ef4444';
+      syncRowEditError(input, feedback, parsed.error);
     }
   });
   input.addEventListener('keydown', (ev) => {
@@ -212,14 +243,15 @@ export function renderRowEditInput(params: {
       params.onCancel();
     }
   });
-  return input;
+  wrap.append(input, feedback);
+  return wrap;
 }
 
 export function renderRowEditBar(
   barEl: HTMLElement,
   session: RowEditSession | null,
   messages: ResolvedTableMessages,
-  callbacks: { onSave: () => void; onCancel: () => void }
+  callbacks: { onSave: () => void; onCancel: () => void; onFocusFirstError?: () => void }
 ): void {
   if (!session) {
     barEl.style.display = 'none';
@@ -229,9 +261,9 @@ export function renderRowEditBar(
   barEl.innerHTML = '';
   barEl.style.display = 'flex';
   const errCount = session.errors.size;
-  barEl.style.border = errCount > 0 ? '1px solid rgba(220, 38, 38, 0.35)' : '1px solid var(--pd-accent, #2563eb)';
+  barEl.style.border = errCount > 0 ? '1px solid #ef4444' : '1px solid var(--pd-accent, #2563eb)';
   barEl.style.background =
-    errCount > 0 ? 'rgba(220, 38, 38, 0.08)' : 'color-mix(in srgb, var(--pd-accent, #2563eb) 8%, var(--pd-surface, #ffffff))';
+    errCount > 0 ? 'color-mix(in srgb, #dc2626 10%, var(--pd-surface, #ffffff))' : 'color-mix(in srgb, var(--pd-accent, #2563eb) 8%, var(--pd-surface, #ffffff))';
 
   const status = document.createElement('span');
   status.textContent =
@@ -241,6 +273,15 @@ export function renderRowEditBar(
 
   const actions = document.createElement('div');
   actions.style.cssText = 'display:flex;gap:6px';
+  if (errCount > 0 && callbacks.onFocusFirstError) {
+    const firstErrBtn = document.createElement('button');
+    firstErrBtn.type = 'button';
+    firstErrBtn.className = 'pd-btn';
+    firstErrBtn.dataset.ptRowEditFirstError = 'true';
+    firstErrBtn.textContent = messages.goToFirstError;
+    firstErrBtn.addEventListener('click', callbacks.onFocusFirstError);
+    actions.append(firstErrBtn);
+  }
   const saveBtn = document.createElement('button');
   saveBtn.type = 'button';
   saveBtn.className = 'pd-btn';

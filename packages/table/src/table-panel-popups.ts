@@ -78,6 +78,7 @@ export interface TableWorkspacePanelsDeps {
   onClearAllFilters: () => void;
   onCommitRowEdit: () => void;
   onCancelRowEdit: () => void;
+  onFocusFirstRowError?: () => void;
   onSelectSidePanel: (panel: TableSideBarPanelId | null) => void;
   onSetColumnVisibility: (key: string, visible: boolean) => void;
   onMoveColumn: (key: string, toIndex: number) => void;
@@ -162,6 +163,7 @@ export function syncTableWorkspacePanels(deps: TableWorkspacePanelsDeps): void {
   renderRowEditBar(deps.rowEditBarEl, deps.rowEditSession, deps.messages, {
     onSave: deps.onCommitRowEdit,
     onCancel: deps.onCancelRowEdit,
+    onFocusFirstError: deps.onFocusFirstRowError,
   });
 
   renderSideBar(deps.sideBarEl, {

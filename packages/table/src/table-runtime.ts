@@ -100,6 +100,7 @@ export interface TableRuntime {
   draftSaveSeq: number;
   activeDraftSaveId: number | null;
   lastDraftStatusText: string | null;
+  lastAnnouncedStatus: string | null;
   savingDrafts: boolean;
   lastFailedBatch: TableCellChange[] | null;
   lastFailedBatchEpoch: number | null;
@@ -245,6 +246,7 @@ export interface TableCoordinatorHooks {
   startRowEdit: (rowKey: string, columnKey?: string) => boolean;
   cancelRowEdit: () => void;
   commitRowEdit: () => Promise<boolean>;
+  focusFirstInvalidCell?: (options?: { startEdit?: boolean }) => TableCellCoords | null;
   addRow: (row?: TableRow) => Promise<TableRow | null>;
   deleteRows: (rowKeys?: string[]) => Promise<number>;
   focusDisplayIndex: (index: number, extendRange?: boolean) => void;
@@ -336,6 +338,7 @@ export function createTableRuntimeState(
     draftSaveSeq: 0,
     activeDraftSaveId: null,
     lastDraftStatusText: null,
+    lastAnnouncedStatus: null,
     savingDrafts: false,
     lastFailedBatch: null,
     lastFailedBatchEpoch: null,

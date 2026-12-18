@@ -2,6 +2,46 @@ import { parseValueForColumn, resolveEditorType } from './edit-engine.js';
 import type { ResolvedTableMessages } from './messages.js';
 import type { TableCellEditorContext, TableCellEditorInstance } from './types.js';
 
+let nextEditorId = 0;
+
+function createErrorBadge(id: string, visible: boolean): HTMLElement {
+  const el = document.createElement(visible ? 'div' : 'span');
+  el.id = id;
+  el.setAttribute('role', 'alert');
+  el.dataset.ptEditorError = 'true';
+  if (visible) {
+    el.style.cssText =
+      'display:none;margin-top:2px;padding:3px 6px;border-radius:4px;font-size:11px;line-height:1.35;border:1px solid #ef4444;background:color-mix(in srgb, #dc2626 14%, var(--pd-surface, #ffffff));color:var(--pd-text, #0f172a)';
+  } else {
+    el.style.cssText =
+      'position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap';
+  }
+  return el;
+}
+
+function setControlError(control: HTMLElement, errorEl: HTMLElement, message: string, visible = false): void {
+  control.style.borderColor = '#ef4444';
+  control.title = message;
+  control.setAttribute('aria-invalid', 'true');
+  control.setAttribute('aria-describedby', errorEl.id);
+  errorEl.textContent = message;
+  if (visible) errorEl.style.display = 'block';
+}
+
+function clearControlError(
+  control: HTMLElement,
+  errorEl: HTMLElement,
+  defaultBorder = 'var(--pd-accent, #2563eb)',
+  visible = false
+): void {
+  control.style.borderColor = defaultBorder;
+  control.removeAttribute('title');
+  control.removeAttribute('aria-invalid');
+  control.removeAttribute('aria-describedby');
+  errorEl.textContent = '';
+  if (visible) errorEl.style.display = 'none';
+}
+
 export interface BuiltinCellEditorInstance extends TableCellEditorInstance {
   reposition?: () => void;
   setPopupVisible?: (visible: boolean) => void;
@@ -45,11 +85,31 @@ export function createBuiltinCellEditor(
     );
 
   if (editorType === 'boolean') {
+    const errId = `pt-editor-err-${++nextEditorId}`;
+    const feedback = createErrorBadge(errId, false);
     const input = document.createElement('input');
     input.type = 'checkbox';
     input.checked = Boolean(ctx.value);
     input.setAttribute('aria-label', editorLabel);
-    input.addEventListener('change', () => safeCommit(input.checked));
+    const field = document.createElement('span');
+    field.style.cssText = 'display:inline-flex;align-items:center';
+    field.append(input, feedback);
+
+    const tryCommit = (move?: 'nextCol' | 'prevCol' | 'nextRow' | 'prevRow') => {
+      if (settled) return;
+      const validationErr = ctx.column.validate?.(input.checked, ctx);
+      if (validationErr && !ctx.allowInvalidCommit) {
+        setControlError(input, feedback, validationErr, false);
+        return;
+      }
+      safeCommit(input.checked, move);
+    };
+
+    if (ctx.validationError) setControlError(input, feedback, ctx.validationError, false);
+    input.addEventListener('change', () => {
+      clearControlError(input, feedback);
+      tryCommit();
+    });
     input.addEventListener('keydown', (ev) => {
       ev.stopPropagation();
       if (ev.key === 'Escape') {
@@ -57,14 +117,14 @@ export function createBuiltinCellEditor(
         safeCancel();
       } else if (ev.key === 'Enter') {
         ev.preventDefault();
-        safeCommit(input.checked, extra?.enterNavigatesVertically ? 'nextRow' : undefined);
+        tryCommit(extra?.enterNavigatesVertically ? 'nextRow' : undefined);
       } else if (ev.key === 'Tab') {
         ev.preventDefault();
-        safeCommit(input.checked, ev.shiftKey ? 'prevCol' : 'nextCol');
+        tryCommit(ev.shiftKey ? 'prevCol' : 'nextCol');
       }
     });
     return {
-      element: input,
+      element: field,
       focus: () => input.focus(),
       getValue: () => input.checked,
       destroy: () => {
@@ -74,10 +134,15 @@ export function createBuiltinCellEditor(
   }
 
   if (editorType === 'select') {
+    const errId = `pt-editor-err-${++nextEditorId}`;
+    const feedback = createErrorBadge(errId, false);
     const select = document.createElement('select');
     select.setAttribute('aria-label', editorLabel);
     select.style.cssText =
       'width:100%;box-sizing:border-box;padding:2px 4px;font-size:12px;border:1px solid var(--pd-accent, #2563eb);border-radius:4px;background:var(--pd-surface, #ffffff);color:var(--pd-text, #0f172a)';
+    const field = document.createElement('span');
+    field.style.width = '100%';
+    field.append(select, feedback);
 
     for (const opt of normalizeOptions()) {
       const el = document.createElement('option');
@@ -87,7 +152,21 @@ export function createBuiltinCellEditor(
       select.appendChild(el);
     }
 
-    select.addEventListener('change', () => safeCommit(select.value));
+    const tryCommit = (move?: 'nextCol' | 'prevCol' | 'nextRow' | 'prevRow') => {
+      if (settled) return;
+      const validationErr = ctx.column.validate?.(select.value, ctx);
+      if (validationErr && !ctx.allowInvalidCommit) {
+        setControlError(select, feedback, validationErr, false);
+        return;
+      }
+      safeCommit(select.value, move);
+    };
+
+    if (ctx.validationError) setControlError(select, feedback, ctx.validationError, false);
+    select.addEventListener('change', () => {
+      clearControlError(select, feedback);
+      tryCommit();
+    });
     select.addEventListener('keydown', (ev) => {
       ev.stopPropagation();
       if (ev.key === 'Escape') {
@@ -95,15 +174,15 @@ export function createBuiltinCellEditor(
         safeCancel();
       } else if (ev.key === 'Enter') {
         ev.preventDefault();
-        safeCommit(select.value, extra?.enterNavigatesVertically ? 'nextRow' : undefined);
+        tryCommit(extra?.enterNavigatesVertically ? 'nextRow' : undefined);
       } else if (ev.key === 'Tab') {
         ev.preventDefault();
-        safeCommit(select.value, ev.shiftKey ? 'prevCol' : 'nextCol');
+        tryCommit(ev.shiftKey ? 'prevCol' : 'nextCol');
       }
     });
 
     return {
-      element: select,
+      element: field,
       focus: () => select.focus(),
       getValue: () => select.value,
       destroy: () => {
@@ -113,6 +192,7 @@ export function createBuiltinCellEditor(
   }
 
   if (editorType === 'textarea') {
+    const errId = `pt-editor-err-${++nextEditorId}`;
     const anchor = document.createElement('span');
     anchor.style.cssText = 'display:block;width:100%;height:100%';
     anchor.textContent = ctx.value === null || ctx.value === undefined ? '' : String(ctx.value);
@@ -120,7 +200,7 @@ export function createBuiltinCellEditor(
     const popup = document.createElement('div');
     popup.dataset.ptEditorPopup = 'textarea';
     popup.style.cssText =
-      'position:fixed;z-index:85;padding:6px;border-radius:6px;border:1px solid var(--pd-accent, #2563eb);background:var(--pd-surface, #ffffff);box-shadow:0 8px 24px rgba(15,23,42,0.18);display:flex;flex-direction:column;gap:4px';
+      'position:fixed;z-index:85;padding:6px;border-radius:6px;border:1px solid var(--pd-accent, #2563eb);background:var(--pd-surface, #ffffff);color:var(--pd-text, #0f172a);box-shadow:0 8px 24px rgba(15,23,42,0.18);display:flex;flex-direction:column;gap:4px';
 
     const textarea = document.createElement('textarea');
     textarea.setAttribute('aria-label', editorLabel);
@@ -133,26 +213,30 @@ export function createBuiltinCellEditor(
           : String(ctx.value);
     textarea.style.cssText =
       'width:240px;min-height:68px;box-sizing:border-box;padding:4px 6px;font-size:12px;font-family:inherit;border:1px solid var(--pd-border, #cbd5e1);border-radius:4px;background:var(--pd-surface, #ffffff);color:var(--pd-text, #0f172a)';
-    popup.appendChild(textarea);
+    const feedback = createErrorBadge(errId, true);
+    popup.append(textarea, feedback);
 
     const tryCommit = (move?: 'nextCol' | 'prevCol' | 'nextRow' | 'prevRow') => {
       if (settled) return;
       const parsed = parseRaw(textarea.value);
-      if (!parsed.ok) return;
+      if (!parsed.ok) {
+        setControlError(textarea, feedback, parsed.error, true);
+        return;
+      }
       const err = ctx.column.validate?.(parsed.value, ctx);
       if (err && !ctx.allowInvalidCommit) {
-        textarea.style.borderColor = '#dc2626';
-        textarea.title = err;
-        textarea.setAttribute('aria-invalid', 'true');
+        setControlError(textarea, feedback, err, true);
         return;
       }
       safeCommit(parsed.value, move);
     };
 
+    if (ctx.validationError) {
+      setControlError(textarea, feedback, ctx.validationError, true);
+    }
+
     textarea.addEventListener('input', () => {
-      textarea.style.borderColor = 'var(--pd-border, #cbd5e1)';
-      textarea.removeAttribute('title');
-      textarea.removeAttribute('aria-invalid');
+      clearControlError(textarea, feedback, 'var(--pd-border, #cbd5e1)', true);
     });
     textarea.addEventListener('keydown', (ev) => {
       ev.stopPropagation();
@@ -202,11 +286,17 @@ export function createBuiltinCellEditor(
   }
 
   if (editorType === 'autocomplete') {
+    const baseId = ++nextEditorId;
+    const errId = `pt-editor-err-${baseId}`;
+    const listboxId = `pt-editor-listbox-${baseId}`;
+
     const input = document.createElement('input');
     input.type = 'text';
     input.setAttribute('aria-label', editorLabel);
     input.setAttribute('role', 'combobox');
     input.setAttribute('aria-autocomplete', 'list');
+    input.setAttribute('aria-controls', listboxId);
+    input.setAttribute('aria-expanded', 'true');
     input.value =
       ctx.initialChar !== undefined
         ? ctx.initialChar
@@ -216,11 +306,18 @@ export function createBuiltinCellEditor(
     input.style.cssText =
       'width:100%;box-sizing:border-box;padding:2px 6px;font-size:12px;border:1px solid var(--pd-accent, #2563eb);border-radius:4px;background:var(--pd-surface, #ffffff);color:var(--pd-text, #0f172a)';
 
+    const popup = document.createElement('div');
+    popup.dataset.ptEditorPopup = 'autocomplete';
+    popup.style.cssText =
+      'position:fixed;z-index:85;max-height:200px;overflow:auto;min-width:160px;padding:4px;border-radius:6px;border:1px solid var(--pd-border, #cbd5e1);background:var(--pd-surface, #ffffff);color:var(--pd-text, #0f172a);box-shadow:0 8px 20px rgba(15,23,42,0.16);display:flex;flex-direction:column;gap:4px';
+
     const listbox = document.createElement('div');
+    listbox.id = listboxId;
     listbox.setAttribute('role', 'listbox');
-    listbox.dataset.ptEditorPopup = 'autocomplete';
-    listbox.style.cssText =
-      'position:fixed;z-index:85;max-height:160px;overflow:auto;min-width:160px;padding:4px;border-radius:6px;border:1px solid var(--pd-border, #cbd5e1);background:var(--pd-surface, #ffffff);color:var(--pd-text, #0f172a);box-shadow:0 8px 20px rgba(15,23,42,0.16);display:flex;flex-direction:column;gap:2px';
+    listbox.style.cssText = 'display:flex;flex-direction:column;gap:2px';
+
+    const feedback = createErrorBadge(errId, true);
+    popup.append(listbox, feedback);
 
     const opts = normalizeOptions();
     let activeIdx = 0;
@@ -234,16 +331,23 @@ export function createBuiltinCellEditor(
         : opts;
       if (activeIdx >= filtered.length) activeIdx = Math.max(0, filtered.length - 1);
       listbox.innerHTML = '';
+      if (filtered.length === 0) {
+        input.removeAttribute('aria-activedescendant');
+      }
       filtered.forEach((opt, idx) => {
         const item = document.createElement('div');
+        const optId = `${listboxId}-opt-${idx}`;
+        item.id = optId;
         item.setAttribute('role', 'option');
-        item.setAttribute('aria-selected', String(idx === activeIdx));
+        const isActive = idx === activeIdx;
+        item.setAttribute('aria-selected', String(isActive));
+        if (isActive) input.setAttribute('aria-activedescendant', optId);
         item.textContent = opt.label;
-        item.style.cssText = `padding:4px 8px;border-radius:4px;font-size:12px;cursor:pointer;background:${idx === activeIdx ? 'color-mix(in srgb, var(--pd-accent, #2563eb) 14%, transparent)' : 'transparent'}`;
+        item.style.cssText = `padding:4px 8px;border-radius:4px;font-size:12px;cursor:pointer;background:${isActive ? 'color-mix(in srgb, var(--pd-accent, #2563eb) 14%, transparent)' : 'transparent'}`;
         item.addEventListener('mousedown', (ev) => {
           ev.preventDefault();
           input.value = opt.value;
-          safeCommit(opt.value);
+          tryCommit();
         });
         listbox.appendChild(item);
       });
@@ -253,25 +357,23 @@ export function createBuiltinCellEditor(
       if (settled) return;
       const parsed = parseRaw(input.value);
       if (!parsed.ok) {
-        input.style.borderColor = '#dc2626';
-        input.title = parsed.error;
-        input.setAttribute('aria-invalid', 'true');
+        setControlError(input, feedback, parsed.error, true);
         return;
       }
       const err = ctx.column.validate?.(parsed.value, ctx);
       if (err && !ctx.allowInvalidCommit) {
-        input.style.borderColor = '#dc2626';
-        input.title = err;
-        input.setAttribute('aria-invalid', 'true');
+        setControlError(input, feedback, err, true);
         return;
       }
       safeCommit(parsed.value, move);
     };
 
+    if (ctx.validationError) {
+      setControlError(input, feedback, ctx.validationError, true);
+    }
+
     input.addEventListener('input', () => {
-      input.style.borderColor = 'var(--pd-accent, #2563eb)';
-      input.removeAttribute('title');
-      input.removeAttribute('aria-invalid');
+      clearControlError(input, feedback, 'var(--pd-accent, #2563eb)', true);
       hasTyped = true;
       activeIdx = 0;
       renderList();
@@ -310,9 +412,9 @@ export function createBuiltinCellEditor(
 
     const reposition = () => {
       const rect = input.getBoundingClientRect();
-      listbox.style.left = `${Math.max(8, rect.left)}px`;
-      listbox.style.top = `${rect.bottom + 2}px`;
-      listbox.style.width = `${Math.max(160, rect.width)}px`;
+      popup.style.left = `${Math.max(8, rect.left)}px`;
+      popup.style.top = `${rect.bottom + 2}px`;
+      popup.style.width = `${Math.max(160, rect.width)}px`;
     };
 
     return {
@@ -320,7 +422,7 @@ export function createBuiltinCellEditor(
       focus: () => {
         reposition();
         renderList();
-        document.body.appendChild(listbox);
+        document.body.appendChild(popup);
         input.focus();
         if (ctx.initialChar !== undefined) {
           input.setSelectionRange(input.value.length, input.value.length);
@@ -330,7 +432,7 @@ export function createBuiltinCellEditor(
       },
       reposition,
       setPopupVisible: (visible: boolean) => {
-        listbox.style.display = visible ? 'flex' : 'none';
+        popup.style.display = visible ? 'flex' : 'none';
       },
       getValue: () => {
         const parsed = parseRaw(input.value);
@@ -338,12 +440,13 @@ export function createBuiltinCellEditor(
       },
       destroy: () => {
         settled = true;
-        listbox.remove();
+        popup.remove();
       },
     };
   }
 
   if (editorType === 'multiselect') {
+    const errId = `pt-editor-err-${++nextEditorId}`;
     const currentSet = new Set(
       Array.isArray(ctx.value)
         ? ctx.value.map((v) => String(v))
@@ -358,7 +461,10 @@ export function createBuiltinCellEditor(
     const popup = document.createElement('div');
     popup.dataset.ptEditorPopup = 'multiselect';
     popup.style.cssText =
-      'position:fixed;z-index:85;min-width:190px;max-height:220px;overflow:auto;padding:8px;border-radius:6px;border:1px solid var(--pd-border, #cbd5e1);background:var(--pd-surface, #ffffff);color:var(--pd-text, #0f172a);box-shadow:0 8px 24px rgba(15,23,42,0.18);display:flex;flex-direction:column;gap:6px;font-size:12px';
+      'position:fixed;z-index:85;min-width:190px;max-height:240px;overflow:auto;padding:8px;border-radius:6px;border:1px solid var(--pd-border, #cbd5e1);background:var(--pd-surface, #ffffff);color:var(--pd-text, #0f172a);box-shadow:0 8px 24px rgba(15,23,42,0.18);display:flex;flex-direction:column;gap:6px;font-size:12px';
+
+    const checkboxes: HTMLInputElement[] = [];
+    const feedback = createErrorBadge(errId, true);
 
     for (const opt of normalizeOptions()) {
       const lbl = document.createElement('label');
@@ -369,7 +475,16 @@ export function createBuiltinCellEditor(
       chk.addEventListener('change', () => {
         if (chk.checked) currentSet.add(opt.value);
         else currentSet.delete(opt.value);
+        feedback.textContent = '';
+        feedback.style.display = 'none';
+        for (const box of checkboxes) {
+          box.removeAttribute('aria-invalid');
+          box.removeAttribute('aria-describedby');
+        }
+        applyBtn.removeAttribute('aria-invalid');
+        applyBtn.removeAttribute('aria-describedby');
       });
+      checkboxes.push(chk);
       const txt = document.createElement('span');
       txt.textContent = opt.label;
       lbl.append(chk, txt);
@@ -388,9 +503,35 @@ export function createBuiltinCellEditor(
     applyBtn.className = 'pd-btn';
     applyBtn.textContent = messages.applyFilter;
     applyBtn.dataset.ptMultiselectApply = 'true';
-    applyBtn.addEventListener('click', () => safeCommit(Array.from(currentSet)));
+    applyBtn.addEventListener('click', () => {
+      const selectedValues = Array.from(currentSet);
+      const err = ctx.column.validate?.(selectedValues, ctx);
+      if (err && !ctx.allowInvalidCommit) {
+        feedback.textContent = err;
+        feedback.style.display = 'block';
+        applyBtn.setAttribute('aria-invalid', 'true');
+        applyBtn.setAttribute('aria-describedby', errId);
+        for (const box of checkboxes) {
+          box.setAttribute('aria-invalid', 'true');
+          box.setAttribute('aria-describedby', errId);
+        }
+        return;
+      }
+      safeCommit(selectedValues);
+    });
     footer.append(cancelBtn, applyBtn);
-    popup.appendChild(footer);
+    popup.append(feedback, footer);
+
+    if (ctx.validationError) {
+      feedback.textContent = ctx.validationError;
+      feedback.style.display = 'block';
+      applyBtn.setAttribute('aria-invalid', 'true');
+      applyBtn.setAttribute('aria-describedby', errId);
+      for (const box of checkboxes) {
+        box.setAttribute('aria-invalid', 'true');
+        box.setAttribute('aria-describedby', errId);
+      }
+    }
 
     const onKeyDown = (ev: KeyboardEvent) => {
       if (ev.key === 'Escape') {
@@ -412,7 +553,7 @@ export function createBuiltinCellEditor(
       focus: () => {
         reposition();
         document.body.appendChild(popup);
-        (popup.querySelector('input[type="checkbox"]') as HTMLElement | null)?.focus();
+        (checkboxes[0] as HTMLElement | undefined)?.focus();
       },
       reposition,
       setPopupVisible: (visible: boolean) => {
@@ -426,6 +567,7 @@ export function createBuiltinCellEditor(
     };
   }
 
+  const errId = `pt-editor-err-${++nextEditorId}`;
   const input = document.createElement('input');
   input.type = editorType === 'number' ? 'number' : editorType === 'date' ? 'date' : 'text';
   if (ctx.initialChar !== undefined && (input.type === 'text' || input.type === 'number')) {
@@ -437,24 +579,19 @@ export function createBuiltinCellEditor(
   input.style.cssText =
     'width:100%;box-sizing:border-box;padding:2px 6px;font-size:12px;border:1px solid var(--pd-accent, #2563eb);border-radius:4px;background:var(--pd-surface, #ffffff);color:var(--pd-text, #0f172a)';
 
-  const feedback = document.createElement('span');
-  feedback.setAttribute('role', 'alert');
-  feedback.style.cssText = 'position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)';
+  const feedback = createErrorBadge(errId, false);
   const field = document.createElement('span');
   field.style.width = '100%';
   field.append(input, feedback);
 
   const showError = (message: string) => {
-    input.style.borderColor = '#dc2626';
-    input.title = message;
-    input.setAttribute('aria-invalid', 'true');
-    feedback.textContent = message;
+    setControlError(input, feedback, message, false);
   };
+  if (ctx.validationError) {
+    showError(ctx.validationError);
+  }
   input.addEventListener('input', () => {
-    input.style.borderColor = 'var(--pd-accent, #2563eb)';
-    input.removeAttribute('title');
-    input.removeAttribute('aria-invalid');
-    feedback.textContent = '';
+    clearControlError(input, feedback);
   });
 
   const tryCommit = (move?: 'nextCol' | 'prevCol' | 'nextRow' | 'prevRow') => {
