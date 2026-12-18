@@ -5,7 +5,7 @@ import {
   buildPasteChanges,
 } from '../src/cell-range.js';
 import { buildSmartFillChanges } from '../src/fill-series.js';
-import { EditHistoryStack } from '../src/edit-engine.js';
+import { EditHistoryStack, applyChangesToRows } from '../src/edit-engine.js';
 import { resolveTableMessages } from '../src/messages.js';
 import { AsyncTransactionBatcher } from '../src/async-transactions.js';
 import { applyRowTransaction, applyRowTransactionSequence } from '../src/remote-row-model.js';
@@ -1206,5 +1206,72 @@ describe('@pallattu/table review P1 helpers', () => {
     expect(inverse).toHaveLength(1);
     expect(inverse[0]?.previousValue).toBe(50);
     expect(inverse[0]?.nextValue).toBe(20);
+  });
+
+  it('TB18: applyChangesToRows applies replacement row objects returned by valueSetter under both mutateRows modes', () => {
+    const returningCol: TableColumn = {
+      key: 'val',
+      label: 'Val',
+      editable: true,
+      valueSetter: (r, next) => ({ ...r, val: next }),
+    };
+    const multiCol: TableColumn = {
+      key: 'note',
+      label: 'Note',
+      editable: true,
+      valueSetter: (r, next) => ({ ...r, note: next }),
+    };
+    const mutatingCol: TableColumn = {
+      key: 'val',
+      label: 'Val',
+      editable: true,
+      valueSetter: (r, next) => {
+        r.val = next;
+      },
+    };
+
+    const rowA = { id: 'A', val: 10, note: 'old' };
+    const callerRowsMutateTrue = [rowA];
+    const colMap = new Map([
+      ['val', returningCol],
+      ['note', multiCol],
+    ]);
+    const resTrue = applyChangesToRows(
+      callerRowsMutateTrue,
+      { rows: callerRowsMutateTrue, rowKey: 'id', mutateRows: true },
+      [
+        { rowKey: 'A', columnKey: 'val', previousValue: 10, nextValue: 42, row: rowA },
+        { rowKey: 'A', columnKey: 'note', previousValue: 'old', nextValue: 'new', row: rowA },
+      ],
+      true,
+      colMap
+    );
+    expect(resTrue).toBe(callerRowsMutateTrue);
+    expect(callerRowsMutateTrue[0]).toEqual({ id: 'A', val: 42, note: 'new' });
+    expect(callerRowsMutateTrue[0]).not.toBe(rowA);
+
+    const rowInPlace = { id: 'B', val: 10 };
+    const rowsInPlaceTrue = [rowInPlace];
+    applyChangesToRows(
+      rowsInPlaceTrue,
+      { rows: rowsInPlaceTrue, rowKey: 'id', mutateRows: true },
+      [{ rowKey: 'B', columnKey: 'val', previousValue: 10, nextValue: 99, row: rowInPlace }],
+      true,
+      new Map([['val', mutatingCol]])
+    );
+    expect(rowsInPlaceTrue[0]).toBe(rowInPlace);
+    expect(rowInPlace.val).toBe(99);
+
+    const origCopyOnWrite = { id: 'C', val: 10 };
+    const cowRows = [origCopyOnWrite];
+    const resCow = applyChangesToRows(
+      cowRows,
+      { rows: cowRows, rowKey: 'id', mutateRows: false },
+      [{ rowKey: 'C', columnKey: 'val', previousValue: 10, nextValue: 55, row: origCopyOnWrite }],
+      false,
+      new Map([['val', mutatingCol]])
+    );
+    expect(origCopyOnWrite.val).toBe(10);
+    expect(resCow[0]?.val).toBe(55);
   });
 });

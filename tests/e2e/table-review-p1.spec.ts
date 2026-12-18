@@ -2109,4 +2109,77 @@ test.describe('Table review P1 regressions', () => {
     expect(result.textAfterRedo).toBe('50');
     expect(errors).toEqual([]);
   });
+
+  test('TB18: applies replacement rows returned by valueSetter with mutateRows true and false across commit and undo', async ({
+    page,
+  }) => {
+    const errors: string[] = [];
+    page.on('console', (msg) => {
+      if (msg.type() === 'error') errors.push(msg.text());
+    });
+    page.on('pageerror', (err) => errors.push(err.message));
+
+    await page.goto(DEV_BASE);
+    await page.waitForSelector('.pd-root');
+
+    const result = await page.evaluate(async () => {
+      const { PallattuTable } = await import('/packages/table/src/index.ts');
+      const host = document.createElement('div');
+      host.id = 'tb18-host';
+      host.style.cssText = 'position:fixed;inset:0;height:360px;background:#fff;z-index:10000;';
+      document.body.appendChild(host);
+
+      const sharedRows = [{ id: 'A', val: 10 }];
+      const table = new PallattuTable(host, {
+        rows: sharedRows,
+        rowKey: 'id',
+        editable: true,
+        mutateRows: true,
+        searchable: false,
+        exportable: false,
+        columns: [
+          { key: 'id', label: 'ID', width: 80, editable: false },
+          {
+            key: 'val',
+            label: 'Val',
+            width: 120,
+            editable: true,
+            editor: 'number',
+            valueSetter: (r, next) => ({ ...r, val: next }),
+          },
+        ],
+      });
+
+      const cellText = () =>
+        host.querySelector('[data-pt-row-key="A"] [data-pt-col-key="val"]')?.textContent?.trim() ?? '';
+
+      table.setCellRange({ rowKey: 'A', columnKey: 'val' }, { rowKey: 'A', columnKey: 'val' });
+      const pasteRes = await table.pasteTsv('42');
+      const valAfterPaste = table.getRows()[0]?.val;
+      const callerValAfterPaste = sharedRows[0]?.val;
+      const textAfterPaste = cellText();
+
+      await table.undoEdit();
+      const valAfterUndo = table.getRows()[0]?.val;
+      const textAfterUndo = cellText();
+
+      table.destroy();
+      return {
+        applied: pasteRes.applied,
+        valAfterPaste,
+        callerValAfterPaste,
+        textAfterPaste,
+        valAfterUndo,
+        textAfterUndo,
+      };
+    });
+
+    expect(result.applied).toBe(1);
+    expect(result.valAfterPaste).toBe(42);
+    expect(result.callerValAfterPaste).toBe(42);
+    expect(result.textAfterPaste).toBe('42');
+    expect(result.valAfterUndo).toBe(10);
+    expect(result.textAfterUndo).toBe('10');
+    expect(errors).toEqual([]);
+  });
 });

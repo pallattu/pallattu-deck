@@ -134,8 +134,12 @@ export function applyChangesToRows(
       const key = getTableRowKey(options, row, idx);
       const rowChanges = byRowKey.get(key);
       if (!rowChanges) return;
+      let current = row;
       for (const ch of rowChanges) {
-        applySingleChange(row, ch, columnsByKey?.get(ch.columnKey));
+        current = applySingleChange(current, ch, columnsByKey?.get(ch.columnKey));
+      }
+      if (current !== row) {
+        rows[idx] = current;
       }
     });
     return rows;
