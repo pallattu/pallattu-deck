@@ -1,7 +1,7 @@
 import { EditHistoryStack, applyChangesToRows, findIdentityMutatingRowKey } from './edit-engine.js';
 import type { ResolvedTableMessages } from './messages.js';
 import { createDefaultNewRow } from './row-editing.js';
-import { getTableCellValue, getTableRowKey } from './row-model.js';
+import { getTableCellValue, getTableRowKey, makeTableCellKey } from './row-model.js';
 import {
   reconcileRejectedCommitBatch,
   resolveEffectiveTrackedValue,
@@ -225,7 +225,7 @@ export async function executeTableCellCommitBatch(
   }
 
   for (const ch of changes) {
-    const key = `${ch.rowKey}\0${ch.columnKey}`;
+    const key = makeTableCellKey(ch.rowKey, ch.columnKey);
     let track = tracks.get(key);
     if (!track) {
       const currentEntry = deps.findDataRowByKey(ch.rowKey);
@@ -293,7 +293,7 @@ export async function executeTableCellCommitBatch(
   const displayUpdates: TableCellChange[] = [];
 
   for (const ch of changes) {
-    const key = `${ch.rowKey}\0${ch.columnKey}`;
+    const key = makeTableCellKey(ch.rowKey, ch.columnKey);
     const track = tracks.get(key);
     if (!track) {
       continue;

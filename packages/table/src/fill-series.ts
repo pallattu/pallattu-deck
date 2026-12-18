@@ -1,6 +1,6 @@
 import type { FindDataRowByKey } from './cell-range.js';
 import { isColumnEditable } from './edit-engine.js';
-import { getTableCellValue, getTableRowKey, type DisplayRow } from './row-model.js';
+import { getTableCellValue, getTableRowKey, makeTableCellKey, type DisplayRow } from './row-model.js';
 import type {
   TableCellChange,
   TableCellRange,
@@ -219,7 +219,7 @@ export function buildSmartFillChanges(params: {
     const row = entry?.row ?? displayEntry.row;
     const rowIndex = entry?.index ?? displayEntry.dataIndex;
     if (!isColumnEditable(options, col, row)) return;
-    const draft = draftChanges?.get(`${rowKey}::${col.key}`);
+    const draft = draftChanges?.get(makeTableCellKey(rowKey, col.key));
     const prevValue = draft ? draft.draftValue : getTableCellValue(row, col);
     if (options.editMode !== 'batch') {
       const err = col.validate?.(nextValue, {
@@ -247,7 +247,7 @@ export function buildSmartFillChanges(params: {
     const col = visibleCols[colPos];
     if (!displayEntry || displayEntry.kind !== 'data' || !col) return undefined;
     const rowKey = getTableRowKey(options, displayEntry.row, displayEntry.dataIndex);
-    const draft = draftChanges?.get(`${rowKey}::${col.key}`);
+    const draft = draftChanges?.get(makeTableCellKey(rowKey, col.key));
     if (draft) return draft.draftValue;
     const entry = findDataRowByKey(rowKey);
     return getTableCellValue(entry?.row ?? displayEntry.row, col);

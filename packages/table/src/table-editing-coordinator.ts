@@ -2,7 +2,7 @@ import { diffUpdatedRows } from './async-transactions.js';
 import { applyChangesToRows, findIdentityMutatingRowKey, isColumnEditable } from './edit-engine.js';
 import { applyRowTransaction, applyRowTransactionSequence } from './remote-row-model.js';
 import { buildRowEditChanges, createRowEditSession, validateRowEditSession } from './row-editing.js';
-import { getTableRowKey } from './row-model.js';
+import { getTableRowKey, makeTableCellKey } from './row-model.js';
 import { commitDraftChanges, stageDraftCellChange } from './table-drafts.js';
 import { executeTableCellCommitBatch, executeTableRowAdd, executeTableRowDelete } from './table-edit-commits.js';
 import { renderTableDraftBar, renderTableEditBanner } from './table-overlays.js';
@@ -333,7 +333,7 @@ export function flashTableCells(
     rt.flashTimer = null;
   }
   rt.flashedCells.clear();
-  for (const c of cells) rt.flashedCells.set(`${c.rowKey}::${c.columnKey}`, c.direction ?? 'neutral');
+  for (const c of cells) rt.flashedCells.set(makeTableCellKey(c.rowKey, c.columnKey), c.direction ?? 'neutral');
   hooks.renderVisibleRows(false);
   if (rt.flashedCells.size > 0 && durationMs > 0) {
     rt.flashTimer = setTimeout(() => {

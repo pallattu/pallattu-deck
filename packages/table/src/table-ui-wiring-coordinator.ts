@@ -1,6 +1,7 @@
 import { buildColumnGroupConfigMap } from './column-groups.js';
 import { computeTableSelectionSummary } from './cell-range.js';
 import { renderDetailTablePanel } from './detail-table.js';
+import { makeTableCellKey } from './row-model.js';
 import { buildAndSyncTableControlsBar, syncTablePivotPanelUi, type TableControlsBarDeps } from './table-controls-bar.js';
 import type { TableKeyboardContext } from './table-keyboard.js';
 import {
@@ -381,7 +382,7 @@ export function renderTableVisibleRowsUi(rt: TableRuntime, hooks: TableCoordinat
   runTableCellCleanups(rt);
   const visibleCols = getTableVisibleColumns(rt);
   const pins = getTableLayoutPins(rt);
-  const selectedCellKeys = new Set(hooks.getSelectedCellRange().map((c) => `${c.rowKey}::${c.columnKey}`));
+  const selectedCellKeys = new Set(hooks.getSelectedCellRange().map((c) => makeTableCellKey(c.rowKey, c.columnKey)));
   if (rt.findQuery && rt.findDirty) hooks.recomputeFindMatches(true);
 
   renderTableBodySection({

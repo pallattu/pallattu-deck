@@ -8,7 +8,7 @@ import {
   serializeGridToTsv,
 } from './edit-engine.js';
 import { defaultTableMessages, type ResolvedTableMessages } from './messages.js';
-import { getTableCellValue, getTableRowKey, type DisplayRow } from './row-model.js';
+import { getTableCellValue, getTableRowKey, makeTableCellKey, type DisplayRow } from './row-model.js';
 import type {
   TableCellChange,
   TableCellCoords,
@@ -28,7 +28,7 @@ function getEffectiveCellValue(
   colKey: string,
   draftChanges?: ReadonlyMap<string, TableDraftCellChange>
 ): unknown {
-  const draft = draftChanges?.get(`${rowKey}::${colKey}`);
+  const draft = draftChanges?.get(makeTableCellKey(rowKey, colKey));
   if (draft) return draft.draftValue;
   return col ? getTableCellValue(row, col) : row[colKey];
 }
@@ -123,7 +123,7 @@ export function resolveSelectedCellRange(
       const rk = getKey(entry.row, entry.dataIndex);
       for (let c = cMin; c <= cMax; c++) {
         const ck = visibleCols[c]!.key;
-        const key = `${rk}::${ck}`;
+        const key = makeTableCellKey(rk, ck);
         if (!selectedByRowCol.has(key)) {
           selectedByRowCol.set(key, {
             rowIdx: r,
@@ -612,7 +612,7 @@ export function buildMultiRangeFillResult(params: {
         const entry = findDataRowByKey(c.rowKey);
         if (entry) {
           seedByCell.set(
-            `${c.rowKey}\0${c.columnKey}`,
+            makeTableCellKey(c.rowKey, c.columnKey),
             getEffectiveCellValue(c.rowKey, colByKey.get(c.columnKey), entry.row, c.columnKey, draftChanges)
           );
         }
@@ -625,7 +625,7 @@ export function buildMultiRangeFillResult(params: {
         const entry = findDataRowByKey(c.rowKey);
         if (entry) {
           seedByCell.set(
-            `${c.rowKey}\0${c.columnKey}`,
+            makeTableCellKey(c.rowKey, c.columnKey),
             getEffectiveCellValue(c.rowKey, colByKey.get(c.columnKey), entry.row, c.columnKey, draftChanges)
           );
         }
@@ -639,7 +639,7 @@ export function buildMultiRangeFillResult(params: {
 
     rejected.push(...res.rejected);
     for (const ch of res.changes) {
-      const cellKey = `${ch.rowKey}\0${ch.columnKey}`;
+      const cellKey = makeTableCellKey(ch.rowKey, ch.columnKey);
       const existing = mergedByCell.get(cellKey);
       if (existing && !Object.is(existing.nextValue, ch.nextValue)) {
         return {

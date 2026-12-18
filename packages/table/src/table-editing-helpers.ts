@@ -3,7 +3,7 @@ import {
   isColumnEditable,
   resolveEditorType,
 } from './edit-engine.js';
-import { getTableCellValue } from './row-model.js';
+import { getTableCellValue, makeTableCellKey } from './row-model.js';
 import type {
   TableCellChange,
   TableCellCoords,
@@ -42,7 +42,7 @@ export function reconcileRejectedCommitBatch(
 ): TableRow[] {
   const reconciliationChanges: TableCellChange[] = [];
   for (const ch of changes) {
-    const key = `${ch.rowKey}\0${ch.columnKey}`;
+    const key = makeTableCellKey(ch.rowKey, ch.columnKey);
     const track = cellCommitTracks.get(key);
     if (!track) continue;
     track.pending = track.pending.filter((p) => p.commitId !== commitId);
@@ -88,7 +88,7 @@ export function collectClearedCellChanges(
     const col = colByKey.get(c.columnKey);
     const entry = findRow(c.rowKey);
     if (!col || !entry || !isColumnEditable(options, col, entry.row)) continue;
-    const draft = draftChanges?.get(`${c.rowKey}::${col.key}`);
+    const draft = draftChanges?.get(makeTableCellKey(c.rowKey, col.key));
     const curVal = draft ? draft.draftValue : getTableCellValue(entry.row, col);
     const editorType = resolveEditorType(col, curVal);
     const nextVal =

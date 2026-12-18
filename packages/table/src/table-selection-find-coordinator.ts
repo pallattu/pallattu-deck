@@ -7,7 +7,7 @@ import {
   resolveSelectedCellRange,
 } from './cell-range.js';
 import { buildSmartFillChanges } from './fill-series.js';
-import { collectTreeDescendantRowKeys, getTableCellValue, getTableRowKey } from './row-model.js';
+import { collectTreeDescendantRowKeys, getTableCellValue, getTableRowKey, makeTableCellKey } from './row-model.js';
 import { updateTableSelectionSummaryUi } from './table-controls-bar.js';
 import { collectClearedCellChanges } from './table-editing-helpers.js';
 import { computePaginatedTableFindMatches, computeTableFindMatches, syncTableFindStatusText } from './table-find.js';
@@ -927,7 +927,7 @@ export async function smartFillTableSelection(
     const rk = dataRowKeys[rIdx]!;
     const col = visibleCols[cIdx]!;
     const ck = col.key;
-    const draft = rt.draftChanges.get(`${rk}::${ck}`);
+    const draft = rt.draftChanges.get(makeTableCellKey(rk, ck));
     const entry = draft ? null : findTableDataRowByKey(rt, rk);
     const val = draft ? draft.draftValue : entry ? getTableCellValue(entry.row, col) : undefined;
     return val === null || val === undefined || val === '';

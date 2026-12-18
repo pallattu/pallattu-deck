@@ -15,7 +15,7 @@ import {
 import { attachRowDragHandle } from './row-drag.js';
 import { renderRowEditInput, type RowEditSession } from './row-editing.js';
 import type { RowHeightLayout } from './row-heights.js';
-import { getTableCellValue, type DisplayRow } from './row-model.js';
+import { getTableCellValue, makeTableCellKey, type DisplayRow } from './row-model.js';
 import { renderCellSparkline } from './sparkline.js';
 import type { ActiveCellEditorSession } from './table-runtime.js';
 import type {
@@ -586,7 +586,7 @@ function renderTableViewportInner(ctx: TableViewportContext): void {
         ? ctx.getRowKey(continuedAnchor.anchorRow, continuedAnchor.anchorDataIndex)
         : rowKey;
 
-      const cellId = `${actionRowKey}::${col.key}`;
+      const cellId = makeTableCellKey(actionRowKey, col.key);
       const isActiveCell =
         ctx.activeCell?.rowKey === actionRowKey && ctx.activeCell?.columnKey === col.key;
       const isInRange = ctx.selectedCellKeys.has(cellId);

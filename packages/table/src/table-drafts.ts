@@ -5,7 +5,7 @@ import {
   type EditHistoryStack,
 } from './edit-engine.js';
 import type { ResolvedTableMessages } from './messages.js';
-import { getTableCellValue, getTableRowKey } from './row-model.js';
+import { getTableCellValue, getTableRowKey, makeTableCellKey } from './row-model.js';
 import type {
   TableCellChange,
   TableColumn,
@@ -26,7 +26,7 @@ export function stageDraftCellChange(
   messages?: ResolvedTableMessages
 ): boolean {
   if (!rowEntry || !col) return false;
-  const cellKey = `${rowKey}::${col.key}`;
+  const cellKey = makeTableCellKey(rowKey, col.key);
   const existing = draftChanges.get(cellKey);
   const originalValue = existing ? existing.originalValue : getTableCellValue(rowEntry.row, col);
   if (nextValue === originalValue) {
@@ -142,7 +142,7 @@ export async function commitDraftChanges(params: {
     const errMsg = messages.rowKeyEditNotSupported(mutatedKey);
     const rejectedRows: Record<string, string> = {};
     for (const draft of allDrafts) {
-      const cellKey = `${draft.rowKey}::${draft.columnKey}`;
+      const cellKey = makeTableCellKey(draft.rowKey, draft.columnKey);
       const liveDraft = draftChanges.get(cellKey);
       if (liveDraft) liveDraft.validationError = errMsg;
       rejectedRows[draft.rowKey] = errMsg;
@@ -167,7 +167,7 @@ export async function commitDraftChanges(params: {
 
   const submittedRevs = new Map<string, number | undefined>();
   for (const draft of allDrafts) {
-    const cellKey = `${draft.rowKey}::${draft.columnKey}`;
+    const cellKey = makeTableCellKey(draft.rowKey, draft.columnKey);
     submittedRevs.set(cellKey, params.draftRevisions?.get(cellKey));
   }
   try {
@@ -187,7 +187,7 @@ export async function commitDraftChanges(params: {
 
     const acceptedChanges: TableCellChange[] = [];
     for (const draft of allDrafts) {
-      const cellKey = `${draft.rowKey}::${draft.columnKey}`;
+      const cellKey = makeTableCellKey(draft.rowKey, draft.columnKey);
       const liveDraft = draftChanges.get(cellKey);
       const isSameRevision = params.draftRevisions
         ? params.draftRevisions.get(cellKey) === submittedRevs.get(cellKey)
@@ -268,7 +268,7 @@ export async function commitDraftChanges(params: {
     const msg = err instanceof Error ? err.message : String(err);
     const rejectedRows: Record<string, string> = {};
     for (const draft of allDrafts) {
-      const cellKey = `${draft.rowKey}::${draft.columnKey}`;
+      const cellKey = makeTableCellKey(draft.rowKey, draft.columnKey);
       const liveDraft = draftChanges.get(cellKey);
       const isSameRevision = params.draftRevisions
         ? params.draftRevisions.get(cellKey) === submittedRevs.get(cellKey)

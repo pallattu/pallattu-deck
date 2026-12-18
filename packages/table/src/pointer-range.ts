@@ -1,4 +1,4 @@
-import { getTableRowKey, type DisplayRow } from './row-model.js';
+import { getTableRowKey, makeTableCellKey, type DisplayRow } from './row-model.js';
 import type { TableCellCoords, TableCellRange, TableColumn, TableOptions } from './types.js';
 
 function cellFromPoint(clientX: number, clientY: number): TableCellCoords | null {
@@ -103,14 +103,14 @@ export function attachCellRangeDrag(deps: CellRangeDragDeps): CellRangeDragHandl
     let dragging = false;
     let lastClientX = startX;
     let lastClientY = startY;
-    let lastHoverKey = `${startRowKey}::${startColKey}`;
+    let lastHoverKey = makeTableCellKey(startRowKey, startColKey);
     let rafId: number | null = null;
     const prevUserSelect = typeof document !== 'undefined' ? document.body.style.userSelect : '';
 
     const updateHoverAt = (cx: number, cy: number) => {
       const hover = cellFromPoint(cx, cy);
       if (!hover) return;
-      const hoverKey = `${hover.rowKey}::${hover.columnKey}`;
+      const hoverKey = makeTableCellKey(hover.rowKey, hover.columnKey);
       if (hoverKey !== lastHoverKey) {
         lastHoverKey = hoverKey;
         deps.onDragRange(startCell, hover, additive);
@@ -269,7 +269,7 @@ export function attachFillHandleDrag(deps: FillHandleDragDeps): void {
     for (const cell of cells) {
       const rowKey = cell.closest<HTMLElement>('[data-pt-row-key]')?.dataset.ptRowKey;
       const colKey = cell.dataset.ptColKey;
-      const key = rowKey && colKey ? `${rowKey}::${colKey}` : '';
+      const key = rowKey && colKey ? makeTableCellKey(rowKey, colKey) : '';
       const active = key !== '' && deps.previewCellKeys.has(key);
       if (active) {
         cell.dataset.ptFillPreview = 'true';
@@ -337,7 +337,7 @@ export function attachFillHandleDrag(deps: FillHandleDragDeps): void {
         const rk = dataRowKeys[r]!;
         for (let c = tcMin; c <= tcMax; c++) {
           if (r >= srMin && r <= srMax && c >= scMin && c <= scMax) continue;
-          deps.previewCellKeys.add(`${rk}::${deps.visibleCols[c]!.key}`);
+          deps.previewCellKeys.add(makeTableCellKey(rk, deps.visibleCols[c]!.key));
         }
       }
       applyPreviewDom();

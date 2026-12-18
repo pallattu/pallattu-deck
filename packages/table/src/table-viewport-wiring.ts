@@ -6,7 +6,7 @@ import { renderTableViewport } from './render-body.js';
 import { renderTableHeader } from './render-header.js';
 import { renderRowEditBar, updateRowEditField, type RowEditSession } from './row-editing.js';
 import type { RowHeightLayout } from './row-heights.js';
-import { computePinnedOffsets, getTableCellValue, type DisplayRow } from './row-model.js';
+import { computePinnedOffsets, getTableCellValue, makeTableCellKey, type DisplayRow } from './row-model.js';
 import type { TableFindMatch } from './table-find.js';
 import type { ActiveCellEditorSession } from './table-runtime.js';
 import type {
@@ -367,10 +367,10 @@ export function renderTableBodySection(deps: TableBodyRenderDeps): void {
     deps.getColumnWidth
   );
   const findMatchKeys = deps.findMatches.length
-    ? new Set(deps.findMatches.map((m) => `${m.rowKey}::${m.columnKey}`))
+    ? new Set(deps.findMatches.map((m) => makeTableCellKey(m.rowKey, m.columnKey)))
     : undefined;
   const activeFind = deps.findMatches[deps.findIndex];
-  const activeFindKey = activeFind ? `${activeFind.rowKey}::${activeFind.columnKey}` : null;
+  const activeFindKey = activeFind ? makeTableCellKey(activeFind.rowKey, activeFind.columnKey) : null;
 
   renderTableViewport({
     options: deps.getOptions(),

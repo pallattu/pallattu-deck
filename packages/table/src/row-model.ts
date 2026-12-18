@@ -71,6 +71,10 @@ export function compareCells(a: unknown, b: unknown): number {
   return String(a).localeCompare(String(b), undefined, { numeric: true, sensitivity: 'base' });
 }
 
+export function makeTableCellKey(rowKey: string, columnKey: string): string {
+  return `${rowKey.length}:${rowKey}:${columnKey}`;
+}
+
 export function resolveTableColumns(options: TableOptions): TableColumn[] {
   if (options.columns && options.columns.length > 0) {
     return options.columns.map((col) => ({

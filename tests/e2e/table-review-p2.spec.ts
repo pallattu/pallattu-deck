@@ -1091,4 +1091,103 @@ test.describe('Table review P2 regressions', () => {
     });
     expect(errors).toEqual([]);
   });
+
+  test('TB49: colliding rowKey and columnKey pairs stay independent in selection, drafts, Find, and flash', async ({
+    page,
+  }) => {
+    const errors: string[] = [];
+    page.on('console', (msg) => {
+      if (msg.type() === 'error') errors.push(msg.text());
+    });
+    page.on('pageerror', (err) => errors.push(err.message));
+
+    await page.goto(DEV_BASE);
+    await page.waitForSelector('.pd-root');
+
+    await page.evaluate(async () => {
+      const { PallattuTable } = await import('/packages/table/src/index.ts');
+      const host = document.createElement('div');
+      host.id = 'tb49-host';
+      host.style.cssText = 'position:fixed;inset:0;width:620px;height:260px;background:#fff;z-index:10000;';
+      document.body.appendChild(host);
+
+      const table = new PallattuTable(host, {
+        rows: [
+          { id: 'a::b', c: 'LeftTarget', 'b::c': 'Other1' },
+          { id: 'a', c: 'Other2', 'b::c': 'RightTarget' },
+        ],
+        rowKey: 'id',
+        editable: true,
+        editMode: 'batch',
+        findable: true,
+        searchable: false,
+        exportable: false,
+        columns: [
+          { key: 'id', label: 'ID', width: 90 },
+          { key: 'c', label: 'c', width: 150, editable: true },
+          { key: 'b::c', label: 'b::c', width: 150, editable: true },
+        ],
+      });
+      (window as unknown as { __tb49?: unknown }).__tb49 = table;
+    });
+
+    const host = page.locator('#tb49-host');
+    const ops = await page.evaluate(() => {
+      const t = (window as unknown as {
+        __tb49: {
+          setCellRanges: (ranges: Array<{ start: { rowKey: string; columnKey: string }; end: { rowKey: string; columnKey: string } }>) => void;
+          getSelectedCellRange: () => Array<{ rowKey: string; columnKey: string }>;
+          copySelectionToTsv: () => string;
+          flashCells: (cells: Array<{ rowKey: string; columnKey: string; direction: 'up' }>, ms?: number) => void;
+        };
+      }).__tb49;
+      t.setCellRanges([
+        { start: { rowKey: 'a::b', columnKey: 'c' }, end: { rowKey: 'a::b', columnKey: 'c' } },
+        { start: { rowKey: 'a', columnKey: 'b::c' }, end: { rowKey: 'a', columnKey: 'b::c' } },
+      ]);
+      const selected = t.getSelectedCellRange();
+      const copied = t.copySelectionToTsv();
+      t.flashCells([{ rowKey: 'a::b', columnKey: 'c', direction: 'up' }], 5000);
+      return { selected, copied };
+    });
+
+    expect(ops.selected).toEqual([
+      { rowKey: 'a::b', columnKey: 'c' },
+      { rowKey: 'a', columnKey: 'b::c' },
+    ]);
+    expect(ops.copied).toContain('LeftTarget');
+    expect(ops.copied).toContain('RightTarget');
+    await expect(host.locator('[data-pt-cell-in-range="true"]')).toHaveCount(2);
+    await expect(host.locator('[data-pt-cell-flash="up"]')).toHaveCount(1);
+    await expect(host.locator('[data-pt-row-key="a::b"] [data-pt-col-key="c"]')).toHaveAttribute('data-pt-cell-flash', 'up');
+
+    // Editing cell ('a::b', 'c') marks only that cell dirty
+    const editOk = await page.evaluate(() =>
+      (window as unknown as { __tb49: { startCellEdit: (rk: string, ck: string) => boolean } }).__tb49.startCellEdit(
+        'a::b',
+        'c'
+      )
+    );
+    expect(editOk).toBe(true);
+    const editor = host.locator('input[aria-label="Edit c"]');
+    await editor.fill('BatchA');
+    await editor.press('Enter');
+
+    await expect(host.locator('[data-pt-cell-draft="true"]')).toHaveCount(1);
+    await expect(host.locator('[data-pt-row-key="a::b"] [data-pt-col-key="c"]')).toHaveAttribute('data-pt-cell-draft', 'true');
+
+    // Find highlights only ('a', 'b::c')
+    await host.locator('[data-pt-find-input="true"]').fill('RightTarget');
+    await expect(host.locator('[data-pt-find-active="true"]')).toHaveCount(1);
+    await expect(host.locator('[data-pt-row-key="a"] [data-pt-col-key="b::c"]')).toHaveAttribute(
+      'data-pt-find-active',
+      'true'
+    );
+
+    await page.evaluate(() => {
+      document.getElementById('tb49-host')?.remove();
+      delete (window as unknown as { __tb49?: unknown }).__tb49;
+    });
+    expect(errors).toEqual([]);
+  });
 });

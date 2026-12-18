@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { buildFillDownResult, buildFillRightResult } from '../src/cell-range.js';
+import { buildFillDownResult, buildFillRightResult, resolveSelectedCellRange } from '../src/cell-range.js';
 import { buildTablePrintHtml, toCsv } from '../src/csv.js';
 import { applyChangesToRows } from '../src/edit-engine.js';
 import { resolveTableMessages } from '../src/messages.js';
 import { computeTablePivot, PIVOT_KEY_FIELD } from '../src/pivot-engine.js';
+import { makeTableCellKey } from '../src/row-model.js';
+import { stageDraftCellChange } from '../src/table-drafts.js';
 import { startTableCellEdit, startTableRowEdit } from '../src/table-editing-coordinator.js';
 import { computePaginatedTableFindMatches, formatTableFindAnnouncement } from '../src/table-find.js';
 import { handleTableKeyDown, handleTablePaste, type TableKeyboardContext } from '../src/table-keyboard.js';
@@ -859,5 +861,47 @@ describe('Table review P2 regressions', () => {
     const smartOk = await smartFillTableSelection(rt, hooks, 'down');
     expect(smartOk).toBe(true);
     expect(committedChanges).toEqual([{ rowKey: '3', columnKey: 'budgetView', previousValue: null, nextValue: 30, row: sparseRows[2] }]);
+  });
+
+  it('TB49: makeTableCellKey keeps colliding rowKey/columnKey combinations distinct across range and drafts', () => {
+    expect(makeTableCellKey('a::b', 'c')).not.toBe(makeTableCellKey('a', 'b::c'));
+    expect(makeTableCellKey('a:b', 'c')).not.toBe(makeTableCellKey('a', 'b:c'));
+
+    const columns = [
+      { key: 'c', label: 'C', editable: true },
+      { key: 'b::c', label: 'B::C', editable: true },
+    ];
+    const row1 = { id: 'a::b', c: 'V1', 'b::c': 'V2' };
+    const row2 = { id: 'a', c: 'V3', 'b::c': 'V4' };
+    const opts = { rows: [row1, row2], rowKey: 'id', columns, editable: true, editMode: 'batch' as const };
+    const displayRows = [
+      { kind: 'data' as const, row: row1, dataIndex: 0 },
+      { kind: 'data' as const, row: row2, dataIndex: 1 },
+    ];
+
+    const selected = resolveSelectedCellRange(
+      [
+        { start: { rowKey: 'a::b', columnKey: 'c' }, end: { rowKey: 'a::b', columnKey: 'c' } },
+        { start: { rowKey: 'a', columnKey: 'b::c' }, end: { rowKey: 'a', columnKey: 'b::c' } },
+      ],
+      null,
+      null,
+      columns,
+      displayRows,
+      opts
+    );
+    expect(selected).toEqual([
+      { rowKey: 'a::b', columnKey: 'c' },
+      { rowKey: 'a', columnKey: 'b::c' },
+    ]);
+
+    const drafts = new Map();
+    expect(stageDraftCellChange(drafts, { row: row1, index: 0 }, columns[0], 'a::b', 'Edited-1')).toBe(true);
+    expect(stageDraftCellChange(drafts, { row: row2, index: 1 }, columns[1], 'a', 'Edited-2')).toBe(true);
+    expect(drafts.size).toBe(2);
+    // Reverting first draft leaves the second draft intact
+    expect(stageDraftCellChange(drafts, { row: row1, index: 0 }, columns[0], 'a::b', 'V1')).toBe(true);
+    expect(drafts.size).toBe(1);
+    expect(drafts.get(makeTableCellKey('a', 'b::c'))?.draftValue).toBe('Edited-2');
   });
 });

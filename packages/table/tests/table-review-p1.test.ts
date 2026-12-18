@@ -22,7 +22,7 @@ import {
 import { resolveTableMessages } from '../src/messages.js';
 import { AsyncTransactionBatcher } from '../src/async-transactions.js';
 import { RemoteRowModel, applyRowTransaction, applyRowTransactionSequence } from '../src/remote-row-model.js';
-import type { DisplayRow } from '../src/row-model.js';
+import { makeTableCellKey, type DisplayRow } from '../src/row-model.js';
 import { handleTableKeyDown, handleTablePaste, type TableKeyboardContext } from '../src/table-keyboard.js';
 import { commitDraftChanges, stageDraftCellChange } from '../src/table-drafts.js';
 import {
@@ -95,7 +95,7 @@ describe('@pallattu/table review P1 helpers', () => {
     }));
     const drafts = new Map<string, TableDraftCellChange>([
       [
-        'R1::q1',
+        makeTableCellKey('R1', 'q1'),
         {
           rowKey: 'R1',
           columnKey: 'q1',
@@ -295,7 +295,7 @@ describe('@pallattu/table review P1 helpers', () => {
 
     expect(opts.rows[0]!.qty).toBe(15);
     expect(statusText).toBeNull();
-    expect(draftChanges.get('R1::qty')).toMatchObject({
+    expect(draftChanges.get(makeTableCellKey('R1', 'qty'))).toMatchObject({
       rowKey: 'R1',
       columnKey: 'qty',
       originalValue: 15,
@@ -422,7 +422,7 @@ describe('@pallattu/table review P1 helpers', () => {
     rejectFirst(new Error('Stale network error'));
     const res1 = await p1;
     expect(res1).toEqual({ savedRowKeys: [], rejectedRows: {}, validationErrors: 0 });
-    expect(draftChanges.get('R1::qty')?.saveError).toBeNull();
+    expect(draftChanges.get(makeTableCellKey('R1', 'qty'))?.saveError).toBeNull();
     expect(statusText).toBeNull();
     expect(saving).toBe(true);
     expect(activeSaveId).toBe(2);
@@ -437,10 +437,10 @@ describe('@pallattu/table review P1 helpers', () => {
     const rt = {
       fillDragCleanup: null,
       dataEpoch: 3,
-      cellCommitTracks: new Map([['R1\0qty', { acceptedValue: 10, acceptedCommitId: 1, pending: [] }]]),
+      cellCommitTracks: new Map([[makeTableCellKey('R1', 'qty'), { acceptedValue: 10, acceptedCommitId: 1, pending: [] }]]),
       draftChanges: new Map([
         [
-          'R1::qty',
+          makeTableCellKey('R1', 'qty'),
           {
             rowKey: 'R1',
             columnKey: 'qty',
@@ -451,7 +451,7 @@ describe('@pallattu/table review P1 helpers', () => {
           },
         ],
       ]),
-      draftRevisions: new Map([['R1::qty', 1]]),
+      draftRevisions: new Map([[makeTableCellKey('R1', 'qty'), 1]]),
       activeDraftSaveId: 4,
       savingDrafts: true,
       lastDraftStatusText: 'Saving...',
@@ -492,11 +492,11 @@ describe('@pallattu/table review P1 helpers', () => {
       rowEditSession: null,
       draftChanges: new Map<string, TableDraftCellChange>([
         [
-          'R1::val',
+          makeTableCellKey('R1', 'val'),
           { rowKey: 'R1', columnKey: 'val', originalValue: 10, draftValue: 15, validationError: null, saveError: null },
         ],
         [
-          'R2::val',
+          makeTableCellKey('R2', 'val'),
           {
             rowKey: 'R2',
             columnKey: 'val',
@@ -508,8 +508,8 @@ describe('@pallattu/table review P1 helpers', () => {
         ],
       ]),
       draftRevisions: new Map([
-        ['R1::val', 1],
-        ['R2::val', 2],
+        [makeTableCellKey('R1', 'val'), 1],
+        [makeTableCellKey('R2', 'val'), 2],
       ]),
       cellCommitTracks: new Map(),
       editHistory: new EditHistoryStack(),
@@ -543,8 +543,8 @@ describe('@pallattu/table review P1 helpers', () => {
       new Set(['R2'])
     );
     expect(rt.draftChanges.size).toBe(1);
-    expect(rt.draftChanges.has('R1::val')).toBe(true);
-    expect(rt.draftChanges.has('R2::val')).toBe(false);
+    expect(rt.draftChanges.has(makeTableCellKey('R1', 'val'))).toBe(true);
+    expect(rt.draftChanges.has(makeTableCellKey('R2', 'val'))).toBe(false);
     expect(draftsChangesEvents).toEqual([1]);
   });
 
@@ -1075,7 +1075,7 @@ describe('@pallattu/table review P1 helpers', () => {
       rowEditSession: null,
       asyncBatcher: batcher,
       flashTimer: null,
-      flashedCells: new Map([['A::val', 'up']]),
+      flashedCells: new Map([[makeTableCellKey('A', 'val'), 'up']]),
     } as unknown as TableRuntime;
 
     const pendingPromise = batcher.enqueue({ update: [{ id: 'A', val: 77 }] });
@@ -1199,8 +1199,8 @@ describe('@pallattu/table review P1 helpers', () => {
     expect(
       stageDraftCellChange(draftChanges, { row: opts.rows[0]!, index: 0 }, columns[1], 'A', 50)
     ).toBe(true);
-    expect(draftChanges.get('A::doubled')?.originalValue).toBe(20);
-    expect(draftChanges.get('A::doubled')?.draftValue).toBe(50);
+    expect(draftChanges.get(makeTableCellKey('A', 'doubled'))?.originalValue).toBe(20);
+    expect(draftChanges.get(makeTableCellKey('A', 'doubled'))?.draftValue).toBe(50);
 
     const res = await commitDraftChanges({
       allDrafts: Array.from(draftChanges.values()),
@@ -1340,7 +1340,7 @@ describe('@pallattu/table review P1 helpers', () => {
         resolveTableMessages()
       )
     ).toBe(true);
-    const staged = draftChanges.get('A::code');
+    const staged = draftChanges.get(makeTableCellKey('A', 'code'));
     expect(staged?.validationError).toContain('A');
 
     const saveRes = await commitDraftChanges({
