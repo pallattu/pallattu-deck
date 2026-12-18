@@ -16,10 +16,13 @@ import {
 } from '../src/table-edit-commits.js';
 import {
   applyLocalRowMutation,
+  applyTableTransaction,
   commitTableBulkRowEditChanges,
+  commitTableCellChanges,
   commitTableRowEdit,
   resetTableEditStateForDatasetReplacement,
   retryLastFailedTableEdit,
+  undoTableEdit,
 } from '../src/table-editing-coordinator.js';
 import type { TableCoordinatorHooks, TableRuntime } from '../src/table-runtime.js';
 import type { TableColumn, TableDraftCellChange, TableOptions, TableRow } from '../src/types.js';
@@ -819,5 +822,111 @@ describe('@pallattu/table review P1 helpers', () => {
     resolvers[3]!(true);
     expect(await pDestroy).toBe(false);
     expect(committed).toBe(0);
+  });
+
+  it('TB13: rolls back rejected edits across unrelated row transactions without reverting concurrent updates', async () => {
+    const columns: TableColumn[] = [
+      { key: 'id', label: 'ID', editable: false },
+      { key: 'val', label: 'Val', editable: true, editor: 'number' },
+    ];
+    const resolvers: Array<(allowed: boolean) => void> = [];
+    const rt = {
+      destroyed: false,
+      dataEpoch: 1,
+      commitSeq: 0,
+      cellCommitTracks: new Map(),
+      draftChanges: new Map(),
+      draftRevisions: new Map(),
+      lastFailedBatch: null,
+      lastFailedBatchEpoch: null,
+      lastEditError: null,
+      editingCell: null,
+      editingInitialChar: undefined,
+      activeEditorSession: null,
+      rowEditSession: null,
+      flashedCells: new Map(),
+      flashTimer: null,
+      editHistory: new EditHistoryStack(),
+      columns,
+      messages: resolveTableMessages(),
+      options: {
+        rows: [
+          { id: 'A', val: 10 },
+          { id: 'B', val: 20 },
+        ],
+        rowKey: 'id',
+        editable: true,
+        onBeforeEditCommit: () =>
+          new Promise<boolean>((res) => {
+            resolvers.push(res);
+          }),
+      },
+    } as unknown as TableRuntime;
+
+    const hooks = {
+      resolveColumns: () => {},
+      syncColumnOrderWithColumns: () => {},
+      recomputeRows: () => {},
+      renderHeader: () => {},
+      renderVisibleRows: () => {},
+      renderDraftBar: () => {},
+      syncPanels: () => {},
+      renderEditBanner: () => {},
+      clearEditBanner: () => {},
+      updateSelectionSummary: () => {},
+    } as unknown as TableCoordinatorHooks;
+    hooks.commitCellChanges = (changes, recordHistory = true) =>
+      commitTableCellChanges(rt, hooks, changes, recordHistory);
+
+    const pCommitA = hooks.commitCellChanges([
+      {
+        rowKey: 'A',
+        columnKey: 'val',
+        previousValue: 10,
+        nextValue: 19,
+        row: rt.options.rows[0]!,
+      },
+    ]);
+
+    // Unrelated update to B while A awaits approval
+    applyTableTransaction(rt, hooks, { update: [{ id: 'B', val: 21 }] });
+    expect(rt.options.rows).toEqual([
+      { id: 'A', val: 19 },
+      { id: 'B', val: 21 },
+    ]);
+
+    resolvers[0]!(false);
+    expect(await pCommitA).toBe(false);
+    expect(rt.options.rows).toEqual([
+      { id: 'A', val: 10 },
+      { id: 'B', val: 21 },
+    ]);
+    expect(rt.editHistory.canUndo).toBe(false);
+
+    // Approve case: A stays 19, B stays 21, undo reverts A -> 10 while keeping B at 21
+    const pApproveA = hooks.commitCellChanges([
+      {
+        rowKey: 'A',
+        columnKey: 'val',
+        previousValue: 10,
+        nextValue: 19,
+        row: rt.options.rows[0]!,
+      },
+    ]);
+    applyTableTransaction(rt, hooks, { update: [{ id: 'B', val: 22 }] });
+    resolvers[1]!(true);
+    expect(await pApproveA).toBe(true);
+    expect(rt.options.rows).toEqual([
+      { id: 'A', val: 19 },
+      { id: 'B', val: 22 },
+    ]);
+    expect(rt.editHistory.canUndo).toBe(true);
+    const pUndo = undoTableEdit(rt, hooks);
+    resolvers[2]!(true);
+    await pUndo;
+    expect(rt.options.rows).toEqual([
+      { id: 'A', val: 10 },
+      { id: 'B', val: 22 },
+    ]);
   });
 });

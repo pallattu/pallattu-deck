@@ -49,6 +49,80 @@ function collectRemovedTransactionKeys(
   return removedKeys;
 }
 
+function collectUpdatedTransactionKeys(
+  rows: TableRow[],
+  options: TableOptions,
+  updateItems: TableRow[] | undefined,
+  removedKeys: ReadonlySet<string>
+): Set<string> {
+  const updatedKeys = new Set<string>();
+  if (!updateItems || updateItems.length === 0) return updatedKeys;
+  const candidateKeys = new Set<string>();
+  updateItems.forEach((row, idx) => {
+    candidateKeys.add(getTableRowKey(options, row, idx));
+  });
+  rows.forEach((row, idx) => {
+    const rk = getTableRowKey(options, row, idx);
+    if (!removedKeys.has(rk) && candidateKeys.has(rk)) {
+      updatedKeys.add(rk);
+    }
+  });
+  return updatedKeys;
+}
+
+function pruneEditStateForTransaction(
+  rt: TableRuntime,
+  hooks: TableCoordinatorHooks,
+  removedKeys: ReadonlySet<string>,
+  touchedKeys: ReadonlySet<string>
+): boolean {
+  let draftsMutated = false;
+  if (removedKeys.size > 0) {
+    rt.editHistory.pruneRowKeys(removedKeys);
+    for (const [cellKey, draft] of Array.from(rt.draftChanges.entries())) {
+      if (removedKeys.has(draft.rowKey)) {
+        rt.draftChanges.delete(cellKey);
+        rt.draftRevisions.delete(cellKey);
+        draftsMutated = true;
+      }
+    }
+    if (draftsMutated) {
+      rt.lastDraftStatusText = null;
+    }
+    if (rt.lastFailedBatch) {
+      const remainingFailed = rt.lastFailedBatch.filter((ch) => !removedKeys.has(ch.rowKey));
+      if (remainingFailed.length !== rt.lastFailedBatch.length) {
+        if (remainingFailed.length === 0) {
+          rt.lastFailedBatch = null;
+          rt.lastFailedBatchEpoch = null;
+          rt.lastEditError = null;
+          hooks.clearEditBanner();
+        } else {
+          rt.lastFailedBatch = remainingFailed;
+        }
+      }
+    }
+  }
+  if (touchedKeys.size > 0) {
+    for (const trackKey of Array.from(rt.cellCommitTracks.keys())) {
+      const sep = trackKey.indexOf('\0');
+      const rk = sep >= 0 ? trackKey.slice(0, sep) : trackKey;
+      if (touchedKeys.has(rk)) {
+        rt.cellCommitTracks.delete(trackKey);
+      }
+    }
+    if (rt.editingCell && touchedKeys.has(rt.editingCell.rowKey)) {
+      destroyActiveCellEditor(rt);
+      rt.editingCell = null;
+      rt.editingInitialChar = undefined;
+    }
+    if (rt.rowEditSession && touchedKeys.has(rt.rowEditSession.rowKey)) {
+      rt.rowEditSession = null;
+    }
+  }
+  return draftsMutated;
+}
+
 export function resetTableEditStateForDatasetReplacement(
   rt: TableRuntime,
   hooks?: Pick<TableCoordinatorHooks, 'clearEditBanner'>
@@ -143,21 +217,23 @@ export function applyTableTransaction(
   hooks: TableCoordinatorHooks,
   tx: TableRowTransaction
 ): { added: number; updated: number; removed: number } {
-  const removedKeys = collectRemovedTransactionKeys(rt.options.rows, rt.options, tx.remove);
-  const result = applyRowTransaction(rt.options.rows, rt.options, tx);
-  if (removedKeys.size > 0) rt.editHistory.pruneRowKeys(removedKeys);
-  rt.cellCommitTracks.clear();
-  destroyActiveCellEditor(rt);
-  rt.editingCell = null;
-  rt.editingInitialChar = undefined;
-  rt.rowEditSession = null;
+  const prevRows = rt.options.rows;
+  const removedKeys = collectRemovedTransactionKeys(prevRows, rt.options, tx.remove);
+  const updatedKeys = collectUpdatedTransactionKeys(prevRows, rt.options, tx.update, removedKeys);
+  const touchedKeys = new Set<string>([...removedKeys, ...updatedKeys]);
+  const result = applyRowTransaction(prevRows, rt.options, tx);
+  const draftsMutated = pruneEditStateForTransaction(rt, hooks, removedKeys, touchedKeys);
   rt.options = { ...rt.options, rows: result.rows };
   hooks.resolveColumns();
   hooks.syncColumnOrderWithColumns();
   hooks.recomputeRows();
+  if (draftsMutated) hooks.renderDraftBar();
   hooks.renderHeader();
   hooks.renderVisibleRows();
   hooks.syncPanels();
+  if (draftsMutated) {
+    rt.options.onDraftsChange?.(getTableDraftChanges(rt));
+  }
   return { added: result.added, updated: result.updated, removed: result.removed };
 }
 
@@ -168,8 +244,10 @@ export function commitTableAsyncTransactionBatch(
 ): TableAsyncTransactionResult {
   const prevRows = rt.options.rows;
   const removedKeys = collectRemovedTransactionKeys(prevRows, rt.options, merged.remove);
+  const updatedKeys = collectUpdatedTransactionKeys(prevRows, rt.options, merged.update, removedKeys);
+  const touchedKeys = new Set<string>([...removedKeys, ...updatedKeys]);
   const result = applyRowTransaction(prevRows, rt.options, merged);
-  if (removedKeys.size > 0) rt.editHistory.pruneRowKeys(removedKeys);
+  const draftsMutated = pruneEditStateForTransaction(rt, hooks, removedKeys, touchedKeys);
   const changedCells = diffUpdatedRows(
     prevRows,
     merged.update ?? [],
@@ -177,18 +255,17 @@ export function commitTableAsyncTransactionBatch(
     rt.columns,
     rt.options
   );
-  rt.cellCommitTracks.clear();
-  destroyActiveCellEditor(rt);
-  rt.editingCell = null;
-  rt.editingInitialChar = undefined;
-  rt.rowEditSession = null;
   rt.options = { ...rt.options, rows: result.rows };
   hooks.resolveColumns();
   hooks.syncColumnOrderWithColumns();
   hooks.recomputeRows();
+  if (draftsMutated) hooks.renderDraftBar();
   hooks.renderHeader();
   hooks.renderVisibleRows();
   hooks.syncPanels();
+  if (draftsMutated) {
+    rt.options.onDraftsChange?.(getTableDraftChanges(rt));
+  }
   if (changedCells.length > 0) flashTableCells(rt, hooks, changedCells);
   return {
     add: merged.add ?? [],

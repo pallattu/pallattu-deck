@@ -1654,4 +1654,128 @@ test.describe('Table review P1 regressions', () => {
     expect(result.ok4).toBe(false);
     expect(errors).toEqual([]);
   });
+
+  test('TB13: rolls back rejected edits across unrelated transactions and keeps approved undo isolated', async ({
+    page,
+  }) => {
+    const errors: string[] = [];
+    page.on('console', (msg) => {
+      if (msg.type() === 'error') errors.push(msg.text());
+    });
+    page.on('pageerror', (err) => errors.push(err.message));
+
+    await page.goto(DEV_BASE);
+    await page.waitForSelector('.pd-root');
+
+    const result = await page.evaluate(async () => {
+      const { PallattuTable } = await import('/packages/table/src/index.ts');
+      const host = document.createElement('div');
+      host.id = 'tb13-host';
+      host.style.cssText = 'position:fixed;inset:0;height:360px;background:#fff;z-index:10000;';
+      document.body.appendChild(host);
+
+      const resolvers: Array<(ok: boolean) => void> = [];
+      let editEvents = 0;
+
+      const table = new PallattuTable(host, {
+        rows: [
+          { id: 'A', val: 10 },
+          { id: 'B', val: 20 },
+        ],
+        rowKey: 'id',
+        editable: true,
+        asyncTransactionWaitMs: 10,
+        searchable: false,
+        exportable: false,
+        columns: [
+          { key: 'id', label: 'ID', width: 80, editable: false },
+          { key: 'val', label: 'Val', width: 120, editable: true, editor: 'number' },
+        ],
+        onCellEdit: () => {
+          editEvents += 1;
+        },
+        onBeforeEditCommit: () =>
+          new Promise<boolean>((res) => {
+            resolvers.push(res);
+          }),
+      });
+
+      // 1. Change A (10 -> 19), run sync applyTransaction on B (20 -> 21), reject A
+      const pRejectSync = table.commitCellChanges([
+        { rowKey: 'A', columnKey: 'val', previousValue: 10, nextValue: 19, row: table.getRows()[0]! },
+      ]);
+      table.applyTransaction({ update: [{ id: 'B', val: 21 }] });
+      resolvers[0]!(false);
+      const ok1 = await pRejectSync;
+      const rowsAfterReject1 = table.getRows().map((r) => ({ id: r.id, val: r.val }));
+      const canUndo1 = table.canUndoEdit;
+
+      // 2. Change A (10 -> 19), queue async transaction on B (21 -> 23) + flush, reject A
+      const pRejectAsync = table.commitCellChanges([
+        { rowKey: 'A', columnKey: 'val', previousValue: 10, nextValue: 19, row: table.getRows()[0]! },
+      ]);
+      const pAsyncTx = table.applyTransactionAsync({ update: [{ id: 'B', val: 23 }] });
+      table.flushAsyncTransactions();
+      await pAsyncTx;
+      resolvers[1]!(false);
+      const ok2 = await pRejectAsync;
+      const rowsAfterReject2 = table.getRows().map((r) => ({ id: r.id, val: r.val }));
+      const canUndo2 = table.canUndoEdit;
+
+      // 3. Change A (10 -> 19), update B (23 -> 24), approve A -> undo restores A=10 and keeps B=24
+      const pApprove = table.commitCellChanges([
+        { rowKey: 'A', columnKey: 'val', previousValue: 10, nextValue: 19, row: table.getRows()[0]! },
+      ]);
+      table.applyTransaction({ update: [{ id: 'B', val: 24 }] });
+      resolvers[2]!(true);
+      const ok3 = await pApprove;
+      const rowsAfterApprove = table.getRows().map((r) => ({ id: r.id, val: r.val }));
+      const canUndo3 = table.canUndoEdit;
+      // Approve the undo callback as well
+      const pUndo = table.undoEdit();
+      resolvers[3]!(true);
+      await pUndo;
+      const rowsAfterUndo = table.getRows().map((r) => ({ id: r.id, val: r.val }));
+
+      table.destroy();
+      return {
+        ok1,
+        rowsAfterReject1,
+        canUndo1,
+        ok2,
+        rowsAfterReject2,
+        canUndo2,
+        ok3,
+        rowsAfterApprove,
+        canUndo3,
+        rowsAfterUndo,
+        editEvents,
+      };
+    });
+
+    expect(result.ok1).toBe(false);
+    expect(result.rowsAfterReject1).toEqual([
+      { id: 'A', val: 10 },
+      { id: 'B', val: 21 },
+    ]);
+    expect(result.canUndo1).toBe(false);
+    expect(result.ok2).toBe(false);
+    expect(result.rowsAfterReject2).toEqual([
+      { id: 'A', val: 10 },
+      { id: 'B', val: 23 },
+    ]);
+    expect(result.canUndo2).toBe(false);
+    expect(result.ok3).toBe(true);
+    expect(result.rowsAfterApprove).toEqual([
+      { id: 'A', val: 19 },
+      { id: 'B', val: 24 },
+    ]);
+    expect(result.canUndo3).toBe(true);
+    expect(result.rowsAfterUndo).toEqual([
+      { id: 'A', val: 10 },
+      { id: 'B', val: 24 },
+    ]);
+    expect(result.editEvents).toBe(2);
+    expect(errors).toEqual([]);
+  });
 });

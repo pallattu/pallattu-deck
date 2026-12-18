@@ -243,7 +243,6 @@ export async function executeTableCellCommitBatch(
     const key = `${ch.rowKey}\0${ch.columnKey}`;
     const track = tracks.get(key);
     if (!track) {
-      acceptedChanges.push(ch);
       continue;
     }
     track.pending = track.pending.filter((p) => p.commitId !== commitId);
