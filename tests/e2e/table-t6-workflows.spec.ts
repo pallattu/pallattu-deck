@@ -905,4 +905,141 @@ test.describe('Pallattu Table T6 workflows', () => {
     await page.keyboard.press('Escape');
     expect(errors).toEqual([]);
   });
+
+  test('T6.6: extends Find with scoped replacement, case/whole-cell preview, protected/validation skips, Replace Next/All, cancel, and undo', async ({
+    page,
+  }) => {
+    const errors: string[] = [];
+    page.on('console', (msg) => {
+      if (msg.type() === 'error') errors.push(msg.text());
+    });
+    page.on('pageerror', (err) => errors.push(err.message));
+
+    await page.goto(ADAPTERS_HARNESS_URL);
+
+    await page.evaluate(async () => {
+      const { Table } = await import('/packages/table/src/index.ts');
+      const host = document.createElement('div');
+      host.id = 't66-host';
+      host.style.cssText = 'height:380px;width:780px;';
+      document.body.appendChild(host);
+
+      const table = new Table(host, {
+        editable: true,
+        findable: true,
+        rowKey: 'id',
+        rows: [
+          { id: 'R1', title: 'Alpha Plan', code: 'Alpha-1', amount: 10 },
+          { id: 'R2', title: 'alpha', code: 'Alpha-2', amount: 10 },
+          { id: 'R3', title: 'Alpha Beta', code: 'Beta-3', amount: 20 },
+          { id: 'R4', title: 'Gamma', code: 'Gamma-4', amount: 30 },
+        ],
+        columns: [
+          { key: 'id', label: 'ID', width: 70, editable: true },
+          { key: 'title', label: 'Title', width: 170, editable: true },
+          { key: 'code', label: 'Code', width: 130, editable: false },
+          {
+            key: 'amount',
+            label: 'Amount',
+            width: 110,
+            editable: true,
+            editor: 'number',
+            validate: (v) => (typeof v === 'number' && v < 0 ? 'Must be >= 0' : null),
+          },
+        ],
+      });
+      (window as unknown as { __t66Table?: typeof table }).__t66Table = table;
+    });
+
+    // Open Replace panel from toolbar toggle button
+    const toggleBtn = page.locator('#t66-host [data-pt-replace-toggle="true"]');
+    await expect(toggleBtn).toBeVisible();
+    await toggleBtn.click();
+    const panel = page.locator('#t66-host [data-pt-find-replace-panel="true"]');
+    await expect(panel).toBeVisible();
+
+    const findInput = panel.locator('[data-pt-replace-find="true"]');
+    const replaceInput = panel.locator('[data-pt-replace-input="true"]');
+    const scopeSelect = panel.locator('[data-pt-replace-scope="true"]');
+    const caseBox = panel.locator('[data-pt-replace-case="true"]');
+    const wholeBox = panel.locator('[data-pt-replace-whole="true"]');
+    const statusEl = panel.locator('[data-pt-replace-status="true"]');
+
+    // 1. Filtered scope preview shows ready editable cells + skipped read-only Code cells
+    await findInput.fill('alpha');
+    await replaceInput.fill('Omega');
+    await expect(statusEl).toContainText('3 ready, 2 protected, 0 invalid');
+
+    // 2. Match Case narrows matches (excludes uppercase Alpha in Title & Code)
+    await caseBox.check();
+    await expect(statusEl).toContainText('1 ready, 0 protected, 0 invalid');
+
+    // 3. Whole Cell + Case-insensitive matches only R2.title === 'alpha'
+    await caseBox.uncheck();
+    await wholeBox.check();
+    await expect(statusEl).toContainText('1 ready, 0 protected, 0 invalid');
+    await wholeBox.uncheck();
+
+    // 4. Current column scope on Title + Replace Next updates first match only, leaving rest intact
+    await scopeSelect.selectOption('column');
+    await page.evaluate(() => {
+      const t = (window as unknown as { __t66Table: { setCellRange: (a: { rowKey: string; columnKey: string }, b: { rowKey: string; columnKey: string }) => void } }).__t66Table;
+      t.setCellRange({ rowKey: 'R1', columnKey: 'title' }, { rowKey: 'R1', columnKey: 'title' });
+    });
+    await expect(statusEl).toContainText('3 ready, 0 protected, 0 invalid');
+    await panel.locator('[data-pt-replace-next="true"]').click();
+    await expect(statusEl).toContainText('2 ready, 0 protected, 0 invalid');
+
+    // Verify R1.title updated while R2.title still lowercase alpha
+    let snapshot = await page.evaluate(() => {
+      const t = (window as unknown as { __t66Table: { getRows: () => Array<Record<string, unknown>> } }).__t66Table;
+      return t.getRows().map((r) => r.title);
+    });
+    expect(snapshot).toEqual(['Omega Plan', 'alpha', 'Alpha Beta', 'Gamma']);
+
+    // 5. Validation skip check on Amount column
+    await findInput.fill('10');
+    await replaceInput.fill('-9');
+    await page.evaluate(() => {
+      const t = (window as unknown as { __t66Table: { setCellRange: (a: { rowKey: string; columnKey: string }, b: { rowKey: string; columnKey: string }) => void } }).__t66Table;
+      t.setCellRange({ rowKey: 'R1', columnKey: 'amount' }, { rowKey: 'R2', columnKey: 'amount' });
+    });
+    await scopeSelect.selectOption('selection');
+    await expect(statusEl).toContainText('0 ready, 0 protected, 2 invalid');
+    await expect(panel.locator('[data-pt-replace-all="true"]')).toBeDisabled();
+
+    // 6. Selected range scope Replace All replaces R1..R2 amounts in one atomic undoable batch
+    await replaceInput.fill('99');
+    await expect(statusEl).toContainText('2 ready, 0 protected, 0 invalid');
+    await panel.locator('[data-pt-replace-all="true"]').click();
+    snapshot = await page.evaluate(() => {
+      const t = (window as unknown as { __t66Table: { getRows: () => Array<Record<string, unknown>> } }).__t66Table;
+      return t.getRows().map((r) => r.amount);
+    });
+    expect(snapshot).toEqual([99, 99, 20, 30]);
+
+    // Single undo reverts both R1 and R2 amount replacements at once
+    await page.evaluate(async () => {
+      const t = (window as unknown as { __t66Table: { undoEdit: () => Promise<boolean> } }).__t66Table;
+      await t.undoEdit();
+    });
+    snapshot = await page.evaluate(() => {
+      const t = (window as unknown as { __t66Table: { getRows: () => Array<Record<string, unknown>> } }).__t66Table;
+      return t.getRows().map((r) => r.amount);
+    });
+    expect(snapshot).toEqual([10, 10, 20, 30]);
+
+    // 7. Cancel closes panel cleanly without modifying cells and restores focus to Replace toggle button
+    await findInput.fill('Gamma');
+    await replaceInput.fill('CancelledValue');
+    await panel.locator('[data-pt-replace-cancel="true"]').click();
+    await expect(panel).toBeHidden();
+    await expect(toggleBtn).toBeFocused();
+    snapshot = await page.evaluate(() => {
+      const t = (window as unknown as { __t66Table: { getRows: () => Array<Record<string, unknown>> } }).__t66Table;
+      return t.getRows().map((r) => r.title);
+    });
+    expect(snapshot).toEqual(['Omega Plan', 'alpha', 'Alpha Beta', 'Gamma']);
+    expect(errors).toEqual([]);
+  });
 });

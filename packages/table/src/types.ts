@@ -1053,3 +1053,54 @@ export interface TableOptions {
     rows: TableRow[];
   }) => void;
 }
+
+export type TableReplaceScope = 'filtered' | 'column' | 'selection';
+
+export type TableReplaceSkipReason = 'protected' | 'invalid';
+
+export interface TableReplaceOptions {
+  find: string;
+  replaceWith: string;
+  scope?: TableReplaceScope;
+  columnKey?: string;
+  matchCase?: boolean;
+  wholeCell?: boolean;
+}
+
+export interface TableReplacePreviewItem {
+  rowKey: string;
+  columnKey: string;
+  columnLabel: string;
+  displayIndex: number;
+  currentValue: unknown;
+  currentText: string;
+  nextRawText: string;
+  nextValue: unknown;
+  applicable: boolean;
+  skipReason?: TableReplaceSkipReason;
+  error?: string;
+}
+
+export interface TableReplacePreview {
+  query: string;
+  replaceWith: string;
+  scope: TableReplaceScope;
+  columnKey?: string;
+  matchCase: boolean;
+  wholeCell: boolean;
+  totalMatches: number;
+  applicableCount: number;
+  skippedProtectedCount: number;
+  skippedInvalidCount: number;
+  items: TableReplacePreviewItem[];
+  changes: TableCellChange[];
+}
+
+export interface TableReplaceApplyResult {
+  replacedCount: number;
+  skippedProtectedCount: number;
+  skippedInvalidCount: number;
+  errors: Array<{ rowKey: string; columnKey: string; message: string }>;
+  applied: boolean;
+  cancelled?: boolean;
+}

@@ -40,6 +40,7 @@ import type {
   TableRemoteExportFormat,
   TableRemoteExportJobState,
   TableRemoteExportScope,
+  TableReplaceScope,
   TableRow,
   TableRowSelectionMode,
   TableSelectionMode,
@@ -152,6 +153,13 @@ export interface TableRuntime {
   findIndex: number;
   findDirty: boolean;
   findStatusEl: HTMLElement | null;
+  findReplaceOpen: boolean;
+  findReplaceQuery: string;
+  findReplaceWith: string;
+  findReplaceScope: TableReplaceScope;
+  findReplaceColumnKey: string | undefined;
+  findReplaceMatchCase: boolean;
+  findReplaceWholeCell: boolean;
   destroyed: boolean;
   dataEpoch: number;
   commitSeq: number;
@@ -422,6 +430,13 @@ export function createTableRuntimeState(
     findIndex: -1,
     findDirty: false,
     findStatusEl: null,
+    findReplaceOpen: false,
+    findReplaceQuery: '',
+    findReplaceWith: '',
+    findReplaceScope: 'filtered',
+    findReplaceColumnKey: undefined,
+    findReplaceMatchCase: false,
+    findReplaceWholeCell: false,
     destroyed: false,
     dataEpoch: 0,
     commitSeq: 0,

@@ -18,6 +18,7 @@ export interface TableControlsState {
   messages: ResolvedTableMessages;
   searchQuery: string;
   findQuery: string;
+  findReplaceOpen?: boolean;
   columns: TableColumn[];
   columnOrder: string[];
   hiddenColumns: Set<string>;
@@ -38,6 +39,7 @@ export interface TableControlsCallbacks {
   getFindIndex: () => number;
   onFindNext: () => void;
   onFindPrevious: () => void;
+  onToggleFindReplace?: () => void;
   onFocusScroller: () => void;
   onToggleFocusedRowPin: () => void;
   onMoveFocusedRow: (direction: 'up' | 'down') => void;
@@ -149,6 +151,16 @@ export function renderTableControls(
       }
     });
     left.append(input, status);
+    if (!state.hasRemoteModel && !state.pivotActive && callbacks.onToggleFindReplace) {
+      const replaceBtn = document.createElement('button');
+      replaceBtn.type = 'button';
+      replaceBtn.className = 'pd-btn';
+      replaceBtn.dataset.ptReplaceToggle = 'true';
+      replaceBtn.setAttribute('aria-expanded', String(Boolean(state.findReplaceOpen)));
+      replaceBtn.textContent = messages.replaceToggle;
+      replaceBtn.addEventListener('click', () => callbacks.onToggleFindReplace?.());
+      left.append(replaceBtn);
+    }
   }
 
   left.append(state.countEl, state.summaryEl);

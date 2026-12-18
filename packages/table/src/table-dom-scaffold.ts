@@ -5,6 +5,7 @@ let nextViewportId = 0;
 export interface TableDomScaffold {
   rootEl: HTMLElement;
   controlsEl: HTMLElement;
+  findReplacePanelEl: HTMLElement;
   groupPanelEl: HTMLElement;
   filterChipsEl: HTMLElement;
   pivotPanelEl: HTMLElement;
@@ -49,7 +50,10 @@ const BASE_STYLE_CSS = `
 [data-pt-header-menu] button,
 [data-pt-columns-menu] button,
 [data-pt-context-menu] button,
-[data-pt-filter-popover] button {
+[data-pt-filter-popover] button,
+[data-pt-filter-popover] select,
+[data-pt-find-replace-panel] button,
+[data-pt-find-replace-panel] select {
   min-height: 24px;
   min-width: 24px;
   box-sizing: border-box;
@@ -65,7 +69,10 @@ const BASE_STYLE_CSS = `
 [data-pt-context-menu] button:focus-visible,
 [data-pt-filter-popover] button:focus-visible,
 [data-pt-filter-popover] input:focus-visible,
-[data-pt-filter-popover] select:focus-visible {
+[data-pt-filter-popover] select:focus-visible,
+[data-pt-find-replace-panel] button:focus-visible,
+[data-pt-find-replace-panel] input:focus-visible,
+[data-pt-find-replace-panel] select:focus-visible {
   outline: 2px solid var(--pd-accent, #2563eb);
   outline-offset: 2px;
 }
@@ -109,6 +116,10 @@ export function createTableDomScaffold(messages: ResolvedTableMessages): TableDo
   controlsEl.style.boxSizing = 'border-box';
   controlsEl.style.gap = '8px';
   controlsEl.style.paddingBottom = '8px';
+
+  const findReplacePanelEl = document.createElement('div');
+  findReplacePanelEl.style.cssText =
+    'display:none;flex-direction:column;gap:6px;min-width:0;max-width:100%;box-sizing:border-box;padding:8px 10px;margin-bottom:8px;border-radius:6px;border:1px solid var(--pd-border, #cbd5e1);background:var(--pd-surface-subtle, #f8fafc)';
 
   const groupPanelEl = document.createElement('div');
   groupPanelEl.style.cssText =
@@ -319,6 +330,7 @@ export function createTableDomScaffold(messages: ResolvedTableMessages): TableDo
 
   rootEl.append(
     controlsEl,
+    findReplacePanelEl,
     groupPanelEl,
     filterChipsEl,
     pivotPanelEl,
@@ -337,6 +349,7 @@ export function createTableDomScaffold(messages: ResolvedTableMessages): TableDo
   return {
     rootEl,
     controlsEl,
+    findReplacePanelEl,
     groupPanelEl,
     filterChipsEl,
     pivotPanelEl,

@@ -16,6 +16,8 @@ import {
   resolveSelectedCellRange,
 } from './cell-range.js';
 import { buildSmartFillChanges } from './fill-series.js';
+import { pickNextApplicableReplaceItem, previewTableReplace } from './find-replace.js';
+import { renderFindReplacePanel } from './find-replace-panel.js';
 import { findMaterializedDisplayRowIndex, forEachMaterializedDisplayRow } from './remote-view.js';
 import { collectTreeDescendantRowKeys, getTableCellValue, getTableRowKey, makeTableCellKey } from './row-model.js';
 import { updateTableSelectionSummaryUi } from './table-controls-bar.js';
@@ -41,6 +43,10 @@ import type {
   TableCellRange,
   TableColumnFilter,
   TableRangeData,
+  TableReplaceApplyResult,
+  TableReplaceOptions,
+  TableReplacePreview,
+  TableReplaceScope,
   TableRow,
   TableSelectionDescriptor,
   TableSelectionSummary,
@@ -1455,4 +1461,350 @@ export function updateTableFindStatus(rt: TableRuntime): void {
     rt.messages,
     (count) => formatTableCount(rt, count)
   );
+}
+
+function resolveFindReplaceColumnKey(rt: TableRuntime, explicit?: string): string | undefined {
+  const visibleCols = getTableVisibleColumns(rt);
+  if (explicit && visibleCols.some((col) => col.key === explicit)) return explicit;
+  if (rt.findReplaceColumnKey && visibleCols.some((col) => col.key === rt.findReplaceColumnKey)) {
+    return rt.findReplaceColumnKey;
+  }
+  if (rt.activeCell && visibleCols.some((col) => col.key === rt.activeCell!.columnKey)) {
+    return rt.activeCell.columnKey;
+  }
+  return visibleCols[0]?.key;
+}
+
+function buildEffectiveReplaceOptions(
+  rt: TableRuntime,
+  overrides?: Partial<TableReplaceOptions>
+): TableReplaceOptions {
+  const scope: TableReplaceScope = overrides?.scope ?? rt.findReplaceScope ?? 'filtered';
+  return {
+    find: overrides?.find ?? rt.findReplaceQuery ?? '',
+    replaceWith: overrides?.replaceWith ?? rt.findReplaceWith ?? '',
+    scope,
+    columnKey:
+      scope === 'column' ? resolveFindReplaceColumnKey(rt, overrides?.columnKey) : overrides?.columnKey,
+    matchCase: overrides?.matchCase ?? rt.findReplaceMatchCase ?? false,
+    wholeCell: overrides?.wholeCell ?? rt.findReplaceWholeCell ?? false,
+  };
+}
+
+export function previewTableReplaceScoped(
+  rt: TableRuntime,
+  overrides?: Partial<TableReplaceOptions>
+): TableReplacePreview {
+  const replaceOptions = buildEffectiveReplaceOptions(rt, overrides);
+  const visibleCols = getTableVisibleColumns(rt);
+  const selectedCells = replaceOptions.scope === 'selection' ? getTableSelectedCellRange(rt) : [];
+  return previewTableReplace({
+    replaceOptions,
+    processedRows: rt.processedRows,
+    displayRows: rt.displayRows,
+    visibleCols,
+    tableOptions: rt.options,
+    messages: rt.messages,
+    draftChanges: rt.draftChanges,
+    activeCell: rt.activeCell,
+    selectedCells,
+    resolveRowKey: (row, idx) => getTableDisplayRowKey(rt, row, idx),
+    hasRemoteModel: Boolean(rt.remoteModel),
+    isPivotActive: isTablePivotActive(rt),
+  });
+}
+
+async function applyReplaceChangeBatch(
+  rt: TableRuntime,
+  hooks: TableCoordinatorHooks,
+  changes: import('./types.js').TableCellChange[]
+): Promise<{ applied: number; ok: boolean; errors: Array<{ rowKey: string; columnKey: string; message: string }> }> {
+  if (changes.length === 0) return { applied: 0, ok: false, errors: [] };
+  if (rt.options.editMode === 'batch') {
+    const staged = hooks.stageDraftChanges(changes);
+    return { applied: staged, ok: staged > 0, errors: [] };
+  }
+  if (rt.options.editMode === 'row') {
+    const res = await hooks.commitBulkRowEditChanges(changes);
+    const errs = res.rejected.map((msg) => ({
+      rowKey: changes[0]?.rowKey ?? '',
+      columnKey: changes[0]?.columnKey ?? '',
+      message: msg,
+    }));
+    return { applied: res.applied, ok: res.applied > 0, errors: errs };
+  }
+  const ok = await hooks.commitCellChanges(changes, true);
+  return {
+    applied: ok ? changes.length : 0,
+    ok,
+    errors: ok || !rt.lastEditError ? [] : [{ rowKey: changes[0]?.rowKey ?? '', columnKey: changes[0]?.columnKey ?? '', message: rt.lastEditError }],
+  };
+}
+
+export function syncTableFindReplacePanelUi(
+  rt: TableRuntime,
+  hooks: TableCoordinatorHooks
+): void {
+  const panelEl = rt.dom?.findReplacePanelEl;
+  if (!panelEl) return;
+  const open = Boolean(rt.findReplaceOpen) && !rt.remoteModel && !isTablePivotActive(rt);
+  if (!open) {
+    renderFindReplacePanel({
+      panelEl,
+      open: false,
+      messages: rt.messages,
+      find: '',
+      replaceWith: '',
+      scope: 'filtered',
+      matchCase: false,
+      wholeCell: false,
+      preview: previewTableReplaceScoped(rt, { find: '' }),
+      onFindChange: () => {},
+      onReplaceWithChange: () => {},
+      onScopeChange: () => {},
+      onMatchCaseChange: () => {},
+      onWholeCellChange: () => {},
+      onReplaceNext: () => {},
+      onReplaceAll: () => {},
+      onCancel: () => {},
+    });
+    return;
+  }
+
+  const effective = buildEffectiveReplaceOptions(rt);
+  const preview = previewTableReplaceScoped(rt, effective);
+  const scopedCol = effective.columnKey
+    ? rt.columns.find((col) => col.key === effective.columnKey)
+    : undefined;
+
+  renderFindReplacePanel({
+    panelEl,
+    open: true,
+    messages: rt.messages,
+    find: effective.find,
+    replaceWith: effective.replaceWith,
+    scope: effective.scope ?? 'filtered',
+    columnLabel: scopedCol?.label ?? scopedCol?.key,
+    matchCase: Boolean(effective.matchCase),
+    wholeCell: Boolean(effective.wholeCell),
+    preview,
+    onFindChange: (nextFind) => {
+      rt.findReplaceQuery = nextFind;
+      rt.findQuery = nextFind.trim().toLowerCase();
+      recomputeTableFindMatches(rt, hooks, true);
+      if (rt.dom.controlsEl) {
+        const findInput = rt.dom.controlsEl.querySelector<HTMLInputElement>('[data-pt-find-input="true"]');
+        if (findInput && findInput.value !== nextFind) findInput.value = nextFind;
+      }
+      syncTableFindReplacePanelUi(rt, hooks);
+    },
+    onReplaceWithChange: (nextReplace) => {
+      rt.findReplaceWith = nextReplace;
+      syncTableFindReplacePanelUi(rt, hooks);
+    },
+    onScopeChange: (nextScope) => {
+      rt.findReplaceScope = nextScope;
+      syncTableFindReplacePanelUi(rt, hooks);
+    },
+    onMatchCaseChange: (nextMatchCase) => {
+      rt.findReplaceMatchCase = nextMatchCase;
+      syncTableFindReplacePanelUi(rt, hooks);
+    },
+    onWholeCellChange: (nextWholeCell) => {
+      rt.findReplaceWholeCell = nextWholeCell;
+      syncTableFindReplacePanelUi(rt, hooks);
+    },
+    onReplaceNext: () => {
+      void replaceTableNext(rt, hooks);
+    },
+    onReplaceAll: () => {
+      void replaceTableAll(rt, hooks);
+    },
+    onCancel: () => {
+      closeTableFindReplace(rt, hooks, true);
+    },
+  });
+}
+
+export function openTableFindReplace(
+  rt: TableRuntime,
+  hooks: TableCoordinatorHooks,
+  initial?: Partial<TableReplaceOptions>
+): void {
+  if (rt.remoteModel || isTablePivotActive(rt)) return;
+  rt.findReplaceOpen = true;
+  if (initial?.find !== undefined) {
+    rt.findReplaceQuery = initial.find;
+  } else if (!rt.findReplaceQuery && rt.findQuery) {
+    const rawToolbarFind = rt.dom?.controlsEl?.querySelector<HTMLInputElement>('[data-pt-find-input="true"]')?.value;
+    rt.findReplaceQuery = rawToolbarFind ?? rt.findQuery;
+  }
+  if (initial?.replaceWith !== undefined) rt.findReplaceWith = initial.replaceWith;
+  if (initial?.scope !== undefined) rt.findReplaceScope = initial.scope;
+  if (initial?.columnKey !== undefined) rt.findReplaceColumnKey = initial.columnKey;
+  if (initial?.matchCase !== undefined) rt.findReplaceMatchCase = initial.matchCase;
+  if (initial?.wholeCell !== undefined) rt.findReplaceWholeCell = initial.wholeCell;
+
+  const toggleBtn = rt.dom?.controlsEl?.querySelector<HTMLButtonElement>('[data-pt-replace-toggle="true"]');
+  if (toggleBtn) toggleBtn.setAttribute('aria-expanded', 'true');
+  syncTableFindReplacePanelUi(rt, hooks);
+
+  const panelEl = rt.dom?.findReplacePanelEl;
+  if (panelEl) {
+    const targetInput = rt.findReplaceQuery
+      ? panelEl.querySelector<HTMLInputElement>('[data-pt-replace-input="true"]')
+      : panelEl.querySelector<HTMLInputElement>('[data-pt-replace-find="true"]');
+    targetInput?.focus();
+  }
+}
+
+export function closeTableFindReplace(
+  rt: TableRuntime,
+  hooks: TableCoordinatorHooks,
+  restoreFocus = true
+): void {
+  const wasOpen = Boolean(rt.findReplaceOpen);
+  rt.findReplaceOpen = false;
+  const toggleBtn = rt.dom?.controlsEl?.querySelector<HTMLButtonElement>('[data-pt-replace-toggle="true"]');
+  if (toggleBtn) toggleBtn.setAttribute('aria-expanded', 'false');
+  syncTableFindReplacePanelUi(rt, hooks);
+  if (wasOpen) {
+    hooks.announceStatus?.(rt.messages.replaceCancelledAnnouncement);
+  }
+  if (restoreFocus && wasOpen) {
+    if (toggleBtn && toggleBtn.isConnected) toggleBtn.focus();
+    else rt.dom?.scrollerEl?.focus();
+  }
+}
+
+export async function replaceTableNext(
+  rt: TableRuntime,
+  hooks: TableCoordinatorHooks,
+  overrides?: Partial<TableReplaceOptions>
+): Promise<TableReplaceApplyResult> {
+  if (overrides?.find !== undefined) rt.findReplaceQuery = overrides.find;
+  if (overrides?.replaceWith !== undefined) rt.findReplaceWith = overrides.replaceWith;
+  if (overrides?.scope !== undefined) rt.findReplaceScope = overrides.scope;
+  if (overrides?.columnKey !== undefined) rt.findReplaceColumnKey = overrides.columnKey;
+  if (overrides?.matchCase !== undefined) rt.findReplaceMatchCase = overrides.matchCase;
+  if (overrides?.wholeCell !== undefined) rt.findReplaceWholeCell = overrides.wholeCell;
+
+  const preview = previewTableReplaceScoped(rt, overrides);
+  const picked = pickNextApplicableReplaceItem(preview, rt.activeCell);
+  if (!picked) {
+    if (rt.findReplaceOpen) syncTableFindReplacePanelUi(rt, hooks);
+    return {
+      replacedCount: 0,
+      skippedProtectedCount: preview.skippedProtectedCount,
+      skippedInvalidCount: preview.skippedInvalidCount,
+      errors: [],
+      applied: false,
+    };
+  }
+
+  const targetCell = { rowKey: picked.item.rowKey, columnKey: picked.item.columnKey };
+  rt.activeCell = targetCell;
+  rt.rangeAnchor = targetCell;
+  if (preview.scope !== 'selection') {
+    rt.cellRanges = [{ start: targetCell, end: targetCell }];
+  }
+  rt.focusedRowKey = targetCell.rowKey;
+
+  const outcome = await applyReplaceChangeBatch(rt, hooks, [picked.change]);
+  if (rt.destroyed) {
+    return {
+      replacedCount: 0,
+      skippedProtectedCount: preview.skippedProtectedCount,
+      skippedInvalidCount: preview.skippedInvalidCount,
+      errors: outcome.errors,
+      applied: false,
+      cancelled: true,
+    };
+  }
+
+  if (rt.findQuery) recomputeTableFindMatches(rt, hooks, true);
+
+  if (outcome.applied > 0) {
+    const afterPreview = previewTableReplaceScoped(rt, overrides);
+    const nextRemaining = afterPreview.items.find((item) => item.applicable);
+    if (nextRemaining) {
+      const nextCoords = { rowKey: nextRemaining.rowKey, columnKey: nextRemaining.columnKey };
+      rt.activeCell = nextCoords;
+      rt.rangeAnchor = nextCoords;
+      if (afterPreview.scope !== 'selection') {
+        rt.cellRanges = [{ start: nextCoords, end: nextCoords }];
+      }
+      rt.focusedRowKey = nextRemaining.rowKey;
+      const resolvedIdx = rt.displayRows.findIndex(
+        (entry) => entry.kind === 'data' && getTableDisplayRowKey(rt, entry.row, entry.dataIndex) === nextRemaining.rowKey
+      );
+      if (resolvedIdx >= 0) {
+        rt.focusedDisplayIndex = resolvedIdx;
+        hooks.ensureRowVisible(resolvedIdx);
+      }
+      hooks.ensureColumnVisible(nextRemaining.columnKey, getTableVisibleColumns(rt));
+      hooks.renderVisibleRows();
+    }
+    hooks.announceStatus?.(rt.messages.replaceAppliedAnnouncement(formatTableCount(rt, outcome.applied)));
+  }
+
+  if (rt.findReplaceOpen) syncTableFindReplacePanelUi(rt, hooks);
+  return {
+    replacedCount: outcome.applied,
+    skippedProtectedCount: preview.skippedProtectedCount,
+    skippedInvalidCount: preview.skippedInvalidCount,
+    errors: outcome.errors,
+    applied: outcome.applied > 0,
+  };
+}
+
+export async function replaceTableAll(
+  rt: TableRuntime,
+  hooks: TableCoordinatorHooks,
+  overrides?: Partial<TableReplaceOptions>
+): Promise<TableReplaceApplyResult> {
+  if (overrides?.find !== undefined) rt.findReplaceQuery = overrides.find;
+  if (overrides?.replaceWith !== undefined) rt.findReplaceWith = overrides.replaceWith;
+  if (overrides?.scope !== undefined) rt.findReplaceScope = overrides.scope;
+  if (overrides?.columnKey !== undefined) rt.findReplaceColumnKey = overrides.columnKey;
+  if (overrides?.matchCase !== undefined) rt.findReplaceMatchCase = overrides.matchCase;
+  if (overrides?.wholeCell !== undefined) rt.findReplaceWholeCell = overrides.wholeCell;
+
+  const preview = previewTableReplaceScoped(rt, overrides);
+  if (preview.changes.length === 0) {
+    if (rt.findReplaceOpen) syncTableFindReplacePanelUi(rt, hooks);
+    return {
+      replacedCount: 0,
+      skippedProtectedCount: preview.skippedProtectedCount,
+      skippedInvalidCount: preview.skippedInvalidCount,
+      errors: [],
+      applied: false,
+    };
+  }
+
+  const outcome = await applyReplaceChangeBatch(rt, hooks, preview.changes);
+  if (rt.destroyed) {
+    return {
+      replacedCount: 0,
+      skippedProtectedCount: preview.skippedProtectedCount,
+      skippedInvalidCount: preview.skippedInvalidCount,
+      errors: outcome.errors,
+      applied: false,
+      cancelled: true,
+    };
+  }
+
+  if (rt.findQuery) recomputeTableFindMatches(rt, hooks, true);
+  if (outcome.applied > 0) {
+    hooks.announceStatus?.(rt.messages.replaceAppliedAnnouncement(formatTableCount(rt, outcome.applied)));
+  }
+  if (rt.findReplaceOpen) syncTableFindReplacePanelUi(rt, hooks);
+
+  return {
+    replacedCount: outcome.applied,
+    skippedProtectedCount: preview.skippedProtectedCount,
+    skippedInvalidCount: preview.skippedInvalidCount,
+    errors: outcome.errors,
+    applied: outcome.applied > 0,
+  };
 }

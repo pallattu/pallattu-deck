@@ -37,9 +37,12 @@ import {
 import { computeTableActiveColumnWindow } from './table-view-coordinator.js';
 import {
   clearTableAllMatchingSelectionState,
+  closeTableFindReplace,
   emitTableSelectionChange,
   enforceTableSelectionRules,
   isTableRowSelected,
+  openTableFindReplace,
+  syncTableFindReplacePanelUi,
 } from './table-selection-find-coordinator.js';
 import {
   findAdjacentEditableTableCell,
@@ -64,6 +67,7 @@ export function getTableControlsBarDeps(rt: TableRuntime, hooks: TableCoordinato
     setSearchQuery: (q) => { rt.searchQuery = q; },
     getFindQuery: () => rt.findQuery,
     getFindIndex: () => rt.findIndex,
+    getFindReplaceOpen: () => rt.findReplaceOpen,
     getColumns: () => rt.columns,
     getBaseColumnKeys: () => rt.baseColumns.map((column) => column.key),
     getColumnOrder: () => rt.columnOrder,
@@ -98,6 +102,10 @@ export function getTableControlsBarDeps(rt: TableRuntime, hooks: TableCoordinato
     onSetFindQuery: (q) => { hooks.setFindQuery(q); },
     onFindNext: () => { hooks.findNext(); },
     onFindPrevious: () => { hooks.findPrevious(); },
+    onToggleFindReplace: () => {
+      if (rt.findReplaceOpen) closeTableFindReplace(rt, hooks, true);
+      else openTableFindReplace(rt, hooks);
+    },
     onSetPinnedRowKeys: hooks.setPinnedRowKeys,
     onMoveFocusedRow: hooks.moveFocusedRow,
     onFitColumnsToContent: hooks.fitColumnsToContent,
@@ -181,6 +189,7 @@ export function syncTablePanelsUi(rt: TableRuntime, hooks: TableCoordinatorHooks
       hooks.setPivotConfig(next);
     },
   });
+  syncTableFindReplacePanelUi(rt, hooks);
 }
 
 export function closeTablePopups(rt: TableRuntime): void {

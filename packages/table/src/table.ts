@@ -69,6 +69,7 @@ import {
   cancelTableBulkPreview,
   clearTableSelectedCells,
   clearTableSelection,
+  closeTableFindReplace,
   copyTableSelectionToTsv,
   emitTableSelectionChange,
   enforceTableSelectionRules,
@@ -83,8 +84,15 @@ import {
   getTableSelectionDescriptor,
   getTableSelectionSummary,
   isTableRowSelected,
+  openTableFindReplace,
   pasteTableTsv,
+  previewTableFillDirection,
+  previewTableFillRange,
+  previewTablePasteTsv,
+  previewTableReplaceScoped,
   recomputeTableFindMatches,
+  replaceTableAll,
+  replaceTableNext,
   resetTableAllMatchingOnFilter,
   selectAllTableMatching,
   setTableCellRange,
@@ -93,9 +101,6 @@ import {
   setTableSelectedRowKeys,
   smartFillTableSelection,
   stepTableFind,
-  previewTableFillDirection,
-  previewTableFillRange,
-  previewTablePasteTsv,
   toggleTableGroupSelection,
   toggleTableRowSelectionByKey,
   updateTableBulkPreviewCell,
@@ -213,6 +218,9 @@ import type {
   TableRemoteExportFormat,
   TableRemoteExportJobState,
   TableRemoteExportScope,
+  TableReplaceApplyResult,
+  TableReplaceOptions,
+  TableReplacePreview,
   TableRow,
   TableRowTransaction,
   TableSelectionDescriptor,
@@ -958,6 +966,26 @@ export class Table {
   getFindState(): { query: string; matchCount: number; activeIndex: number } {
     if (this.rt.findQuery && this.rt.findDirty) recomputeTableFindMatches(this.rt, this.hooks, true);
     return { query: this.rt.findQuery, matchCount: this.rt.findMatches.length, activeIndex: this.rt.findIndex };
+  }
+  /** Opens the scoped Find and Replace panel with optional initial options. */
+  openFindReplace(initial?: Partial<TableReplaceOptions>): void {
+    openTableFindReplace(this.rt, this.hooks, initial);
+  }
+  /** Closes the scoped Find and Replace panel and optionally restores focus. */
+  closeFindReplace(restoreFocus = true): void {
+    closeTableFindReplace(this.rt, this.hooks, restoreFocus);
+  }
+  /** Computes a dry-run preview of scoped replacements without modifying rows. */
+  previewReplace(options?: Partial<TableReplaceOptions>): TableReplacePreview {
+    return previewTableReplaceScoped(this.rt, options);
+  }
+  /** Applies the next applicable replacement in scope and advances to the following match. */
+  replaceNext(options?: Partial<TableReplaceOptions>): Promise<TableReplaceApplyResult> {
+    return replaceTableNext(this.rt, this.hooks, options);
+  }
+  /** Applies all applicable replacements in scope as a single atomic undoable operation. */
+  replaceAll(options?: Partial<TableReplaceOptions>): Promise<TableReplaceApplyResult> {
+    return replaceTableAll(this.rt, this.hooks, options);
   }
 
   private handleScroll = (): void => { handleTableScrollEvent(this.rt, this.hooks); };

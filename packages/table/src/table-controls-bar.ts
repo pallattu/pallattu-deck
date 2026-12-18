@@ -24,6 +24,7 @@ export interface TableControlsBarDeps {
   setSearchQuery: (q: string) => void;
   getFindQuery: () => string;
   getFindIndex: () => number;
+  getFindReplaceOpen?: () => boolean;
   getColumns: () => TableColumn[];
   getBaseColumnKeys: () => string[];
   getColumnOrder: () => string[];
@@ -45,6 +46,7 @@ export interface TableControlsBarDeps {
   onSetFindQuery: (q: string) => void;
   onFindNext: () => void;
   onFindPrevious: () => void;
+  onToggleFindReplace?: () => void;
   onSetPinnedRowKeys: (keys: string[]) => void;
   onMoveFocusedRow: (dir: 'up' | 'down') => void;
   onFitColumnsToContent: () => void;
@@ -74,6 +76,7 @@ export function buildAndSyncTableControlsBar(deps: TableControlsBarDeps): {
       messages: deps.getMessages(),
       searchQuery: deps.getSearchQuery(),
       findQuery: deps.getFindQuery(),
+      findReplaceOpen: deps.getFindReplaceOpen?.() ?? false,
       columns: deps.getColumns(),
       columnOrder: deps.getColumnOrder(),
       hiddenColumns: deps.getHiddenColumns(),
@@ -99,6 +102,7 @@ export function buildAndSyncTableControlsBar(deps: TableControlsBarDeps): {
       getFindIndex: () => deps.getFindIndex(),
       onFindNext: () => deps.onFindNext(),
       onFindPrevious: () => deps.onFindPrevious(),
+      onToggleFindReplace: deps.onToggleFindReplace,
       onFocusScroller: () => deps.scrollerEl.focus(),
       onToggleFocusedRowPin: () => {
         const key = deps.getFocusedRowKey();
