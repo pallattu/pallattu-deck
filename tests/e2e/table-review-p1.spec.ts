@@ -1426,4 +1426,94 @@ test.describe('Table review P1 regressions', () => {
 
     expect(errors).toEqual([]);
   });
+
+  test('TB11: cancels obsolete row additions on dataset replacement or teardown without changing focus', async ({
+    page,
+  }) => {
+    const errors: string[] = [];
+    page.on('console', (msg) => {
+      if (msg.type() === 'error') errors.push(msg.text());
+    });
+    page.on('pageerror', (err) => errors.push(err.message));
+
+    await page.goto(DEV_BASE);
+    await page.waitForSelector('.pd-root');
+
+    const result = await page.evaluate(async () => {
+      const { PallattuTable } = await import('/packages/table/src/index.ts');
+      const host = document.createElement('div');
+      host.id = 'tb11-host';
+      host.style.cssText = 'position:fixed;inset:0;height:360px;background:#fff;z-index:10000;';
+      document.body.appendChild(host);
+
+      const resolvers: Array<(ok: boolean) => void> = [];
+      const table = new PallattuTable(host, {
+        rows: [{ id: 'A', val: 10 }],
+        rowKey: 'id',
+        editable: true,
+        editMode: 'row',
+        allowRowAdd: true,
+        searchable: false,
+        exportable: false,
+        columns: [
+          { key: 'id', label: 'ID', width: 80, editable: false },
+          { key: 'val', label: 'Val', width: 120, editable: true, editor: 'number' },
+        ],
+        onRowAdd: () =>
+          new Promise<boolean>((res) => {
+            resolvers.push(res);
+          }),
+      });
+
+      // 1. Replace dataset while addRow awaits approval
+      const add1 = table.addRow({ id: 'NEW1', val: 42 });
+      table.setRows([{ id: 'R1', val: 500 }]);
+      table.setFocusedRowKey('R1');
+      table.setCellRange({ rowKey: 'R1', columnKey: 'val' }, { rowKey: 'R1', columnKey: 'val' });
+      resolvers[0]!(true);
+      const added1 = await add1;
+      const rowsAfterReplace = table.getRows().map((r) => ({ id: r.id, val: r.val }));
+      const focusAfterReplace = table.getFocusedRowKey();
+      const rangeAfterReplace = table.getSelectedCellRange();
+      const editingKeyAfterReplace = table.getEditingRowKey();
+
+      // 2. Concurrent same-dataset transaction still allows approved add
+      const add2 = table.addRow({ id: 'NEW2', val: 77 });
+      table.applyTransaction({ update: [{ id: 'R1', val: 505 }] });
+      resolvers[1]!(true);
+      const added2 = await add2;
+      const rowsAfterConcurrent = table.getRows().map((r) => ({ id: r.id, val: r.val }));
+      table.cancelRowEdit();
+
+      // 3. Destroy while addRow awaits approval
+      const add3 = table.addRow({ id: 'NEW3', val: 99 });
+      table.destroy();
+      resolvers[2]!(true);
+      const added3 = await add3;
+
+      return {
+        added1,
+        rowsAfterReplace,
+        focusAfterReplace,
+        rangeAfterReplace,
+        editingKeyAfterReplace,
+        added2,
+        rowsAfterConcurrent,
+        added3,
+      };
+    });
+
+    expect(result.added1).toBeNull();
+    expect(result.rowsAfterReplace).toEqual([{ id: 'R1', val: 500 }]);
+    expect(result.focusAfterReplace).toBe('R1');
+    expect(result.rangeAfterReplace).toEqual([{ rowKey: 'R1', columnKey: 'val' }]);
+    expect(result.editingKeyAfterReplace).toBeNull();
+    expect(result.added2).toEqual({ id: 'NEW2', val: 77 });
+    expect(result.rowsAfterConcurrent).toEqual([
+      { id: 'R1', val: 505 },
+      { id: 'NEW2', val: 77 },
+    ]);
+    expect(result.added3).toBeNull();
+    expect(errors).toEqual([]);
+  });
 });

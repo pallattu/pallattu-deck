@@ -61,8 +61,9 @@ export async function executeTableRowAdd(
   row: TableRow | undefined,
   deps: TableRowMutationDeps
 ): Promise<TableRow | null> {
-  if (deps.hasRemoteModel() || deps.isPivotActive()) return null;
+  if (deps.isDestroyed?.() || deps.hasRemoteModel() || deps.isPivotActive()) return null;
   const opts = deps.getOptions();
+  const epoch = deps.getDataEpoch?.() ?? 0;
   const nextRow = row ? { ...row } : createDefaultNewRow(deps.getColumns(), opts.rows, opts);
   if (opts.onRowAdd) {
     try {
@@ -71,6 +72,14 @@ export async function executeTableRowAdd(
     } catch {
       return null;
     }
+  }
+  if (
+    deps.isDestroyed?.() ||
+    (deps.getDataEpoch && deps.getDataEpoch() !== epoch) ||
+    deps.hasRemoteModel() ||
+    deps.isPivotActive()
+  ) {
+    return null;
   }
   const latestOpts = deps.getOptions();
   const nextRows = [...latestOpts.rows, nextRow];

@@ -9,7 +9,11 @@ import { EditHistoryStack } from '../src/edit-engine.js';
 import { resolveTableMessages } from '../src/messages.js';
 import type { DisplayRow } from '../src/row-model.js';
 import { commitDraftChanges, stageDraftCellChange } from '../src/table-drafts.js';
-import { executeTableRowDelete, type TableRowMutationDeps } from '../src/table-edit-commits.js';
+import {
+  executeTableRowAdd,
+  executeTableRowDelete,
+  type TableRowMutationDeps,
+} from '../src/table-edit-commits.js';
 import {
   applyLocalRowMutation,
   commitTableBulkRowEditChanges,
@@ -637,5 +641,89 @@ describe('@pallattu/table review P1 helpers', () => {
     destroyed = true;
     resolveDelete(true);
     expect(await p3).toBe(0);
+  });
+
+  it('TB11: executeTableRowAdd cancels obsolete additions after replacement or teardown', async () => {
+    let resolveAdd!: (ok: boolean) => void;
+    let opts: TableOptions = {
+      rows: [{ id: 'A', val: 1 }],
+      rowKey: 'id',
+      editMode: 'row',
+      onRowAdd: () =>
+        new Promise<boolean>((res) => {
+          resolveAdd = res;
+        }),
+    };
+    let destroyed = false;
+    let epoch = 1;
+    let focusedKey: string | null = null;
+    let rangeUpdates = 0;
+    let rowEditStarted = 0;
+
+    const deps: TableRowMutationDeps = {
+      getOptions: () => opts,
+      getColumns: () => [{ key: 'id', label: 'ID' }, { key: 'val', label: 'Val' }],
+      getMessages: () => resolveTableMessages(),
+      hasRemoteModel: () => false,
+      isPivotActive: () => false,
+      isDestroyed: () => destroyed,
+      getDataEpoch: () => epoch,
+      setRows: (next) => {
+        opts = { ...opts, rows: next };
+      },
+      applyLocalRows: (next) => {
+        opts = { ...opts, rows: next };
+      },
+      getVisibleColumns: () => [{ key: 'id' }, { key: 'val' }],
+      setFocusedRowKey: (k) => {
+        focusedKey = k;
+      },
+      setCellRange: () => {
+        rangeUpdates += 1;
+      },
+      setRowActionStatus: () => {},
+      startRowEdit: () => {
+        rowEditStarted += 1;
+        return true;
+      },
+      getSelectedRowKeys: () => [],
+      deleteRowSelectionsAndPins: () => {},
+      clearFocusedIfInSet: () => {},
+      formatCount: (n) => String(n),
+      emitSelectionChange: () => {},
+    };
+
+    // 1. Replacement dataset loaded while onRowAdd awaits
+    const p1 = executeTableRowAdd({ id: 'NEW1', val: 99 }, deps);
+    epoch = 2;
+    opts = { ...opts, rows: [{ id: 'R1', val: 500 }] };
+    resolveAdd(true);
+    expect(await p1).toBeNull();
+    expect(opts.rows).toEqual([{ id: 'R1', val: 500 }]);
+    expect(focusedKey).toBeNull();
+    expect(rangeUpdates).toBe(0);
+    expect(rowEditStarted).toBe(0);
+
+    // 2. Teardown while onRowAdd awaits
+    const p2 = executeTableRowAdd({ id: 'NEW2', val: 88 }, deps);
+    destroyed = true;
+    resolveAdd(true);
+    expect(await p2).toBeNull();
+    expect(opts.rows).toEqual([{ id: 'R1', val: 500 }]);
+    expect(focusedKey).toBeNull();
+    expect(rowEditStarted).toBe(0);
+
+    // 3. Concurrent transaction in same dataset still allows approved add
+    destroyed = false;
+    const p3 = executeTableRowAdd({ id: 'NEW3', val: 77 }, deps);
+    opts = { ...opts, rows: [{ id: 'R1', val: 501 }] };
+    resolveAdd(true);
+    expect(await p3).toEqual({ id: 'NEW3', val: 77 });
+    expect(opts.rows).toEqual([
+      { id: 'R1', val: 501 },
+      { id: 'NEW3', val: 77 },
+    ]);
+    expect(focusedKey).toBe('NEW3');
+    expect(rowEditStarted).toBe(1);
   });
 });
