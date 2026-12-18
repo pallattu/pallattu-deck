@@ -14,6 +14,7 @@ import {
   applyChangesToRows,
   isColumnEditable,
   parseTsvClipboard,
+  parseValueForEditor,
   serializeGridToTsv,
 } from '../src/edit-engine.js';
 import { resolveTableMessages } from '../src/messages.js';
@@ -1787,5 +1788,29 @@ describe('@pallattu/table review P1 helpers', () => {
     );
     expect(r3.rejected).toEqual([]);
     expect(r3.changes[0]?.nextValue).toBe(42);
+  });
+
+  it('TB27: parseValueForEditor rejects malformed numbers and impossible calendar dates while accepting valid formats', () => {
+    for (const invalidNum of ['$', '%', '-', '1 2', '1,2', '1,,000', '12px', '$10%']) {
+      expect(parseValueForEditor(invalidNum, 'number').ok, invalidNum).toBe(false);
+    }
+    expect(parseValueForEditor('', 'number')).toEqual({ ok: true, value: null });
+    expect(parseValueForEditor('0', 'number')).toEqual({ ok: true, value: 0 });
+    expect(parseValueForEditor('-42.5', 'number')).toEqual({ ok: true, value: -42.5 });
+    expect(parseValueForEditor('$1,234.56', 'number')).toEqual({ ok: true, value: 1234.56 });
+    expect(parseValueForEditor('-$1,234.56', 'number')).toEqual({ ok: true, value: -1234.56 });
+    expect(parseValueForEditor('12.5%', 'number')).toEqual({ ok: true, value: 12.5 });
+    expect(parseValueForEditor('1e3', 'number')).toEqual({ ok: true, value: 1000 });
+
+    for (const invalidDate of ['2025-02-30', '2025-02-29', '2025-04-31', '2025-13-01', 'not-a-date']) {
+      expect(parseValueForEditor(invalidDate, 'date').ok, invalidDate).toBe(false);
+    }
+    expect(parseValueForEditor('', 'date')).toEqual({ ok: true, value: '' });
+    expect(parseValueForEditor('2024-02-29', 'date')).toEqual({ ok: true, value: '2024-02-29' });
+    expect(parseValueForEditor('2025-02-28', 'date')).toEqual({ ok: true, value: '2025-02-28' });
+    expect(parseValueForEditor('2025-03-15T10:30:00Z', 'date')).toEqual({
+      ok: true,
+      value: '2025-03-15T10:30:00Z',
+    });
   });
 });

@@ -47,6 +47,83 @@ export function parseValueForColumn(
   return parseValueForEditor(raw, editorType, column.editorOptions, messages);
 }
 
+function parseStrictNumber(trimmed: string): number | null {
+  if (!trimmed || /\s/.test(trimmed)) return null;
+  let s = trimmed;
+  let negative = false;
+  let hasSign = false;
+
+  if (s.startsWith('+') || s.startsWith('-')) {
+    negative = s.startsWith('-');
+    hasSign = true;
+    s = s.slice(1);
+  }
+
+  let hasCurrency = false;
+  if (/^[$€£¥]/.test(s)) {
+    hasCurrency = true;
+    s = s.slice(1);
+  }
+
+  if (!hasSign && (s.startsWith('+') || s.startsWith('-'))) {
+    negative = s.startsWith('-');
+    hasSign = true;
+    s = s.slice(1);
+  }
+
+  if (s.endsWith('%')) {
+    if (hasCurrency) return null;
+    s = s.slice(0, -1);
+  }
+
+  const isPlain = /^(?:\d+(?:\.\d+)?|\.\d+)(?:[eE][+-]?\d+)?$/.test(s);
+  const isGrouped = /^\d{1,3}(?:,\d{3})+(?:\.\d+)?$/.test(s);
+  if (!isPlain && !isGrouped) return null;
+
+  const num = Number(isGrouped ? s.replace(/,/g, '') : s);
+  if (!Number.isFinite(num)) return null;
+  if (num === 0) return 0;
+  return negative ? -num : num;
+}
+
+function isRealCalendarDate(year: number, month: number, day: number): boolean {
+  if (year < 1 || month < 1 || month > 12 || day < 1 || day > 31) return false;
+  const dt = new Date(Date.UTC(year, month - 1, day));
+  return (
+    dt.getUTCFullYear() === year &&
+    dt.getUTCMonth() === month - 1 &&
+    dt.getUTCDate() === day
+  );
+}
+
+function isValidCalendarDate(trimmed: string): boolean {
+  const isoMatch =
+    /^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}):(\d{2})(?::(\d{2})(?:\.\d+)?)?(?:Z|[+-]\d{2}:?\d{2})?)?$/.exec(
+      trimmed
+    );
+  if (isoMatch) {
+    if (!isRealCalendarDate(Number(isoMatch[1]), Number(isoMatch[2]), Number(isoMatch[3]))) {
+      return false;
+    }
+    if (isoMatch[4] !== undefined) {
+      const h = Number(isoMatch[4]);
+      const min = Number(isoMatch[5]);
+      const sec = isoMatch[6] !== undefined ? Number(isoMatch[6]) : 0;
+      if (h > 23 || min > 59 || sec > 59) return false;
+    }
+    return true;
+  }
+  const ymdSlash = /^(\d{4})\/(\d{2})\/(\d{2})$/.exec(trimmed);
+  if (ymdSlash) {
+    return isRealCalendarDate(Number(ymdSlash[1]), Number(ymdSlash[2]), Number(ymdSlash[3]));
+  }
+  const mdySlash = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(trimmed);
+  if (mdySlash) {
+    return isRealCalendarDate(Number(mdySlash[3]), Number(mdySlash[1]), Number(mdySlash[2]));
+  }
+  return false;
+}
+
 export function parseValueForEditor(
   raw: string,
   editorType: TableEditorType,
@@ -57,9 +134,8 @@ export function parseValueForEditor(
 
   if (editorType === 'number') {
     if (trimmed === '') return { ok: true, value: null };
-    const cleaned = trimmed.replace(/[$,%\s,]/g, '');
-    const num = Number(cleaned);
-    if (!Number.isFinite(num)) {
+    const num = parseStrictNumber(trimmed);
+    if (num === null) {
       return { ok: false, error: (messages.invalidNumber ?? defaultTableMessages.invalidNumber)(raw) };
     }
     return { ok: true, value: num };
@@ -76,7 +152,7 @@ export function parseValueForEditor(
 
   if (editorType === 'date') {
     if (trimmed === '') return { ok: true, value: '' };
-    if (!Number.isFinite(Date.parse(trimmed))) {
+    if (!isValidCalendarDate(trimmed)) {
       return { ok: false, error: (messages.invalidDate ?? defaultTableMessages.invalidDate)(raw) };
     }
     return { ok: true, value: trimmed };

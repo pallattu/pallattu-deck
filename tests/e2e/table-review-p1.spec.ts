@@ -3055,4 +3055,74 @@ test.describe('Table review P1 regressions', () => {
     expect(result.editErrorsCount).toBeGreaterThanOrEqual(2);
     expect(errors).toEqual([]);
   });
+
+  test('TB27: rejects invalid pasted numbers and impossible calendar dates while preserving valid pastes and blanks', async ({
+    page,
+  }) => {
+    const errors: string[] = [];
+    page.on('console', (msg) => {
+      if (msg.type() === 'error') errors.push(msg.text());
+    });
+    page.on('pageerror', (err) => errors.push(err.message));
+
+    await page.goto(DEV_BASE);
+    await page.waitForSelector('.pd-root');
+
+    const result = await page.evaluate(async () => {
+      const { PallattuTable } = await import('/packages/table/src/index.ts');
+      const host = document.createElement('div');
+      host.id = 'tb27-host';
+      host.style.cssText = 'position:fixed;inset:0;height:360px;background:#fff;z-index:10000;';
+      document.body.appendChild(host);
+
+      const table = new PallattuTable(host, {
+        rows: [{ id: 'R1', num: 10, dt: '2025-01-15' }],
+        rowKey: 'id',
+        editable: true,
+        searchable: false,
+        exportable: false,
+        columns: [
+          { key: 'id', label: 'ID', width: 80, editable: false },
+          { key: 'num', label: 'Num', width: 120, editable: true, editor: 'number' },
+          { key: 'dt', label: 'Date', width: 140, editable: true, editor: 'date' },
+        ],
+      });
+
+      const invalidNumbers: Array<{ input: string; applied: number; numAfter: unknown }> = [];
+      table.setCellRange({ rowKey: 'R1', columnKey: 'num' }, { rowKey: 'R1', columnKey: 'num' });
+      for (const bad of ['$', '1 2', '1,2', '$10%']) {
+        const res = await table.pasteTsv(bad);
+        invalidNumbers.push({ input: bad, applied: res.applied, numAfter: table.getRows()[0]?.num });
+      }
+      const validNumRes = await table.pasteTsv('-$1,234.50');
+      const validNumAfter = table.getRows()[0]?.num;
+
+      const invalidDates: Array<{ input: string; applied: number; dtAfter: unknown }> = [];
+      table.setCellRange({ rowKey: 'R1', columnKey: 'dt' }, { rowKey: 'R1', columnKey: 'dt' });
+      for (const bad of ['2025-02-30', '2025-02-29', '2025-04-31']) {
+        const res = await table.pasteTsv(bad);
+        invalidDates.push({ input: bad, applied: res.applied, dtAfter: table.getRows()[0]?.dt });
+      }
+      const leapRes = await table.pasteTsv('2024-02-29');
+      const leapAfter = table.getRows()[0]?.dt;
+
+      table.destroy();
+      return {
+        invalidNumbers,
+        validNumRes,
+        validNumAfter,
+        invalidDates,
+        leapRes,
+        leapAfter,
+      };
+    });
+
+    expect(result.invalidNumbers.every((x) => x.applied === 0 && x.numAfter === 10)).toBe(true);
+    expect(result.validNumRes.applied).toBe(1);
+    expect(result.validNumAfter).toBe(-1234.5);
+    expect(result.invalidDates.every((x) => x.applied === 0 && x.dtAfter === '2025-01-15')).toBe(true);
+    expect(result.leapRes.applied).toBe(1);
+    expect(result.leapAfter).toBe('2024-02-29');
+    expect(errors).toEqual([]);
+  });
 });
