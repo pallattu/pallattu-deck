@@ -4,10 +4,17 @@ import { computeColumnWindow, type ColumnWindow, type RemoteQueryParams } from '
 import {
   buildRemoteDisplayRows,
   buildRemoteQueryParams,
+  findMaterializedDisplayRowIndex,
+  forEachMaterializedDisplayRow,
   renderRemoteErrorBanner,
   serializeRemoteQueryParams,
 } from './remote-view.js';
-import { buildRowHeightLayout } from './row-heights.js';
+import {
+  buildRowHeightLayout,
+  computeDomScrollHeight,
+  domScrollTopToLogical,
+  logicalScrollTopToDom,
+} from './row-heights.js';
 import {
   buildDisplayRows,
   collectAllLocalGroupKeys,
@@ -127,25 +134,25 @@ export function syncTableRemoteView(rt: TableRuntime, hooks: TableCoordinatorHoo
     for (let pass = 0; pass < 16; pass++) {
       const scan = buildRemoteDisplayRows(rt.remoteModel, rt.expandedRemoteGroups);
       let added = false;
-      for (const row of scan.displayRows) {
+      forEachMaterializedDisplayRow(scan.displayRows, (row) => {
         if (
           row.kind === 'group' &&
-          row.depth < rt.remoteExpandAllMaxDepth &&
+          row.depth < rt.remoteExpandAllMaxDepth! &&
           !rt.remoteCollapsedGroupOverrides.has(row.groupKey) &&
           !rt.expandedRemoteGroups.has(row.groupKey)
         ) {
           rt.expandedRemoteGroups.add(row.groupKey);
           added = true;
-          const targetGroup = rt.remoteModel.findGroupByKey(row.groupKey);
+          const targetGroup = rt.remoteModel!.findGroupByKey(row.groupKey);
           if (
             targetGroup &&
             targetGroup.childCount === undefined &&
-            !rt.remoteModel.hasLoadedGroupChildren(targetGroup.path)
+            !rt.remoteModel!.hasLoadedGroupChildren(targetGroup.path)
           ) {
-            rt.remoteModel.ensureGroupChildren(targetGroup.path, queryParams, 0, 0);
+            rt.remoteModel!.ensureGroupChildren(targetGroup.path, queryParams, 0, 0);
           }
         }
-      }
+      });
       if (!added) break;
     }
   }
@@ -282,7 +289,8 @@ export function syncTableFocusedIndexFromKey(rt: TableRuntime): void {
     if (rt.focusedDisplayIndex >= rt.displayRows.length) rt.focusedDisplayIndex = rt.displayRows.length - 1;
     return;
   }
-  rt.focusedDisplayIndex = rt.displayRows.findIndex(
+  rt.focusedDisplayIndex = findMaterializedDisplayRowIndex(
+    rt.displayRows,
     (entry) => entry.kind === 'data' && getTableDisplayRowKey(rt, entry.row, entry.dataIndex) === rt.focusedRowKey
   );
   if (!rt.remoteModel && rt.focusedDisplayIndex === -1 && !findTableDisplayDataRowByKey(rt, rt.focusedRowKey)) {
@@ -398,9 +406,10 @@ export function rebuildTableRowLayout(rt: TableRuntime): void {
       (rt.options.detailTable ? Math.max(80, Math.round(rt.options.detailTable.height ?? 180)) + 14 : undefined),
     getRowHeight: rt.options.getRowHeight,
   });
-  rt.dom.spacerEl.style.height = `${rt.rowLayout.totalHeight}px`;
+  const domTotalHeight = computeDomScrollHeight(rt.rowLayout.totalHeight);
+  rt.dom.spacerEl.style.height = `${domTotalHeight}px`;
   const viewH = rt.dom.scrollerEl.clientHeight || 240;
-  const maxScrollTop = Math.max(0, rt.rowLayout.totalHeight - Math.max(1, viewH - (rt.dom.headerWrapEl.offsetHeight || 0)));
+  const maxScrollTop = Math.max(0, domTotalHeight - Math.max(1, viewH - (rt.dom.headerWrapEl.offsetHeight || 0)));
   if (rt.dom.scrollerEl.scrollTop > maxScrollTop) {
     rt.dom.scrollerEl.scrollTop = maxScrollTop;
   }
@@ -436,11 +445,13 @@ export function ensureVisibleTableRemoteBlocks(rt: TableRuntime): void {
   const viewH = rt.dom.scrollerEl.clientHeight || 360;
   const overscan = getTableOverscan(rt);
   const rh = getTableRowHeight(rt);
+  const logicalTotal = rt.rowLayout ? rt.rowLayout.totalHeight : rt.displayRows.length * rh;
+  const logicalScrollTop = domScrollTopToLogical(rt.dom.scrollerEl.scrollTop, logicalTotal, viewH);
   const { startIdx, endIdx } = rt.rowLayout
-    ? rt.rowLayout.findRange(rt.dom.scrollerEl.scrollTop, viewH, overscan)
+    ? rt.rowLayout.findRange(logicalScrollTop, viewH, overscan)
     : {
-        startIdx: Math.max(0, Math.floor(rt.dom.scrollerEl.scrollTop / rh) - overscan),
-        endIdx: Math.max(0, Math.floor(rt.dom.scrollerEl.scrollTop / rh) - overscan) + Math.ceil(viewH / rh) + overscan * 2,
+        startIdx: Math.max(0, Math.floor(logicalScrollTop / rh) - overscan),
+        endIdx: Math.max(0, Math.floor(logicalScrollTop / rh) - overscan) + Math.ceil(viewH / rh) + overscan * 2,
       };
   const params = getTableRemoteQueryParams(rt);
   if (rt.remoteModel.isGrouped()) {
@@ -502,6 +513,7 @@ export function focusTableDisplayIndex(
     }
   }
   hooks.ensureRowVisible(index);
+  if (rt.remoteModel) ensureVisibleTableRemoteBlocks(rt);
   hooks.renderVisibleRows();
   if (rt.focusedRowKey !== prevFocusedRowKey) hooks.emitStateChange?.();
 }
@@ -631,17 +643,20 @@ export function scrollTableToRow(
   rowKey: string,
   align: 'auto' | 'top' | 'center' | 'bottom' = 'auto'
 ): boolean {
-  const idx = rt.displayRows.findIndex(
+  const idx = findMaterializedDisplayRowIndex(
+    rt.displayRows,
     (entry) => entry.kind === 'data' && getTableDisplayRowKey(rt, entry.row, entry.dataIndex) === rowKey
   );
   if (idx === -1) return false;
   const rh = getTableRowHeight(rt);
   const top = rt.rowLayout ? rt.rowLayout.getOffset(idx) : idx * rh;
   const height = rt.rowLayout ? rt.rowLayout.getHeight(idx) : rh;
+  const logicalTotal = rt.rowLayout ? rt.rowLayout.totalHeight : rt.displayRows.length * rh;
   const headerOffset = rt.dom.headerWrapEl.offsetHeight || 36;
-  const viewH = Math.max(height, rt.dom.scrollerEl.clientHeight - headerOffset);
-  const maxTop = Math.max(0, (rt.rowLayout ? rt.rowLayout.totalHeight : rt.displayRows.length * rh) - viewH);
-  let targetTop = rt.dom.scrollerEl.scrollTop;
+  const scrollerH = rt.dom.scrollerEl.clientHeight || 240;
+  const viewH = Math.max(height, scrollerH - headerOffset);
+  const maxTop = Math.max(0, logicalTotal - viewH);
+  let targetTop = domScrollTopToLogical(rt.dom.scrollerEl.scrollTop, logicalTotal, scrollerH);
   if (align === 'top') {
     targetTop = top;
   } else if (align === 'center') {
@@ -652,7 +667,8 @@ export function scrollTableToRow(
     if (top < targetTop) targetTop = top;
     else if (top + height > targetTop + viewH) targetTop = top + height - viewH;
   }
-  rt.dom.scrollerEl.scrollTop = Math.max(0, Math.min(maxTop, targetTop));
+  const clampedLogical = Math.max(0, Math.min(maxTop, targetTop));
+  rt.dom.scrollerEl.scrollTop = logicalScrollTopToDom(clampedLogical, logicalTotal, scrollerH);
   ensureVisibleTableRemoteBlocks(rt);
   hooks.renderVisibleRows(false);
   return true;
@@ -684,10 +700,17 @@ export function ensureTableRowVisible(rt: TableRuntime, index: number): void {
   const top = rt.rowLayout ? rt.rowLayout.getOffset(index) : index * rh;
   const height = rt.rowLayout ? rt.rowLayout.getHeight(index) : rh;
   const bottom = top + height;
+  const logicalTotal = rt.rowLayout ? rt.rowLayout.totalHeight : rt.displayRows.length * rh;
   const headerOffset = rt.dom.headerWrapEl.offsetHeight || 36;
-  const visibleBodyHeight = Math.max(height, rt.dom.scrollerEl.clientHeight - headerOffset);
-  if (top < rt.dom.scrollerEl.scrollTop) rt.dom.scrollerEl.scrollTop = top;
-  else if (bottom > rt.dom.scrollerEl.scrollTop + visibleBodyHeight) rt.dom.scrollerEl.scrollTop = bottom - visibleBodyHeight;
+  const scrollerH = rt.dom.scrollerEl.clientHeight || 240;
+  const visibleBodyHeight = Math.max(height, scrollerH - headerOffset);
+  const curLogicalTop = domScrollTopToLogical(rt.dom.scrollerEl.scrollTop, logicalTotal, scrollerH);
+  let nextLogicalTop: number | null = null;
+  if (top < curLogicalTop) nextLogicalTop = top;
+  else if (bottom > curLogicalTop + visibleBodyHeight) nextLogicalTop = bottom - visibleBodyHeight;
+  if (nextLogicalTop !== null) {
+    rt.dom.scrollerEl.scrollTop = logicalScrollTopToDom(nextLogicalTop, logicalTotal, scrollerH);
+  }
 }
 
 export function ensureTableColumnVisible(rt: TableRuntime, key: string, columns: TableColumn[]): void {

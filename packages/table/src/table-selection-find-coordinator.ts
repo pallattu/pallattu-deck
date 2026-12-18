@@ -7,6 +7,7 @@ import {
   resolveSelectedCellRange,
 } from './cell-range.js';
 import { buildSmartFillChanges } from './fill-series.js';
+import { findMaterializedDisplayRowIndex, forEachMaterializedDisplayRow } from './remote-view.js';
 import { collectTreeDescendantRowKeys, getTableCellValue, getTableRowKey, makeTableCellKey } from './row-model.js';
 import { updateTableSelectionSummaryUi } from './table-controls-bar.js';
 import { collectClearedCellChanges } from './table-editing-helpers.js';
@@ -290,10 +291,12 @@ export function toggleTableRowSelectionByKey(
     if (checked) rt.selectedRowKeys.add(rowKey);
     rt.lastSelectedRowKey = checked ? rowKey : null;
   } else if (shiftKey && rt.lastSelectedRowKey) {
-    const anchorIdx = rt.displayRows.findIndex(
+    const anchorIdx = findMaterializedDisplayRowIndex(
+      rt.displayRows,
       (e) => e.kind === 'data' && getTableRowKey(rt.options, e.row, e.dataIndex) === rt.lastSelectedRowKey
     );
-    const targetIdx = rt.displayRows.findIndex(
+    const targetIdx = findMaterializedDisplayRowIndex(
+      rt.displayRows,
       (e) => e.kind === 'data' && getTableRowKey(rt.options, e.row, e.dataIndex) === rowKey
     );
     if (anchorIdx !== -1 && targetIdx !== -1) {
@@ -706,14 +709,15 @@ export function setTableCellRanges(
 }
 
 export function reconcileTableCellSelection(rt: TableRuntime, hooks?: TableCoordinatorHooks): void {
+  if (rt.cellRanges.length === 0 && !rt.activeCell && !rt.rangeAnchor) return;
   const visibleCols = getTableVisibleColumns(rt);
   const visibleColKeys = new Set(visibleCols.map((c) => c.key));
   const visibleRowKeys = new Set<string>();
-  for (const entry of rt.displayRows) {
+  forEachMaterializedDisplayRow(rt.displayRows, (entry) => {
     if (entry.kind === 'data') {
       visibleRowKeys.add(getTableDisplayRowKey(rt, entry.row, entry.dataIndex));
     }
-  }
+  });
   const isCoordVisible = (c: TableCellCoords | null): boolean =>
     Boolean(c && visibleRowKeys.has(c.rowKey) && visibleColKeys.has(c.columnKey));
 

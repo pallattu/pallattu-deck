@@ -1,3 +1,4 @@
+import { forEachMaterializedDisplayRow } from './remote-view.js';
 import { getTableRowKey, makeTableCellKey, type DisplayRow } from './row-model.js';
 import type { TableCellCoords, TableCellRange, TableColumn, TableOptions } from './types.js';
 
@@ -223,13 +224,13 @@ export interface FillHandleDragDeps {
 export function attachFillHandleDrag(deps: FillHandleDragDeps): void {
   const rowIndexByKey = new Map<string, number>();
   const dataRowKeys: string[] = [];
-  for (const entry of deps.displayRows) {
+  forEachMaterializedDisplayRow(deps.displayRows, (entry) => {
     if (entry.kind === 'data') {
       const rk = getTableRowKey(deps.options, entry.row, entry.dataIndex);
       rowIndexByKey.set(rk, dataRowKeys.length);
       dataRowKeys.push(rk);
     }
-  }
+  });
   const colIndexByKey = new Map(deps.visibleCols.map((c, idx) => [c.key, idx]));
 
   const sr1 = rowIndexByKey.get(deps.sourceRange.start.rowKey) ?? -1;

@@ -1,5 +1,6 @@
 import { formatTableCellValue } from './format.js';
 import type { ResolvedTableMessages } from './messages.js';
+import { forEachMaterializedDisplayRow } from './remote-view.js';
 import { getTableCellValue, getTableRowKey, type DisplayRow } from './row-model.js';
 import type { TableColumn, TableOptions, TableRow } from './types.js';
 
@@ -22,7 +23,7 @@ export function computeTableFindMatches(
   if (!query) return [];
   const matches: TableFindMatch[] = [];
   const getKey = resolveRowKey ?? ((row: TableRow, idx: number) => getTableRowKey(options, row, idx));
-  displayRows.forEach((entry, displayIndex) => {
+  forEachMaterializedDisplayRow(displayRows, (entry, displayIndex) => {
     if (entry.kind !== 'data') return;
     const rowKey = getKey(entry.row, entry.dataIndex);
     for (const col of visibleCols) {

@@ -8,6 +8,7 @@ import {
   serializeGridToTsv,
 } from './edit-engine.js';
 import { defaultTableMessages, type ResolvedTableMessages } from './messages.js';
+import { forEachMaterializedDisplayRow, isSparseRemoteDisplayRows } from './remote-view.js';
 import { getTableCellValue, getTableRowKey, makeTableCellKey, type DisplayRow } from './row-model.js';
 import type {
   TableCellChange,
@@ -58,7 +59,7 @@ function getDisplayRowIndexMap(
   options: TableOptions,
   resolveRowKey?: (row: TableRow, dataIndex: number) => string
 ): Map<string, number> {
-  const isSparse = Boolean((displayRows as { isSparseRemote?: boolean }).isSparseRemote);
+  const isSparse = isSparseRemoteDisplayRows(displayRows);
   if (!isSparse) {
     const cached = displayRowIndexCache.get(displayRows);
     if (cached && cached.rowKeyOpt === options.rowKey && cached.length === displayRows.length) {
@@ -67,12 +68,11 @@ function getDisplayRowIndexMap(
   }
   const getKey = resolveRowKey ?? ((row: TableRow, dataIndex: number) => getTableRowKey(options, row, dataIndex));
   const rowIndexByKey = new Map<string, number>();
-  for (let i = 0; i < displayRows.length; i++) {
-    const entry = displayRows[i];
-    if (entry && entry.kind === 'data') {
+  forEachMaterializedDisplayRow(displayRows, (entry, i) => {
+    if (entry.kind === 'data') {
       rowIndexByKey.set(getKey(entry.row, entry.dataIndex), i);
     }
-  }
+  });
   if (!isSparse) {
     displayRowIndexCache.set(displayRows, {
       rowKeyOpt: options.rowKey,

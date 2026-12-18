@@ -2,6 +2,7 @@ import { diffUpdatedRows } from './async-transactions.js';
 import { applyChangesToRows, findIdentityMutatingRowKey, isColumnEditable } from './edit-engine.js';
 import { applyRowTransaction, applyRowTransactionSequence } from './remote-row-model.js';
 import { buildRowEditChanges, createRowEditSession, validateRowEditSession } from './row-editing.js';
+import { findMaterializedDisplayRowIndex } from './remote-view.js';
 import { getTableRowKey, makeTableCellKey } from './row-model.js';
 import { commitDraftChanges, stageDraftCellChange } from './table-drafts.js';
 import { executeTableCellCommitBatch, executeTableRowAdd, executeTableRowDelete } from './table-edit-commits.js';
@@ -139,7 +140,8 @@ export async function writeTableClipboardText(
 }
 
 function findVisibleDisplayRowIndex(rt: TableRuntime, rowKey: string): number {
-  return rt.displayRows.findIndex(
+  return findMaterializedDisplayRowIndex(
+    rt.displayRows,
     (entry) => entry.kind === 'data' && getTableDisplayRowKey(rt, entry.row, entry.dataIndex) === rowKey
   );
 }

@@ -14,7 +14,11 @@ import {
 } from './render-body-extras.js';
 import { attachRowDragHandle } from './row-drag.js';
 import { renderRowEditInput, type RowEditSession } from './row-editing.js';
-import type { RowHeightLayout } from './row-heights.js';
+import {
+  computeDomScrollHeight,
+  domScrollTopToLogical,
+  type RowHeightLayout,
+} from './row-heights.js';
 import { getTableCellValue, makeTableCellKey, type DisplayRow } from './row-model.js';
 import {
   findCoveringRowSpanSegment,
@@ -135,8 +139,10 @@ function renderTableViewportInner(ctx: TableViewportContext): void {
   const trailingFlex = trailingColumnFlex(ctx);
   const total = ctx.displayRows.length;
   const rowH = ctx.rowHeight;
-  const scrollTop = ctx.scrollerEl.scrollTop;
+  const domScrollTop = ctx.scrollerEl.scrollTop;
   const viewHeight = ctx.scrollerEl.clientHeight || 240;
+  const logicalTotalHeight = ctx.rowLayout ? ctx.rowLayout.totalHeight : total * rowH;
+  const scrollTop = domScrollTopToLogical(domScrollTop, logicalTotalHeight, viewHeight);
 
   let existingSession = ctx.activeEditorSession ?? null;
   if (
@@ -201,7 +207,11 @@ function renderTableViewportInner(ctx: TableViewportContext): void {
         ),
       };
 
-  const translateY = ctx.rowLayout ? ctx.rowLayout.getOffset(startIndex) : startIndex * rowH;
+  const rowOffset = ctx.rowLayout ? ctx.rowLayout.getOffset(startIndex) : startIndex * rowH;
+  const translateY =
+    logicalTotalHeight > computeDomScrollHeight(logicalTotalHeight)
+      ? domScrollTop + (rowOffset - scrollTop)
+      : rowOffset;
   ctx.viewportEl.style.transform = `translateY(${translateY}px)`;
   ctx.viewportEl.innerHTML = '';
   ctx.scrollerEl.removeAttribute('aria-activedescendant');

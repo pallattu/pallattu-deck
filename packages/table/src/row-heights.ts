@@ -1,6 +1,41 @@
 import { getTableCellValue, type DisplayRow } from './row-model.js';
 import type { TableColumn, TableRow } from './types.js';
 
+export const MAX_DOM_SCROLL_HEIGHT = 10_000_000;
+
+export function computeDomScrollHeight(logicalHeight: number): number {
+  if (!Number.isFinite(logicalHeight) || logicalHeight <= 0) return 0;
+  return logicalHeight <= MAX_DOM_SCROLL_HEIGHT ? logicalHeight : MAX_DOM_SCROLL_HEIGHT;
+}
+
+export function domScrollTopToLogical(
+  domScrollTop: number,
+  logicalHeight: number,
+  viewportHeight: number
+): number {
+  if (logicalHeight <= MAX_DOM_SCROLL_HEIGHT || logicalHeight <= viewportHeight) {
+    return domScrollTop;
+  }
+  const maxDomTop = Math.max(1, MAX_DOM_SCROLL_HEIGHT - viewportHeight);
+  const maxLogicalTop = Math.max(0, logicalHeight - viewportHeight);
+  const ratio = Math.max(0, Math.min(1, domScrollTop / maxDomTop));
+  return ratio * maxLogicalTop;
+}
+
+export function logicalScrollTopToDom(
+  logicalScrollTop: number,
+  logicalHeight: number,
+  viewportHeight: number
+): number {
+  if (logicalHeight <= MAX_DOM_SCROLL_HEIGHT || logicalHeight <= viewportHeight) {
+    return logicalScrollTop;
+  }
+  const maxDomTop = Math.max(1, MAX_DOM_SCROLL_HEIGHT - viewportHeight);
+  const maxLogicalTop = Math.max(1, logicalHeight - viewportHeight);
+  const ratio = Math.max(0, Math.min(1, logicalScrollTop / maxLogicalTop));
+  return ratio * maxDomTop;
+}
+
 export interface RowHeightLayout {
   variable: boolean;
   totalHeight: number;
@@ -60,11 +95,13 @@ export function buildRowHeightLayout(params: {
     getRowHeight,
   } = params;
 
+  const count = displayRows.length;
+  const isSparseRemote = Boolean((displayRows as { isSparseRemote?: boolean }).isSparseRemote);
   const hasWrapCol = columns.some((c) => c.wrapText);
   const variable = Boolean(
-    autoRowHeight || getRowHeight || detailRowHeight !== undefined || hasWrapCol
+    !(isSparseRemote && count > 10_000) &&
+      (autoRowHeight || getRowHeight || detailRowHeight !== undefined || hasWrapCol)
   );
-  const count = displayRows.length;
 
   if (!variable) {
     return {
@@ -125,7 +162,7 @@ export function buildRowHeightLayout(params: {
         return mid;
       }
     }
-    return Math.min(count - 1, Math.max(0, lo));
+    return Math.max(0, Math.min(count - 1, lo));
   };
 
   return {
@@ -133,13 +170,17 @@ export function buildRowHeightLayout(params: {
     totalHeight: cursor,
     count,
     getHeight: (index: number) => (index >= 0 && index < count ? heights[index]! : baseRowHeight),
-    getOffset: (index: number) => (index >= 0 && index <= count ? offsets[index]! : index * baseRowHeight),
+    getOffset: (index: number) => {
+      if (index <= 0) return 0;
+      if (index >= count) return cursor;
+      return offsets[index]!;
+    },
     findRange: (scrollTop: number, viewportHeight: number, overscan: number) => {
       if (count === 0) return { startIdx: 0, endIdx: 0 };
       const firstVisible = findIndexAtOffset(scrollTop);
       const lastVisible = findIndexAtOffset(scrollTop + (viewportHeight || 360));
       const startIdx = Math.max(0, firstVisible - overscan);
-      const endIdx = Math.min(count, lastVisible + 1 + overscan);
+      const endIdx = Math.min(count, lastVisible + overscan + 1);
       return { startIdx, endIdx };
     },
   };

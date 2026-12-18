@@ -7,7 +7,7 @@ import { resolveTableMessages, type ResolvedTableMessages } from './messages.js'
 import { PIVOT_KEY_FIELD, type TablePivotResult } from './pivot-engine.js';
 import { normalizePivotConfig } from './pivot-panel.js';
 import type { RemoteRowModel } from './remote-row-model.js';
-import type { RemoteExpandedGroupSpan } from './remote-view.js';
+import { forEachMaterializedDisplayRow, type RemoteExpandedGroupSpan } from './remote-view.js';
 import type { RowEditSession } from './row-editing.js';
 import type { RowHeightLayout } from './row-heights.js';
 import { clampColumnWidth, getTableRowKey, type DisplayRow } from './row-model.js';
@@ -538,11 +538,11 @@ export function getTableRemoteLoadedEntries(
       return rt.remoteModel.getLoadedRowEntries(rt.expandedRemoteGroups);
     }
     const entries: Array<{ row: TableRow; index: number }> = [];
-    for (const entry of rt.displayRows) {
+    forEachMaterializedDisplayRow(rt.displayRows, (entry) => {
       if (entry.kind === 'data') {
         entries.push({ row: entry.row, index: entry.dataIndex });
       }
-    }
+    });
     return entries;
   }
   return rt.remoteModel.getLoadedRowEntries();

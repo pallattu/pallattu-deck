@@ -1,3 +1,4 @@
+import { isSparseRemoteDisplayRows } from './remote-view.js';
 import type { DisplayRow } from './row-model.js';
 import type { TableColumn, TableRow } from './types.js';
 
@@ -25,6 +26,7 @@ export function buildColumnRowSpanSegments(
 ): RowSpanSegment[] {
   const rowSpanFn = col.rowSpan;
   if (typeof rowSpanFn !== 'function') return [];
+  if (isSparseRemoteDisplayRows(displayRows)) return [];
 
   const total = displayRows.length;
   const segments: RowSpanSegment[] = [];

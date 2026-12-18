@@ -1135,4 +1135,161 @@ test.describe('Pallattu Table T5 workflows', () => {
     expect(metrics.draftsCount).toBeGreaterThan(4_000);
     expect(metrics.rangeOpsMs).toBeLessThan(2_000);
   });
+
+  test('T5.7: handles 1,000,000 reported remote rows with a small block cache across deep jumps, block eviction, keyboard End/PageDown, and grouping', async ({
+    page,
+  }) => {
+    const errors: string[] = [];
+    page.on('console', (msg) => {
+      if (msg.type() === 'error') errors.push(msg.text());
+    });
+    page.on('pageerror', (err) => errors.push(err.message));
+
+    await page.goto(ADAPTERS_HARNESS_URL);
+
+    const result = await page.evaluate(async () => {
+      const { Table } = await import('/packages/table/src/index.ts');
+      const waitTick = () => new Promise<void>((r) => setTimeout(r, 30));
+
+      const TOTAL = 1_000_000;
+      const fetchedRanges: Array<{ startRow: number; endRow: number; groupPath: string[] }> = [];
+
+      const host = document.createElement('div');
+      host.style.cssText = 'height:320px;width:680px;';
+      document.body.appendChild(host);
+
+      const table = new Table(host, {
+        rows: [],
+        rowKey: 'id',
+        rowHeight: 34,
+        overscan: 3,
+        columns: [
+          { key: 'id', label: 'ID', width: 120 },
+          { key: 'region', label: 'Region', width: 120 },
+          { key: 'seq', label: 'Sequence', width: 120 },
+        ],
+        remoteRowSource: {
+          blockSize: 100,
+          maxCachedBlocks: 5,
+          getRows: async (req) => {
+            fetchedRanges.push({
+              startRow: req.startRow,
+              endRow: req.endRow,
+              groupPath: req.groupPath ?? [],
+            });
+            const end = Math.min(TOTAL, req.endRow);
+            const rows = [];
+            for (let i = req.startRow; i < end; i++) {
+              rows.push({ id: `M-${i}`, region: 'Global', seq: i });
+            }
+            return { totalRows: TOTAL, rows };
+          },
+        },
+      });
+
+      await waitTick();
+      const scroller = host.querySelector<HTMLElement>('.pt-table-scroller')!;
+      const ariaRowCount = scroller.getAttribute('aria-rowcount');
+      const initialRowZero = host.querySelector('[data-pt-row-key="M-0"]') !== null;
+
+      // Deep scroll jump to ~95% (around row 950,000) without allocating 1M DOM or JS row placeholders
+      const maxScroll = Math.max(1, scroller.scrollHeight - scroller.clientHeight);
+      scroller.scrollTop = Math.floor(maxScroll * 0.95);
+      scroller.dispatchEvent(new Event('scroll'));
+      await waitTick();
+
+      const deepRowRendered = Array.from(host.querySelectorAll<HTMLElement>('[data-pt-row-key]')).some((el) => {
+        const idx = Number(el.getAttribute('aria-rowindex')) || 0;
+        return idx > 900_000;
+      });
+      const statsAfterDeepJump = table.getRemoteStats();
+
+      // Trigger several more distinct jumps -> cache remains strictly bounded <= maxCachedBlocks (5)
+      for (const frac of [0.25, 0.45, 0.65, 0.85]) {
+        scroller.scrollTop = Math.floor(maxScroll * frac);
+        scroller.dispatchEvent(new Event('scroll'));
+        await waitTick();
+      }
+      const statsAfterEviction = table.getRemoteStats();
+
+      // Keyboard navigation: focus grid and press End -> reaches row 999,999
+      scroller.scrollTop = 0;
+      scroller.dispatchEvent(new Event('scroll'));
+      await waitTick();
+      const firstRowCell = host.querySelector<HTMLElement>('[data-pt-row-key="M-0"] [role="gridcell"]');
+      firstRowCell?.click();
+      scroller.dispatchEvent(new KeyboardEvent('keydown', { key: 'End', bubbles: true }));
+      await waitTick();
+      const lastRowLoaded = host.querySelector('[data-pt-row-key="M-999999"]') !== null;
+
+      // Grouped mode with 1,000,000 children inside a single expanded group
+      table.setGroupBy(['region']);
+      table.update({
+        rows: [],
+        rowKey: 'id',
+        rowHeight: 34,
+        groupBy: ['region'],
+        columns: [
+          { key: 'id', label: 'ID', width: 120 },
+          { key: 'region', label: 'Region', width: 120 },
+          { key: 'seq', label: 'Sequence', width: 120 },
+        ],
+        remoteRowSource: {
+          blockSize: 100,
+          maxCachedBlocks: 5,
+          getRows: async (req) => {
+            if ((req.groupPath ?? []).length === 0) {
+              return {
+                totalRows: TOTAL,
+                rows: [],
+                groups: [
+                  { groupKey: 'region::All', label: 'All', path: ['All'], childCount: TOTAL },
+                ],
+              };
+            }
+            const end = Math.min(TOTAL, req.endRow);
+            const rows = [];
+            for (let i = req.startRow; i < end; i++) {
+              rows.push({ id: `MG-${i}`, region: 'All', seq: i });
+            }
+            return { totalRows: TOTAL, rows };
+          },
+        },
+      });
+      await waitTick();
+      table.setGroupExpanded('region::All', true);
+      await waitTick();
+      const groupedMaxScroll = Math.max(1, scroller.scrollHeight - scroller.clientHeight);
+      scroller.scrollTop = Math.floor(groupedMaxScroll * 0.95);
+      scroller.dispatchEvent(new Event('scroll'));
+      await waitTick();
+      const groupedDeepLoaded = Array.from(host.querySelectorAll<HTMLElement>('[data-pt-row-key]')).some((el) =>
+        (el.dataset.ptRowKey ?? '').startsWith('MG-9')
+      );
+
+      table.destroy();
+      host.remove();
+
+      return {
+        ariaRowCount,
+        initialRowZero,
+        deepRowRendered,
+        cachedBlocksAfterJump: statsAfterDeepJump?.cachedBlocks ?? 0,
+        cachedBlocksAfterEviction: statsAfterEviction?.cachedBlocks ?? 0,
+        lastRowLoaded,
+        groupedDeepLoaded,
+        fetchedCount: fetchedRanges.length,
+      };
+    });
+
+    expect(errors).toEqual([]);
+    expect(result.ariaRowCount).toBe('1000001');
+    expect(result.initialRowZero).toBe(true);
+    expect(result.deepRowRendered).toBe(true);
+    expect(result.cachedBlocksAfterJump).toBeLessThanOrEqual(5);
+    expect(result.cachedBlocksAfterEviction).toBeLessThanOrEqual(5);
+    expect(result.lastRowLoaded).toBe(true);
+    expect(result.groupedDeepLoaded).toBe(true);
+    expect(result.fetchedCount).toBeGreaterThan(2);
+  });
 });

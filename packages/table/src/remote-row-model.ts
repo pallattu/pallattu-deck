@@ -378,6 +378,30 @@ export class RemoteRowModel {
     return this.groupSubgroupTotals.get(encodeGroupPath(groupPath)) ?? 0;
   }
 
+  getBlockSize(): number {
+    return this.blockSize;
+  }
+
+  getLoadedGroupSubgroupBlockIndices(groupPath: string[]): number[] {
+    const blocks = this.groupSubgroups.get(encodeGroupPath(groupPath));
+    if (!blocks) return [];
+    return Array.from(blocks.keys()).sort((a, b) => a - b);
+  }
+
+  getGroupSubgroupBlockAt(groupPath: string[], blockIndex: number): TableRemoteGroupRow[] | null {
+    return this.groupSubgroups.get(encodeGroupPath(groupPath))?.get(blockIndex) ?? null;
+  }
+
+  getLoadedGroupChildBlockIndices(groupPath: string[]): number[] {
+    const blocks = this.groupChildBlocks.get(encodeGroupPath(groupPath));
+    if (!blocks) return [];
+    return Array.from(blocks.keys()).sort((a, b) => a - b);
+  }
+
+  getGroupChildBlockAt(groupPath: string[], blockIndex: number): TableRow[] | null {
+    return this.groupChildBlocks.get(encodeGroupPath(groupPath))?.get(blockIndex)?.rows ?? null;
+  }
+
   getGroupSubgroupAt(groupPath: string[], index: number): TableRemoteGroupRow | null {
     const pathKey = encodeGroupPath(groupPath);
     const blocks = this.groupSubgroups.get(pathKey);
@@ -600,21 +624,39 @@ export class RemoteRowModel {
         const slotCount = childCount > 0 ? childCount : isGroupLoading && !hasLoaded ? 1 : 0;
         if (slotCount <= 0) return;
 
-        for (let childIndex = 0; childIndex < slotCount; childIndex++) {
+        const blockIndices = isSubgrouped
+          ? this.getLoadedGroupSubgroupBlockIndices(group.path)
+          : this.getLoadedGroupChildBlockIndices(group.path);
+        let cursor = 0;
+        for (const blockIdx of blockIndices) {
+          const blockStart = blockIdx * this.blockSize;
+          if (blockStart >= slotCount) break;
+          if (blockStart > cursor) {
+            dataIdx += blockStart - cursor;
+            cursor = blockStart;
+          }
           if (isSubgrouped) {
-            const subgroup = this.getGroupSubgroupAt(group.path, childIndex);
-            if (subgroup) {
-              appendGroup(subgroup);
-              continue;
+            const items = this.getGroupSubgroupBlockAt(group.path, blockIdx);
+            if (!items) continue;
+            for (let offset = 0; offset < items.length && blockStart + offset < slotCount; offset++) {
+              const subgroup = items[offset];
+              if (subgroup) appendGroup(subgroup);
+              else dataIdx += 1;
+              cursor = blockStart + offset + 1;
             }
           } else {
-            const row = this.getGroupChildRowAt(group.path, childIndex);
-            if (row) {
-              entries.push({ row, index: dataIdx++ });
-              continue;
+            const rows = this.getGroupChildBlockAt(group.path, blockIdx);
+            if (!rows) continue;
+            for (let offset = 0; offset < rows.length && blockStart + offset < slotCount; offset++) {
+              const row = rows[offset];
+              if (row) entries.push({ row, index: dataIdx++ });
+              else dataIdx += 1;
+              cursor = blockStart + offset + 1;
             }
           }
-          dataIdx += 1;
+        }
+        if (cursor < slotCount) {
+          dataIdx += slotCount - cursor;
         }
       };
 
