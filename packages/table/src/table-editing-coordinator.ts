@@ -25,6 +25,24 @@ import type {
   TableRowTransaction,
 } from './types.js';
 
+export function resetTableEditStateForDatasetReplacement(rt: TableRuntime): boolean {
+  rt.fillDragCleanup?.();
+  rt.fillDragCleanup = null;
+  rt.dataEpoch += 1;
+  rt.cellCommitTracks.clear();
+  const hadDrafts = rt.draftChanges.size > 0;
+  rt.draftChanges.clear();
+  rt.draftRevisions.clear();
+  rt.activeDraftSaveId = null;
+  rt.savingDrafts = false;
+  rt.lastDraftStatusText = null;
+  destroyActiveCellEditor(rt);
+  rt.editingCell = null;
+  rt.editingInitialChar = undefined;
+  rt.rowEditSession = null;
+  return hadDrafts;
+}
+
 export function applyTableTransaction(
   rt: TableRuntime,
   hooks: TableCoordinatorHooks,

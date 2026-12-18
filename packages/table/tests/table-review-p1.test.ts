@@ -9,7 +9,10 @@ import { EditHistoryStack } from '../src/edit-engine.js';
 import { resolveTableMessages } from '../src/messages.js';
 import type { DisplayRow } from '../src/row-model.js';
 import { commitDraftChanges, stageDraftCellChange } from '../src/table-drafts.js';
-import { commitTableBulkRowEditChanges } from '../src/table-editing-coordinator.js';
+import {
+  commitTableBulkRowEditChanges,
+  resetTableEditStateForDatasetReplacement,
+} from '../src/table-editing-coordinator.js';
 import type { TableCoordinatorHooks, TableRuntime } from '../src/table-runtime.js';
 import type { TableColumn, TableDraftCellChange, TableOptions, TableRow } from '../src/types.js';
 
@@ -385,5 +388,44 @@ describe('@pallattu/table review P1 helpers', () => {
     // Also verify destroy stops subsequent rejections from emitting onDraftsChange
     destroyed = true;
     expect(destroyed).toBe(true);
+  });
+
+  it('TB06: resetTableEditStateForDatasetReplacement clears drafts, revisions, active save, and increments epoch', () => {
+    const rt = {
+      fillDragCleanup: null,
+      dataEpoch: 3,
+      cellCommitTracks: new Map([['R1\0qty', { acceptedValue: 10, acceptedCommitId: 1, pending: [] }]]),
+      draftChanges: new Map([
+        [
+          'R1::qty',
+          {
+            rowKey: 'R1',
+            columnKey: 'qty',
+            originalValue: 10,
+            draftValue: 15,
+            validationError: null,
+            saveError: null,
+          },
+        ],
+      ]),
+      draftRevisions: new Map([['R1::qty', 1]]),
+      activeDraftSaveId: 4,
+      savingDrafts: true,
+      lastDraftStatusText: 'Saving...',
+      activeEditorSession: null,
+      editingCell: { rowKey: 'R1', columnKey: 'qty' },
+      editingInitialChar: '1',
+      rowEditSession: null,
+    } as unknown as TableRuntime;
+
+    expect(resetTableEditStateForDatasetReplacement(rt)).toBe(true);
+    expect(rt.dataEpoch).toBe(4);
+    expect(rt.draftChanges.size).toBe(0);
+    expect(rt.draftRevisions.size).toBe(0);
+    expect(rt.activeDraftSaveId).toBeNull();
+    expect(rt.savingDrafts).toBe(false);
+    expect(rt.lastDraftStatusText).toBeNull();
+    expect(rt.editingCell).toBeNull();
+    expect(resetTableEditStateForDatasetReplacement(rt)).toBe(false);
   });
 });

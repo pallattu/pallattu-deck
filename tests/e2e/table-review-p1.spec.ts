@@ -796,4 +796,158 @@ test.describe('Table review P1 regressions', () => {
     expect(result.callsAfterDestroyReject).toBe(result.callsBeforeDestroyReject);
     expect(errors).toEqual([]);
   });
+
+  test('TB06: isolates drafts on row replacement in both update() and setRows(), while preserving drafts on presentation-only update()', async ({
+    page,
+  }) => {
+    const errors: string[] = [];
+    page.on('console', (msg) => {
+      if (msg.type() === 'error') errors.push(msg.text());
+    });
+    page.on('pageerror', (err) => errors.push(err.message));
+
+    await page.goto(DEV_BASE);
+    await page.waitForSelector('.pd-root');
+
+    await page.evaluate(async () => {
+      const { PallattuTable } = await import('/packages/table/src/index.ts');
+      const host = document.createElement('div');
+      host.id = 'tb06-host';
+      host.style.cssText = 'position:fixed;inset:0;height:360px;background:#fff;z-index:10000;';
+      document.body.appendChild(host);
+
+      const draftsEvents: number[] = [];
+      const savedPayloads: unknown[] = [];
+
+      const initialRows = [{ id: 'R1', val: 10 }];
+      const baseOptions = {
+        rows: initialRows,
+        rowKey: 'id',
+        editable: true,
+        editMode: 'batch' as const,
+        searchable: false,
+        exportable: false,
+        columns: [
+          { key: 'id', label: 'ID', width: 80, editable: false },
+          { key: 'val', label: 'Val', width: 120, editable: true, editor: 'number' as const },
+        ],
+        onDraftsChange: (drafts: unknown[]) => {
+          draftsEvents.push(drafts.length);
+        },
+        onSaveDrafts: (drafts: unknown[]) => {
+          savedPayloads.push(drafts);
+          return { acceptedRowKeys: [] };
+        },
+      };
+
+      const table = new PallattuTable(host, baseOptions);
+      (window as unknown as Record<string, unknown>).__tb06 = {
+        table,
+        baseOptions,
+        initialRows,
+        getDraftsEvents: () => draftsEvents,
+        getSavedPayloads: () => savedPayloads,
+      };
+    });
+
+    const host = page.locator('#tb06-host');
+    const draftBar = host.locator('[data-pt-draft-bar="true"]');
+
+    // 1. Stage 15 on R1
+    await host.locator('[data-pt-row-key="R1"] [data-pt-col-key="val"]').dblclick();
+    let editor = host.locator('[role="grid"] input').first();
+    await editor.fill('15');
+    await editor.press('Enter');
+    await expect(draftBar).toBeVisible();
+    await expect(host.locator('[data-pt-row-key="R1"] [data-pt-col-key="val"]')).toHaveText('15');
+
+    // 2. Presentation-only update() (same rows ref, changed density) must preserve draft 15
+    const afterPresUpdate = await page.evaluate(() => {
+      const api = (window as unknown as {
+        __tb06: {
+          table: {
+            update: (opts: Record<string, unknown>) => void;
+            getDraftChanges: () => Array<{ draftValue: unknown }>;
+          };
+          baseOptions: Record<string, unknown>;
+          initialRows: Array<{ id: string; val: number }>;
+        };
+      }).__tb06;
+      api.table.update({ ...api.baseOptions, rows: api.initialRows, density: 'compact' });
+      return api.table.getDraftChanges();
+    });
+    expect(afterPresUpdate).toHaveLength(1);
+    expect(afterPresUpdate[0]!.draftValue).toBe(15);
+    await expect(draftBar).toBeVisible();
+
+    // 3. Replacement update() with a new row object keyed R1 at 500 must clear draft, emit onDraftsChange([]), and prevent saveDrafts() overwriting 500
+    const afterUpdateReplace = await page.evaluate(async () => {
+      const api = (window as unknown as {
+        __tb06: {
+          table: {
+            update: (opts: Record<string, unknown>) => void;
+            getDraftChanges: () => unknown[];
+            saveDrafts: () => Promise<{ savedRowKeys: string[] }>;
+            getRows: () => Array<{ id: string; val: number }>;
+          };
+          baseOptions: Record<string, unknown>;
+          getDraftsEvents: () => number[];
+          getSavedPayloads: () => unknown[];
+        };
+      }).__tb06;
+      api.table.update({ ...api.baseOptions, rows: [{ id: 'R1', val: 500 }] });
+      const saveRes = await api.table.saveDrafts();
+      return {
+        drafts: api.table.getDraftChanges(),
+        rows: api.table.getRows(),
+        saveRes,
+        events: [...api.getDraftsEvents()],
+        savedPayloads: api.getSavedPayloads().length,
+      };
+    });
+
+    expect(afterUpdateReplace.drafts).toEqual([]);
+    expect(afterUpdateReplace.rows).toEqual([{ id: 'R1', val: 500 }]);
+    expect(afterUpdateReplace.saveRes.savedRowKeys).toEqual([]);
+    expect(afterUpdateReplace.events).toEqual([1, 0]);
+    expect(afterUpdateReplace.savedPayloads).toBe(0);
+    await expect(draftBar).toBeHidden();
+    await expect(host.locator('[data-pt-row-key="R1"] [data-pt-col-key="val"]')).toHaveText('500');
+
+    // 4. Stage 515 then call setRows([{ id: 'R1', val: 600 }]) -> identical policy
+    await host.locator('[data-pt-row-key="R1"] [data-pt-col-key="val"]').dblclick();
+    editor = host.locator('[role="grid"] input').first();
+    await editor.fill('515');
+    await editor.press('Enter');
+    await expect(draftBar).toBeVisible();
+
+    const afterSetRows = await page.evaluate(async () => {
+      const api = (window as unknown as {
+        __tb06: {
+          table: {
+            setRows: (rows: Array<{ id: string; val: number }>) => void;
+            getDraftChanges: () => unknown[];
+            saveDrafts: () => Promise<{ savedRowKeys: string[] }>;
+            getRows: () => Array<{ id: string; val: number }>;
+          };
+          getDraftsEvents: () => number[];
+        };
+      }).__tb06;
+      api.table.setRows([{ id: 'R1', val: 600 }]);
+      await api.table.saveDrafts();
+      return {
+        drafts: api.table.getDraftChanges(),
+        rows: api.table.getRows(),
+        events: [...api.getDraftsEvents()],
+      };
+    });
+
+    expect(afterSetRows.drafts).toEqual([]);
+    expect(afterSetRows.rows).toEqual([{ id: 'R1', val: 600 }]);
+    expect(afterSetRows.events).toEqual([1, 0, 1, 0]);
+    await expect(draftBar).toBeHidden();
+    await expect(host.locator('[data-pt-row-key="R1"] [data-pt-col-key="val"]')).toHaveText('600');
+
+    expect(errors).toEqual([]);
+  });
 });

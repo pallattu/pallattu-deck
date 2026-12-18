@@ -22,6 +22,7 @@ import {
   redoTableEdit,
   renderTableDraftBarUi,
   renderTableEditBannerUi,
+  resetTableEditStateForDatasetReplacement,
   retryLastFailedTableEdit,
   saveTableDrafts,
   stageTableDraftChange,
@@ -411,16 +412,7 @@ export class Table {
     this.rt.messages = resolveTableMessages(nextOptions.messages);
     this.rt.dom.scrollerEl.setAttribute('aria-label', this.rt.messages.gridLabel);
     this.rt.dom.pinnedRecordsEl.setAttribute('aria-label', this.rt.messages.pinnedRecords);
-    if (rowsChanged) {
-      this.rt.fillDragCleanup?.();
-      this.rt.fillDragCleanup = null;
-      this.rt.dataEpoch += 1;
-      this.rt.cellCommitTracks.clear();
-      destroyActiveCellEditor(this.rt);
-      this.rt.editingCell = null;
-      this.rt.editingInitialChar = undefined;
-      this.rt.rowEditSession = null;
-    }
+    const hadDrafts = rowsChanged ? resetTableEditStateForDatasetReplacement(this.rt) : false;
     this.hooks.resolveColumns();
     this.hooks.syncColumnOrderWithColumns();
     if (nextOptions.columns && !nextOptions.state?.hiddenColumns) {
@@ -434,26 +426,16 @@ export class Table {
     applyTableThemeAndDensity(this.rt);
     this.hooks.buildControls();
     this.hooks.recomputeRows();
+    if (rowsChanged) this.hooks.renderDraftBar();
     this.hooks.renderHeader();
     this.hooks.renderVisibleRows();
     this.hooks.renderTotalsRow();
     this.hooks.syncPanels();
+    if (hadDrafts) this.rt.options.onDraftsChange?.([]);
   }
 
   setRows(rows: TableRow[]): void {
-    this.rt.fillDragCleanup?.();
-    this.rt.fillDragCleanup = null;
-    this.rt.dataEpoch += 1;
-    this.rt.cellCommitTracks.clear();
-    this.rt.draftChanges.clear();
-    this.rt.draftRevisions.clear();
-    this.rt.activeDraftSaveId = null;
-    this.rt.savingDrafts = false;
-    this.rt.lastDraftStatusText = null;
-    destroyActiveCellEditor(this.rt);
-    this.rt.editingCell = null;
-    this.rt.editingInitialChar = undefined;
-    this.rt.rowEditSession = null;
+    const hadDrafts = resetTableEditStateForDatasetReplacement(this.rt);
     this.rt.options = { ...this.rt.options, rows };
     this.hooks.resolveColumns();
     this.hooks.syncColumnOrderWithColumns();
@@ -464,6 +446,7 @@ export class Table {
     this.hooks.renderVisibleRows();
     this.hooks.renderTotalsRow();
     this.hooks.syncPanels();
+    if (hadDrafts) this.rt.options.onDraftsChange?.([]);
   }
 
   /** Replaces active column definitions in place without resetting loaded or remote row state. */
