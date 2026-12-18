@@ -39,7 +39,12 @@ import {
   setTableColumnFilter,
   setTableGroupBy,
 } from '../src/table-state-columns-coordinator.js';
-import { buildTableStateSnapshot, mergeColumnOrderKeys, pruneRemovedColumnsFromState } from '../src/table-state-helpers.js';
+import {
+  buildTableStateSnapshot,
+  mergeColumnOrderKeys,
+  pruneRemovedColumnsFromState,
+  syncColumnPinDefinitions,
+} from '../src/table-state-helpers.js';
 import {
   buildTableDisplayRowsForPage,
   ensureTableColumnVisible,
@@ -1522,5 +1527,34 @@ describe('Table review P2 regressions', () => {
       pivotConfig: null,
     });
     expect(prunedStringGroup.groupBy).toBeUndefined();
+  });
+
+  it('TB58: syncColumnPinDefinitions applies explicit pins, unpins on null, and preserves omitted pins', () => {
+    const pinnedColumns = new Map<string, 'left' | 'right'>([['name', 'left']]);
+    syncColumnPinDefinitions(
+      [
+        { key: 'id', label: 'ID', pinned: 'left' },
+        { key: 'name', label: 'Name' },
+        { key: 'amount', label: 'Amount', pinned: 'right' },
+      ],
+      pinnedColumns
+    );
+    expect(Object.fromEntries(pinnedColumns)).toEqual({
+      id: 'left',
+      name: 'left',
+      amount: 'right',
+    });
+
+    syncColumnPinDefinitions(
+      [
+        { key: 'id', label: 'ID', pinned: false },
+        { key: 'name', label: 'Name' },
+        { key: 'amount', label: 'Amount', pinned: null },
+      ],
+      pinnedColumns
+    );
+    expect(Object.fromEntries(pinnedColumns)).toEqual({
+      name: 'left',
+    });
   });
 });

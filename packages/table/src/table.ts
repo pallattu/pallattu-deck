@@ -117,7 +117,7 @@ import {
   toggleTableColumnGroup,
   updateTableRowActionButtons,
 } from './table-state-columns-coordinator.js';
-import { mergeColumnOrderKeys } from './table-state-helpers.js';
+import { mergeColumnOrderKeys, syncColumnPinDefinitions } from './table-state-helpers.js';
 import {
   buildTableControlsUi,
   closeTableContextMenu,
@@ -460,6 +460,9 @@ export class Table {
         else if (col.hidden === false) this.rt.hiddenColumns.delete(col.key);
       }
     }
+    if (nextOptions.columns && !nextOptions.state?.pinnedColumns) {
+      syncColumnPinDefinitions(this.rt.columns, this.rt.pinnedColumns);
+    }
     if (nextOptions.state) applyTableStatePatch(this.rt, this.hooks, nextOptions.state, false);
     const selectionChanged = enforceTableSelectionRules(this.rt);
     applyTableThemeAndDensity(this.rt);
@@ -490,7 +493,10 @@ export class Table {
     if (hadDrafts) this.rt.options.onDraftsChange?.([]);
   }
 
-  /** Replaces active column definitions in place without resetting loaded or remote row state. */
+  /**
+   * Replaces active column definitions in place without resetting loaded or remote row state.
+   * Pin precedence mirrors `hidden`: `'left'`/`'right'` pins, `false` or `null` unpins, and omitted preserves existing pins.
+   */
   setColumns(columns: TableColumn[]): void {
     this.rt.options = { ...this.rt.options, columns };
     const prevSorts = JSON.stringify(this.rt.sorts);
@@ -504,6 +510,7 @@ export class Table {
       if (col.hidden === true) this.rt.hiddenColumns.add(col.key);
       else if (col.hidden === false) this.rt.hiddenColumns.delete(col.key);
     }
+    syncColumnPinDefinitions(this.rt.columns, this.rt.pinnedColumns);
     this.rt.findDirty = true;
     this.hooks.buildControls();
     const queryPruned =

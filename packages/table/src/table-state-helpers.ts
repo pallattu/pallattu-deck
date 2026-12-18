@@ -90,6 +90,17 @@ export function buildTableStateSnapshot(input: TableSnapshotInput): TableState {
   };
 }
 
+/** Synchronizes explicit `pinned` column definitions onto a pin map while keeping omitted columns unchanged. */
+export function syncColumnPinDefinitions(
+  columns: TableColumn[],
+  pinnedColumns: Map<string, 'left' | 'right'>
+): void {
+  for (const col of columns) {
+    if (col.pinned === 'left' || col.pinned === 'right') pinnedColumns.set(col.key, col.pinned);
+    else if (col.pinned === false || col.pinned === null) pinnedColumns.delete(col.key);
+  }
+}
+
 /** Reconciles an explicit columnOrder list with the active column definitions. */
 export function mergeColumnOrderKeys(columns: TableColumn[], order: string[]): string[] {
   const valid = new Set(columns.map((c) => c.key));

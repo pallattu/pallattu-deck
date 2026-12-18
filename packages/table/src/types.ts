@@ -411,7 +411,7 @@ export interface TableColumn {
   sortable?: boolean;
   /** Ascending local comparison of resolved, non-null values. Return zero to use the next sort key. */
   comparator?: (left: unknown, right: unknown, leftRow: TableRow, rightRow: TableRow) => number;
-  pinned?: TablePinPosition;
+  pinned?: TablePinPosition | null;
   hidden?: boolean;
   filterType?: 'text' | 'number' | 'date' | 'set';
   editable?: boolean | ((row: TableRow) => boolean);

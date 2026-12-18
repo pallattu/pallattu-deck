@@ -2000,4 +2000,127 @@ test.describe('Table review P2 regressions', () => {
     expect(res.afterUpdateState.pivot?.rowFields).toEqual(['id']);
     expect(errors).toEqual([]);
   });
+
+  test('TB58: setColumns and update apply explicit pins, unpin on null, preserve omitted pins, and respect controlled state', async ({ page }) => {
+    const errors: string[] = [];
+    page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
+    page.on('pageerror', (e) => errors.push(e.message));
+
+    await page.goto(DEV_BASE);
+    await page.waitForSelector('.pd-root');
+
+    const res = await page.evaluate(async () => {
+      const { PallattuTable } = await import('/packages/table/src/index.ts');
+      const host = document.createElement('div');
+      host.id = 'tb58-host';
+      host.style.cssText = 'position:fixed;left:0;top:0;width:460px;height:260px;background:#fff;z-index:9999;';
+      document.body.appendChild(host);
+
+      const rows = [
+        { id: '1', name: 'Alpha', dept: 'Eng', amount: 10 },
+        { id: '2', name: 'Beta', dept: 'Sales', amount: 20 },
+      ];
+      const table = new PallattuTable(host, {
+        rowKey: 'id',
+        searchable: false,
+        exportable: false,
+        pinnedTotals: true,
+        rows,
+        columns: [
+          { key: 'id', label: 'ID', width: 90 },
+          { key: 'name', label: 'Name', width: 180 },
+          { key: 'dept', label: 'Dept', width: 180 },
+          { key: 'amount', label: 'Amount', width: 140, aggFunc: 'sum' },
+        ],
+      });
+
+      // User explicitly pins name left; id starts unpinned
+      table.setColumnPin('name', 'left');
+
+      // 1. Replace columns pinning id left and amount right, omitting name
+      table.setColumns([
+        { key: 'id', label: 'ID', width: 90, pinned: 'left' },
+        { key: 'name', label: 'Name', width: 180 },
+        { key: 'dept', label: 'Dept', width: 180 },
+        { key: 'amount', label: 'Amount', width: 140, pinned: 'right', aggFunc: 'sum' },
+      ]);
+
+      const readPinDom = (colKey: string, side: 'left' | 'right') => {
+        const prop = side === 'left' ? 'insetInlineStart' : 'insetInlineEnd';
+        const header = host.querySelector<HTMLElement>(`[role="columnheader"][data-pt-header-col-key="${colKey}"]`);
+        const cell = host.querySelector<HTMLElement>(`[data-pt-row-key="1"] [data-pt-col-key="${colKey}"]`);
+        const totalCell = host.querySelector<HTMLElement>(`[data-pt-totals-row="true"] [data-pt-total-col="${colKey}"]`);
+        return {
+          headerPinned: Boolean(header?.style[prop]),
+          bodyPinned: Boolean(cell?.style[prop]),
+          totalPinned: Boolean(totalCell?.style[prop]),
+        };
+      };
+
+      const readRenderedOrders = () => ({
+        header: Array.from(host.querySelectorAll('[role="columnheader"][data-pt-header-col-key]'))
+          .map((el) => el.getAttribute('data-pt-header-col-key')),
+        body: Array.from(host.querySelectorAll('[data-pt-row-key="1"] [data-pt-col-key]'))
+          .map((el) => el.getAttribute('data-pt-col-key')),
+        totals: Array.from(host.querySelectorAll('[data-pt-totals-row="true"] [data-pt-total-col]'))
+          .map((el) => el.getAttribute('data-pt-total-col')),
+      });
+
+      const stateAfterPin = table.getState().pinnedColumns;
+      const domIdLeft = readPinDom('id', 'left');
+      const domAmountRight = readPinDom('amount', 'right');
+
+      // 2. Replace columns explicitly unpinning id via pinned: null while preserving name and amount
+      table.setColumns([
+        { key: 'id', label: 'ID', width: 90, pinned: null },
+        { key: 'name', label: 'Name', width: 180 },
+        { key: 'dept', label: 'Dept', width: 180 },
+        { key: 'amount', label: 'Amount', width: 140, aggFunc: 'sum' },
+      ]);
+      const stateAfterUnpin = table.getState().pinnedColumns;
+      const domIdAfterUnpin = readPinDom('id', 'left');
+      const ordersAfterUnpin = readRenderedOrders();
+
+      // 3. Controlled update() with state.pinnedColumns overrides column definition pinned
+      table.update({
+        rowKey: 'id',
+        searchable: false,
+        exportable: false,
+        pinnedTotals: true,
+        rows,
+        columns: [
+          { key: 'id', label: 'ID', width: 90, pinned: 'right' },
+          { key: 'name', label: 'Name', width: 180 },
+          { key: 'dept', label: 'Dept', width: 180 },
+          { key: 'amount', label: 'Amount', width: 140, aggFunc: 'sum' },
+        ],
+        state: { pinnedColumns: { id: 'left' } },
+      });
+      const stateAfterControlled = table.getState().pinnedColumns;
+
+      host.remove();
+      return {
+        stateAfterPin,
+        domIdLeft,
+        domAmountRight,
+        stateAfterUnpin,
+        domIdAfterUnpin,
+        ordersAfterUnpin,
+        stateAfterControlled,
+      };
+    });
+
+    expect(res.stateAfterPin).toEqual({ id: 'left', name: 'left', amount: 'right' });
+    expect(res.domIdLeft).toEqual({ headerPinned: true, bodyPinned: true, totalPinned: true });
+    expect(res.domAmountRight).toEqual({ headerPinned: true, bodyPinned: true, totalPinned: true });
+    expect(res.stateAfterUnpin).toEqual({ name: 'left', amount: 'right' });
+    expect(res.domIdAfterUnpin).toEqual({ headerPinned: false, bodyPinned: false, totalPinned: false });
+    expect(res.ordersAfterUnpin).toEqual({
+      header: ['name', 'id', 'dept', 'amount'],
+      body: ['name', 'id', 'dept', 'amount'],
+      totals: ['name', 'id', 'dept', 'amount'],
+    });
+    expect(res.stateAfterControlled).toEqual({ id: 'left' });
+    expect(errors).toEqual([]);
+  });
 });

@@ -1,5 +1,6 @@
 import { formatTableCellValue } from './format.js';
 import type { ResolvedTableMessages } from './messages.js';
+import { applyPinnedBodyCellStyle } from './render-body-extras.js';
 import type { PivotResultLike } from './table-controls-types.js';
 import { computeColumnTotals } from './row-model.js';
 import type {
@@ -485,6 +486,25 @@ export function renderTableTotalsRow(
       ? params.pivotResult.dataRowCount
       : params.processedRows.length;
 
+  const leftOffsets = new Map<string, number>();
+  let leftOffset = (params.dragColWidth ?? 0) + (params.selectable ? params.selectColWidth : 0);
+  for (const col of params.visibleCols) {
+    if (params.activePins.get(col.key) === 'left') {
+      leftOffsets.set(col.key, leftOffset);
+      leftOffset += params.getColumnWidth(col);
+    }
+  }
+  const rightOffsets = new Map<string, number>();
+  let rightOffset = 0;
+  for (let i = params.visibleCols.length - 1; i >= 0; i--) {
+    const col = params.visibleCols[i]!;
+    if (params.activePins.get(col.key) === 'right') {
+      rightOffsets.set(col.key, rightOffset);
+      rightOffset += params.getColumnWidth(col);
+    }
+  }
+  const totalsBg = 'var(--pd-surface-subtle, #f1f5f9)';
+
   totalsEl.style.display = 'flex';
   totalsEl.style.minWidth = `${Math.max(params.totalWidth, params.scrollerClientWidth)}px`;
 
@@ -493,6 +513,12 @@ export function renderTableTotalsRow(
     dsp.style.width = `${params.dragColWidth}px`;
     dsp.style.minWidth = `${params.dragColWidth}px`;
     dsp.style.flex = '0 0 auto';
+    if (leftOffsets.size > 0) {
+      dsp.style.position = 'sticky';
+      dsp.style.insetInlineStart = '0px';
+      dsp.style.zIndex = '1';
+      dsp.style.background = totalsBg;
+    }
     totalsEl.appendChild(dsp);
   }
 
@@ -501,6 +527,12 @@ export function renderTableTotalsRow(
     sp.style.width = `${params.selectColWidth}px`;
     sp.style.minWidth = `${params.selectColWidth}px`;
     sp.style.flex = '0 0 auto';
+    if (leftOffsets.size > 0) {
+      sp.style.position = 'sticky';
+      sp.style.insetInlineStart = `${params.dragColWidth ?? 0}px`;
+      sp.style.zIndex = '1';
+      sp.style.background = totalsBg;
+    }
     totalsEl.appendChild(sp);
   }
 
@@ -523,6 +555,7 @@ export function renderTableTotalsRow(
     cell.style.textOverflow = 'ellipsis';
     cell.style.whiteSpace = 'nowrap';
     cell.style.textAlign = col.align ?? 'start';
+    applyPinnedBodyCellStyle(cell, col.key, leftOffsets, rightOffsets, totalsBg, 'var(--pd-border, #cbd5e1)');
 
     if (idx === 0 && !(col.key in totals)) {
       cell.textContent = params.messages.totals(params.formatCount(totalCount));
