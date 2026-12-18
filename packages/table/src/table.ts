@@ -86,6 +86,12 @@ import {
   updateTableSelectionSummary,
 } from './table-selection-find-coordinator.js';
 import {
+  normalizeRestoredTableState,
+  validateTableState,
+  type TableStateValidationMode,
+  type TableStateValidationResult,
+} from './state-validation.js';
+import {
   applyTableStatePatch,
   clearAllTableFilters,
   fitTableColumnToContent,
@@ -209,8 +215,30 @@ export class Table {
       if (col.hidden) this.rt.hiddenColumns.add(col.key);
       if (col.pinned === 'left' || col.pinned === 'right') this.rt.pinnedColumns.set(col.key, col.pinned);
     }
-    if (options.initialState) applyTableStatePatch(this.rt, this.hooks, options.initialState, false);
-    if (options.state) applyTableStatePatch(this.rt, this.hooks, options.state, false);
+    if (options.initialState) {
+      const check = this.validateState(options.initialState, 'patch');
+      if (check.valid) applyTableStatePatch(this.rt, this.hooks, options.initialState, false);
+      else {
+        this.rt.options.onOperationError?.({
+          operation: 'state-restore',
+          reason: 'validation',
+          message: check.firstError ?? this.rt.messages.unsupportedViewVersion,
+          retryable: false,
+        });
+      }
+    }
+    if (options.state) {
+      const check = this.validateState(options.state, 'patch');
+      if (check.valid) applyTableStatePatch(this.rt, this.hooks, options.state, false);
+      else {
+        this.rt.options.onOperationError?.({
+          operation: 'state-restore',
+          reason: 'validation',
+          message: check.firstError ?? this.rt.messages.unsupportedViewVersion,
+          retryable: false,
+        });
+      }
+    }
 
     applyTableThemeAndDensity(this.rt);
     if (options.remoteRowSource) {
@@ -474,7 +502,18 @@ export class Table {
     if (effectiveOptions.columns && !effectiveOptions.state?.pinnedColumns) {
       syncColumnPinDefinitions(this.rt.columns, this.rt.pinnedColumns);
     }
-    if (effectiveOptions.state) applyTableStatePatch(this.rt, this.hooks, effectiveOptions.state, false);
+    if (effectiveOptions.state) {
+      const check = this.validateState(effectiveOptions.state, 'patch');
+      if (check.valid) applyTableStatePatch(this.rt, this.hooks, effectiveOptions.state, false);
+      else {
+        this.rt.options.onOperationError?.({
+          operation: 'state-restore',
+          reason: 'validation',
+          message: check.firstError ?? this.rt.messages.unsupportedViewVersion,
+          retryable: false,
+        });
+      }
+    }
     reconcileTablePaginationOptions(this.rt, prevPagination, effectiveOptions.pagination);
     const selectionChanged = enforceTableSelectionRules(this.rt);
     applyTableThemeAndDensity(this.rt);
@@ -581,7 +620,48 @@ export class Table {
   isPivotActive(): boolean { return isTablePivotActive(this.rt); }
   setPivotConfig(config: TablePivotConfig | null): void { setTablePivotConfig(this.rt, this.hooks, config); }
 
+  validateState(state: unknown, mode: TableStateValidationMode = 'patch'): TableStateValidationResult {
+    const baseKeys =
+      this.rt.baseColumns.length > 0 ? this.rt.baseColumns.map((column) => column.key) : undefined;
+    const activeCalcKeys =
+      this.rt.calculatedColumns.length > 0 ? this.rt.calculatedColumns.map((column) => column.key) : undefined;
+    return validateTableState(state, {
+      mode,
+      baseColumnKeys: baseKeys,
+      activeCalculatedColumnKeys: activeCalcKeys,
+      messages: this.rt.messages,
+    });
+  }
+
+  restoreState(state: unknown): TableStateValidationResult {
+    const check = this.validateState(state, 'restore');
+    if (!check.valid) {
+      this.rt.options.onOperationError?.({
+        operation: 'state-restore',
+        reason: 'validation',
+        message: check.firstError ?? this.rt.messages.unsupportedViewVersion,
+        retryable: false,
+      });
+      return check;
+    }
+    const normalized = normalizeRestoredTableState(state as TableState, {
+      columnOrder: this.rt.baseColumns.map((column) => column.key),
+    });
+    this.setState(normalized);
+    return check;
+  }
+
   setState(patch: Partial<TableState>): void {
+    const check = this.validateState(patch, 'patch');
+    if (!check.valid) {
+      this.rt.options.onOperationError?.({
+        operation: 'state-restore',
+        reason: 'validation',
+        message: check.firstError ?? this.rt.messages.unsupportedViewVersion,
+        retryable: false,
+      });
+      return;
+    }
     const selectionReset = applyTableStatePatch(this.rt, this.hooks, patch, false);
     this.hooks.buildControls();
     this.hooks.recomputeRows();

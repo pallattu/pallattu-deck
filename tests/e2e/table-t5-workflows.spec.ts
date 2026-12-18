@@ -338,4 +338,175 @@ test.describe('Pallattu Table T5 workflows', () => {
     ]);
     expect(errors).toEqual([]);
   });
+
+  test('T5.3: validates restored views, public patches, and state-sync envelopes consistently and preserves valid state on failure', async ({
+    page,
+  }) => {
+    const errors: string[] = [];
+    page.on('console', (msg) => {
+      if (msg.type() === 'error') errors.push(msg.text());
+    });
+    page.on('pageerror', (err) => errors.push(err.message));
+
+    await page.goto(PACKED_TABLE_URL);
+    await page.waitForSelector('.pt-table-root');
+
+    const result = await page.evaluate(async () => {
+      const mod = await import('/table-only/node_modules/@pallattu/table/dist/index.es.js');
+      const {
+        Table,
+        mountTableAnalysisControls,
+        createMemoryTableSyncHub,
+        createTableStateSync,
+      } = mod;
+
+      const host = document.createElement('div');
+      host.style.height = '240px';
+      const controlsHost = document.createElement('div');
+      document.body.append(controlsHost, host);
+
+      const opErrors: Array<{ operation: string; reason: string; message: string }> = [];
+      const table = new Table(host, {
+        rows: [
+          { id: '1', region: 'North', revenue: 1200 },
+          { id: '2', region: 'South', revenue: 800 },
+          { id: '3', region: 'North', revenue: 400 },
+        ],
+        rowKey: 'id',
+        columns: [
+          { key: 'id', label: 'ID', width: 90 },
+          { key: 'region', label: 'Region', width: 140 },
+          { key: 'revenue', label: 'Revenue', width: 120 },
+        ],
+        onOperationError: (err: any) => {
+          opErrors.push({ operation: err.operation, reason: err.reason, message: err.message });
+        },
+      });
+
+      // Establish valid working view
+      table.setGroupBy('region');
+      table.setSorts([{ key: 'revenue', direction: 'desc' }]);
+      table.setSearchQuery('North');
+
+      // 1. Invalid partial patches via setState() must preserve current valid view
+      table.setState({ columnWidths: { revenue: -50 } });
+      table.setState({ filterExpression: { field: 'missingCol', operator: 'equals', value: 'X' } } as any);
+      table.setState({ sorts: [{ key: 'missingCol', direction: 'asc' }] });
+      const preservedAfterBadPatches =
+        table.getState().searchQuery === 'north' &&
+        table.getState().groupBy === 'region' &&
+        table.getState().sorts[0]?.key === 'revenue';
+
+      // 2. Old v0 / corrupted named view preserves current view
+      const badV0Check = table.restoreState({ version: 2, searchQuery: 'bad' });
+      const afterBadRestoreStillValid =
+        !badV0Check.valid &&
+        table.getState().searchQuery === 'north' &&
+        table.getState().groupBy === 'region';
+
+      // 3. Old minimal v1 named view (missing groupBy/filterExpression/pivot/expandedGroups) restores & resets grouping cleanly
+      const legacyV1View = {
+        version: 1,
+        sorts: [{ key: 'revenue', direction: 'asc' }],
+        searchQuery: 'south',
+        columnFilters: {},
+        columnOrder: ['id', 'region', 'revenue'],
+        columnWidths: { revenue: 180 },
+        hiddenColumns: [],
+        pinnedColumns: { id: 'left' },
+        selectedRowKeys: ['2'],
+        focusedRowKey: null,
+        collapsedGroups: [],
+      };
+      const brokenFieldView = {
+        ...legacyV1View,
+        filterExpression: {
+          join: 'and',
+          conditions: [{ field: 'removedField', operator: 'gt', value: 10 }],
+        },
+      };
+
+      const views = [
+        { name: 'LegacyV1', state: legacyV1View },
+        { name: 'BrokenField', state: brokenFieldView },
+      ];
+      const cleanup = mountTableAnalysisControls(controlsHost, table, {
+        load: () => views,
+        save: () => {},
+      });
+
+      const viewSelect = controlsHost.querySelector('select') as HTMLSelectElement;
+      const openBtn = Array.from(controlsHost.querySelectorAll('button')).find(
+        (b) => b.textContent === 'Open view'
+      ) as HTMLButtonElement;
+
+      viewSelect.value = 'BrokenField';
+      openBtn.click();
+      const noticeAfterBroken = controlsHost.textContent ?? '';
+      const preservedAfterBrokenView =
+        table.getState().searchQuery === 'north' && table.getState().groupBy === 'region';
+
+      viewSelect.value = 'LegacyV1';
+      openBtn.click();
+      const afterLegacyState = table.getState();
+      const restoredLegacyV1 =
+        afterLegacyState.searchQuery === 'south' &&
+        afterLegacyState.sorts[0]?.direction === 'asc' &&
+        afterLegacyState.columnWidths.revenue === 180 &&
+        afterLegacyState.groupBy === undefined;
+
+      // 4. Sync ignores invalid envelope and applies valid one
+      const hub = createMemoryTableSyncHub();
+      const sync = createTableStateSync(table, { transport: hub, originId: 'local' });
+      hub.publish({
+        kind: 'pallattu-table-state',
+        version: 1,
+        originId: 'remote',
+        seq: 1,
+        timestamp: Date.now() + 10,
+        state: { columnWidths: { revenue: 0 } },
+      });
+      const preservedAfterBadSync = table.getState().columnWidths.revenue === 180;
+
+      hub.publish({
+        kind: 'pallattu-table-state',
+        version: 1,
+        originId: 'remote',
+        seq: 1,
+        timestamp: Date.now() + 20,
+        state: { searchQuery: 'north' },
+      });
+      const appliedGoodSync = table.getState().searchQuery === 'north';
+
+      sync.destroy();
+      hub.destroy?.();
+      cleanup();
+      table.destroy();
+      host.remove();
+      controlsHost.remove();
+
+      return {
+        preservedAfterBadPatches,
+        afterBadRestoreStillValid,
+        hasMissingFieldNotice: noticeAfterBroken.includes('removedField'),
+        preservedAfterBrokenView,
+        restoredLegacyV1,
+        preservedAfterBadSync,
+        appliedGoodSync,
+        opErrorCount: opErrors.length,
+      };
+    });
+
+    expect(errors).toEqual([]);
+    expect(result).toEqual({
+      preservedAfterBadPatches: true,
+      afterBadRestoreStillValid: true,
+      hasMissingFieldNotice: true,
+      preservedAfterBrokenView: true,
+      restoredLegacyV1: true,
+      preservedAfterBadSync: true,
+      appliedGoodSync: true,
+      opErrorCount: 5,
+    });
+  });
 });

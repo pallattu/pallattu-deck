@@ -81,6 +81,15 @@ export {
   type TableStateSyncTransport,
   type TableSyncConflictPolicy,
 } from './state-sync.js';
+export {
+  validateTableState,
+  normalizeRestoredTableState,
+  type TableStateValidationContext,
+  type TableStateValidationIssue,
+  type TableStateValidationIssueCode,
+  type TableStateValidationMode,
+  type TableStateValidationResult,
+} from './state-validation.js';
 export { Table, PallattuTable } from './table.js';
 export {
   TableElement,

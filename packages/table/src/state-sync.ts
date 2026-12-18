@@ -1,3 +1,4 @@
+import { validateTableState, type TableStateValidationMode, type TableStateValidationResult } from './state-validation.js';
 import type { TableState } from './types.js';
 
 export type TableStateSyncScope =
@@ -39,6 +40,7 @@ export interface TableStateSyncTransport {
 export interface TableStateSyncTarget {
   getState: () => TableState;
   setState: (patch: Partial<TableState>) => void;
+  validateState?: (state: unknown, mode?: TableStateValidationMode) => TableStateValidationResult;
   subscribeState?: (listener: (state: TableState) => void) => () => void;
 }
 
@@ -298,9 +300,13 @@ export function createTableStateSync(
 
   const unsubTransport = options.transport.subscribe((envelope) => {
     if (paused || envelope.originId === originId) return;
+    if (envelope.kind !== 'pallattu-table-state' || envelope.version !== 1) return;
     if (conflictPolicy === 'ignore-remote-when-dirty' && localDirty) return;
     const filteredState = filterPatchByScopes(envelope.state, scopes);
     if (Object.keys(filteredState).length === 0) return;
+    const schemaCheck = validateTableState(filteredState, { mode: 'patch' });
+    if (!schemaCheck.valid) return;
+    if (table.validateState && !table.validateState(filteredState, 'patch').valid) return;
     const prevOriginSeq = lastAcceptedSeqByOrigin.get(envelope.originId) ?? 0;
     if (envelope.seq <= prevOriginSeq) return;
     if (envelope.timestamp < lastAcceptedTimestamp) return;

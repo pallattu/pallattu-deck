@@ -1,4 +1,5 @@
 import type { ResolvedTableMessages } from './messages.js';
+import { normalizeRestoredTableState, validateTableState } from './state-validation.js';
 import type { PallattuTable } from './table.js';
 import type { TableFilterExpression, TableState } from './types.js';
 
@@ -136,31 +137,32 @@ export function mountTableAnalysisControls(host: HTMLElement, table: PallattuTab
     views.value = selected;
   };
   function restore(state: TableState) {
-    if (state.version !== 1) throw new Error(messages.unsupportedViewVersion);
+    const candidate =
+      state &&
+      typeof state === 'object' &&
+      !Array.isArray(state) &&
+      state.calculatedColumns === undefined &&
+      baseline.calculatedColumns?.length
+        ? { ...state, calculatedColumns: baseline.calculatedColumns }
+        : state;
+    if (typeof (table as Partial<PallattuTable>).restoreState === 'function') {
+      const check = table.restoreState(candidate);
+      if (!check.valid) {
+        throw new Error(check.firstError ?? messages.unsupportedViewVersion);
+      }
+      return;
+    }
     const current = table.getState();
-    const calculatedColumns = state.calculatedColumns ?? baseline.calculatedColumns ?? [];
-    const currentCalculatedKeys = new Set(current.calculatedColumns?.map(column => column.key));
-    const keys = new Set([
-      ...current.columnOrder.filter(key => !currentCalculatedKeys.has(key)),
-      ...calculatedColumns.map(column => column.key),
-    ]);
-    const groups = typeof state.groupBy === 'string' ? [state.groupBy] : state.groupBy ?? [];
-    const used = [...groups, ...state.sorts.map(sort => sort.key), ...Object.keys(state.columnFilters)];
-    if (state.pivot) {
-      used.push(
-        ...state.pivot.rowFields,
-        ...state.pivot.columnFields,
-        ...state.pivot.values.map(v => v.field)
-      );
+    const currentCalculatedKeys = new Set(current.calculatedColumns?.map((column) => column.key));
+    const check = validateTableState(candidate, {
+      mode: 'restore',
+      baseColumnKeys: current.columnOrder.filter((key) => !currentCalculatedKeys.has(key)),
+      messages,
+    });
+    if (!check.valid) {
+      throw new Error(check.firstError ?? messages.unsupportedViewVersion);
     }
-    function check(node: TableFilterExpression) {
-      if ('join' in node) node.conditions.forEach(check);
-      else used.push(node.field);
-    }
-    if (state.filterExpression) check(state.filterExpression);
-    const missing = used.find(key => !keys.has(key));
-    if (missing) throw new Error(messages.missingViewField(missing));
-    table.setState({ ...structuredClone(state), calculatedColumns, groupBy: state.groupBy, pinnedRowKeys: state.pinnedRowKeys ?? [], rowOrder: state.rowOrder ?? [], filterExpression: state.filterExpression ?? null, pivot: state.pivot ?? null });
+    table.setState(normalizeRestoredTableState(candidate));
   }
   function run(action: () => void) {
     try { action(); } catch (err) { notice.textContent = err instanceof Error ? err.message : String(err); }
