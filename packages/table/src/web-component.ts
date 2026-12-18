@@ -96,21 +96,28 @@ export class TableElement extends BaseElement {
   private _options: Partial<TableOptions> | undefined;
   private _state: Partial<TableState> | undefined;
   private _savedState: TableState | undefined;
+  private _savedRows: TableRow[] | undefined;
   private _hasSnapshot = false;
   private _themeName: string | undefined;
+
+  private getLiveTableRows(): TableRow[] | undefined {
+    if (!this._table || typeof this._table.getRows !== 'function') return undefined;
+    return this._table.getRows();
+  }
 
   get table(): Table | null {
     return this._table;
   }
 
   get rows(): TableRow[] {
-    return this._rows ?? this._options?.rows ?? [];
+    return this.getLiveTableRows() ?? this._savedRows ?? this._rows ?? this._options?.rows ?? [];
   }
 
   set rows(value: TableRow[]) {
     this._rows = Array.isArray(value) ? value : [];
+    this._savedRows = undefined;
     if (this._table) {
-      this._table.update(this.buildResolvedOptions(false));
+      this._table.update(this.buildResolvedOptions(false, false));
     }
   }
 
@@ -121,7 +128,7 @@ export class TableElement extends BaseElement {
   set columns(value: TableColumn[] | undefined) {
     this._columns = value;
     if (this._table) {
-      this._table.update(this.buildResolvedOptions(false));
+      this._table.update(this.buildResolvedOptions(false, true));
     }
   }
 
@@ -130,10 +137,16 @@ export class TableElement extends BaseElement {
   }
 
   set options(value: Partial<TableOptions> | string | undefined) {
-    this._options = typeof value === 'string' ? parseJsonOptions(value) : value;
+    const nextOpts = typeof value === 'string' ? parseJsonOptions(value) : value;
+    const replacesRows = Boolean(nextOpts && 'rows' in nextOpts && nextOpts.rows !== undefined);
+    this._options = nextOpts;
     this._hasSnapshot = false;
+    if (replacesRows) {
+      this._savedRows = undefined;
+      this._rows = undefined;
+    }
     if (this._table) {
-      this._table.update(this.buildResolvedOptions(false));
+      this._table.update(this.buildResolvedOptions(false, !replacesRows));
     }
   }
 
@@ -185,6 +198,10 @@ export class TableElement extends BaseElement {
   disconnectedCallback(): void {
     if (!this._table) return;
     this._savedState = this._table.getState();
+    const liveRows = this.getLiveTableRows();
+    if (liveRows !== undefined) {
+      this._savedRows = liveRows;
+    }
     this._hasSnapshot = true;
     this._table.destroy();
     this._table = null;
@@ -201,13 +218,20 @@ export class TableElement extends BaseElement {
       return;
     }
 
+    let replacesRows = false;
     if (name === 'options' && newValue && newValue.trim()) {
-      this._options = parseJsonOptions(newValue.trim());
+      const nextOpts = parseJsonOptions(newValue.trim());
+      replacesRows = Boolean('rows' in nextOpts && nextOpts.rows !== undefined);
+      this._options = nextOpts;
       this._hasSnapshot = false;
+      if (replacesRows) {
+        this._savedRows = undefined;
+        this._rows = undefined;
+      }
     }
 
     if (this._table) {
-      this._table.update(this.buildResolvedOptions(false));
+      this._table.update(this.buildResolvedOptions(false, !replacesRows));
     }
   }
 
@@ -241,8 +265,11 @@ export class TableElement extends BaseElement {
     return typeof this.getAttribute === 'function' ? this.getAttribute(name) : null;
   }
 
-  private buildResolvedOptions(isInitialConnect: boolean): TableOptions {
+  private buildResolvedOptions(isInitialConnect: boolean, preserveLiveRows = true): TableOptions {
     const base = this._options ?? {};
+    const resolvedRows = preserveLiveRows
+      ? (this.getLiveTableRows() ?? (this._hasSnapshot ? this._savedRows : undefined) ?? this._rows ?? base.rows ?? [])
+      : (this._rows ?? base.rows ?? []);
     const densityAttr = this.readAttr('density');
     const dirAttr = this.readAttr('dir');
     const searchableAttr = parseBoolAttr(this.readAttr('searchable'));
@@ -284,7 +311,7 @@ export class TableElement extends BaseElement {
 
     return {
       ...base,
-      rows: this._rows ?? base.rows ?? [],
+      rows: resolvedRows,
       ...(this._columns !== undefined
         ? { columns: this._columns }
         : base.columns !== undefined

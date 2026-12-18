@@ -23,6 +23,7 @@ vi.mock('../src/table.js', () => {
       sorts: [{ key: 'revenue', direction: 'desc' }],
       selectedRowKeys: ['R-1'],
     }));
+    getRows = vi.fn(() => this.options.rows as Record<string, unknown>[]);
 
     constructor(container: unknown, options: Record<string, unknown>) {
       this.container = container;
@@ -156,5 +157,52 @@ describe('PallattuTableElement (<pallattu-table>)', () => {
         delete (globalThis as unknown as { CustomEvent?: unknown }).CustomEvent;
       }
     }
+  });
+
+  it('TB37: preserves live copy-on-write rows across presentation attributes and reconnection while honoring explicit host replacements', () => {
+    const initialRows = [{ id: '1', score: 10 }];
+    const harness = makeHostElement({ editable: 'true' });
+    const { el } = harness;
+    el.options = {
+      rows: initialRows,
+      rowKey: 'id',
+      columns: [{ key: 'id', label: 'ID' }, { key: 'score', label: 'Score', editable: true }],
+    };
+    el.connectedCallback();
+    const first = tableInstances[0]!;
+
+    // Simulate copy-on-write commit inside Table (new rows array with score: 88)
+    const editedRows = [{ id: '1', score: 88 }];
+    first.options = { ...first.options, rows: editedRows };
+    expect(el.rows).toBe(editedRows);
+
+    // Changing density preserves live rows reference
+    el.attributeChangedCallback('density', null, 'compact');
+    expect(first.update).toHaveBeenLastCalledWith(
+      expect.objectContaining({ rows: editedRows })
+    );
+    expect(el.rows).toBe(editedRows);
+
+    // Updating options without a rows key also preserves live rows
+    el.options = { searchable: true };
+    expect(el.rows).toBe(editedRows);
+
+    // Detaching and reconnecting preserves live edited rows alongside state snapshot
+    el.disconnectedCallback();
+    expect(el.rows).toBe(editedRows);
+    el.connectedCallback();
+    const second = tableInstances[1]!;
+    expect(second.options.rows).toBe(editedRows);
+
+    // Explicit host replacements overwrite live/saved rows
+    const nextRows = [{ id: '1', score: 250 }];
+    el.rows = nextRows;
+    expect(second.update).toHaveBeenLastCalledWith(expect.objectContaining({ rows: nextRows }));
+    expect(el.rows).toBe(nextRows);
+
+    const optReplacementRows = [{ id: '1', score: 500 }];
+    el.options = { rows: optReplacementRows };
+    expect(second.update).toHaveBeenLastCalledWith(expect.objectContaining({ rows: optReplacementRows }));
+    expect(el.rows).toBe(optReplacementRows);
   });
 });

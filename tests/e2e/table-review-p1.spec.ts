@@ -4164,4 +4164,109 @@ test.describe('Table review P1 regressions', () => {
     expect(result.rangeAfterReorder.rows).toEqual([{ name: 'High', val: 30 }]);
     expect(errors).toEqual([]);
   });
+
+  test('TB37: <pallattu-table> preserves local copy-on-write edits across density updates and reconnect while honoring explicit host replacements', async ({
+    page,
+  }) => {
+    const errors: string[] = [];
+    page.on('pageerror', (e) => errors.push(e.message));
+    page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
+
+    await page.goto(DEV_BASE);
+    await page.waitForSelector('.pd-root');
+
+    const result = await page.evaluate(async () => {
+      const { registerTableElement } = await import('/packages/table/src/index.ts');
+      registerTableElement();
+
+      const el = document.createElement('pallattu-table') as HTMLElement & {
+        rows: Array<Record<string, unknown>>;
+        options: Record<string, unknown>;
+        table: {
+          commitCellChanges: (changes: Array<Record<string, unknown>>, recordHistory?: boolean) => Promise<boolean>;
+          canUndoEdit: boolean;
+        } | null;
+      };
+      el.setAttribute('editable', 'true');
+      el.style.cssText = 'position:fixed;inset:0;height:360px;background:#fff;z-index:10000;';
+      const sourceRow = { id: '1', score: 10 };
+      el.options = {
+        rowKey: 'id',
+        mutateRows: false,
+        rows: [sourceRow],
+        columns: [
+          { key: 'id', label: 'ID', width: 80 },
+          { key: 'score', label: 'Score', width: 100, editable: true, editor: 'number' },
+        ],
+      };
+      document.body.appendChild(el);
+      await new Promise((r) => setTimeout(r, 20));
+
+      // Commit 88 over 10 using copy-on-write (sourceRow.score stays 10)
+      await el.table!.commitCellChanges([
+        { rowKey: '1', columnKey: 'score', previousValue: 10, nextValue: 88, row: sourceRow },
+      ], true);
+      const valAfterCommit = el.querySelector('[data-pt-row-key="1"] [data-pt-col-key="score"]')?.textContent ?? '';
+      const originalMutated = sourceRow.score;
+
+      // Change density attribute -> must preserve 88 and undo stack!
+      el.setAttribute('density', 'compact');
+      const valAfterDensity = el.querySelector('[data-pt-row-key="1"] [data-pt-col-key="score"]')?.textContent ?? '';
+      const canUndoAfterDensity = el.table!.canUndoEdit;
+      const rowsAfterDensity = el.rows;
+
+      // Detach and reconnect -> must still show 88!
+      el.remove();
+      const rowsWhileDetached = el.rows;
+      document.body.appendChild(el);
+      await new Promise((r) => setTimeout(r, 20));
+      const valAfterReconnect = el.querySelector('[data-pt-row-key="1"] [data-pt-col-key="score"]')?.textContent ?? '';
+      const rowsAfterReconnect = el.rows;
+
+      // Explicit host el.rows replacement -> replaces with 250
+      el.rows = [{ id: '1', score: 250 }];
+      const valAfterHostRows = el.querySelector('[data-pt-row-key="1"] [data-pt-col-key="score"]')?.textContent ?? '';
+
+      // Commit 300, then explicit el.options replacement with rows -> replaces with 500
+      await el.table!.commitCellChanges([
+        { rowKey: '1', columnKey: 'score', previousValue: 250, nextValue: 300, row: el.rows[0]! },
+      ], true);
+      el.options = {
+        rowKey: 'id',
+        mutateRows: false,
+        rows: [{ id: '1', score: 500 }],
+        columns: [
+          { key: 'id', label: 'ID', width: 80 },
+          { key: 'score', label: 'Score', width: 100, editable: true, editor: 'number' },
+        ],
+      };
+      const valAfterHostOptions = el.querySelector('[data-pt-row-key="1"] [data-pt-col-key="score"]')?.textContent ?? '';
+
+      el.remove();
+      return {
+        originalMutated,
+        valAfterCommit,
+        valAfterDensity,
+        canUndoAfterDensity,
+        rowsAfterDensity,
+        rowsWhileDetached,
+        valAfterReconnect,
+        rowsAfterReconnect,
+        valAfterHostRows,
+        valAfterHostOptions,
+      };
+    });
+
+    expect(result.originalMutated).toBe(10);
+    expect(result.valAfterCommit).toBe('88');
+    expect(result.valAfterDensity).toBe('88');
+    expect(result.canUndoAfterDensity).toBe(true);
+    expect(result.rowsAfterDensity).toEqual([{ id: '1', score: 88 }]);
+    expect(result.rowsWhileDetached).toEqual([{ id: '1', score: 88 }]);
+    expect(result.valAfterReconnect).toBe('88');
+    expect(result.rowsAfterReconnect).toEqual([{ id: '1', score: 88 }]);
+    expect(result.valAfterHostRows).toBe('250');
+    expect(result.valAfterHostOptions).toBe('500');
+    expect(errors).toEqual([]);
+  });
 });
