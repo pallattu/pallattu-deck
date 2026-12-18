@@ -159,8 +159,9 @@ export function extractSelectedRangeData(params: {
   visibleCols: TableColumn[];
   processedRows: TableRow[];
   options: TableOptions;
+  resolveRowKey?: (row: TableRow, fallbackIndex: number) => string;
 }): TableRangeData {
-  const { coords, override, visibleCols, processedRows, options } = params;
+  const { coords, override, visibleCols, processedRows, options, resolveRowKey } = params;
   const rowKeySet = new Set(override?.rowKeys ?? coords.map((c) => c.rowKey));
   const colKeySet = new Set(override?.columnKeys ?? coords.map((c) => c.columnKey));
   if (rowKeySet.size === 0 || colKeySet.size === 0) {
@@ -169,10 +170,18 @@ export function extractSelectedRangeData(params: {
   const selectedCols = visibleCols.filter((c) => colKeySet.has(c.key));
   const colKeys = selectedCols.map((c) => c.key);
 
+  const sourceIndexMap = resolveRowKey ? null : new Map<TableRow, number>();
+  if (sourceIndexMap) {
+    for (let i = 0; i < options.rows.length; i++) {
+      sourceIndexMap.set(options.rows[i]!, i);
+    }
+  }
   const matchedRows: Array<{ rowKey: string; row: TableRow }> = [];
   for (let i = 0; i < processedRows.length; i++) {
     const row = processedRows[i]!;
-    const rk = getTableRowKey(options, row, i);
+    const rk = resolveRowKey
+      ? resolveRowKey(row, i)
+      : getTableRowKey(options, row, sourceIndexMap!.get(row) ?? i);
     if (rowKeySet.has(rk)) {
       matchedRows.push({ rowKey: rk, row });
     }

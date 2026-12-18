@@ -6,6 +6,7 @@ import {
   buildFillRightResult,
   buildMultiRangeFillResult,
   buildPasteChanges,
+  extractSelectedRangeData,
   resolveFillHandleCorner,
   resolveSelectedCellRange,
 } from '../src/cell-range.js';
@@ -2439,5 +2440,42 @@ describe('@pallattu/table review P1 helpers', () => {
     const selectedPrint = buildTablePrintHtmlForScope(ctx, 'Selected Pivot', 'selected');
     expect(selectedPrint).toContain('<td>North</td><td>100</td><td>100</td>');
     expect(selectedPrint).not.toContain('South');
+  });
+
+  it('TB36: extractSelectedRangeData resolves __row_N keys from source row indices after sort, filter, and manual reorder', () => {
+    const sourceRows: TableRow[] = [
+      { label: 'Low', val: 10 },
+      { label: 'Mid', val: 20 },
+      { label: 'High', val: 30 },
+    ];
+    const cols: TableColumn[] = [
+      { key: 'label', label: 'Label' },
+      { key: 'val', label: 'Value' },
+    ];
+    // Simulate descending sort + filter removing Low (10): processedRows has [High(30), Mid(20)]
+    const processedRows = [sourceRows[2]!, sourceRows[1]!];
+    const range = extractSelectedRangeData({
+      coords: [{ rowKey: '__row_2', columnKey: 'val' }],
+      visibleCols: cols,
+      processedRows,
+      options: { rows: sourceRows },
+    });
+    expect(range.rowKeys).toEqual(['__row_2']);
+    expect(range.rows).toEqual([{ label: 'High', val: 30 }]);
+
+    // Manual reorder [High, Low, Mid] also preserves original source index key
+    const reorderedRows = [sourceRows[2]!, sourceRows[0]!, sourceRows[1]!];
+    const reorderedRange = extractSelectedRangeData({
+      coords: [],
+      override: { rowKeys: ['__row_0', '__row_2'], columnKeys: ['label', 'val'] },
+      visibleCols: cols,
+      processedRows: reorderedRows,
+      options: { rows: sourceRows },
+    });
+    expect(reorderedRange.rowKeys).toEqual(['__row_2', '__row_0']);
+    expect(reorderedRange.rows).toEqual([
+      { label: 'High', val: 30 },
+      { label: 'Low', val: 10 },
+    ]);
   });
 });

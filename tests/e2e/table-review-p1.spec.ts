@@ -4092,4 +4092,76 @@ test.describe('Table review P1 regressions', () => {
     expect(result.selectedPrint).not.toContain('South');
     expect(errors).toEqual([]);
   });
+
+  test('TB36: getSelectedRangeData preserves source row identity across sort, filter, and manual row reordering for rows without IDs', async ({
+    page,
+  }) => {
+    const errors: string[] = [];
+    page.on('pageerror', (e) => errors.push(e.message));
+    page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
+
+    await page.goto(DEV_BASE);
+    await page.waitForSelector('.pd-root');
+
+    const result = await page.evaluate(async () => {
+      const { PallattuTable } = await import('/packages/table/src/index.ts');
+      const host = document.createElement('div');
+      host.style.cssText = 'position:fixed;inset:0;height:360px;background:#fff;z-index:10000;';
+      document.body.appendChild(host);
+
+      const table = new PallattuTable(host, {
+        rows: [
+          { name: 'Low', val: 10 },
+          { name: 'Mid', val: 20 },
+          { name: 'High', val: 30 },
+        ],
+        columns: [
+          { key: 'name', label: 'Name', width: 120 },
+          { key: 'val', label: 'Value', width: 100, sortable: true, filterType: 'number' },
+        ],
+      });
+
+      // 1. Sort descending (30, 20, 10) and select original 3rd row (__row_2, value 30)
+      table.setSorts([{ key: 'val', direction: 'desc' }]);
+      table.setCellRange(
+        { rowKey: '__row_2', columnKey: 'val' },
+        { rowKey: '__row_2', columnKey: 'val' }
+      );
+      const copyAfterSort = table.copySelectionToTsv();
+      const rangeAfterSort = table.getSelectedRangeData();
+
+      // 2. Also apply filter excluding Low (10) -> __row_2 still yields 30
+      table.setColumnFilter('val', { operator: 'gt', value: 15 });
+      const copyAfterFilter = table.copySelectionToTsv();
+      const rangeAfterFilter = table.getSelectedRangeData();
+
+      // 3. Clear sort & filter, manually move __row_2 to top -> __row_2 still yields 30
+      table.clearAllFilters();
+      table.setSorts([]);
+      table.moveRowTo('__row_2', '__row_0');
+      const rangeAfterReorder = table.getSelectedRangeData();
+
+      table.destroy();
+      host.remove();
+      return {
+        copyAfterSort,
+        rangeAfterSort,
+        copyAfterFilter,
+        rangeAfterFilter,
+        rangeAfterReorder,
+      };
+    });
+
+    expect(result.copyAfterSort).toBe('30');
+    expect(result.rangeAfterSort.rowKeys).toEqual(['__row_2']);
+    expect(result.rangeAfterSort.rows).toEqual([{ name: 'High', val: 30 }]);
+
+    expect(result.copyAfterFilter).toBe('30');
+    expect(result.rangeAfterFilter.rowKeys).toEqual(['__row_2']);
+    expect(result.rangeAfterFilter.rows).toEqual([{ name: 'High', val: 30 }]);
+
+    expect(result.rangeAfterReorder.rowKeys).toEqual(['__row_2']);
+    expect(result.rangeAfterReorder.rows).toEqual([{ name: 'High', val: 30 }]);
+    expect(errors).toEqual([]);
+  });
 });

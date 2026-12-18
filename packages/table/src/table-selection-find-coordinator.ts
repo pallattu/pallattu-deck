@@ -14,6 +14,7 @@ import { computeTableFindMatches, syncTableFindStatusText } from './table-find.j
 import {
   findTableDataRowByKey,
   formatTableCount,
+  getTableDisplayRowKey,
   getTableRemoteLoadedEntries,
   getTableRowSelectionMode,
   getTableTotalMatchingRows,
@@ -645,12 +646,28 @@ export function getTableSelectedRangeData(
   override?: { rowKeys?: string[]; columnKeys?: string[] }
 ): TableRangeData {
   const coords = override?.rowKeys && override?.columnKeys ? [] : hooks.getSelectedCellRange();
+  let resolveRowKey: (row: TableRow, fallbackIndex: number) => string;
+  if (rt.remoteModel) {
+    const remoteIndexMap = new Map<TableRow, number>();
+    for (const entry of getTableRemoteLoadedEntries(rt)) {
+      remoteIndexMap.set(entry.row, entry.index);
+    }
+    resolveRowKey = (row, fallbackIndex) =>
+      getTableRowKey(rt.options, row, remoteIndexMap.get(row) ?? fallbackIndex);
+  } else if (isTablePivotActive(rt)) {
+    resolveRowKey = (row, fallbackIndex) => getTableDisplayRowKey(rt, row, fallbackIndex);
+  } else {
+    const sourceIndexMap = buildLocalSourceIndexMap(rt);
+    resolveRowKey = (row, fallbackIndex) =>
+      getTableDisplayRowKey(rt, row, sourceIndexMap.get(row) ?? fallbackIndex);
+  }
   return extractSelectedRangeData({
     coords,
     override,
     visibleCols: getTableVisibleColumns(rt),
     processedRows: rt.processedRows,
     options: rt.options,
+    resolveRowKey,
   });
 }
 
