@@ -328,6 +328,17 @@ export const defaultTableMessages = {
   remoteExportScopeAll: (count: string) => (count ? `All rows (${count})` : 'All rows'),
   remoteExportExcludedSuffix: (count: string) => `${count} excluded`,
   remoteExportColumnsCount: (count: string) => `${count} columns`,
+  pivotDrillTitle: (measureLabel: string, scopeLabel: string) =>
+    scopeLabel ? `Contributing records: ${measureLabel} (${scopeLabel})` : `Contributing records: ${measureLabel}`,
+  pivotDrillClose: 'Close',
+  pivotDrillLoading: 'Loading contributing records...',
+  pivotDrillRetry: 'Retry drill-down',
+  pivotDrillEmpty: 'No contributing records matched this cell.',
+  pivotDrillSummary: (count: string, aggLabel: string) =>
+    aggLabel ? `${count} records (aggregate: ${aggLabel})` : `${count} records`,
+  pivotDrillFiltersLabel: 'Active dimension filters and exclusions',
+  pivotDrillGrandTotalLabel: 'Grand total',
+  pivotDrillCellHint: 'Press Enter or double-click to inspect contributing records',
 } as const;
 
 export type ResolvedTableMessages = { [Key in keyof typeof defaultTableMessages]: typeof defaultTableMessages[Key] extends string

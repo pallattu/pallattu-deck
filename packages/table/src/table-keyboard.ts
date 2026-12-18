@@ -12,6 +12,8 @@ export interface TableKeyboardContext {
   pageJumpCount?: number;
   options: TableOptions;
   isRtl: boolean;
+  isPivotActive?: boolean;
+  onDrillPivotCell?: (rowKey: string, columnKey: string) => boolean;
   getDisplayRowKey?: (row: TableRow, fallbackIndex: number) => string;
   getVisibleColumns: () => TableColumn[];
   copySelectionToTsv: (includeHeaders?: boolean) => string;
@@ -154,6 +156,14 @@ export function handleTableKeyDown(event: KeyboardEvent, ctx: TableKeyboardConte
 
   if ((event.key === 'F2' || event.key === 'Enter') && targetCell) {
     const entry = ctx.displayRows[ctx.focusedDisplayIndex];
+    if (
+      event.key === 'Enter' &&
+      ctx.isPivotActive &&
+      ctx.onDrillPivotCell?.(targetCell.rowKey, targetCell.columnKey)
+    ) {
+      event.preventDefault();
+      return;
+    }
     if (!entry || entry.kind === 'data') {
       if (ctx.startCellEdit(targetCell.rowKey, targetCell.columnKey)) {
         event.preventDefault();

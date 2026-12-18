@@ -94,6 +94,11 @@ export {
 export { extractSparklineValues, renderCellSparkline } from './sparkline.js';
 export { computeTablePivot, type TablePivotResult } from './pivot-engine.js';
 export {
+  buildPivotDrillRequest,
+  isPivotDrillableColumnKey,
+  resolveLocalPivotDrillDown,
+} from './pivot-drill.js';
+export {
   ALL_TABLE_SYNC_SCOPES,
   createBroadcastChannelTableTransport,
   createMemoryTableSyncHub,
@@ -186,6 +191,10 @@ export type {
   TablePinPosition,
   TablePivotAggFunc,
   TablePivotConfig,
+  TablePivotDrillDimension,
+  TablePivotDrillKind,
+  TablePivotDrillRequest,
+  TablePivotDrillResult,
   TablePivotValueConfig,
   TablePrintExportOptions,
   TableRangeData,
@@ -204,6 +213,7 @@ export type {
   TableRemoteExportScope,
   TableRemoteGroupRow,
   TableRemoteMeasureSpec,
+  TableRemotePivotDrillHandler,
   TableRemotePivotMetadata,
   TableRemoteRowSource,
   TableRow,

@@ -159,11 +159,14 @@ import {
 import {
   buildTableDisplayRowsForPage,
   cancelTableRemoteExport,
+  closeTablePivotDrill,
   collapseAllTableGroups,
+  drillIntoTablePivotCell,
   ensureTableColumnVisible,
   ensureTableRowVisible,
   expandAllTableGroups,
   focusTableDisplayIndex,
+  getTableActivePivotDrill,
   getTableExportContext,
   getTableRemoteExportJobState,
   getTableRemoteQueryParams,
@@ -203,6 +206,7 @@ import type {
   TablePaginationInfo,
   TablePinPosition,
   TablePivotConfig,
+  TablePivotDrillResult,
   TablePrintExportOptions,
   TableRangeData,
   TableRecordConflict,
@@ -354,7 +358,7 @@ export class Table {
       rebuildRowLayout: () => rebuildTableRowLayout(this.rt),
       renderHeader: () => renderTableHeaderUi(this.rt, this.hooks),
       renderVisibleRows: (updatePins = true) => renderTableVisibleRowsUi(this.rt, this.hooks, updatePins),
-      renderTotalsRow: () => renderTableTotalsRowUi(this.rt),
+      renderTotalsRow: () => renderTableTotalsRowUi(this.rt, this.hooks),
       renderPagination: () => renderTablePaginationUi(this.rt, this.hooks),
       renderEditBanner: () => renderTableEditBannerUi(this.rt, this.hooks),
       clearEditBanner: () => clearTableEditBanner(this.rt),
@@ -397,6 +401,8 @@ export class Table {
       clearAllFilters: () => this.clearAllFilters(),
       setSideBarPanel: (p) => this.setSideBarPanel(p),
       setPivotConfig: (cfg) => this.setPivotConfig(cfg),
+      drillIntoPivotCell: (rk, ck, openerEl) =>
+        Boolean(drillIntoTablePivotCell(this.rt, this.hooks, rk, ck, openerEl)),
       setColumnWidth: (k, w) => this.setColumnWidth(k, w),
       fitColumnToContent: (k) => this.fitColumnToContent(k),
       fitColumnsToContent: () => this.fitColumnsToContent(),
@@ -808,6 +814,11 @@ export class Table {
   cancelRemoteExport(): void { cancelTableRemoteExport(this.rt, this.hooks); }
   retryRemoteExport(): Promise<TableRemoteExportJobState> { return retryTableRemoteExport(this.rt, this.hooks); }
   getRemoteExportJobState(): TableRemoteExportJobState | null { return getTableRemoteExportJobState(this.rt); }
+  drillIntoPivotCell(rowKey: string | null, columnKey: string): Promise<TablePivotDrillResult | null> | null {
+    return drillIntoTablePivotCell(this.rt, this.hooks, rowKey, columnKey);
+  }
+  closePivotDrillDown(): void { closeTablePivotDrill(this.rt, true, this.hooks); }
+  getActivePivotDrill(): TablePivotDrillResult | null { return getTableActivePivotDrill(this.rt); }
 
   resize(): void { this.hooks.renderVisibleRows(); }
 
@@ -815,6 +826,7 @@ export class Table {
     closeTableContextMenu(this.rt);
     closeTablePopups(this.rt);
     cancelTableRemoteExport(this.rt, this.hooks, true);
+    closeTablePivotDrill(this.rt, false);
     if (this.rt.flashTimer !== null) {
       clearTimeout(this.rt.flashTimer);
       this.rt.flashTimer = null;

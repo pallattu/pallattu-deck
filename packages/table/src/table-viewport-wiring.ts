@@ -148,6 +148,7 @@ export interface TableBodyRenderDeps {
   setCellRanges: (ranges: TableCellRange[]) => void;
   startCellEdit: (rowKey: string, columnKey: string) => boolean;
   cancelCellEdit: () => void;
+  onDrillPivotCell?: (rowKey: string, columnKey: string) => boolean;
   fillRight: () => Promise<boolean>;
   fillDown: () => Promise<boolean>;
   fillRange: (sourceRange: TableCellRange, targetRange: TableCellRange) => Promise<boolean>;
@@ -475,6 +476,7 @@ export function renderTableBodySection(deps: TableBodyRenderDeps): void {
       }
     },
     onCellDoubleClick: (rowKey, columnKey) => {
+      if (deps.isPivotActive && deps.onDrillPivotCell?.(rowKey, columnKey)) return;
       deps.startCellEdit(rowKey, columnKey);
     },
     onFillHandleDrop: (sourceRowKey, sourceColKey, targetRowKey, targetColKey) => {

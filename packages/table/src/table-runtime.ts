@@ -1,6 +1,7 @@
 import type { AsyncTransactionBatcher } from './async-transactions.js';
 import type { BulkPreviewDialogHandle } from './bulk-preview-dialog.js';
 import type { ConflictDialogHandle } from './conflict-dialog.js';
+import type { PivotDrillDialogHandle } from './pivot-drill-dialog.js';
 import { buildColumnGroupConfigMap, resolveVisibleColumnsForGroupState } from './column-groups.js';
 import { computeFlexColumnWidths } from './column-sizing.js';
 import type { ConditionalFormatContext } from './conditional-format.js';
@@ -34,6 +35,7 @@ import type {
   TablePaginationInfo,
   TablePinPosition,
   TablePivotConfig,
+  TablePivotDrillResult,
   TableRecordConflict,
   TableRemoteExportFormat,
   TableRemoteExportJobState,
@@ -138,6 +140,10 @@ export interface TableRuntime {
   pivotConfig: TablePivotConfig | null;
   pivotPanelOpen: boolean;
   pivotResult: TablePivotResult | null;
+  activePivotDrill: TablePivotDrillResult | null;
+  pivotDrillDialog: PivotDrillDialogHandle | null;
+  pivotDrillAbort: AbortController | null;
+  pivotDrillSeq: number;
   filteredSourceRows: TableRow[];
   pivotLiveStatus: string;
   searchInputEl: HTMLInputElement | null;
@@ -232,6 +238,7 @@ export interface TableCoordinatorHooks {
   clearAllFilters: () => void;
   setSideBarPanel: (panel: TableSideBarPanelId | null) => void;
   setPivotConfig: (config: TablePivotConfig | null) => void;
+  drillIntoPivotCell?: (rowKey: string | null, columnKey: string, openerEl?: HTMLElement | null) => boolean;
   setColumnWidth: (key: string, width: number) => void;
   fitColumnToContent: (key: string) => void;
   fitColumnsToContent: () => void;
@@ -403,6 +410,10 @@ export function createTableRuntimeState(
     pivotConfig: options.pivot ? normalizePivotConfig(options.pivot) : null,
     pivotPanelOpen: false,
     pivotResult: null,
+    activePivotDrill: null,
+    pivotDrillDialog: null,
+    pivotDrillAbort: null,
+    pivotDrillSeq: 0,
     filteredSourceRows: [],
     pivotLiveStatus: '',
     searchInputEl: null,

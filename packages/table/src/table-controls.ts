@@ -507,6 +507,8 @@ export function renderTableTotalsRow(
     getColumnWidth: (col: TableColumn) => number;
     formatCount: (count: number) => string;
     messages: ResolvedTableMessages;
+    pivotDrillableCols?: ReadonlySet<string>;
+    onDrillGrandTotal?: (columnKey: string, openerEl: HTMLElement) => void;
   }
 ): void {
   totalsEl.innerHTML = '';
@@ -614,6 +616,22 @@ export function renderTableTotalsRow(
           : col.valueFormat
             ? formatTableCellValue(val, col.valueFormat)
             : params.formatCount(val);
+      if (params.pivotActive && params.pivotDrillableCols?.has(col.key) && params.onDrillGrandTotal) {
+        cell.dataset.ptTotalDrill = 'true';
+        cell.tabIndex = 0;
+        cell.setAttribute('role', 'button');
+        cell.title = params.messages.pivotDrillCellHint;
+        cell.style.cursor = 'pointer';
+        cell.style.textDecoration = 'underline dotted';
+        const trigger = () => params.onDrillGrandTotal?.(col.key, cell);
+        cell.addEventListener('click', trigger);
+        cell.addEventListener('keydown', (ev) => {
+          if (ev.key === 'Enter' || ev.key === ' ') {
+            ev.preventDefault();
+            trigger();
+          }
+        });
+      }
     }
     totalsEl.appendChild(cell);
   });

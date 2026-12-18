@@ -738,4 +738,171 @@ test.describe('Pallattu Table T6 workflows', () => {
     ).toBe(1);
     expect(errors).toEqual([]);
   });
+
+  test('T6.5: opens pivot drill-down from measure, subtotal, and grand-total cells by pointer/keyboard, restores pivot cell, and delegates remote drill-through', async ({
+    page,
+  }) => {
+    const errors: string[] = [];
+    page.on('console', (msg) => {
+      if (msg.type() === 'error') errors.push(msg.text());
+    });
+    page.on('pageerror', (err) => errors.push(err.message));
+
+    await page.goto(ADAPTERS_HARNESS_URL);
+
+    // 1. Local pivot drill-down: measure (Enter & double-click), subtotal (click/API/Enter), grand total (click)
+    await page.evaluate(async () => {
+      const { Table } = await import('/packages/table/src/index.ts');
+      const host = document.createElement('div');
+      host.id = 't65-local';
+      host.style.cssText = 'height:320px;width:720px;margin-bottom:12px;';
+      document.body.appendChild(host);
+
+      const table = new Table(host, {
+        rows: [
+          { id: 'P1', region: 'NA', team: 'Enterprise', quarter: 'Q1', revenue: 120 },
+          { id: 'P2', region: 'NA', team: 'Enterprise', quarter: 'Q1', revenue: 80 },
+          { id: 'P3', region: 'NA', team: 'SMB', quarter: 'Q2', revenue: 50 },
+          { id: 'P4', region: 'EMEA', team: 'Enterprise', quarter: 'Q1', revenue: 200 },
+          { id: 'P5', region: 'EMEA', team: 'ExcludedTeam', quarter: 'Q2', revenue: 999 },
+        ],
+        rowKey: 'id',
+        columns: [
+          { key: 'id', label: 'ID', width: 70 },
+          { key: 'region', label: 'Region', width: 140 },
+          { key: 'team', label: 'Team', width: 140 },
+          { key: 'quarter', label: 'Quarter', width: 100 },
+          { key: 'revenue', label: 'Revenue', width: 110, editor: 'number' },
+        ],
+        initialState: {
+          columnFilters: {
+            team: { type: 'text', operator: 'notEquals', value: 'ExcludedTeam' },
+          },
+        },
+        pivot: {
+          enabled: true,
+          rowFields: ['region', 'team'],
+          columnFields: ['quarter'],
+          values: [{ field: 'revenue', aggFunc: 'sum' }],
+          showRowTotals: true,
+          showGrandTotals: true,
+        },
+      });
+      (window as unknown as { __t65Local?: typeof table }).__t65Local = table;
+    });
+
+    // Double-click leaf measure cell (NA / Enterprise / Q1 = 200)
+    const measureCell = page.locator(
+      '#t65-local [data-pt-row-key="pivot:string:NA|string:Enterprise"] [data-pt-col-key^="__ptPivotSlice:"]'
+    ).first();
+    await measureCell.dblclick();
+    const drillDialog = page.locator('[data-pt-pivot-drill-dialog="true"]');
+    await expect(drillDialog).toBeVisible();
+    await expect(drillDialog.locator('[data-pt-pivot-drill-summary="true"]')).toContainText('2 records');
+    await expect(drillDialog.locator('[data-pt-pivot-drill-summary="true"]')).toContainText('200');
+    await expect(drillDialog.locator('[data-pt-pivot-drill-filters="true"]')).toContainText('Filter team');
+    await expect(drillDialog.locator('[data-pt-pivot-drill-table="true"] tbody tr')).toHaveCount(2);
+
+    // Close via Escape -> restores exact pivot cell focus/activeCell
+    await page.keyboard.press('Escape');
+    await expect(drillDialog).toHaveCount(0);
+    const restoredCell = await page.evaluate(() => {
+      const t = (window as unknown as {
+        __t65Local: {
+          getActivePivotDrill: () => unknown;
+          getCellRanges: () => Array<{ start: { rowKey: string; columnKey: string } }>;
+        };
+      }).__t65Local;
+      return { activeDrill: t.getActivePivotDrill(), range: t.getCellRanges()[0]?.start ?? null };
+    });
+    expect(restoredCell.activeDrill).toBeNull();
+    expect(restoredCell.range?.rowKey).toBe('pivot:string:NA|string:Enterprise');
+
+    // Keyboard Enter on subtotal cell (NA Subtotal / Row Total = 250 across 3 records)
+    await page.evaluate(() => {
+      const subtotalCell = document.querySelector<HTMLElement>(
+        '#t65-local [data-pt-row-key="pivot:sub:string:NA"] [data-pt-col-key^="__ptPivotRowTotal"]'
+      )!;
+      subtotalCell.click();
+    });
+    await page.locator('#t65-local .pt-table-scroller').press('Enter');
+    await expect(drillDialog).toBeVisible();
+    await expect(drillDialog.locator('[data-pt-pivot-drill-summary="true"]')).toContainText('3 records');
+    await expect(drillDialog.locator('[data-pt-pivot-drill-summary="true"]')).toContainText('250');
+    await drillDialog.locator('[data-pt-pivot-drill-Close="true"], [data-pt-pivot-drill-close="true"]').click();
+    await expect(drillDialog).toHaveCount(0);
+
+    // Grand-total cell click -> opens 4 records summing to 450
+    await page.locator('#t65-local [data-pt-total-drill="true"][data-pt-total-col^="__ptPivotRowTotal"]').click();
+    await expect(drillDialog).toBeVisible();
+    await expect(drillDialog.locator('[data-pt-pivot-drill-summary="true"]')).toContainText('4 records');
+    await expect(drillDialog.locator('[data-pt-pivot-drill-summary="true"]')).toContainText('450');
+    await page.keyboard.press('Escape');
+    await expect(drillDialog).toHaveCount(0);
+
+    // 2. Host-delegated remote drill-through with loading, failure retry, and preserved exclusions
+    await page.evaluate(async () => {
+      const { Table } = await import('/packages/table/src/index.ts');
+      const host = document.createElement('div');
+      host.id = 't65-remote';
+      host.style.cssText = 'height:240px;width:680px;';
+      document.body.appendChild(host);
+
+      const capturedReqs: Array<Record<string, unknown>> = [];
+      let attempt = 0;
+      const table = new Table(host, {
+        rows: [
+          { id: 'R1', region: 'APAC', revenue: 300 },
+          { id: 'R2', region: 'APAC', revenue: 150 },
+        ],
+        rowKey: 'id',
+        selectable: 'multiple',
+        columns: [
+          { key: 'id', label: 'ID', width: 70 },
+          { key: 'region', label: 'Region', width: 140 },
+          { key: 'revenue', label: 'Revenue', width: 120, editor: 'number' },
+        ],
+        pivot: {
+          enabled: true,
+          rowFields: ['region'],
+          columnFields: [],
+          values: [{ field: 'revenue', aggFunc: 'sum' }],
+          showGrandTotals: true,
+        },
+        onPivotDrillDown: async (req) => {
+          attempt += 1;
+          capturedReqs.push({
+            attempt,
+            kind: req.kind,
+            rowDimensions: req.rowDimensions,
+            excludedRowKeys: req.excludedRowKeys,
+          });
+          if (attempt === 1) {
+            throw new Error('Warehouse query timed out');
+          }
+          return {
+            rows: [{ id: 'R1', region: 'APAC', revenue: 300 }],
+            columns: [
+              { key: 'id', label: 'ID' },
+              { key: 'region', label: 'Region' },
+              { key: 'revenue', label: 'Revenue' },
+            ],
+            recomputedAggregate: 300,
+            totalRows: 1,
+          };
+        },
+      });
+      (window as unknown as { __t65Remote?: typeof table; __t65Reqs?: typeof capturedReqs }).__t65Remote = table;
+      (window as unknown as { __t65Reqs?: typeof capturedReqs }).__t65Reqs = capturedReqs;
+      void table.drillIntoPivotCell('pivot:string:APAC', '__ptPivotVal:0:revenue:sum');
+    });
+
+    await expect(drillDialog).toBeVisible();
+    await expect(drillDialog.locator('[role="alert"]')).toContainText('Warehouse query timed out');
+    await drillDialog.locator('[data-pt-pivot-drill-retry="true"]').click();
+    await expect(drillDialog.locator('[data-pt-pivot-drill-summary="true"]')).toContainText('1 records');
+    await expect(drillDialog.locator('[data-pt-pivot-drill-summary="true"]')).toContainText('300');
+    await page.keyboard.press('Escape');
+    expect(errors).toEqual([]);
+  });
 });

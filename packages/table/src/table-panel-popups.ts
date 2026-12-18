@@ -42,6 +42,8 @@ export interface TableTotalsRenderDeps {
   scrollerClientWidth: number;
   getColumnWidth: (col: TableColumn) => number;
   formatCount: (count: number) => string;
+  pivotDrillableCols?: ReadonlySet<string>;
+  onDrillGrandTotal?: (columnKey: string, openerEl: HTMLElement) => void;
 }
 
 export interface TableWorkspacePanelsDeps {
@@ -130,6 +132,8 @@ export function renderTableTotalsAndPinnedBottom(deps: TableTotalsRenderDeps): v
     getColumnWidth: deps.getColumnWidth,
     formatCount: deps.formatCount,
     messages: deps.messages,
+    pivotDrillableCols: deps.pivotDrillableCols,
+    onDrillGrandTotal: deps.onDrillGrandTotal,
   });
 }
 

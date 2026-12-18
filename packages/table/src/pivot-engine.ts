@@ -10,6 +10,7 @@ import type {
   TableColumn,
   TablePivotAggFunc,
   TablePivotConfig,
+  TablePivotDrillDimension,
   TablePivotValueConfig,
   TableRow,
   TableSort,
@@ -18,11 +19,35 @@ import type {
 export const PIVOT_KEY_FIELD = '__ptPivotKey';
 export const PIVOT_SUBTOTAL_FIELD = '__ptPivotSubtotal';
 
+export interface PivotDrillRowMeta {
+  rowKey: string;
+  isSubtotal: boolean;
+  rowDimensions: TablePivotDrillDimension[];
+  bucketRows: TableRow[];
+}
+
+export interface PivotDrillValueMeta {
+  columnKey: string;
+  measureField: string;
+  measureLabel: string;
+  aggFunc: TablePivotAggFunc;
+  sliceIndex: number | null;
+  columnDimensions: TablePivotDrillDimension[];
+}
+
+export interface PivotDrillMeta {
+  rowMetaByKey: Map<string, PivotDrillRowMeta>;
+  valueMetaByColKey: Map<string, PivotDrillValueMeta>;
+  filteredSourceRows: TableRow[];
+  sliceRowsByIndex: Map<number, TableRow[]>;
+}
+
 export interface TablePivotResult {
   columns: TableColumn[];
   rows: TableRow[];
   grandTotals: Record<string, number>;
   dataRowCount: number;
+  drillMeta?: PivotDrillMeta;
 }
 
 interface DimensionBucket {
@@ -322,8 +347,15 @@ export function computeTablePivot(
     key: string,
     bucketRows: TableRow[],
     dimensionLabels: Record<string, unknown>,
-    isSubtotal: boolean
+    isSubtotal: boolean,
+    rowDimensions: TablePivotDrillDimension[]
   ): TableRow => {
+    rowMetaByKey.set(key, {
+      rowKey: key,
+      isSubtotal,
+      rowDimensions,
+      bucketRows,
+    });
     const out: TableRow = {
       [PIVOT_KEY_FIELD]: key,
       ...(isSubtotal ? { [PIVOT_SUBTOTAL_FIELD]: true } : {}),
@@ -360,6 +392,7 @@ export function computeTablePivot(
     return out;
   };
 
+  const rowMetaByKey = new Map<string, PivotDrillRowMeta>();
   // 3. Recursively build pivot rows and multi-level subtotals
   const outRows: TableRow[] = [];
   let dataRowCount = 0;
@@ -370,7 +403,8 @@ export function computeTablePivot(
         'pivot:summary',
         filteredRows,
         { __ptPivotScope: messages.pivotAllValuesLabel },
-        false
+        false,
+        []
       )
     );
     dataRowCount = filteredRows.length > 0 ? 1 : 0;
@@ -379,10 +413,12 @@ export function computeTablePivot(
       levelRows: TableRow[],
       depth: number,
       prefixLabels: Record<string, unknown>,
-      prefixTokens: string[]
+      prefixTokens: string[],
+      prefixDims: TablePivotDrillDimension[]
     ): void => {
       const field = rowFields[depth]!;
       const col = colByKey.get(field);
+      const colLabel = col?.label ?? formatColumnLabel(field);
       const groups = new Map<string, DimensionBucket>();
       for (const r of levelRows) {
         const raw = col ? getTableCellValue(r, col) : r[field];
@@ -406,8 +442,14 @@ export function computeTablePivot(
           ...prefixLabels,
           [field]: bucket.label,
         };
+        const nextDims: TablePivotDrillDimension[] = [
+          ...prefixDims,
+          { field, label: colLabel, value: bucket.rawValue },
+        ];
         if (depth === rowFields.length - 1) {
-          outRows.push(buildAggregatedRow(`pivot:${pathKey}`, bucket.rows, nextLabels, false));
+          outRows.push(
+            buildAggregatedRow(`pivot:${pathKey}`, bucket.rows, nextLabels, false, nextDims)
+          );
           dataRowCount += 1;
         } else {
           const subtotalLabels: Record<string, unknown> = {
@@ -415,14 +457,20 @@ export function computeTablePivot(
             [field]: `${bucket.label} (${messages.pivotSubtotalSuffix})`,
           };
           outRows.push(
-            buildAggregatedRow(`pivot:sub:${pathKey}`, bucket.rows, subtotalLabels, true)
+            buildAggregatedRow(
+              `pivot:sub:${pathKey}`,
+              bucket.rows,
+              subtotalLabels,
+              true,
+              nextDims
+            )
           );
-          buildLevel(bucket.rows, depth + 1, nextLabels, nextTokens);
+          buildLevel(bucket.rows, depth + 1, nextLabels, nextTokens, nextDims);
         }
       }
     };
 
-    buildLevel(filteredRows, 0, {}, []);
+    buildLevel(filteredRows, 0, {}, [], []);
 
     // When 1 row dimension is active and user sorts by a value column, apply that sort directly
     if (rowFields.length === 1 && sorts.length > 0) {
@@ -447,11 +495,41 @@ export function computeTablePivot(
     }
   }
 
+  const valueMetaByColKey = new Map<string, PivotDrillValueMeta>();
+  for (const slot of valueSlots) {
+    const slice = slot.sliceIndex !== null ? columnSlices[slot.sliceIndex] : undefined;
+    const colDims: TablePivotDrillDimension[] = slice
+      ? colFields.map((field, idx) => ({
+          field,
+          label: colByKey.get(field)?.label ?? formatColumnLabel(field),
+          value: slice.buckets[idx]?.rawValue,
+        }))
+      : [];
+    valueMetaByColKey.set(slot.colKey, {
+      columnKey: slot.colKey,
+      measureField: slot.valSpec.field,
+      measureLabel: measureHeader(slot.valSpec),
+      aggFunc: slot.valSpec.aggFunc,
+      sliceIndex: slot.sliceIndex,
+      columnDimensions: colDims,
+    });
+  }
+  const sliceRowsByIndex = new Map<number, TableRow[]>();
+  columnSlices.forEach((slice, idx) => {
+    sliceRowsByIndex.set(idx, slice.rows);
+  });
+
   return {
     columns: outColumns,
     rows: outRows,
     grandTotals,
     dataRowCount,
+    drillMeta: {
+      rowMetaByKey,
+      valueMetaByColKey,
+      filteredSourceRows: filteredRows,
+      sliceRowsByIndex,
+    },
   };
 }
 

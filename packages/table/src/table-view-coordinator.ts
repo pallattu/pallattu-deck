@@ -1,5 +1,11 @@
 import { prepareConditionalFormatContext } from './conditional-format.js';
-import { computeTablePivot } from './pivot-engine.js';
+import {
+  buildPivotDrillRequest,
+  isPivotDrillableColumnKey,
+  resolveLocalPivotDrillDown,
+} from './pivot-drill.js';
+import { openPivotDrillDialog } from './pivot-drill-dialog.js';
+import { computeTablePivot, PIVOT_SUBTOTAL_FIELD } from './pivot-engine.js';
 import {
   buildRemoteExportRequestPayload,
   formatRemoteExportScopeSummary,
@@ -60,6 +66,8 @@ import { computeColumnScrollLeft } from './table-viewport-wiring.js';
 import type {
   TableColumn,
   TableConditionalFormatRule,
+  TablePivotDrillRequest,
+  TablePivotDrillResult,
   TableRemoteExportFormat,
   TableRemoteExportJobState,
   TableRemoteExportScope,
@@ -264,6 +272,7 @@ export function recomputeTableRows(rt: TableRuntime, hooks: TableCoordinatorHook
     if (rt.pivotPanelOpen) hooks.syncPivotPanel();
   } else {
     rt.pivotResult = null;
+    closeTablePivotDrill(rt, false);
     const { processedRows, columnMaxValues } = processTableRows(
       getOrderedTableLocalRows(rt),
       rt.columns,
@@ -427,7 +436,16 @@ export function rebuildTableRowLayout(rt: TableRuntime): void {
   }
 }
 
-export function renderTableTotalsRowUi(rt: TableRuntime): void {
+export function renderTableTotalsRowUi(rt: TableRuntime, hooks?: TableCoordinatorHooks): void {
+  const pivotActive = isTablePivotActive(rt);
+  const drillableCols = new Set<string>();
+  if (pivotActive && rt.pivotResult) {
+    for (const col of getTableVisibleColumns(rt)) {
+      if (isPivotDrillableColumnKey(rt.pivotResult, col.key)) {
+        drillableCols.add(col.key);
+      }
+    }
+  }
   renderTableTotalsAndPinnedBottom({
     pinnedBottomEl: rt.dom.pinnedBottomEl,
     totalsEl: rt.dom.totalsEl,
@@ -435,7 +453,7 @@ export function renderTableTotalsRowUi(rt: TableRuntime): void {
     messages: rt.messages,
     visibleCols: getTableVisibleColumns(rt),
     pins: getTableLayoutPins(rt),
-    pivotActive: isTablePivotActive(rt),
+    pivotActive,
     pivotConfig: rt.pivotConfig,
     pivotResult: rt.pivotResult,
     hasRemoteModel: Boolean(rt.remoteModel),
@@ -449,7 +467,182 @@ export function renderTableTotalsRowUi(rt: TableRuntime): void {
     scrollerClientWidth: rt.dom.scrollerEl.clientWidth,
     getColumnWidth: (col) => getTableColumnWidth(rt, col),
     formatCount: (count) => formatTableCount(rt, count),
+    pivotDrillableCols: drillableCols,
+    onDrillGrandTotal: hooks
+      ? (columnKey, openerEl) => {
+          void drillIntoTablePivotCell(rt, hooks, null, columnKey, openerEl);
+        }
+      : undefined,
   });
+}
+
+export function getTableActivePivotDrill(rt: TableRuntime): TablePivotDrillResult | null {
+  return rt.activePivotDrill ? { ...rt.activePivotDrill, rows: [...rt.activePivotDrill.rows] } : null;
+}
+
+export function closeTablePivotDrill(
+  rt: TableRuntime,
+  restoreFocus = true,
+  hooks?: TableCoordinatorHooks
+): void {
+  const prevReq = rt.activePivotDrill?.request ?? null;
+  rt.pivotDrillSeq += 1;
+  rt.pivotDrillAbort?.abort();
+  rt.pivotDrillAbort = null;
+  const dlg = rt.pivotDrillDialog;
+  rt.pivotDrillDialog = null;
+  rt.activePivotDrill = null;
+  dlg?.close(false);
+  if (restoreFocus && typeof document !== 'undefined') {
+    if (prevReq?.rowKey) {
+      const cell = { rowKey: prevReq.rowKey, columnKey: prevReq.columnKey };
+      rt.activeCell = cell;
+      rt.rangeAnchor = cell;
+      rt.cellRanges = [{ start: cell, end: cell }];
+      hooks?.renderVisibleRows();
+      rt.dom?.scrollerEl?.focus();
+    } else if (prevReq) {
+      const totalCell = rt.dom?.totalsEl?.querySelector<HTMLElement>(
+        `[data-pt-total-col="${CSS.escape(prevReq.columnKey)}"]`
+      );
+      if (totalCell && totalCell.isConnected) totalCell.focus();
+      else rt.dom?.scrollerEl?.focus();
+    }
+  }
+}
+
+export function drillIntoTablePivotCell(
+  rt: TableRuntime,
+  hooks: TableCoordinatorHooks,
+  rowKey: string | null,
+  columnKey: string,
+  explicitOpenerEl?: HTMLElement | null
+): Promise<TablePivotDrillResult | null> | null {
+  if (!isTablePivotActive(rt) || !rt.pivotResult) return null;
+  if (!isPivotDrillableColumnKey(rt.pivotResult, columnKey)) return null;
+
+  const excludedSourceKeys: string[] = [];
+  if (rt.selectionMode === 'allMatching') {
+    for (const rk of rt.excludedRowKeys) excludedSourceKeys.push(rk);
+  }
+  const request = buildPivotDrillRequest({
+    pivotResult: rt.pivotResult,
+    rowKey,
+    columnKey,
+    searchQuery: rt.searchQuery,
+    columnFilters: rt.columnFilterValues,
+    filterExpression: rt.filterExpression,
+    excludedRowKeys: excludedSourceKeys,
+  });
+  if (!request) return null;
+
+  closeTablePivotDrill(rt, false);
+  if (rowKey !== null) {
+    const targetCell = { rowKey, columnKey };
+    rt.activeCell = targetCell;
+    rt.rangeAnchor = targetCell;
+    rt.cellRanges = [{ start: targetCell, end: targetCell }];
+    const idx = rt.displayRows.findIndex(
+      (e) => e.kind === 'data' && e.row.__ptPivotKey === rowKey
+    );
+    if (idx >= 0) {
+      rt.focusedDisplayIndex = idx;
+      rt.focusedRowKey = rowKey;
+    }
+    hooks.renderVisibleRows();
+  }
+
+  const openerEl =
+    explicitOpenerEl ??
+    (typeof document !== 'undefined' && document.activeElement instanceof HTMLElement
+      ? document.activeElement
+      : null) ??
+    rt.dom?.scrollerEl ??
+    null;
+
+  if (typeof document !== 'undefined') {
+    rt.pivotDrillDialog = openPivotDrillDialog({
+      initialRequest: request,
+      dir: rt.options.dir === 'rtl' ? 'rtl' : 'ltr',
+      locale: rt.options.locale,
+      openerEl,
+      messages: rt.messages,
+      onClose: () => closeTablePivotDrill(rt, true, hooks),
+    });
+  }
+
+  if (rt.options.onPivotDrillDown) {
+    const runAttempt = async (): Promise<TablePivotDrillResult | null> => {
+      rt.pivotDrillAbort?.abort();
+      const controller = new AbortController();
+      rt.pivotDrillAbort = controller;
+      const seq = ++rt.pivotDrillSeq;
+      const epoch = rt.dataEpoch;
+      const attemptReq: TablePivotDrillRequest = { ...request, signal: controller.signal };
+      rt.activePivotDrill = {
+        request: attemptReq,
+        rows: [],
+        columns: rt.columns,
+        recomputedAggregate: null,
+        totalRows: 0,
+      };
+      rt.pivotDrillDialog?.setLoading(attemptReq);
+      try {
+        const raw = await rt.options.onPivotDrillDown!(attemptReq);
+        if (seq !== rt.pivotDrillSeq || epoch !== rt.dataEpoch || rt.destroyed || controller.signal.aborted) {
+          return null;
+        }
+        rt.pivotDrillAbort = null;
+        const normalized: TablePivotDrillResult = Array.isArray(raw)
+          ? {
+              request: attemptReq,
+              rows: raw,
+              columns: rt.columns,
+              recomputedAggregate: attemptReq.aggregateValue,
+              totalRows: raw.length,
+            }
+          : {
+              request: attemptReq,
+              rows: raw.rows,
+              columns: raw.columns,
+              recomputedAggregate: raw.recomputedAggregate,
+              totalRows: raw.totalRows ?? raw.rows.length,
+            };
+        rt.activePivotDrill = normalized;
+        rt.pivotDrillDialog?.setResult(normalized);
+        return normalized;
+      } catch (err) {
+        if (seq !== rt.pivotDrillSeq || epoch !== rt.dataEpoch || rt.destroyed || controller.signal.aborted) {
+          return null;
+        }
+        rt.pivotDrillAbort = null;
+        const msg = err instanceof Error ? err.message : String(err);
+        rt.pivotDrillDialog?.setError(attemptReq, msg, () => {
+          void runAttempt();
+        });
+        return null;
+      }
+    };
+    return runAttempt();
+  }
+
+  const resolved = resolveLocalPivotDrillDown({
+    pivotResult: rt.pivotResult,
+    request,
+    sourceColumns: rt.columns,
+    options: rt.options,
+  });
+  if (!resolved) {
+    closeTablePivotDrill(rt, false);
+    return null;
+  }
+  const pivotRow = rowKey ? rt.pivotResult.rows.find((r) => r.__ptPivotKey === rowKey) : null;
+  if (pivotRow && pivotRow[PIVOT_SUBTOTAL_FIELD]) {
+    resolved.request.kind = 'subtotal';
+  }
+  rt.activePivotDrill = resolved;
+  rt.pivotDrillDialog?.setResult(resolved);
+  return Promise.resolve(resolved);
 }
 
 export function ensureVisibleTableRemoteBlocks(rt: TableRuntime): void {

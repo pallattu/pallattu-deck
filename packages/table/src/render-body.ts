@@ -823,7 +823,12 @@ function renderTableViewportInner(ctx: TableViewportContext): void {
             canEdit
           );
         });
-        if (canEdit) {
+        const isPivotMeasureCell =
+          ctx.isPivotActive === true &&
+          (col.key.startsWith('__ptPivotVal:') ||
+            col.key.startsWith('__ptPivotSlice:') ||
+            col.key.startsWith('__ptPivotRowTotal:'));
+        if (canEdit || isPivotMeasureCell) {
           cell.addEventListener('dblclick', (ev) => {
             ev.stopPropagation();
             ctx.onCellDoubleClick(actionRowKey, col.key);

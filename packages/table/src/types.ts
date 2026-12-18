@@ -701,6 +701,46 @@ export interface TablePivotConfig {
   showGrandTotals?: boolean;
 }
 
+export type TablePivotDrillKind = 'measure' | 'subtotal' | 'grand-total';
+
+export interface TablePivotDrillDimension {
+  field: string;
+  label: string;
+  value: unknown;
+}
+
+export interface TablePivotDrillRequest {
+  kind: TablePivotDrillKind;
+  rowKey: string | null;
+  columnKey: string;
+  measureField: string;
+  measureLabel: string;
+  aggFunc: TablePivotAggFunc;
+  aggregateValue: number | null;
+  rowDimensions: TablePivotDrillDimension[];
+  columnDimensions: TablePivotDrillDimension[];
+  searchQuery: string;
+  columnFilters: Record<string, TableColumnFilter>;
+  filterExpression: TableFilterExpression | null;
+  excludedRowKeys: string[];
+  signal?: AbortSignal;
+}
+
+export interface TablePivotDrillResult {
+  request: TablePivotDrillRequest;
+  rows: TableRow[];
+  columns: TableColumn[];
+  recomputedAggregate: number | null;
+  totalRows?: number;
+}
+
+export type TableRemotePivotDrillHandler = (
+  request: TablePivotDrillRequest
+) =>
+  | Omit<TablePivotDrillResult, 'request'>
+  | TableRow[]
+  | Promise<Omit<TablePivotDrillResult, 'request'> | TableRow[]>;
+
 export interface TableCalculatedColumn {
   key: string;
   label?: string;
@@ -888,6 +928,8 @@ export interface TableOptions {
   /** Interactive pivot mode configuration, formula-driven calculated columns, or declarative conditional formatting. */
   conditionalFormats?: TableConditionalFormatRule[];
   pivot?: TablePivotConfig;
+  /** Optional host handler for remote or custom pivot cell drill-down records. */
+  onPivotDrillDown?: TableRemotePivotDrillHandler;
   /** Show the interactive Pivot field panel button in the toolbar for local rows. */
   pivotable?: boolean;
   /**
