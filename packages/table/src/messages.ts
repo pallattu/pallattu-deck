@@ -273,6 +273,27 @@ export const defaultTableMessages = {
   statusRows: (count: string) => `Rows: ${count}`,
   statusFiltered: (count: string, total: string) => `Showing: ${count} of ${total}`,
   statusSelected: (count: string) => `Selected: ${count}`,
+  bulkPreviewTitle: (kindLabel: string) => `Review ${kindLabel}`,
+  bulkPreviewKindPaste: 'paste changes',
+  bulkPreviewKindFillDown: 'fill down changes',
+  bulkPreviewKindFillRight: 'fill right changes',
+  bulkPreviewKindFillRange: 'fill series changes',
+  bulkPreviewSummary: (rows: number, valid: number, invalid: number, skipped: number) =>
+    `${rows} records affected: ${valid} valid, ${invalid} invalid, ${skipped} read-only skipped`,
+  bulkPreviewColRecord: 'Record',
+  bulkPreviewColField: 'Column',
+  bulkPreviewColCurrent: 'Current',
+  bulkPreviewColProposed: 'Proposed',
+  bulkPreviewColStatus: 'Status',
+  bulkPreviewStatusValid: 'Valid',
+  bulkPreviewStatusInvalid: 'Error',
+  bulkPreviewStatusReadOnly: 'Read-only skipped',
+  bulkPreviewApplyValid: (rows: number) => `Apply valid rows (${rows})`,
+  bulkPreviewStageValid: (rows: number) => `Stage valid rows (${rows})`,
+  bulkPreviewCancel: 'Cancel',
+  bulkPreviewFixLabel: (rowKey: string, columnLabel: string) => `Fix proposed value for ${rowKey} ${columnLabel}`,
+  bulkPreviewAnnounced: (applied: number, skipped: number) => `Applied ${applied} changes; skipped ${skipped}.`,
+  bulkPreviewCancelled: 'Bulk change preview cancelled.',
 } as const;
 
 export type ResolvedTableMessages = { [Key in keyof typeof defaultTableMessages]: typeof defaultTableMessages[Key] extends string

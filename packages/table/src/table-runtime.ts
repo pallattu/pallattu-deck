@@ -1,4 +1,5 @@
 import type { AsyncTransactionBatcher } from './async-transactions.js';
+import type { BulkPreviewDialogHandle } from './bulk-preview-dialog.js';
 import { buildColumnGroupConfigMap, resolveVisibleColumnsForGroupState } from './column-groups.js';
 import { computeFlexColumnWidths } from './column-sizing.js';
 import type { ConditionalFormatContext } from './conditional-format.js';
@@ -16,6 +17,7 @@ import type { CellCommitTrack } from './table-editing-helpers.js';
 import type { TableFindMatch } from './table-find.js';
 import { orderLocalRowsByKeys } from './table-state-helpers.js';
 import type {
+  TableBulkChangePreview,
   TableCalculatedColumn,
   TableCellChange,
   TableCellCoords,
@@ -155,6 +157,9 @@ export interface TableRuntime {
   rowLayout: RowHeightLayout | null;
   appliedThemeProps: string[];
   cellCommitTracks: Map<string, CellCommitTrack>;
+  pendingBulkPreview: TableBulkChangePreview | null;
+  bulkPreviewDialog: BulkPreviewDialogHandle | null;
+  bulkPreviewResolver: ((result: { applied: number; rejected: string[] }) => void) | null;
   stateListeners: Set<(state: TableState) => void>;
 }
 
@@ -177,6 +182,7 @@ export interface TableCoordinatorHooks {
   renderEditBanner: () => void;
   clearEditBanner: () => void;
   renderDraftBar: () => void;
+  announceStatus?: (text: string | null) => void;
   writeClipboardText?: (text: string, focusTarget?: HTMLElement | null) => Promise<boolean>;
   renderPinnedRecords: () => void;
   syncPanels: () => void;
@@ -394,6 +400,9 @@ export function createTableRuntimeState(
     rowLayout: null,
     appliedThemeProps: [],
     cellCommitTracks: new Map(),
+    pendingBulkPreview: null,
+    bulkPreviewDialog: null,
+    bulkPreviewResolver: null,
     stateListeners: new Set(),
   };
 }

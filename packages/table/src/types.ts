@@ -341,6 +341,42 @@ export interface TableCellRange {
   end: TableCellCoords;
 }
 
+export type TableBulkChangeStatus = 'valid' | 'invalid' | 'skipped-readonly';
+export type TableBulkChangeKind = 'paste' | 'fill-down' | 'fill-right' | 'fill-range';
+
+export interface TableBulkChangeItem {
+  id: string;
+  rowKey: string;
+  rowIndex: number;
+  columnKey: string;
+  columnLabel: string;
+  oldValue: unknown;
+  proposedValue: unknown;
+  rawInput?: string;
+  status: TableBulkChangeStatus;
+  error: string | null;
+  row: TableRow;
+}
+
+export interface TableBulkChangePreview {
+  kind: TableBulkChangeKind;
+  items: TableBulkChangeItem[];
+  affectedRowKeys: string[];
+  validCount: number;
+  invalidCount: number;
+  skippedReadOnlyCount: number;
+  validRowKeys: string[];
+  invalidRowKeys: string[];
+}
+
+export interface TableBulkEditPreviewOptions {
+  enabled?: boolean;
+  /** Minimum number of target cells before opening the preview dialog (default 2). */
+  minCells?: number;
+  /** Also open preview when any cell is skipped read-only or invalid (default true). */
+  previewOnIssues?: boolean;
+}
+
 export interface TableSelectionSummary {
   cellCount: number;
   numericCount: number;
@@ -747,6 +783,8 @@ export interface TableOptions {
   editable?: boolean;
   /** 'immediate' (default), 'batch' for multi-row draft review, or 'row' for full-row inline editing. */
   editMode?: TableEditMode;
+  /** Preview and inline-validate bulk paste/fill edits before committing or staging changes. */
+  bulkEditPreview?: boolean | TableBulkEditPreviewOptions;
   /** Enter cell editing on single click instead of double-click. */
   singleClickEdit?: boolean;
   /** Start editing when typing a printable character on a focused editable cell (default true). */

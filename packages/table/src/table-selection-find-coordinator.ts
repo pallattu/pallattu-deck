@@ -1,4 +1,13 @@
 import {
+  buildFillPreview,
+  buildFillRangePreview,
+  buildPastePreview,
+  extractApplicableBulkChanges,
+  shouldOpenBulkPreview,
+  updateBulkPreviewItemValue,
+} from './bulk-preview.js';
+import { openBulkPreviewDialog } from './bulk-preview-dialog.js';
+import {
   buildMultiRangeFillResult,
   buildPasteChanges,
   buildSelectionTsv,
@@ -27,6 +36,7 @@ import {
   type TableRuntime,
 } from './table-runtime.js';
 import type {
+  TableBulkChangePreview,
   TableCellCoords,
   TableCellRange,
   TableColumnFilter,
@@ -866,6 +876,170 @@ export async function clearTableSelectedCells(rt: TableRuntime, hooks: TableCoor
   return hooks.commitCellChanges(changes, true);
 }
 
+export function previewTablePasteTsv(rt: TableRuntime, text: string): TableBulkChangePreview {
+  if (isTablePivotActive(rt) || rt.remoteModel || !rt.activeCell) {
+    return buildPastePreview({
+      text: '',
+      activeCell: rt.activeCell ?? { rowKey: '', columnKey: '' },
+      visibleCols: getTableVisibleColumns(rt),
+      displayRows: rt.displayRows,
+      options: rt.options,
+      messages: rt.messages,
+      draftChanges: rt.draftChanges,
+    });
+  }
+  return buildPastePreview({
+    text,
+    activeCell: rt.activeCell,
+    visibleCols: getTableVisibleColumns(rt),
+    displayRows: rt.displayRows,
+    options: rt.options,
+    messages: rt.messages,
+    draftChanges: rt.draftChanges,
+  });
+}
+
+export function previewTableFillDirection(
+  rt: TableRuntime,
+  direction: 'down' | 'right'
+): TableBulkChangePreview {
+  return buildFillPreview({
+    ranges: getEffectiveFillRanges(rt),
+    direction,
+    visibleCols: getTableVisibleColumns(rt),
+    displayRows: rt.displayRows,
+    columns: rt.columns,
+    options: rt.options,
+    findDataRowByKey: createTableRowLookup(rt, false),
+    draftChanges: rt.draftChanges,
+    messages: rt.messages,
+  });
+}
+
+export function previewTableFillRange(
+  rt: TableRuntime,
+  sourceRange: TableCellRange,
+  targetRange: TableCellRange
+): TableBulkChangePreview {
+  return buildFillRangePreview({
+    sourceRange,
+    targetRange,
+    visibleCols: getTableVisibleColumns(rt),
+    displayRows: rt.displayRows,
+    options: rt.options,
+    findDataRowByKey: createTableRowLookup(rt, false),
+    draftChanges: rt.draftChanges,
+    messages: rt.messages,
+  });
+}
+
+export function updateTableBulkPreviewCell(
+  rt: TableRuntime,
+  itemId: string,
+  rawValue: string
+): TableBulkChangePreview | null {
+  if (!rt.pendingBulkPreview) return null;
+  const next = updateBulkPreviewItemValue(
+    rt.pendingBulkPreview,
+    itemId,
+    rawValue,
+    rt.columns,
+    rt.options,
+    rt.messages
+  );
+  rt.pendingBulkPreview = next;
+  rt.bulkPreviewDialog?.update(next);
+  return next;
+}
+
+export function cancelTableBulkPreview(rt: TableRuntime, hooks?: TableCoordinatorHooks): void {
+  const hadPending = Boolean(rt.pendingBulkPreview);
+  const dialog = rt.bulkPreviewDialog;
+  const resolve = rt.bulkPreviewResolver;
+  rt.pendingBulkPreview = null;
+  rt.bulkPreviewDialog = null;
+  rt.bulkPreviewResolver = null;
+  dialog?.close(true);
+  resolve?.({ applied: 0, rejected: [] });
+  if (hadPending) hooks?.announceStatus?.(rt.messages.bulkPreviewCancelled);
+}
+
+export async function applyTableBulkPreview(
+  rt: TableRuntime,
+  hooks: TableCoordinatorHooks
+): Promise<{ applied: number; rejected: string[] }> {
+  const preview = rt.pendingBulkPreview;
+  const resolve = rt.bulkPreviewResolver;
+  const dialog = rt.bulkPreviewDialog;
+  rt.pendingBulkPreview = null;
+  rt.bulkPreviewDialog = null;
+  rt.bulkPreviewResolver = null;
+  dialog?.close(true);
+
+  if (!preview) {
+    const empty = { applied: 0, rejected: [] as string[] };
+    resolve?.(empty);
+    return empty;
+  }
+
+  const changes = extractApplicableBulkChanges(preview, 'valid-rows-only');
+  const rejected = preview.items
+    .filter((i) => i.status !== 'valid')
+    .map((i) => `Row ${i.rowKey} (${i.columnKey}): ${i.error ?? ''}`.trim());
+
+  let applied = 0;
+  if (changes.length > 0) {
+    if (rt.options.editMode === 'batch') {
+      applied = hooks.stageDraftChanges(changes);
+    } else if (rt.options.editMode === 'row') {
+      const res = await hooks.commitBulkRowEditChanges(changes);
+      applied = res.applied;
+      rejected.push(...res.rejected);
+    } else {
+      const ok = await hooks.commitCellChanges(changes, true);
+      applied = ok ? changes.length : 0;
+    }
+  }
+
+  const skippedCount = preview.invalidCount + preview.skippedReadOnlyCount;
+  hooks.announceStatus?.(rt.messages.bulkPreviewAnnounced(applied, skippedCount));
+  const outcome = { applied, rejected };
+  resolve?.(outcome);
+  return outcome;
+}
+
+function promptTableBulkPreview(
+  rt: TableRuntime,
+  hooks: TableCoordinatorHooks,
+  preview: TableBulkChangePreview
+): Promise<{ applied: number; rejected: string[] }> {
+  cancelTableBulkPreview(rt, hooks);
+  rt.pendingBulkPreview = preview;
+  return new Promise((resolve) => {
+    rt.bulkPreviewResolver = resolve;
+    if (typeof document !== 'undefined') {
+      const opener =
+        (document.activeElement as HTMLElement | null) ?? rt.dom?.scrollerEl ?? null;
+      rt.bulkPreviewDialog = openBulkPreviewDialog({
+        initialPreview: preview,
+        isBatchMode: rt.options.editMode === 'batch',
+        dir: rt.options.dir === 'rtl' ? 'rtl' : 'ltr',
+        openerEl: opener,
+        messages: rt.messages,
+        onFixValue: (itemId, rawValue) => {
+          updateTableBulkPreviewCell(rt, itemId, rawValue);
+        },
+        onApply: () => {
+          void applyTableBulkPreview(rt, hooks);
+        },
+        onCancel: () => {
+          cancelTableBulkPreview(rt, hooks);
+        },
+      });
+    }
+  });
+}
+
 export async function pasteTableTsv(
   rt: TableRuntime,
   hooks: TableCoordinatorHooks,
@@ -874,6 +1048,18 @@ export async function pasteTableTsv(
   if (isTablePivotActive(rt)) return { applied: 0, rejected: [] };
   if (rt.remoteModel) return { applied: 0, rejected: [rejectRemoteEdit(rt, hooks)] };
   if (!rt.activeCell) return { applied: 0, rejected: ['No active cell selected.'] };
+  const preview = buildPastePreview({
+    text,
+    activeCell: rt.activeCell,
+    visibleCols: getTableVisibleColumns(rt),
+    displayRows: rt.displayRows,
+    options: rt.options,
+    messages: rt.messages,
+    draftChanges: rt.draftChanges,
+  });
+  if (shouldOpenBulkPreview(preview, rt.options.bulkEditPreview)) {
+    return promptTableBulkPreview(rt, hooks, preview);
+  }
   const built = buildPasteChanges({
     text,
     activeCell: rt.activeCell,
@@ -939,8 +1125,24 @@ export async function fillTableDown(rt: TableRuntime, hooks: TableCoordinatorHoo
     rejectRemoteEdit(rt, hooks);
     return false;
   }
+  const ranges = getEffectiveFillRanges(rt);
+  const preview = buildFillPreview({
+    ranges,
+    direction: 'down',
+    visibleCols: getTableVisibleColumns(rt),
+    displayRows: rt.displayRows,
+    columns: rt.columns,
+    options: rt.options,
+    findDataRowByKey: createTableRowLookup(rt, false),
+    draftChanges: rt.draftChanges,
+    messages: rt.messages,
+  });
+  if (shouldOpenBulkPreview(preview, rt.options.bulkEditPreview)) {
+    const out = await promptTableBulkPreview(rt, hooks, preview);
+    return out.applied > 0;
+  }
   const { changes, rejected } = buildMultiRangeFillResult({
-    ranges: getEffectiveFillRanges(rt),
+    ranges,
     direction: 'down',
     visibleCols: getTableVisibleColumns(rt),
     displayRows: rt.displayRows,
@@ -959,8 +1161,24 @@ export async function fillTableRight(rt: TableRuntime, hooks: TableCoordinatorHo
     rejectRemoteEdit(rt, hooks);
     return false;
   }
+  const ranges = getEffectiveFillRanges(rt);
+  const preview = buildFillPreview({
+    ranges,
+    direction: 'right',
+    visibleCols: getTableVisibleColumns(rt),
+    displayRows: rt.displayRows,
+    columns: rt.columns,
+    options: rt.options,
+    findDataRowByKey: createTableRowLookup(rt, false),
+    draftChanges: rt.draftChanges,
+    messages: rt.messages,
+  });
+  if (shouldOpenBulkPreview(preview, rt.options.bulkEditPreview)) {
+    const out = await promptTableBulkPreview(rt, hooks, preview);
+    return out.applied > 0;
+  }
   const { changes, rejected } = buildMultiRangeFillResult({
-    ranges: getEffectiveFillRanges(rt),
+    ranges,
     direction: 'right',
     visibleCols: getTableVisibleColumns(rt),
     displayRows: rt.displayRows,
@@ -985,6 +1203,20 @@ export async function fillTableRange(
     return false;
   }
   hooks.setCellRange(targetRange.start, targetRange.end);
+  const preview = buildFillRangePreview({
+    sourceRange,
+    targetRange,
+    visibleCols: getTableVisibleColumns(rt),
+    displayRows: rt.displayRows,
+    options: rt.options,
+    findDataRowByKey: createTableRowLookup(rt, false),
+    draftChanges: rt.draftChanges,
+    messages: rt.messages,
+  });
+  if (shouldOpenBulkPreview(preview, rt.options.bulkEditPreview)) {
+    const out = await promptTableBulkPreview(rt, hooks, preview);
+    return out.applied > 0;
+  }
   const changes = buildSmartFillChanges({
     sourceRange,
     targetRange,

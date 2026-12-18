@@ -1,4 +1,14 @@
 export { mountTableAnalysisControls, type TableNamedView, type TableViewStore } from './analysis-controls.js';
+export {
+  buildFillPreview,
+  buildFillRangePreview,
+  buildPastePreview,
+  extractApplicableBulkChanges,
+  normalizeBulkPreviewConfig,
+  recomputeBulkPreviewCounts,
+  shouldOpenBulkPreview,
+  updateBulkPreviewItemValue,
+} from './bulk-preview.js';
 export { computeFlexColumnWidths, fitViewportWidths } from './column-sizing.js';
 export {
   buildHeaderGroupTiers,
@@ -103,6 +113,11 @@ export type {
   TableAggFunc,
   TableAsyncTransactionResult,
   TableBatchSaveResult,
+  TableBulkChangeItem,
+  TableBulkChangeKind,
+  TableBulkChangePreview,
+  TableBulkChangeStatus,
+  TableBulkEditPreviewOptions,
   TableCalculatedColumn,
   TableCellChange,
   TableCellCoords,

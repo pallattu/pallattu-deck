@@ -22,7 +22,7 @@ import type {
   TableSelectionSummary,
 } from './types.js';
 
-function getEffectiveCellValue(
+export function getEffectiveCellValue(
   rowKey: string,
   col: TableColumn | undefined,
   row: TableRow,
@@ -443,7 +443,7 @@ export function buildPasteChanges(params: {
   return { changes, rejected };
 }
 
-function coerceFillValueForColumn(
+export function coerceFillValueForColumn(
   sourceVal: unknown,
   targetCol: TableColumn,
   targetRow: TableRow,

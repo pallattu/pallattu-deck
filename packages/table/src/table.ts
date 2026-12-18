@@ -8,6 +8,7 @@ import { serializeRemoteQueryParams } from './remote-view.js';
 import { createTableDomScaffold, ensureTableBaseStyles } from './table-dom-scaffold.js';
 import {
   addTableRow,
+  announceTableStatus,
   applyTableTransaction,
   cancelTableCellEdit,
   cancelTableRowEdit,
@@ -56,6 +57,8 @@ import {
 } from './table-runtime.js';
 import {
   addTableCellRange,
+  applyTableBulkPreview,
+  cancelTableBulkPreview,
   clearTableSelectedCells,
   clearTableSelection,
   copyTableSelectionToTsv,
@@ -82,8 +85,12 @@ import {
   setTableSelectedRowKeys,
   smartFillTableSelection,
   stepTableFind,
+  previewTableFillDirection,
+  previewTableFillRange,
+  previewTablePasteTsv,
   toggleTableGroupSelection,
   toggleTableRowSelectionByKey,
+  updateTableBulkPreviewCell,
   updateTableFindStatus,
   updateTableSelectionSummary,
 } from './table-selection-find-coordinator.js';
@@ -168,6 +175,7 @@ import {
 } from './table-view-coordinator.js';
 import type {
   TableAsyncTransactionResult,
+  TableBulkChangePreview,
   TableCalculatedColumn,
   TableCellChange,
   TableCellCoords,
@@ -333,6 +341,7 @@ export class Table {
       renderEditBanner: () => renderTableEditBannerUi(this.rt, this.hooks),
       clearEditBanner: () => clearTableEditBanner(this.rt),
       renderDraftBar: () => renderTableDraftBarUi(this.rt, this.hooks),
+      announceStatus: (text) => announceTableStatus(this.rt, text),
       writeClipboardText: (text, focusTarget) =>
         writeTableClipboardText(this.rt, this.hooks, text, focusTarget),
       renderPinnedRecords: () => renderTablePinnedRecordsUi(this.rt),
@@ -790,6 +799,7 @@ export class Table {
     this.rt.remoteModel = null;
     this.rt.fillDragCleanup?.();
     this.rt.fillDragCleanup = null;
+    cancelTableBulkPreview(this.rt, this.hooks);
     destroyActiveCellEditor(this.rt);
     runTableCellCleanups(this.rt);
     this.resizeObserver?.disconnect();
@@ -851,6 +861,20 @@ export class Table {
   }
   async smartFillDown(): Promise<boolean> { return smartFillTableSelection(this.rt, this.hooks, 'down'); }
   async smartFillRight(): Promise<boolean> { return smartFillTableSelection(this.rt, this.hooks, 'right'); }
+  previewPasteTsv(text: string): TableBulkChangePreview { return previewTablePasteTsv(this.rt, text); }
+  previewFillDown(): TableBulkChangePreview { return previewTableFillDirection(this.rt, 'down'); }
+  previewFillRight(): TableBulkChangePreview { return previewTableFillDirection(this.rt, 'right'); }
+  previewFillRange(sourceRange: TableCellRange, targetRange: TableCellRange): TableBulkChangePreview {
+    return previewTableFillRange(this.rt, sourceRange, targetRange);
+  }
+  getPendingBulkPreview(): TableBulkChangePreview | null { return this.rt.pendingBulkPreview; }
+  updateBulkPreviewCell(itemId: string, rawValue: string): TableBulkChangePreview | null {
+    return updateTableBulkPreviewCell(this.rt, itemId, rawValue);
+  }
+  async applyBulkPreview(): Promise<{ applied: number; rejected: string[] }> {
+    return applyTableBulkPreview(this.rt, this.hooks);
+  }
+  cancelBulkPreview(): void { cancelTableBulkPreview(this.rt, this.hooks); }
   getSelectedRows(): TableRow[] { return getTableSelectedRows(this.rt); }
 
   getSearchQuery(): string { return this.rt.searchInputEl?.value ?? this.rt.searchQuery; }
