@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
   buildFillDownChanges,
+  buildFillDownResult,
   buildFillRightChanges,
+  buildFillRightResult,
   buildPasteChanges,
   resolveFillHandleCorner,
   resolveSelectedCellRange,
@@ -1712,5 +1714,78 @@ describe('@pallattu/table review P1 helpers', () => {
       ['two\nlines'],
       ['third'],
     ]);
+  });
+
+  it('TB26: buildFillRightResult validates and parses destination types across number, date, select, and custom valueParser', () => {
+    const columns: TableColumn[] = [
+      { key: 'src', label: 'Source', editable: true },
+      { key: 'num', label: 'Number', editable: true, editor: 'number' },
+      { key: 'dt', label: 'Date', editable: true, editor: 'date' },
+      { key: 'choice', label: 'Choice', editable: true, editor: 'select', editorOptions: ['Open', 'Closed'] },
+      {
+        key: 'parsed',
+        label: 'Parsed',
+        editable: true,
+        valueParser: (raw) => {
+          const n = Number(raw.replace(/^#/, ''));
+          if (!Number.isFinite(n)) throw new Error('Expected #number');
+          return n;
+        },
+      },
+    ];
+    const rows: TableRow[] = [
+      { id: 'R1', src: 'Alpha', num: 10, dt: '2025-01-01', choice: 'Open', parsed: 1 },
+      { id: 'R2', src: '2025-03-15', num: 20, dt: '2025-01-02', choice: 'Closed', parsed: 2 },
+      { id: 'R3', src: '#42', num: 30, dt: '2025-01-03', choice: 'Open', parsed: 3 },
+    ];
+    const opts: TableOptions = { rows, rowKey: 'id', editable: true };
+    const findRow = (rk: string) => {
+      const idx = rows.findIndex((r) => String(r.id) === rk);
+      return idx >= 0 ? { row: rows[idx]!, index: idx } : null;
+    };
+
+    // R1: 'Alpha' fails number, date, select, and custom parser -> 0 changes, 4 rejections
+    const r1 = buildFillRightResult(
+      [
+        { rowKey: 'R1', columnKey: 'src' },
+        { rowKey: 'R1', columnKey: 'num' },
+        { rowKey: 'R1', columnKey: 'dt' },
+        { rowKey: 'R1', columnKey: 'choice' },
+        { rowKey: 'R1', columnKey: 'parsed' },
+      ],
+      columns,
+      opts,
+      findRow
+    );
+    expect(r1.changes).toEqual([]);
+    expect(r1.rejected).toHaveLength(4);
+
+    // R2: '2025-03-15' accepted by date, rejected by number/select/parsed
+    const r2 = buildFillRightResult(
+      [
+        { rowKey: 'R2', columnKey: 'src' },
+        { rowKey: 'R2', columnKey: 'dt' },
+      ],
+      columns,
+      opts,
+      findRow
+    );
+    expect(r2.rejected).toEqual([]);
+    expect(r2.changes).toEqual([
+      { rowKey: 'R2', columnKey: 'dt', previousValue: '2025-01-02', nextValue: '2025-03-15', row: rows[1]! },
+    ]);
+
+    // R3: '#42' parsed by custom valueParser -> numeric 42
+    const r3 = buildFillRightResult(
+      [
+        { rowKey: 'R3', columnKey: 'src' },
+        { rowKey: 'R3', columnKey: 'parsed' },
+      ],
+      columns,
+      opts,
+      findRow
+    );
+    expect(r3.rejected).toEqual([]);
+    expect(r3.changes[0]?.nextValue).toBe(42);
   });
 });

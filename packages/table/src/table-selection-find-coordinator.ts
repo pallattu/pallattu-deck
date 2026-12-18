@@ -1,6 +1,6 @@
 import {
-  buildFillDownChanges,
-  buildFillRightChanges,
+  buildFillDownResult,
+  buildFillRightResult,
   buildPasteChanges,
   buildSelectionTsv,
   computeTableSelectionSummary,
@@ -734,42 +734,56 @@ export async function pasteTableTsv(
   return { applied: ok ? built.changes.length : 0, rejected: built.rejected };
 }
 
+async function applyFillResult(
+  rt: TableRuntime,
+  hooks: TableCoordinatorHooks,
+  changes: import('./types.js').TableCellChange[],
+  rejected: string[]
+): Promise<boolean> {
+  let committed = false;
+  if (changes.length > 0) {
+    if (rt.options.editMode === 'batch') {
+      committed = hooks.stageDraftChanges(changes) > 0;
+    } else if (rt.options.editMode === 'row') {
+      const res = await hooks.commitBulkRowEditChanges(changes);
+      committed = res.applied > 0;
+    } else {
+      committed = await hooks.commitCellChanges(changes, true);
+    }
+  }
+  if (rejected.length > 0) {
+    const errMsg = rejected.join('; ');
+    rt.lastFailedBatch = null;
+    rt.lastFailedBatchEpoch = null;
+    rt.lastEditError = errMsg;
+    hooks.renderEditBanner();
+    rt.options.onEditError?.(new Error(errMsg), []);
+  }
+  return committed;
+}
+
 export async function fillTableDown(rt: TableRuntime, hooks: TableCoordinatorHooks): Promise<boolean> {
-  const changes = buildFillDownChanges(
+  const { changes, rejected } = buildFillDownResult(
     hooks.getSelectedCellRange(),
     rt.columns,
     rt.options,
     (rk) => findTableDataRowByKey(rt, rk),
-    rt.draftChanges
+    rt.draftChanges,
+    rt.messages
   );
-  if (changes.length === 0) return false;
-  if (rt.options.editMode === 'batch') {
-    return hooks.stageDraftChanges(changes) > 0;
-  }
-  if (rt.options.editMode === 'row') {
-    const res = await hooks.commitBulkRowEditChanges(changes);
-    return res.applied > 0;
-  }
-  return hooks.commitCellChanges(changes, true);
+  return applyFillResult(rt, hooks, changes, rejected);
 }
 
 export async function fillTableRight(rt: TableRuntime, hooks: TableCoordinatorHooks): Promise<boolean> {
-  const changes = buildFillRightChanges(
+  const { changes, rejected } = buildFillRightResult(
     hooks.getSelectedCellRange(),
     rt.columns,
     rt.options,
     (rk) => findTableDataRowByKey(rt, rk),
-    rt.draftChanges
+    rt.draftChanges,
+    rt.messages
   );
-  if (changes.length === 0) return false;
-  if (rt.options.editMode === 'batch') {
-    return hooks.stageDraftChanges(changes) > 0;
-  }
-  if (rt.options.editMode === 'row') {
-    const res = await hooks.commitBulkRowEditChanges(changes);
-    return res.applied > 0;
-  }
-  return hooks.commitCellChanges(changes, true);
+  return applyFillResult(rt, hooks, changes, rejected);
 }
 
 export async function fillTableRange(

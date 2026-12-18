@@ -2950,4 +2950,109 @@ test.describe('Table review P1 regressions', () => {
     expect(result.bNameAfterUndo2).toBe('Old B');
     expect(errors).toEqual([]);
   });
+
+  test('TB26: validates fill values against destination column parser, types, choices, and dates', async ({
+    page,
+  }) => {
+    const errors: string[] = [];
+    page.on('console', (msg) => {
+      if (msg.type() === 'error') errors.push(msg.text());
+    });
+    page.on('pageerror', (err) => errors.push(err.message));
+
+    await page.goto(DEV_BASE);
+    await page.waitForSelector('.pd-root');
+
+    const result = await page.evaluate(async () => {
+      const { PallattuTable } = await import('/packages/table/src/index.ts');
+      const host = document.createElement('div');
+      host.id = 'tb26-host';
+      host.style.cssText = 'position:fixed;inset:0;height:360px;background:#fff;z-index:10000;';
+      document.body.appendChild(host);
+
+      const editErrors: string[] = [];
+      const table = new PallattuTable(host, {
+        rows: [
+          { id: 'R1', src: 'Alpha', num: 10, dt: '2025-01-01', choice: 'Open', parsed: 1 },
+          { id: 'R2', src: '2025-03-15', num: 20, dt: '2025-01-02', choice: 'Closed', parsed: 2 },
+          { id: 'R3', src: '#42', num: 30, dt: '2025-01-03', choice: 'Open', parsed: 3 },
+        ],
+        rowKey: 'id',
+        editable: true,
+        searchable: false,
+        exportable: false,
+        onEditError: (err) => {
+          editErrors.push(err.message);
+        },
+        columns: [
+          { key: 'src', label: 'Source', width: 100, editable: true },
+          { key: 'num', label: 'Number', width: 90, editable: true, editor: 'number' },
+          { key: 'dt', label: 'Date', width: 110, editable: true, editor: 'date' },
+          { key: 'choice', label: 'Choice', width: 100, editable: true, editor: 'select', editorOptions: ['Open', 'Closed'] },
+          {
+            key: 'parsed',
+            label: 'Parsed',
+            width: 100,
+            editable: true,
+            valueParser: (raw) => {
+              const n = Number(raw.replace(/^#/, ''));
+              if (!Number.isFinite(n)) throw new Error('Invalid #code');
+              return n;
+            },
+          },
+        ],
+      });
+
+      // 1. Fill Right from 'Alpha' across number, date, select, custom parser -> all rejected, row unchanged
+      table.setCellRange({ rowKey: 'R1', columnKey: 'src' }, { rowKey: 'R1', columnKey: 'parsed' });
+      const okAlpha = await table.fillRight();
+      const banner1 = host.querySelector('.pt-table-edit-banner')?.textContent ?? '';
+      const r1After = { ...table.getRows()[0]! };
+
+      // 2. Fill Right on R2 ('2025-03-15') into date only -> succeeds cleanly
+      table.setCellRange({ rowKey: 'R2', columnKey: 'src' }, { rowKey: 'R2', columnKey: 'dt' });
+      const okDate = await table.fillRight();
+      const r2DtAfter = table.getRows()[1]?.dt;
+      const r2NumAfter = table.getRows()[1]?.num;
+
+      // 3. Fill Right on R3 ('#42') -> custom valueParser converts to 42 while dt/choice reject
+      table.setCellRange({ rowKey: 'R3', columnKey: 'src' }, { rowKey: 'R3', columnKey: 'parsed' });
+      const okParsed = await table.fillRight();
+      const r3ParsedAfter = table.getRows()[2]?.parsed;
+      const r3ChoiceAfter = table.getRows()[2]?.choice;
+
+      table.destroy();
+      return {
+        okAlpha,
+        banner1,
+        r1After,
+        okDate,
+        r2DtAfter,
+        r2NumAfter,
+        okParsed,
+        r3ParsedAfter,
+        r3ChoiceAfter,
+        editErrorsCount: editErrors.length,
+      };
+    });
+
+    expect(result.okAlpha).toBe(false);
+    expect(result.banner1.length).toBeGreaterThan(0);
+    expect(result.r1After).toEqual({
+      id: 'R1',
+      src: 'Alpha',
+      num: 10,
+      dt: '2025-01-01',
+      choice: 'Open',
+      parsed: 1,
+    });
+    expect(result.okDate).toBe(true);
+    expect(result.r2DtAfter).toBe('2025-03-15');
+    expect(result.r2NumAfter).toBe(20);
+    expect(result.okParsed).toBe(true);
+    expect(result.r3ParsedAfter).toBe(42);
+    expect(result.r3ChoiceAfter).toBe('Open');
+    expect(result.editErrorsCount).toBeGreaterThanOrEqual(2);
+    expect(errors).toEqual([]);
+  });
 });

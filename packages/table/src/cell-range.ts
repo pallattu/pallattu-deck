@@ -3,9 +3,11 @@ import {
   isColumnEditable,
   parseTsvClipboard,
   parseValueForColumn,
+  parseValueForEditor,
+  resolveEditorType,
   serializeGridToTsv,
 } from './edit-engine.js';
-import type { ResolvedTableMessages } from './messages.js';
+import { defaultTableMessages, type ResolvedTableMessages } from './messages.js';
 import { getTableCellValue, getTableRowKey, type DisplayRow } from './row-model.js';
 import type {
   TableCellChange,
@@ -345,14 +347,71 @@ export function buildPasteChanges(params: {
   return { changes, rejected };
 }
 
-export function buildFillDownChanges(
+function coerceFillValueForColumn(
+  sourceVal: unknown,
+  targetCol: TableColumn,
+  targetRow: TableRow,
+  targetCurVal: unknown,
+  messages: ResolvedTableMessages
+): { ok: true; value: unknown } | { ok: false; error: string } {
+  const editorType = resolveEditorType(targetCol, targetCurVal);
+  if (typeof targetCol.valueParser === 'function') {
+    const raw = sourceVal === null || sourceVal === undefined ? '' : String(sourceVal);
+    try {
+      const parsed = parseValueForColumn(raw, targetCol, targetRow, targetCurVal, messages);
+      if (!parsed.ok) return parsed;
+      if (typeof parsed.value === 'number' && !Number.isFinite(parsed.value)) {
+        return { ok: false, error: messages.invalidNumber(raw) };
+      }
+      if (editorType === 'number' && parsed.value !== null && typeof parsed.value !== 'number') {
+        return { ok: false, error: messages.invalidNumber(raw) };
+      }
+      return parsed;
+    } catch (err) {
+      return { ok: false, error: err instanceof Error ? err.message : String(err) };
+    }
+  }
+  if (editorType === 'number') {
+    if (sourceVal === null || sourceVal === undefined || sourceVal === '') {
+      return { ok: true, value: null };
+    }
+    if (typeof sourceVal === 'number') {
+      return Number.isFinite(sourceVal)
+        ? { ok: true, value: sourceVal }
+        : { ok: false, error: messages.invalidNumber(String(sourceVal)) };
+    }
+    return parseValueForEditor(String(sourceVal), 'number', targetCol.editorOptions, messages);
+  }
+  if (editorType === 'boolean') {
+    if (typeof sourceVal === 'boolean') return { ok: true, value: sourceVal };
+    const raw = sourceVal === null || sourceVal === undefined ? '' : String(sourceVal);
+    return parseValueForEditor(raw, 'boolean', targetCol.editorOptions, messages);
+  }
+  if (
+    editorType === 'date' ||
+    editorType === 'select' ||
+    editorType === 'autocomplete' ||
+    editorType === 'multiselect'
+  ) {
+    const raw = Array.isArray(sourceVal)
+      ? sourceVal.join(', ')
+      : sourceVal === null || sourceVal === undefined
+        ? ''
+        : String(sourceVal);
+    return parseValueForEditor(raw, editorType, targetCol.editorOptions, messages);
+  }
+  return { ok: true, value: sourceVal };
+}
+
+export function buildFillDownResult(
   coords: TableCellCoords[],
   columns: TableColumn[],
   options: TableOptions,
   findDataRowByKey: FindDataRowByKey,
-  draftChanges?: ReadonlyMap<string, TableDraftCellChange>
-): TableCellChange[] {
-  if (coords.length < 2) return [];
+  draftChanges?: ReadonlyMap<string, TableDraftCellChange>,
+  messages: ResolvedTableMessages = defaultTableMessages
+): { changes: TableCellChange[]; rejected: string[] } {
+  if (coords.length < 2) return { changes: [], rejected: [] };
   const byCol = new Map<string, TableCellCoords[]>();
   for (const c of coords) {
     const list = byCol.get(c.columnKey) ?? [];
@@ -361,54 +420,72 @@ export function buildFillDownChanges(
   }
 
   const changes: TableCellChange[] = [];
+  const rejected: string[] = [];
   for (const [colKey, colCells] of byCol.entries()) {
     if (colCells.length < 2) continue;
     const col = columns.find((c) => c.key === colKey);
     const sourceRowKey = colCells[0]!.rowKey;
     const sourceEntry = findDataRowByKey(sourceRowKey);
     if (!col || !sourceEntry) continue;
-    const sourceDraft = draftChanges?.get(`${sourceRowKey}::${colKey}`);
-    const sourceVal = sourceDraft ? sourceDraft.draftValue : sourceEntry.row[colKey];
+    const sourceVal = getEffectiveCellValue(sourceRowKey, col, sourceEntry.row, colKey, draftChanges);
 
     for (let i = 1; i < colCells.length; i++) {
       const target = colCells[i]!;
       const targetEntry = findDataRowByKey(target.rowKey);
       if (!targetEntry || !isColumnEditable(options, col, targetEntry.row)) continue;
-      const targetDraft = draftChanges?.get(`${target.rowKey}::${colKey}`);
-      const targetCurVal = targetDraft ? targetDraft.draftValue : targetEntry.row[colKey];
+      const targetCurVal = getEffectiveCellValue(target.rowKey, col, targetEntry.row, colKey, draftChanges);
+      const coerced = coerceFillValueForColumn(sourceVal, col, targetEntry.row, targetCurVal, messages);
+      if (!coerced.ok) {
+        rejected.push(`Row ${target.rowKey} (${colKey}): ${coerced.error}`);
+        continue;
+      }
       if (options.editMode !== 'batch') {
-        const validationErr = col.validate?.(sourceVal, {
+        const validationErr = col.validate?.(coerced.value, {
           value: targetCurVal,
           row: targetEntry.row,
           rowKey: target.rowKey,
           column: col,
           rowIndex: targetEntry.index,
         });
-        if (validationErr) continue;
+        if (validationErr) {
+          rejected.push(`Row ${target.rowKey} (${colKey}): ${validationErr}`);
+          continue;
+        }
       }
-      if (targetCurVal !== sourceVal) {
+      if (targetCurVal !== coerced.value) {
         changes.push({
           rowKey: target.rowKey,
           columnKey: colKey,
           previousValue: targetCurVal,
-          nextValue: sourceVal,
+          nextValue: coerced.value,
           row: targetEntry.row,
         });
       }
     }
   }
 
-  return changes;
+  return { changes, rejected };
 }
 
-export function buildFillRightChanges(
+export function buildFillDownChanges(
   coords: TableCellCoords[],
   columns: TableColumn[],
   options: TableOptions,
   findDataRowByKey: FindDataRowByKey,
   draftChanges?: ReadonlyMap<string, TableDraftCellChange>
 ): TableCellChange[] {
-  if (coords.length < 2) return [];
+  return buildFillDownResult(coords, columns, options, findDataRowByKey, draftChanges).changes;
+}
+
+export function buildFillRightResult(
+  coords: TableCellCoords[],
+  columns: TableColumn[],
+  options: TableOptions,
+  findDataRowByKey: FindDataRowByKey,
+  draftChanges?: ReadonlyMap<string, TableDraftCellChange>,
+  messages: ResolvedTableMessages = defaultTableMessages
+): { changes: TableCellChange[]; rejected: string[] } {
+  if (coords.length < 2) return { changes: [], rejected: [] };
   const byRow = new Map<string, TableCellCoords[]>();
   for (const c of coords) {
     const list = byRow.get(c.rowKey) ?? [];
@@ -418,6 +495,7 @@ export function buildFillRightChanges(
 
   const colByKey = new Map(columns.map((c) => [c.key, c]));
   const changes: TableCellChange[] = [];
+  const rejected: string[] = [];
   for (const [rowKey, rowCells] of byRow.entries()) {
     if (rowCells.length < 2) continue;
     const rowEntry = findDataRowByKey(rowKey);
@@ -430,29 +508,52 @@ export function buildFillRightChanges(
       const target = rowCells[i]!;
       const targetCol = colByKey.get(target.columnKey);
       if (!targetCol || !isColumnEditable(options, targetCol, rowEntry.row)) continue;
-      const targetDraft = draftChanges?.get(`${rowKey}::${target.columnKey}`);
-      const targetCurVal = targetDraft ? targetDraft.draftValue : rowEntry.row[target.columnKey];
+      const targetCurVal = getEffectiveCellValue(
+        rowKey,
+        targetCol,
+        rowEntry.row,
+        target.columnKey,
+        draftChanges
+      );
+      const coerced = coerceFillValueForColumn(sourceVal, targetCol, rowEntry.row, targetCurVal, messages);
+      if (!coerced.ok) {
+        rejected.push(`Row ${rowKey} (${target.columnKey}): ${coerced.error}`);
+        continue;
+      }
       if (options.editMode !== 'batch') {
-        const validationErr = targetCol.validate?.(sourceVal, {
+        const validationErr = targetCol.validate?.(coerced.value, {
           value: targetCurVal,
           row: rowEntry.row,
           rowKey,
           column: targetCol,
           rowIndex: rowEntry.index,
         });
-        if (validationErr) continue;
+        if (validationErr) {
+          rejected.push(`Row ${rowKey} (${target.columnKey}): ${validationErr}`);
+          continue;
+        }
       }
-      if (targetCurVal !== sourceVal) {
+      if (targetCurVal !== coerced.value) {
         changes.push({
           rowKey,
           columnKey: target.columnKey,
           previousValue: targetCurVal,
-          nextValue: sourceVal,
+          nextValue: coerced.value,
           row: rowEntry.row,
         });
       }
     }
   }
 
-  return changes;
+  return { changes, rejected };
+}
+
+export function buildFillRightChanges(
+  coords: TableCellCoords[],
+  columns: TableColumn[],
+  options: TableOptions,
+  findDataRowByKey: FindDataRowByKey,
+  draftChanges?: ReadonlyMap<string, TableDraftCellChange>
+): TableCellChange[] {
+  return buildFillRightResult(coords, columns, options, findDataRowByKey, draftChanges).changes;
 }
