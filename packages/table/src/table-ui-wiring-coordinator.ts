@@ -241,6 +241,10 @@ export function openTableHeaderMenu(
   coords?: { x: number; y: number }
 ): void {
   closeTablePopups(rt);
+  const col = rt.columns.find((c) => c.key === colKey);
+  const orderIdx = rt.columnOrder.indexOf(colKey);
+  const canMoveEarlier = orderIdx > 0;
+  const canMoveLater = orderIdx >= 0 && orderIdx < rt.columnOrder.length - 1;
   rt.headerMenuClose = openTableHeaderMenuForColumn(colKey, anchorEl, coords, {
     columns: rt.columns,
     pinnedColumns: rt.pinnedColumns,
@@ -248,11 +252,24 @@ export function openTableHeaderMenu(
     groupBy: rt.groupBy,
     canGroup: !rt.remoteModel && !isTablePivotActive(rt),
     canHide: getTableVisibleColumns(rt).length > 1,
+    dir: rt.options.dir === 'rtl' ? 'rtl' : 'ltr',
+    canMoveEarlier,
+    canMoveLater,
     messages: rt.messages,
     filterRowEl: rt.dom.filterRowEl,
     onSort: (direction) => hooks.setSorts(direction ? [{ key: colKey, direction }] : []),
     onPin: (pin) => hooks.setColumnPin(colKey, pin),
     onAutoSizeColumn: () => hooks.fitColumnToContent(colKey),
+    onResizeColumn: (deltaPx) => {
+      if (!col) return;
+      hooks.setColumnWidth(colKey, Math.max(48, getTableColumnWidth(rt, col) + deltaPx));
+    },
+    onMoveColumn: (dirStep) => {
+      const idx = rt.columnOrder.indexOf(colKey);
+      if (idx === -1) return;
+      const nextIdx = Math.max(0, Math.min(rt.columnOrder.length - 1, idx + dirStep));
+      if (nextIdx !== idx) hooks.moveColumn(colKey, nextIdx);
+    },
     onFitAllColumns: hooks.fitColumnsToContent,
     onSetGroupBy: hooks.setGroupBy,
     onOpenFilterPopover: (target) => hooks.openFilterPopover(colKey, target),

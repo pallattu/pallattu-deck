@@ -1,6 +1,7 @@
 import { trailingColumnFlex } from './column-sizing.js';
 import { formatTableCellValue } from './format.js';
 import type { ResolvedTableMessages } from './messages.js';
+import { clampViewportPopupPosition, reclampMountedPopupElement } from './popup-position.js';
 import { getTableCellValue } from './row-model.js';
 import type {
   TableColumn,
@@ -201,12 +202,29 @@ export function openTableContextMenu(
       ];
   if (items.length === 0) return null;
 
+  const vw = typeof window !== 'undefined' ? window.innerWidth : 1024;
+  const vh = typeof window !== 'undefined' ? window.innerHeight : 768;
+  const pos = clampViewportPopupPosition({
+    anchorRect: { left: ev.clientX, right: ev.clientX, top: ev.clientY, bottom: ev.clientY },
+    preferredWidth: 196,
+    preferredHeight: 160,
+    viewportWidth: vw,
+    viewportHeight: vh,
+    dir: params.options.dir === 'rtl' ? 'rtl' : 'ltr',
+    coords: { x: ev.clientX, y: ev.clientY },
+  });
+
   const menu = document.createElement('div');
   menu.setAttribute('role', 'menu');
   menu.setAttribute('data-pt-context-menu', 'true');
+  if (params.options.dir) menu.dir = params.options.dir;
   menu.style.position = 'fixed';
-  menu.style.left = `${ev.clientX}px`;
-  menu.style.top = `${ev.clientY}px`;
+  menu.style.left = `${pos.left}px`;
+  menu.style.top = `${pos.top}px`;
+  menu.style.maxWidth = `${pos.maxWidth}px`;
+  menu.style.maxHeight = `${pos.maxHeight}px`;
+  menu.style.overflow = 'auto';
+  menu.style.boxSizing = 'border-box';
   menu.style.zIndex = '60';
   menu.style.minWidth = '160px';
   menu.style.padding = '4px';
@@ -265,6 +283,11 @@ export function openTableContextMenu(
   window.addEventListener('keydown', onEsc);
 
   document.body.appendChild(menu);
+  reclampMountedPopupElement(menu, {
+    anchorRect: { left: ev.clientX, right: ev.clientX, top: ev.clientY, bottom: ev.clientY },
+    dir: params.options.dir === 'rtl' ? 'rtl' : 'ltr',
+    coords: { x: ev.clientX, y: ev.clientY },
+  });
   return { menuEl: menu, close };
 }
 

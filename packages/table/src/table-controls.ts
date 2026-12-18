@@ -1,5 +1,6 @@
 import { formatTableCellValue } from './format.js';
 import type { ResolvedTableMessages } from './messages.js';
+import { clampViewportPopupPosition } from './popup-position.js';
 import { applyPinnedBodyCellStyle } from './render-body-extras.js';
 import type { PivotResultLike } from './table-controls-types.js';
 import { computeColumnTotals } from './row-model.js';
@@ -79,6 +80,9 @@ export function renderTableControls(
   left.style.alignItems = 'center';
   left.style.gap = '8px';
   left.style.flexWrap = 'wrap';
+  left.style.minWidth = '0';
+  left.style.maxWidth = '100%';
+  left.style.flex = '1 1 180px';
 
   if (showSearch) {
     const input = document.createElement('input');
@@ -92,7 +96,10 @@ export function renderTableControls(
     input.style.background = 'var(--pd-surface, #ffffff)';
     input.style.color = 'var(--pd-text, #0f172a)';
     input.style.fontSize = '12px';
-    input.style.width = '180px';
+    input.style.flex = '1 1 130px';
+    input.style.minWidth = '0';
+    input.style.maxWidth = '200px';
+    input.style.boxSizing = 'border-box';
     input.addEventListener('input', () => {
       callbacks.onSearchInput(input.value.trim().toLowerCase());
     });
@@ -113,7 +120,10 @@ export function renderTableControls(
     input.style.background = 'var(--pd-surface, #ffffff)';
     input.style.color = 'var(--pd-text, #0f172a)';
     input.style.fontSize = '12px';
-    input.style.width = '150px';
+    input.style.flex = '1 1 120px';
+    input.style.minWidth = '0';
+    input.style.maxWidth = '170px';
+    input.style.boxSizing = 'border-box';
     const status = document.createElement('span');
     status.setAttribute('data-pt-find-status', 'true');
     status.setAttribute('role', 'status');
@@ -149,6 +159,8 @@ export function renderTableControls(
   right.style.alignItems = 'center';
   right.style.gap = '6px';
   right.style.flexWrap = 'wrap';
+  right.style.minWidth = '0';
+  right.style.maxWidth = '100%';
 
   if (options.rowActions && !state.hasRemoteModel) {
     const actions: Array<[string, () => void]> = [
@@ -179,11 +191,16 @@ export function renderTableControls(
     summary.style.fontSize = '12px';
 
     const menu = document.createElement('div');
-    menu.style.position = 'absolute';
-    menu.style.insetInlineEnd = '0';
-    menu.style.top = 'calc(100% + 4px)';
-    menu.style.zIndex = '25';
-    menu.style.minWidth = '210px';
+    menu.dataset.ptColumnsMenu = 'true';
+    menu.style.position = 'fixed';
+    menu.style.left = '8px';
+    menu.style.top = '8px';
+    menu.style.zIndex = '65';
+    menu.style.minWidth = '180px';
+    menu.style.maxWidth = 'calc(100vw - 16px)';
+    menu.style.maxHeight = 'calc(100vh - 16px)';
+    menu.style.overflow = 'auto';
+    menu.style.boxSizing = 'border-box';
     menu.style.padding = '8px';
     menu.style.borderRadius = '6px';
     menu.style.border = '1px solid var(--pd-border, #cbd5e1)';
@@ -192,6 +209,24 @@ export function renderTableControls(
     menu.style.display = 'flex';
     menu.style.flexDirection = 'column';
     menu.style.gap = '6px';
+
+    details.addEventListener('toggle', () => {
+      if (!details.open) return;
+      const vw = typeof window !== 'undefined' ? window.innerWidth : 1024;
+      const vh = typeof window !== 'undefined' ? window.innerHeight : 768;
+      const pos = clampViewportPopupPosition({
+        anchorRect: summary.getBoundingClientRect(),
+        preferredWidth: 240,
+        preferredHeight: 320,
+        viewportWidth: vw,
+        viewportHeight: vh,
+        dir: options.dir === 'rtl' ? 'rtl' : 'ltr',
+      });
+      menu.style.left = `${pos.left}px`;
+      menu.style.top = `${pos.top}px`;
+      menu.style.maxWidth = `${pos.maxWidth}px`;
+      menu.style.maxHeight = `${pos.maxHeight}px`;
+    });
 
     const content = document.createElement('button');
     content.type = 'button';
@@ -236,7 +271,7 @@ export function renderTableControls(
 
       const actions = document.createElement('div');
       actions.style.display = 'flex';
-      actions.style.gap = '2px';
+      actions.style.gap = '4px';
 
       const upBtn = document.createElement('button');
       upBtn.type = 'button';
@@ -247,7 +282,7 @@ export function renderTableControls(
           : messages.moveColumnLeft(col.label ?? col.key);
       upBtn.setAttribute('aria-label', upBtn.title);
       upBtn.disabled = idx === 0 || Boolean(col.lockPosition);
-      upBtn.style.fontSize = '11px';
+      upBtn.style.cssText = 'font-size:11px;min-width:24px;min-height:24px;padding:2px 6px';
       upBtn.addEventListener('click', () => callbacks.onMoveColumn(col.key, idx - 1));
 
       const downBtn = document.createElement('button');
@@ -259,7 +294,7 @@ export function renderTableControls(
           : messages.moveColumnRight(col.label ?? col.key);
       downBtn.setAttribute('aria-label', downBtn.title);
       downBtn.disabled = idx === state.columnOrder.length - 1 || Boolean(col.lockPosition);
-      downBtn.style.fontSize = '11px';
+      downBtn.style.cssText = 'font-size:11px;min-width:24px;min-height:24px;padding:2px 6px';
       downBtn.addEventListener('click', () => callbacks.onMoveColumn(col.key, idx + 1));
 
       const pinBtn = document.createElement('button');
@@ -270,7 +305,7 @@ export function renderTableControls(
       pinBtn.title = messages.cycleColumnPin;
       pinBtn.setAttribute('aria-label', pinBtn.title);
       pinBtn.disabled = Boolean(col.lockPinned);
-      pinBtn.style.fontSize = '11px';
+      pinBtn.style.cssText = 'font-size:11px;min-width:24px;min-height:24px;padding:2px 6px';
       pinBtn.addEventListener('click', () => {
         const nextPin: TablePinPosition =
           curPin === undefined ? 'left' : curPin === 'left' ? 'right' : false;
@@ -396,6 +431,9 @@ export function renderTablePagination(
   const right = document.createElement('div');
   right.style.display = 'flex';
   right.style.alignItems = 'center';
+  right.style.flexWrap = 'wrap';
+  right.style.minWidth = '0';
+  right.style.maxWidth = '100%';
   right.style.gap = '6px';
 
   const sizeOpts =

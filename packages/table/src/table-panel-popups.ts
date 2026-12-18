@@ -247,11 +247,16 @@ export function openTableHeaderMenuForColumn(
     groupBy: string | string[] | undefined;
     canGroup: boolean;
     canHide: boolean;
+    dir?: 'ltr' | 'rtl';
+    canMoveEarlier?: boolean;
+    canMoveLater?: boolean;
     messages: ResolvedTableMessages;
     filterRowEl: HTMLElement;
     onSort: (direction: 'asc' | 'desc' | null) => void;
     onPin: (pin: TablePinPosition) => void;
     onAutoSizeColumn: () => void;
+    onResizeColumn?: (deltaPx: number) => void;
+    onMoveColumn?: (direction: -1 | 1) => void;
     onFitAllColumns: () => void;
     onSetGroupBy: (fields: string[]) => void;
     onOpenFilterPopover: (anchor: HTMLElement) => void;
@@ -276,10 +281,15 @@ export function openTableHeaderMenuForColumn(
       isGroupedBy: currentGroups.includes(colKey),
       canGroup: deps.canGroup,
       canHide: deps.canHide,
+      dir: deps.dir,
+      canMoveEarlier: deps.canMoveEarlier,
+      canMoveLater: deps.canMoveLater,
       messages: deps.messages,
       onSort: deps.onSort,
       onPin: deps.onPin,
       onAutoSizeColumn: deps.onAutoSizeColumn,
+      onResizeColumn: deps.onResizeColumn,
+      onMoveColumn: deps.onMoveColumn,
       onFitAllColumns: deps.onFitAllColumns,
       onToggleGroup: () => {
         const next = currentGroups.includes(colKey)

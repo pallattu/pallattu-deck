@@ -32,6 +32,55 @@ export interface TableDomScaffold {
   liveAnnouncerEl: HTMLElement;
 }
 
+const BASE_STYLE_CSS = `
+.pt-table-root { box-sizing: border-box; }
+.pt-table-controls button,
+.pt-table-controls summary,
+[data-pt-pagination] button,
+[data-pt-pagination] select,
+[data-pt-draft-bar] button,
+[data-pt-row-edit-bar] button,
+[data-pt-edit-banner] button,
+[data-pt-remote-banner] button,
+[data-pt-filter-chips] button,
+[data-pt-group-panel] button,
+[data-pt-header-menu] button,
+[data-pt-columns-menu] button,
+[data-pt-context-menu] button,
+[data-pt-filter-popover] button {
+  min-height: 24px;
+  min-width: 24px;
+  box-sizing: border-box;
+}
+.pt-table-root button:focus-visible,
+.pt-table-root summary:focus-visible,
+.pt-table-root input:focus-visible,
+.pt-table-root select:focus-visible,
+.pt-table-root textarea:focus-visible,
+.pt-table-root [tabindex]:focus-visible,
+[data-pt-header-menu] button:focus-visible,
+[data-pt-columns-menu] button:focus-visible,
+[data-pt-context-menu] button:focus-visible,
+[data-pt-filter-popover] button:focus-visible,
+[data-pt-filter-popover] input:focus-visible,
+[data-pt-filter-popover] select:focus-visible {
+  outline: 2px solid var(--pd-accent, #2563eb);
+  outline-offset: 2px;
+}
+`.trim();
+
+/** Injects base responsive & accessible focus styles once per document or shadow root. */
+export function ensureTableBaseStyles(rootEl: HTMLElement): void {
+  if (typeof document === 'undefined') return;
+  const rootNode = rootEl.getRootNode();
+  const host = rootNode instanceof ShadowRoot ? rootNode : document.head;
+  if (!host || host.querySelector('style[data-pt-base-styles="true"]')) return;
+  const styleEl = document.createElement('style');
+  styleEl.setAttribute('data-pt-base-styles', 'true');
+  styleEl.textContent = BASE_STYLE_CSS;
+  host.appendChild(styleEl);
+}
+
 /** Creates and wires the standalone Table DOM skeleton with accessibility roles and fallback tokens. */
 export function createTableDomScaffold(messages: ResolvedTableMessages): TableDomScaffold {
   const rootEl = document.createElement('div');
@@ -39,26 +88,34 @@ export function createTableDomScaffold(messages: ResolvedTableMessages): TableDo
   rootEl.style.display = 'flex';
   rootEl.style.flexDirection = 'column';
   rootEl.style.width = '100%';
+  rootEl.style.maxWidth = '100%';
+  rootEl.style.minWidth = '0';
   rootEl.style.height = '100%';
   rootEl.style.minHeight = '0';
+  rootEl.style.boxSizing = 'border-box';
   rootEl.style.fontFamily = 'var(--pd-font-family, inherit)';
   rootEl.style.color = 'var(--pd-text, #0f172a)';
 
   const controlsEl = document.createElement('div');
+  controlsEl.className = 'pt-table-controls';
   controlsEl.style.display = 'flex';
   controlsEl.style.alignItems = 'center';
   controlsEl.style.justifyContent = 'space-between';
   controlsEl.style.flexWrap = 'wrap';
+  controlsEl.style.minWidth = '0';
+  controlsEl.style.maxWidth = '100%';
+  controlsEl.style.boxSizing = 'border-box';
   controlsEl.style.gap = '8px';
   controlsEl.style.paddingBottom = '8px';
 
   const groupPanelEl = document.createElement('div');
   groupPanelEl.style.cssText =
-    'display:none;align-items:center;flex-wrap:wrap;gap:6px;padding:6px 10px;margin-bottom:6px;border-radius:6px;border:1px dashed var(--pd-border, #cbd5e1);background:var(--pd-surface-subtle, #f8fafc);font-size:12px';
+    'display:none;align-items:center;flex-wrap:wrap;min-width:0;max-width:100%;box-sizing:border-box;gap:6px;padding:6px 10px;margin-bottom:6px;border-radius:6px;border:1px dashed var(--pd-border, #cbd5e1);background:var(--pd-surface-subtle, #f8fafc);font-size:12px';
 
   const filterChipsEl = document.createElement('div');
+  filterChipsEl.setAttribute('data-pt-filter-chips', 'true');
   filterChipsEl.style.cssText =
-    'display:none;align-items:center;flex-wrap:wrap;gap:6px;padding-bottom:6px';
+    'display:none;align-items:center;flex-wrap:wrap;min-width:0;max-width:100%;box-sizing:border-box;gap:6px;padding-bottom:6px';
 
   const pivotPanelEl = document.createElement('div');
   pivotPanelEl.style.display = 'none';
@@ -208,6 +265,9 @@ export function createTableDomScaffold(messages: ResolvedTableMessages): TableDo
   remoteBannerEl.style.display = 'none';
   remoteBannerEl.style.alignItems = 'center';
   remoteBannerEl.style.justifyContent = 'space-between';
+  remoteBannerEl.style.flexWrap = 'wrap';
+  remoteBannerEl.style.minWidth = '0';
+  remoteBannerEl.style.maxWidth = '100%';
   remoteBannerEl.style.gap = '8px';
   remoteBannerEl.style.padding = '6px 10px';
   remoteBannerEl.style.marginBottom = '6px';
@@ -222,6 +282,9 @@ export function createTableDomScaffold(messages: ResolvedTableMessages): TableDo
   paginationEl.style.display = 'none';
   paginationEl.style.alignItems = 'center';
   paginationEl.style.justifyContent = 'space-between';
+  paginationEl.style.flexWrap = 'wrap';
+  paginationEl.style.minWidth = '0';
+  paginationEl.style.maxWidth = '100%';
   paginationEl.style.gap = '10px';
   paginationEl.style.paddingTop = '8px';
   paginationEl.style.fontSize = '12px';

@@ -5,7 +5,7 @@ import { attachCellRangeDrag } from './pointer-range.js';
 import { normalizePivotConfig } from './pivot-panel.js';
 import { RemoteRowModel } from './remote-row-model.js';
 import { serializeRemoteQueryParams } from './remote-view.js';
-import { createTableDomScaffold } from './table-dom-scaffold.js';
+import { createTableDomScaffold, ensureTableBaseStyles } from './table-dom-scaffold.js';
 import {
   addTableRow,
   applyTableTransaction,
@@ -248,6 +248,7 @@ export class Table {
       });
     }
     container.appendChild(this.rt.dom.rootEl);
+    ensureTableBaseStyles(this.rt.dom.rootEl);
     this.rt.dom.scrollerEl.addEventListener('scroll', this.handleScroll, { passive: true });
     this.rt.dom.scrollerEl.addEventListener('keydown', this.handleKeyDown);
     this.rt.dom.scrollerEl.addEventListener('paste', this.handlePaste);

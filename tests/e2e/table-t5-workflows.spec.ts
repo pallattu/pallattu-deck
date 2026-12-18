@@ -1491,4 +1491,286 @@ test.describe('Pallattu Table T5 workflows', () => {
     expect(out.csv).toContain('-85');
     expect(out.xlsxHeaderOk).toBe(true);
   });
+
+  test('T5.10: narrow 320/390px and 200% zoom layouts, LTR/RTL, focus rings, and single-pointer drag alternatives', async ({
+    page,
+  }) => {
+    const errors: string[] = [];
+    page.on('console', (msg) => {
+      if (msg.type() === 'error') errors.push(msg.text());
+    });
+    page.on('pageerror', (err) => errors.push(err.message));
+
+    await page.goto(ADAPTERS_HARNESS_URL);
+
+    const viewports = [
+      { width: 320, height: 640, dir: 'ltr' as const, zoom200: false },
+      { width: 390, height: 844, dir: 'ltr' as const, zoom200: false },
+      { width: 320, height: 640, dir: 'rtl' as const, zoom200: false },
+      { width: 320, height: 640, dir: 'ltr' as const, zoom200: true },
+    ];
+
+    try {
+      for (const vp of viewports) {
+        await page.setViewportSize({ width: vp.width, height: vp.height });
+        await page.evaluate(
+          async ({ dir, zoom200 }) => {
+            document.documentElement.dir = dir;
+            document.documentElement.style.fontSize = zoom200 ? '200%' : '';
+            document.body.style.margin = '0';
+            document.body.style.padding = '0';
+
+            const prevTable = (window as unknown as { __t510Table?: { destroy?: () => void } }).__t510Table;
+            prevTable?.destroy?.();
+
+            const { Table } = await import('/packages/table/src/index.ts');
+            let host = document.getElementById('t510-host');
+            if (!host) {
+              host = document.createElement('div');
+              host.id = 't510-host';
+              document.body.appendChild(host);
+            }
+            host.innerHTML = '';
+            host.style.width = '100%';
+            host.style.maxWidth = '100%';
+            host.style.boxSizing = 'border-box';
+
+            const rows = Array.from({ length: 12 }, (_, idx) => ({
+              id: `R-${idx + 1}`,
+              region: idx % 2 === 0 ? 'North America' : 'Europe West',
+              owner: `Owner ${idx + 1}`,
+              amount: (idx + 1) * 250,
+              notes: `Detailed operational note ${idx + 1}`,
+            }));
+
+            const table = new Table(host, {
+              rows,
+              rowKey: 'id',
+              dir,
+              columns: [
+                { key: 'id', label: 'ID', width: 120, sortable: true },
+                { key: 'region', label: 'Region', width: 160, sortable: true },
+                { key: 'owner', label: 'Account Owner', width: 180, sortable: true, editable: true },
+                { key: 'amount', label: 'Revenue Amount', width: 160, sortable: true, editable: true },
+                { key: 'notes', label: 'Operational Notes', width: 220, sortable: true },
+              ],
+              height: 300,
+              searchable: true,
+              findable: true,
+              columnFilters: true,
+              filterPopovers: true,
+              headerMenus: true,
+              groupPanel: true,
+              groupBy: ['region'],
+              groupDefaultExpanded: -1,
+              pagination: { pageSize: 5 },
+              initialState: {
+                columnFilters: {
+                  region: { type: 'text', operator: 'eq', value: 'North America' },
+                },
+              },
+              editable: true,
+              editMode: 'batch',
+            });
+            (window as unknown as { __t510Table?: { destroy?: () => void } }).__t510Table = table;
+            table.startCellEdit('R-1', 'owner');
+            const editInput = host.querySelector<HTMLInputElement>('[data-pt-row-key="R-1"] input');
+            if (editInput) {
+              editInput.value = 'Owner Updated';
+              editInput.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+            }
+          },
+          { dir: vp.dir, zoom200: vp.zoom200 },
+        );
+
+        const layoutAudit = await page.evaluate((vw) => {
+          const root = document.querySelector('.pt-table-root') as HTMLElement | null;
+          const scroller = document.querySelector('.pt-table-scroller') as HTMLElement | null;
+          const controls = document.querySelector('.pt-table-controls') as HTMLElement | null;
+          const groupPanel = document.querySelector('[data-pt-group-panel="true"]') as HTMLElement | null;
+          const chips = document.querySelector('[data-pt-filter-chips="true"]') as HTMLElement | null;
+          const pagination = document.querySelector('[data-pt-pagination="true"]') as HTMLElement | null;
+          const draftBar = document.querySelector('[data-pt-draft-bar="true"]') as HTMLElement | null;
+          const saveBtn = document.querySelector('[data-pt-draft-save="true"]') as HTMLElement | null;
+          if (!root || !scroller || !controls || !groupPanel || !chips || !pagination || !draftBar || !saveBtn) {
+            return { missing: true };
+          }
+          const outsideScroller =
+            !scroller.contains(controls) &&
+            !scroller.contains(groupPanel) &&
+            !scroller.contains(chips) &&
+            !scroller.contains(pagination) &&
+            !scroller.contains(draftBar) &&
+            !scroller.contains(saveBtn);
+
+          const checkWithin = (el: HTMLElement) => {
+            const r = el.getBoundingClientRect();
+            return r.left >= -1 && r.right <= vw + 1;
+          };
+
+          const buttons = Array.from(
+            root.querySelectorAll(
+              '.pt-table-controls button, .pt-table-controls summary, [data-pt-pagination] button, [data-pt-filter-chips] button, [data-pt-group-panel] button, [data-pt-draft-bar] button',
+            ),
+          ) as HTMLElement[];
+          const undersized = buttons
+            .filter((b) => b.offsetParent !== null)
+            .map((b) => {
+              const r = b.getBoundingClientRect();
+              return { text: b.textContent?.trim() || b.getAttribute('aria-label') || '', w: r.width, h: r.height };
+            })
+            .filter((m) => m.w < 23.5 || m.h < 23.5);
+
+          return {
+            missing: false,
+            outsideScroller,
+            scrollerOverflowsX: scroller.scrollWidth > scroller.clientWidth,
+            rootOk: checkWithin(root),
+            controlsOk: checkWithin(controls),
+            groupPanelOk: checkWithin(groupPanel),
+            chipsOk: checkWithin(chips),
+            paginationOk: checkWithin(pagination),
+            saveBtnOk: checkWithin(saveBtn),
+            undersized,
+          };
+        }, vp.width);
+
+        expect(layoutAudit.missing).toBe(false);
+        expect(layoutAudit.outsideScroller).toBe(true);
+        expect(layoutAudit.scrollerOverflowsX).toBe(true);
+        expect(layoutAudit.rootOk).toBe(true);
+        expect(layoutAudit.controlsOk).toBe(true);
+        expect(layoutAudit.groupPanelOk).toBe(true);
+        expect(layoutAudit.chipsOk).toBe(true);
+        expect(layoutAudit.paginationOk).toBe(true);
+        expect(layoutAudit.saveBtnOk).toBe(true);
+        expect(layoutAudit.undersized).toEqual([]);
+
+        // Open Columns menu & check viewport bounds + button targets
+        const colSummary = page.locator('.pt-table-controls summary');
+        await colSummary.click();
+        const colMenuAudit = await page.evaluate((vw) => {
+          const menu = document.querySelector('[data-pt-columns-menu="true"]') as HTMLElement | null;
+          if (!menu) return { open: false, within: false, undersized: [] as string[] };
+          const r = menu.getBoundingClientRect();
+          const btns = Array.from(menu.querySelectorAll('button')).map((b) => {
+            const br = b.getBoundingClientRect();
+            return { label: b.getAttribute('aria-label') || b.textContent || '', w: br.width, h: br.height };
+          });
+          return {
+            open: true,
+            within: r.left >= 0 && r.right <= vw + 1 && r.top >= 0 && r.bottom <= window.innerHeight + 1,
+            undersized: btns.filter((b) => b.w < 23.5 || b.h < 23.5).map((b) => `${b.label}:${b.w}x${b.h}`),
+          };
+        }, vp.width);
+        expect(colMenuAudit.open).toBe(true);
+        expect(colMenuAudit.within).toBe(true);
+        expect(colMenuAudit.undersized).toEqual([]);
+        await colSummary.click();
+
+        // Open Header menu on rightmost visible header and verify viewport clamping
+        await page.locator('[data-pt-header-menu-btn]').first().click();
+        const headerMenuBounds = await page.evaluate((vw) => {
+          const menu = document.querySelector('[data-pt-header-menu]') as HTMLElement | null;
+          if (!menu) return { open: false, within: false };
+          const r = menu.getBoundingClientRect();
+          return {
+            open: true,
+            within: r.left >= 0 && r.right <= vw + 1 && r.top >= 0 && r.bottom <= window.innerHeight + 1,
+          };
+        }, vp.width);
+        expect(headerMenuBounds.open).toBe(true);
+        expect(headerMenuBounds.within).toBe(true);
+
+        // Close header menu via Escape and verify filter popover clamps within viewport
+        await page.keyboard.press('Escape');
+        await page.locator('[data-pt-filter-popover-btn]').first().click();
+        const filterBounds = await page.evaluate((vw) => {
+          const pop = document.querySelector('[data-pt-filter-popover]') as HTMLElement | null;
+          if (!pop) return { open: false, within: false };
+          const r = pop.getBoundingClientRect();
+          return {
+            open: true,
+            within: r.left >= 0 && r.right <= vw + 1 && r.top >= 0 && r.bottom <= window.innerHeight + 1,
+          };
+        }, vp.width);
+        expect(filterBounds.open).toBe(true);
+        expect(filterBounds.within).toBe(true);
+        await page.keyboard.press('Escape');
+      }
+
+      // Single-pointer drag alternatives + visible keyboard focus verification at 320px
+      await page.setViewportSize({ width: 320, height: 640 });
+      await page.evaluate(() => {
+        document.documentElement.dir = 'ltr';
+        document.documentElement.style.fontSize = '';
+      });
+
+      const saveBtn = page.locator('[data-pt-draft-save="true"]');
+      await saveBtn.focus();
+      await page.keyboard.press('Tab');
+      const focusInfo = await page.evaluate(() => {
+        const active = document.activeElement as HTMLElement | null;
+        if (!active) return { tag: '', outlineStyle: '', outlineWidth: '0px', matchesFocusVisible: false };
+        const style = window.getComputedStyle(active);
+        return {
+          tag: active.tagName,
+          outlineStyle: style.outlineStyle,
+          outlineWidth: style.outlineWidth,
+          matchesFocusVisible: active.matches(':focus-visible'),
+        };
+      });
+      expect(focusInfo.matchesFocusVisible).toBe(true);
+      expect(focusInfo.outlineStyle).not.toBe('none');
+      expect(Number.parseFloat(focusInfo.outlineWidth)).toBeGreaterThanOrEqual(1);
+
+      const widthBefore = await page.evaluate(() => {
+        const cell = document.querySelector('[data-pt-header-col-key="id"]') as HTMLElement | null;
+        return cell ? cell.getBoundingClientRect().width : 0;
+      });
+      await page.locator('[data-pt-header-menu-btn="id"]').click();
+      await page.locator('[data-pt-header-menu-item="widen-col"]').click();
+      const widthAfterWiden = await page.evaluate(() => {
+        const cell = document.querySelector('[data-pt-header-col-key="id"]') as HTMLElement | null;
+        return cell ? cell.getBoundingClientRect().width : 0;
+      });
+      expect(widthAfterWiden).toBeGreaterThan(widthBefore);
+
+      await page.locator('[data-pt-header-menu-btn="id"]').click();
+      await page.locator('[data-pt-header-menu-item="narrow-col"]').click();
+      const widthAfterNarrow = await page.evaluate(() => {
+        const cell = document.querySelector('[data-pt-header-col-key="id"]') as HTMLElement | null;
+        return cell ? cell.getBoundingClientRect().width : 0;
+      });
+      expect(widthAfterNarrow).toBeLessThan(widthAfterWiden);
+
+      // Move column later without pointer drag
+      const orderBeforeMove = await page.evaluate(() =>
+        Array.from(document.querySelectorAll('[data-pt-header-col-key]')).map((el) =>
+          el.getAttribute('data-pt-header-col-key'),
+        ),
+      );
+      await page.locator('[data-pt-header-menu-btn="id"]').click();
+      await page.locator('[data-pt-header-menu-item="move-col-next"]').click();
+      const orderAfterMove = await page.evaluate(() =>
+        Array.from(document.querySelectorAll('[data-pt-header-col-key]')).map((el) =>
+          el.getAttribute('data-pt-header-col-key'),
+        ),
+      );
+      expect(orderAfterMove.indexOf('id')).toBeGreaterThan(orderBeforeMove.indexOf('id'));
+
+      // Toggle grouping without dragging to group dropzone
+      await page.locator('[data-pt-header-menu-btn="owner"]').click();
+      await page.locator('[data-pt-header-menu-item="toggle-group"]').click();
+      await expect(page.locator('[data-pt-group-pill="owner"]')).toBeVisible();
+    } finally {
+      await page.evaluate(() => {
+        document.documentElement.dir = 'ltr';
+        document.documentElement.style.fontSize = '';
+      });
+      await page.setViewportSize({ width: 1280, height: 720 });
+    }
+
+    expect(errors).toEqual([]);
+  });
 });

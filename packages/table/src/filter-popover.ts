@@ -1,4 +1,5 @@
 import type { ResolvedTableMessages } from './messages.js';
+import { clampViewportPopupPosition, reclampMountedPopupElement } from './popup-position.js';
 import { collectDistinctColumnValues, getTableCellValue } from './row-model.js';
 import type {
   TableColumn,
@@ -95,18 +96,28 @@ export function openColumnFilterPopover(
   dialog.setAttribute('aria-label', messages.filterPopoverLabel(colLabel));
   dialog.dataset.ptFilterPopover = column.key;
 
-  const rect = anchorEl.getBoundingClientRect();
-  const maxLeft = Math.max(8, (typeof window !== 'undefined' ? window.innerWidth : 1024) - 290);
-  const left = Math.min(Math.max(8, rect.left), maxLeft);
-  const top = Math.min(rect.bottom + 4, (typeof window !== 'undefined' ? window.innerHeight : 768) - 340);
+  const vw = typeof window !== 'undefined' ? window.innerWidth : 1024;
+  const vh = typeof window !== 'undefined' ? window.innerHeight : 768;
+  const rtl = anchorEl.closest('[dir]')?.getAttribute('dir') === 'rtl';
+  const pos = clampViewportPopupPosition({
+    anchorRect: anchorEl.getBoundingClientRect(),
+    preferredWidth: 276,
+    preferredHeight: 360,
+    viewportWidth: vw,
+    viewportHeight: vh,
+    dir: rtl ? 'rtl' : 'ltr',
+  });
+  if (rtl) dialog.dir = 'rtl';
   dialog.style.cssText = [
     'position:fixed',
-    `left:${left}px`,
-    `top:${Math.max(8, top)}px`,
+    `left:${pos.left}px`,
+    `top:${pos.top}px`,
     'z-index:70',
-    'width:276px',
-    'max-height:360px',
+    `width:${Math.min(276, pos.maxWidth)}px`,
+    `max-width:${pos.maxWidth}px`,
+    `max-height:${Math.min(360, pos.maxHeight)}px`,
     'overflow:auto',
+    'box-sizing:border-box',
     'padding:10px',
     'border-radius:8px',
     'border:1px solid var(--pd-border, #cbd5e1)',
@@ -665,6 +676,10 @@ export function openColumnFilterPopover(
   window.addEventListener('keydown', onKeyDown);
 
   document.body.appendChild(dialog);
+  reclampMountedPopupElement(dialog, {
+    anchorRect: anchorEl.getBoundingClientRect(),
+    dir: rtl ? 'rtl' : 'ltr',
+  });
   if (showValuesTab && activeTab === 'values') valueSearch.focus();
   else opSelect.focus();
 
@@ -727,6 +742,8 @@ export function renderActiveFilterChips(
       'align-items:center',
       'gap:4px',
       'padding:2px 8px',
+      'max-width:100%',
+      'box-sizing:border-box',
       'border-radius:999px',
       'font-size:11px',
       'border:1px solid var(--pd-border, #cbd5e1)',
@@ -740,7 +757,8 @@ export function renderActiveFilterChips(
     btn.dataset.ptRemoveFilterChip = keyAttr;
     btn.setAttribute('aria-label', `${params.messages.removeCondition} ${label}`);
     btn.textContent = '×';
-    btn.style.cssText = 'border:none;background:transparent;color:inherit;cursor:pointer;padding:0 2px;font-size:13px;line-height:1';
+    btn.style.cssText =
+      'border:none;background:transparent;color:inherit;cursor:pointer;padding:2px 4px;min-width:24px;min-height:24px;display:inline-flex;align-items:center;justify-content:center;font-size:13px;line-height:1';
     btn.addEventListener('click', onRemove);
     chip.append(txt, btn);
     containerEl.appendChild(chip);

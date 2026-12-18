@@ -1,4 +1,5 @@
 import type { ResolvedTableMessages } from './messages.js';
+import { clampViewportPopupPosition, reclampMountedPopupElement } from './popup-position.js';
 import type { TableColumn, TablePinPosition, TableSort } from './types.js';
 
 export interface ColumnHeaderMenuParams {
@@ -8,10 +9,15 @@ export interface ColumnHeaderMenuParams {
   isGroupedBy: boolean;
   canGroup: boolean;
   canHide: boolean;
+  dir?: 'ltr' | 'rtl';
+  canMoveEarlier?: boolean;
+  canMoveLater?: boolean;
   messages: ResolvedTableMessages;
   onSort: (direction: 'asc' | 'desc' | null) => void;
   onPin: (pin: TablePinPosition) => void;
   onAutoSizeColumn: () => void;
+  onResizeColumn?: (deltaPx: number) => void;
+  onMoveColumn?: (direction: -1 | 1) => void;
   onFitAllColumns: () => void;
   onToggleGroup: () => void;
   onFilterColumn: () => void;
@@ -31,20 +37,30 @@ export function openColumnHeaderMenu(
   menu.setAttribute('role', 'menu');
   menu.setAttribute('aria-label', messages.headerMenuLabel(label));
   menu.dataset.ptHeaderMenu = column.key;
+  if (params.dir) menu.dir = params.dir;
 
-  const rect = anchorEl.getBoundingClientRect();
-  const posX = coords ? coords.x : rect.right - 170;
-  const posY = coords ? coords.y : rect.bottom + 4;
-  const maxLeft = Math.max(8, (typeof window !== 'undefined' ? window.innerWidth : 1024) - 200);
-  const left = Math.min(Math.max(8, posX), maxLeft);
-  const top = Math.min(Math.max(8, posY), (typeof window !== 'undefined' ? window.innerHeight : 768) - 280);
+  const vw = typeof window !== 'undefined' ? window.innerWidth : 1024;
+  const vh = typeof window !== 'undefined' ? window.innerHeight : 768;
+  const pos = clampViewportPopupPosition({
+    anchorRect: anchorEl.getBoundingClientRect(),
+    preferredWidth: 210,
+    preferredHeight: 320,
+    viewportWidth: vw,
+    viewportHeight: vh,
+    dir: params.dir ?? 'ltr',
+    coords,
+  });
 
   menu.style.cssText = [
     'position:fixed',
-    `left:${left}px`,
-    `top:${top}px`,
+    `left:${pos.left}px`,
+    `top:${pos.top}px`,
     'z-index:75',
-    'min-width:184px',
+    'min-width:176px',
+    `max-width:${pos.maxWidth}px`,
+    `max-height:${pos.maxHeight}px`,
+    'overflow-y:auto',
+    'box-sizing:border-box',
     'padding:4px',
     'border-radius:6px',
     'border:1px solid var(--pd-border, #cbd5e1)',
@@ -87,6 +103,24 @@ export function openColumnHeaderMenu(
     }
   }
   items.push({ id: 'autosize-col', text: messages.autoSizeColumn, action: params.onAutoSizeColumn });
+  if (params.onResizeColumn) {
+    items.push({ id: 'widen-col', text: messages.widenColumn, action: () => params.onResizeColumn!(32) });
+    items.push({ id: 'narrow-col', text: messages.narrowColumn, action: () => params.onResizeColumn!(-32) });
+  }
+  if (!column.lockPosition && params.onMoveColumn) {
+    items.push({
+      id: 'move-col-prev',
+      text: messages.moveColumnEarlier,
+      disabled: params.canMoveEarlier === false,
+      action: () => params.onMoveColumn!(-1),
+    });
+    items.push({
+      id: 'move-col-next',
+      text: messages.moveColumnLater,
+      disabled: params.canMoveLater === false,
+      action: () => params.onMoveColumn!(1),
+    });
+  }
   items.push({ id: 'fit-all', text: messages.fitToContent, action: params.onFitAllColumns });
   if (params.canGroup) {
     items.push({
@@ -155,6 +189,11 @@ export function openColumnHeaderMenu(
   window.addEventListener('mousedown', onOutside);
   window.addEventListener('keydown', onKeyDown);
   document.body.appendChild(menu);
+  reclampMountedPopupElement(menu, {
+    anchorRect: anchorEl.getBoundingClientRect(),
+    dir: params.dir ?? 'ltr',
+    coords,
+  });
   buttons.find((b) => !b.disabled)?.focus();
   return { menuEl: menu, close: () => close(false) };
 }

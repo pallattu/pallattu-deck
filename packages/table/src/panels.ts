@@ -51,7 +51,7 @@ export function renderGroupPanel(
       const pill = document.createElement('span');
       pill.dataset.ptGroupPill = fieldKey;
       pill.style.cssText =
-        'display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:999px;font-size:12px;border:1px solid var(--pd-border, #cbd5e1);background:var(--pd-surface, #ffffff);color:var(--pd-text, #0f172a)';
+        'display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:999px;font-size:12px;border:1px solid var(--pd-border, #cbd5e1);background:var(--pd-surface, #ffffff);color:var(--pd-text, #0f172a);max-width:100%;box-sizing:border-box;flex-wrap:wrap';
       const txt = document.createElement('span');
       txt.textContent = label;
       pill.appendChild(txt);
@@ -61,7 +61,8 @@ export function renderGroupPanel(
         leftBtn.type = 'button';
         leftBtn.textContent = '‹';
         leftBtn.setAttribute('aria-label', params.messages.moveColumnLeft(label));
-        leftBtn.style.cssText = 'border:none;background:transparent;color:inherit;cursor:pointer;padding:0 2px';
+        leftBtn.style.cssText =
+          'border:none;background:transparent;color:inherit;cursor:pointer;padding:0 2px;min-width:24px;min-height:24px;display:inline-flex;align-items:center;justify-content:center';
         leftBtn.addEventListener('click', () => {
           const next = [...activeFields];
           [next[idx - 1], next[idx]] = [next[idx]!, next[idx - 1]!];
@@ -75,7 +76,8 @@ export function renderGroupPanel(
         rightBtn.type = 'button';
         rightBtn.textContent = '›';
         rightBtn.setAttribute('aria-label', params.messages.moveColumnRight(label));
-        rightBtn.style.cssText = 'border:none;background:transparent;color:inherit;cursor:pointer;padding:0 2px';
+        rightBtn.style.cssText =
+          'border:none;background:transparent;color:inherit;cursor:pointer;padding:0 2px;min-width:24px;min-height:24px;display:inline-flex;align-items:center;justify-content:center';
         rightBtn.addEventListener('click', () => {
           const next = [...activeFields];
           [next[idx], next[idx + 1]] = [next[idx + 1]!, next[idx]!];
@@ -89,7 +91,8 @@ export function renderGroupPanel(
       remBtn.dataset.ptRemoveGroup = fieldKey;
       remBtn.textContent = '×';
       remBtn.setAttribute('aria-label', params.messages.removeGroupField(label));
-      remBtn.style.cssText = 'border:none;background:transparent;color:inherit;cursor:pointer;padding:0 2px;font-size:13px';
+      remBtn.style.cssText =
+        'border:none;background:transparent;color:inherit;cursor:pointer;padding:0 2px;font-size:13px;min-width:24px;min-height:24px;display:inline-flex;align-items:center;justify-content:center';
       remBtn.addEventListener('click', () => {
         params.onSetGroupBy(activeFields.filter((f) => f !== fieldKey));
       });
