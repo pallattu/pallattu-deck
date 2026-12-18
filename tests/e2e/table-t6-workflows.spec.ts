@@ -186,4 +186,193 @@ test.describe('Pallattu Table T6 workflows', () => {
     });
     expect(errors).toEqual([]);
   });
+
+  test('T6.2: resolves concurrent disjoint, same-field, and deleted-record save conflicts via revision tracking', async ({
+    page,
+  }) => {
+    const errors: string[] = [];
+    page.on('console', (msg) => {
+      if (msg.type() === 'error') errors.push(msg.text());
+    });
+    page.on('pageerror', (err) => errors.push(err.message));
+
+    await page.goto(ADAPTERS_HARNESS_URL);
+
+    await page.evaluate(async () => {
+      const { Table } = await import('/packages/table/src/index.ts');
+      const host = document.createElement('div');
+      host.id = 't62-host';
+      host.style.cssText = 'height:280px;width:680px;';
+      document.body.appendChild(host);
+
+      const serverRecords = new Map<string, Record<string, unknown>>([
+        ['R1', { id: 'R1', owner: 'Alice', amount: 100, notes: 'Original note', version: 1 }],
+        ['R2', { id: 'R2', owner: 'Bob', amount: 200, notes: 'Keep note', version: 1 }],
+      ]);
+      // Concurrent changes already committed on server while user is editing v1:
+      // R1 gets disjoint server update on notes (v2), while R2 gets deleted on server.
+      const concurrentServerView = new Map<string, Record<string, unknown> | null>([
+        ['R1', { id: 'R1', owner: 'Alice', amount: 100, notes: 'Server disjoint note', version: 2 }],
+        ['R2', null],
+      ]);
+
+      const table = new Table(host, {
+        rows: [
+          { ...serverRecords.get('R1')! },
+          { ...serverRecords.get('R2')! },
+        ],
+        rowKey: 'id',
+        rowRevision: 'version',
+        editable: true,
+        editMode: 'batch',
+        columns: [
+          { key: 'id', label: 'ID', width: 60 },
+          { key: 'owner', label: 'Owner', width: 130, editable: true },
+          { key: 'amount', label: 'Amount', width: 110, editor: 'number', editable: true },
+          { key: 'notes', label: 'Notes', width: 180, editable: true },
+          { key: 'version', label: 'Rev', width: 70 },
+        ],
+        onSaveDrafts: async (drafts) => {
+          const conflicts: Array<{
+            rowKey: string;
+            latestRevision?: number;
+            latestRow?: Record<string, unknown>;
+            deleted?: boolean;
+            message?: string;
+          }> = [];
+          const acceptedRowKeys: string[] = [];
+          const acceptedRevisions: Record<string, number> = {};
+
+          const byRow = new Map<string, typeof drafts>();
+          for (const d of drafts) {
+            const list = byRow.get(d.rowKey) ?? [];
+            list.push(d);
+            byRow.set(d.rowKey, list);
+          }
+
+          for (const [rk, list] of byRow.entries()) {
+            const srv = concurrentServerView.get(rk) ?? null;
+            const baseRev = list[0]?.baseRevision;
+            if (!srv) {
+              conflicts.push({ rowKey: rk, deleted: true, message: `${rk} deleted concurrently` });
+              continue;
+            }
+            if (baseRev !== srv.version) {
+              conflicts.push({
+                rowKey: rk,
+                latestRevision: srv.version as number,
+                latestRow: { ...srv },
+                message: `Stale version on ${rk}`,
+              });
+              continue;
+            }
+            const nextVersion = Number(srv.version) + 1;
+            const nextSrv = { ...srv, version: nextVersion };
+            for (const d of list) nextSrv[d.columnKey] = d.draftValue;
+            concurrentServerView.set(rk, nextSrv);
+            acceptedRowKeys.push(rk);
+            acceptedRevisions[rk] = nextVersion;
+          }
+
+          return { acceptedRowKeys, acceptedRevisions, conflicts };
+        },
+      });
+      (window as unknown as { __t62?: unknown; __t62Server?: unknown }).__t62 = table;
+      (window as unknown as { __t62Server?: unknown }).__t62Server = concurrentServerView;
+
+      // User edits R1.amount (disjoint from R1.notes) and R2.owner (deleted row)
+      table.startCellEdit('R1', 'amount');
+      let inp = host.querySelector<HTMLInputElement>('[data-pt-row-key="R1"] input')!;
+      inp.value = '450';
+      inp.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+
+      table.startCellEdit('R2', 'owner');
+      inp = host.querySelector<HTMLInputElement>('[data-pt-row-key="R2"] input')!;
+      inp.value = 'Bob Stale';
+      inp.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    });
+
+    // Save drafts -> opens conflict dialog showing R1 disjoint conflict and R2 deleted conflict
+    await page.locator('[data-pt-draft-save="true"]').click();
+    const dialog = page.locator('[data-pt-conflict-dialog="true"]');
+    await expect(dialog).toBeVisible();
+    await expect(dialog.locator('[data-pt-conflict-row="R1"] [data-pt-conflict-revision]')).toContainText('1 -> 2');
+    await expect(dialog.locator('[data-pt-conflict-row="R1"] [data-pt-conflict-field="amount"] [data-pt-conflict-kind]')).toContainText('Local change');
+    await expect(dialog.locator('[data-pt-conflict-row="R1"] [data-pt-conflict-field="notes"] [data-pt-conflict-kind]')).toContainText('Server update');
+    await expect(dialog.locator('[data-pt-conflict-row="R2"] [data-pt-conflict-deleted-banner]')).toBeVisible();
+
+    // Test Escape closes dialog while Resolve conflicts button stays reachable in draft bar
+    await page.keyboard.press('Escape');
+    await expect(dialog).toHaveCount(0);
+    await expect(page.locator('[data-pt-draft-resolve-conflicts="true"]')).toBeVisible();
+    await page.locator('[data-pt-draft-resolve-conflicts="true"]').click();
+    await expect(dialog).toBeVisible();
+
+    // Apply & retry save -> R1 keeps amount=450 & accepts server note (saving at v3), R2 deleted record removed
+    await dialog.locator('[data-pt-conflict-retry="true"]').click();
+    await expect(dialog).toHaveCount(0);
+
+    const afterDisjoint = await page.evaluate(() => {
+      const t = (window as unknown as {
+        __t62: {
+          getRows: () => Array<{ id: string; amount: number; notes: string; version: number }>;
+          getDraftChanges: () => unknown[];
+          getSaveConflicts: () => unknown[];
+        };
+      }).__t62;
+      return {
+        rows: t.getRows(),
+        draftCount: t.getDraftChanges().length,
+        conflictCount: t.getSaveConflicts().length,
+      };
+    });
+    expect(afterDisjoint.draftCount).toBe(0);
+    expect(afterDisjoint.conflictCount).toBe(0);
+    expect(afterDisjoint.rows).toEqual([
+      { id: 'R1', owner: 'Alice', amount: 450, notes: 'Server disjoint note', version: 3 },
+    ]);
+
+    // Same-field conflict: server updates R1.owner to 'Alice v4' while user edits R1.owner to 'Alice Override'
+    await page.evaluate(() => {
+      const t = (window as unknown as {
+        __t62: { startCellEdit: (rk: string, ck: string) => boolean };
+      }).__t62;
+      const srv = (window as unknown as {
+        __t62Server: Map<string, Record<string, unknown>>;
+      }).__t62Server;
+      srv.set('R1', { id: 'R1', owner: 'Alice v4', amount: 450, notes: 'Server disjoint note', version: 4 });
+      t.startCellEdit('R1', 'owner');
+      const inp = document.querySelector<HTMLInputElement>('#t62-host [data-pt-row-key="R1"] input')!;
+      inp.value = 'Alice Override';
+      inp.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    });
+
+    await page.locator('[data-pt-draft-save="true"]').click();
+    await expect(dialog).toBeVisible();
+    await expect(dialog.locator('[data-pt-conflict-row="R1"] [data-pt-conflict-field="owner"]')).toContainText('Alice');
+    await expect(dialog.locator('[data-pt-conflict-row="R1"] [data-pt-conflict-field="owner"]')).toContainText('Alice Override');
+    await expect(dialog.locator('[data-pt-conflict-row="R1"] [data-pt-conflict-field="owner"]')).toContainText('Alice v4');
+
+    // Choose "Keep mine" on same-field conflict and retry save -> host accepts v4 -> v5
+    await dialog.locator('[data-pt-conflict-row="R1"] [data-pt-conflict-field="owner"] [data-pt-conflict-choice="keep-local"]').click();
+    await dialog.locator('[data-pt-conflict-retry="true"]').click();
+    await expect(dialog).toHaveCount(0);
+
+    const finalRows = await page.evaluate(() => {
+      const t = (window as unknown as {
+        __t62: { getRows: () => Array<{ id: string; owner: string; version: number }> };
+      }).__t62;
+      return t.getRows();
+    });
+    expect(finalRows).toEqual([
+      {
+        id: 'R1',
+        owner: 'Alice Override',
+        amount: 450,
+        notes: 'Server disjoint note',
+        version: 5,
+      },
+    ]);
+    expect(errors).toEqual([]);
+  });
 });

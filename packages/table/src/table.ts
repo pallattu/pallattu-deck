@@ -1,10 +1,12 @@
 import { AsyncTransactionBatcher } from './async-transactions.js';
+import { getTableRowRevision } from './conflict-resolution.js';
 import { EditHistoryStack } from './edit-engine.js';
 import { resolveTableMessages, type ResolvedTableMessages } from './messages.js';
 import { attachCellRangeDrag } from './pointer-range.js';
 import { normalizePivotConfig } from './pivot-panel.js';
 import { RemoteRowModel } from './remote-row-model.js';
 import { serializeRemoteQueryParams } from './remote-view.js';
+import { getTableRowKey } from './row-model.js';
 import { createTableDomScaffold, ensureTableBaseStyles } from './table-dom-scaffold.js';
 import {
   addTableRow,
@@ -13,6 +15,7 @@ import {
   cancelTableCellEdit,
   cancelTableRowEdit,
   clearTableEditBanner,
+  closeTableConflictDialog,
   commitTableAsyncTransactionBatch,
   commitTableBulkRowEditChanges,
   commitTableCellChanges,
@@ -23,10 +26,12 @@ import {
   focusFirstInvalidTableCell,
   getInvalidTableDraftCells,
   getTableDraftChanges,
+  openTableConflictResolver,
   redoTableEdit,
   renderTableDraftBarUi,
   renderTableEditBannerUi,
   resetTableEditStateForDatasetReplacement,
+  resolveTableSaveConflicts,
   retryLastFailedTableEdit,
   saveTableDrafts,
   stageTableDraftChange,
@@ -183,6 +188,7 @@ import type {
   TableColumn,
   TableColumnFilter,
   TableConditionalFormatRule,
+  TableConflictResolutionChoice,
   TableCsvExportOptions,
   TableDraftCellChange,
   TableFilterExpression,
@@ -192,6 +198,7 @@ import type {
   TablePivotConfig,
   TablePrintExportOptions,
   TableRangeData,
+  TableRecordConflict,
   TableRow,
   TableRowTransaction,
   TableSelectionDescriptor,
@@ -415,6 +422,7 @@ export class Table {
       stageDraftChanges: (changes) => stageTableDraftChanges(this.rt, this.hooks, changes),
       saveDrafts: () => this.saveDrafts(),
       discardDrafts: () => this.discardDrafts(),
+      openConflictResolver: () => this.openConflictResolver(),
       startCellEdit: (rk, ck, ch) => this.startCellEdit(rk, ck, ch),
       cancelCellEdit: () => this.cancelCellEdit(),
       startRowEdit: (rk, ck) => this.startRowEdit(rk, ck),
@@ -800,6 +808,7 @@ export class Table {
     this.rt.fillDragCleanup?.();
     this.rt.fillDragCleanup = null;
     cancelTableBulkPreview(this.rt, this.hooks);
+    closeTableConflictDialog(this.rt, false);
     destroyActiveCellEditor(this.rt);
     runTableCellCleanups(this.rt);
     this.resizeObserver?.disconnect();
@@ -821,6 +830,23 @@ export class Table {
     return focusFirstInvalidTableCell(this.rt, this.hooks, options);
   }
   hasDraftChanges(): boolean { return this.rt.draftChanges.size > 0; }
+  getRowRevision(row: TableRow, rowKey?: string): string | number | null {
+    const resolvedKey = rowKey ?? getTableRowKey(this.rt.options, row, Math.max(0, this.rt.options.rows.indexOf(row)));
+    return getTableRowRevision(this.rt.options, row, resolvedKey);
+  }
+  getSaveConflicts(): TableRecordConflict[] {
+    return this.rt.pendingConflicts.map((c) => ({
+      ...c,
+      fields: c.fields.map((f) => ({ ...f })),
+    }));
+  }
+  openConflictResolver(): void { openTableConflictResolver(this.rt, this.hooks); }
+  resolveSaveConflicts(
+    resolutions?: Record<string, TableConflictResolutionChoice>,
+    retrySave = false
+  ) {
+    return resolveTableSaveConflicts(this.rt, this.hooks, resolutions, retrySave);
+  }
   discardDrafts(): void { discardTableDrafts(this.rt, this.hooks); }
   async saveDrafts() { return saveTableDrafts(this.rt, this.hooks); }
   startCellEdit(rowKey: string, columnKey: string, initialChar?: string): boolean {

@@ -294,6 +294,27 @@ export const defaultTableMessages = {
   bulkPreviewFixLabel: (rowKey: string, columnLabel: string) => `Fix proposed value for ${rowKey} ${columnLabel}`,
   bulkPreviewAnnounced: (applied: number, skipped: number) => `Applied ${applied} changes; skipped ${skipped}.`,
   bulkPreviewCancelled: 'Bulk change preview cancelled.',
+  resolveConflicts: 'Resolve conflicts',
+  conflictDialogTitle: 'Resolve concurrent edit conflicts',
+  conflictSummary: (records: number) => `${records} record${records === 1 ? '' : 's'} changed by another update since you started editing.`,
+  conflictOriginal: 'Original',
+  conflictLocal: 'Your edit',
+  conflictLatest: 'Latest',
+  conflictKeepMine: 'Keep mine',
+  conflictUseLatest: 'Use latest',
+  conflictDeletedBanner: 'This record was deleted on the server.',
+  conflictDiscardDeleted: 'Discard local changes and remove record',
+  conflictRecreateDeleted: 'Retry saving local values',
+  conflictApplyAndRetry: 'Apply & retry save',
+  conflictApplyOnly: 'Apply choices',
+  conflictSameField: 'Same-field conflict',
+  conflictDisjointLocal: 'Local change',
+  conflictDisjointRemote: 'Server update',
+  conflictDeletedTag: 'Deleted on server',
+  conflictDetectedStatus: (conflictCount: number, savedCount: number) =>
+    savedCount > 0
+      ? `Saved ${savedCount} records; ${conflictCount} concurrent conflict${conflictCount === 1 ? '' : 's'} need resolution.`
+      : `${conflictCount} concurrent save conflict${conflictCount === 1 ? '' : 's'} detected.`,
 } as const;
 
 export type ResolvedTableMessages = { [Key in keyof typeof defaultTableMessages]: typeof defaultTableMessages[Key] extends string

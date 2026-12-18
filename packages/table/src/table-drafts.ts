@@ -1,4 +1,9 @@
 import {
+  applyRowRevision,
+  buildRecordConflicts,
+  getTableRowRevision,
+} from './conflict-resolution.js';
+import {
   applyChangesToRows,
   findIdentityMutatingRowKey,
   isRowKeyColumn,
@@ -13,6 +18,7 @@ import type {
   TableDraftCellChange,
   TableOperationError,
   TableOptions,
+  TableRecordConflict,
   TableRow,
 } from './types.js';
 
@@ -80,6 +86,12 @@ export function stageDraftCellChange(
         : null);
     const validationError =
       typeof validationRes === 'string' && validationRes.length > 0 ? validationRes : null;
+    const baseRevision =
+      existing?.baseRevision !== undefined
+        ? existing.baseRevision
+        : options
+          ? getTableRowRevision(options, rowEntry.row, rowKey)
+          : null;
     draftChanges.set(cellKey, {
       rowKey,
       columnKey: col.key,
@@ -87,6 +99,7 @@ export function stageDraftCellChange(
       draftValue: nextValue,
       validationError,
       saveError: null,
+      ...(baseRevision !== null ? { baseRevision } : {}),
     });
     if (draftRevisions && nextRevision) {
       draftRevisions.set(cellKey, nextRevision());
@@ -119,10 +132,12 @@ export async function commitDraftChanges(params: {
   renderVisibleRows: () => void;
   getDraftChangesSnapshot: () => TableDraftCellChange[];
   reportOperationError?: (error: TableOperationError) => void;
+  onConflictsDetected?: (conflicts: TableRecordConflict[]) => void;
 }): Promise<{
   savedRowKeys: string[];
   rejectedRows: Record<string, string>;
   validationErrors: number;
+  conflicts?: TableRecordConflict[];
 }> {
   const { allDrafts, draftChanges, editHistory, messages } = params;
   if (allDrafts.length === 0 || params.isSaving()) {
@@ -219,11 +234,13 @@ export async function commitDraftChanges(params: {
     }
 
     const rejectedMap = new Map<string, string>(Object.entries(result?.rejectedRows ?? {}));
+    const rawConflicts = result?.conflicts ?? [];
+    const conflictByRowKey = new Map(rawConflicts.map((c) => [c.rowKey, c]));
     const allRowKeys = Array.from(new Set(allDrafts.map((d) => d.rowKey)));
     const acceptedSet = new Set<string>(
       result?.acceptedRowKeys
-        ? result.acceptedRowKeys.filter((rk) => !rejectedMap.has(rk))
-        : allRowKeys.filter((rk) => !rejectedMap.has(rk))
+        ? result.acceptedRowKeys.filter((rk) => !rejectedMap.has(rk) && !conflictByRowKey.has(rk))
+        : allRowKeys.filter((rk) => !rejectedMap.has(rk) && !conflictByRowKey.has(rk))
     );
 
     const acceptedChanges: TableCellChange[] = [];
@@ -242,6 +259,7 @@ export async function commitDraftChanges(params: {
             previousValue: draft.originalValue,
             nextValue: draft.draftValue,
             row: entry.row,
+            ...(draft.baseRevision !== undefined ? { baseRevision: draft.baseRevision } : {}),
           });
         }
         if (liveDraft && !isSameRevision) {
@@ -254,6 +272,11 @@ export async function commitDraftChanges(params: {
         } else if (isSameRevision) {
           draftChanges.delete(cellKey);
           params.draftRevisions?.delete(cellKey);
+        }
+      } else if (conflictByRowKey.has(draft.rowKey)) {
+        const conflict = conflictByRowKey.get(draft.rowKey)!;
+        if (liveDraft && isSameRevision) {
+          liveDraft.saveError = conflict.message ?? messages.saveRejected;
         }
       } else {
         const reason = rejectedMap.get(draft.rowKey) ?? messages.saveRejected;
@@ -270,28 +293,55 @@ export async function commitDraftChanges(params: {
     }
 
     const latestOpts = params.getOptions();
-    if (acceptedChanges.length > 0) {
-      const cols = params.getColumns ? params.getColumns() : (latestOpts.columns ?? []);
+    const cols = params.getColumns ? params.getColumns() : (latestOpts.columns ?? []);
+    const acceptedRevisions = result?.acceptedRevisions;
+    if (acceptedChanges.length > 0 || (acceptedRevisions && Object.keys(acceptedRevisions).length > 0)) {
       const colByKey = new Map(cols.map((c) => [c.key, c]));
+      let nextRows =
+        acceptedChanges.length > 0
+          ? applyChangesToRows(
+              latestOpts.rows,
+              latestOpts,
+              acceptedChanges,
+              latestOpts.mutateRows ?? false,
+              colByKey
+            )
+          : latestOpts.rows;
+      if (acceptedRevisions && typeof latestOpts.rowRevision === 'string') {
+        nextRows = nextRows.map((row, idx) => {
+          const rk = getTableRowKey(latestOpts, row, idx);
+          if (!acceptedSet.has(rk)) return row;
+          const nextRev = acceptedRevisions[rk];
+          return nextRev !== undefined ? applyRowRevision(row, latestOpts, nextRev) : row;
+        });
+      }
       params.setOptions({
         ...latestOpts,
-        rows: applyChangesToRows(
-          latestOpts.rows,
-          latestOpts,
-          acceptedChanges,
-          latestOpts.mutateRows ?? false,
-          colByKey
-        ),
+        rows: nextRows,
       });
-      editHistory.push(acceptedChanges);
+      if (acceptedChanges.length > 0) {
+        editHistory.push(acceptedChanges);
+        latestOpts.onCellEdit?.(acceptedChanges);
+      }
       params.recomputeRows();
-      latestOpts.onCellEdit?.(acceptedChanges);
     }
+
+    const recordConflicts = buildRecordConflicts({
+      drafts: allDrafts.filter((d) => conflictByRowKey.has(d.rowKey)),
+      conflicts: rawConflicts,
+      rows: params.getOptions().rows,
+      columns: cols,
+      options: params.getOptions(),
+    });
 
     const savedRowKeys = Array.from(acceptedSet);
     const rejectedEntries = Object.entries(rejectedRows);
     let announcementText: string | null = null;
-    if (rejectedEntries.length > 0) {
+    if (recordConflicts.length > 0 && rejectedEntries.length === 0) {
+      const errText = messages.conflictDetectedStatus(recordConflicts.length, savedRowKeys.length);
+      params.setStatusText(errText);
+      announcementText = errText;
+    } else if (rejectedEntries.length > 0) {
       const summary = rejectedEntries.map(([rk, msg]) => messages.draftRowError(rk, msg)).join('; ');
       const errText =
         savedRowKeys.length > 0
@@ -316,11 +366,14 @@ export async function commitDraftChanges(params: {
 
     finishSaveState();
     didRenderOutcome = true;
+    params.onConflictsDetected?.(recordConflicts);
     params.renderDraftBar();
     params.renderVisibleRows();
     params.getOptions().onDraftsChange?.(params.getDraftChangesSnapshot());
     if (announcementText) params.announceStatus?.(announcementText);
-    return { savedRowKeys, rejectedRows, validationErrors: 0 };
+    return recordConflicts.length > 0
+      ? { savedRowKeys, rejectedRows, validationErrors: 0, conflicts: recordConflicts }
+      : { savedRowKeys, rejectedRows, validationErrors: 0 };
   } catch (err) {
     if (!isCurrentSave()) {
       return { savedRowKeys: [], rejectedRows: {}, validationErrors: 0 };
@@ -343,6 +396,7 @@ export async function commitDraftChanges(params: {
     params.setStatusText(errText);
     finishSaveState();
     didRenderOutcome = true;
+    params.onConflictsDetected?.([]);
     params.renderDraftBar();
     params.renderVisibleRows();
     params.getOptions().onDraftsChange?.(params.getDraftChangesSnapshot());

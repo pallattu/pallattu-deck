@@ -18,6 +18,7 @@ export function renderTableDraftBar(
     drafts: TableDraftCellChange[];
     lastDraftStatusText: string | null;
     savingDrafts: boolean;
+    conflictCount?: number;
   },
   messages: ResolvedTableMessages,
   callbacks: {
@@ -25,10 +26,11 @@ export function renderTableDraftBar(
     onDiscardDrafts: () => void;
     onDismissStatus: () => void;
     onFocusFirstInvalidCell?: () => void;
+    onOpenConflicts?: () => void;
   }
 ): void {
-  const { drafts, lastDraftStatusText, savingDrafts } = state;
-  if (drafts.length === 0 && !lastDraftStatusText) {
+  const { drafts, lastDraftStatusText, savingDrafts, conflictCount = 0 } = state;
+  if (drafts.length === 0 && !lastDraftStatusText && conflictCount === 0) {
     draftBarEl.style.display = 'none';
     draftBarEl.innerHTML = '';
     return;
@@ -40,7 +42,7 @@ export function renderTableDraftBar(
   const rowKeys = new Set(drafts.map((d) => d.rowKey));
   const valErrCount = drafts.filter((d) => d.validationError !== null).length;
   const saveErrCount = drafts.filter((d) => d.saveError !== null).length;
-  const hasError = valErrCount > 0 || saveErrCount > 0;
+  const hasError = valErrCount > 0 || saveErrCount > 0 || conflictCount > 0;
 
   draftBarEl.style.border = hasError
     ? '1px solid #ef4444'
@@ -65,6 +67,16 @@ export function renderTableDraftBar(
   actions.style.gap = '6px';
 
   if (drafts.length > 0) {
+    if (conflictCount > 0 && callbacks.onOpenConflicts) {
+      const resolveBtn = document.createElement('button');
+      resolveBtn.type = 'button';
+      resolveBtn.className = 'pd-btn';
+      resolveBtn.setAttribute('data-pt-draft-resolve-conflicts', 'true');
+      resolveBtn.textContent = messages.resolveConflicts;
+      resolveBtn.disabled = savingDrafts;
+      resolveBtn.addEventListener('click', callbacks.onOpenConflicts);
+      actions.appendChild(resolveBtn);
+    }
     if (hasError && callbacks.onFocusFirstInvalidCell) {
       const goBtn = document.createElement('button');
       goBtn.type = 'button';

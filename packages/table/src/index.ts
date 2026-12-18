@@ -17,6 +17,12 @@ export {
 } from './column-groups.js';
 export { computeFillSeriesValues } from './fill-series.js';
 export {
+  applyConflictResolutions,
+  applyRowRevision,
+  buildRecordConflicts,
+  getTableRowRevision,
+} from './conflict-resolution.js';
+export {
   contrastTextForHex,
   evaluateCellConditionalFormat,
   prepareConditionalFormatContext,
@@ -138,6 +144,8 @@ export type {
   TableConditionalHighlightRule,
   TableConditionalIconSet,
   TableConditionalIconSetRule,
+  TableConflictFieldChoice,
+  TableConflictResolutionChoice,
   TableContextMenuContext,
   TableContextMenuItem,
   TableCsvExportOptions,
@@ -150,6 +158,8 @@ export type {
   TableDraftCellChange,
   TableEditMode,
   TableEditorType,
+  TableFieldConflict,
+  TableFieldConflictKind,
   TableGroupDisplayType,
   TableMessages,
   TableOperationError,
@@ -166,6 +176,7 @@ export type {
   TablePivotValueConfig,
   TablePrintExportOptions,
   TableRangeData,
+  TableRecordConflict,
   TableRemoteBlockRequest,
   TableRemoteBlockResult,
   TableRemoteDistinctValueItem,
@@ -175,6 +186,7 @@ export type {
   TableRemotePivotMetadata,
   TableRemoteRowSource,
   TableRow,
+  TableRowSaveConflict,
   TableRowSelectionMode,
   TableRowTransaction,
   TableSelectionDescriptor,

@@ -1,4 +1,6 @@
 import { diffUpdatedRows } from './async-transactions.js';
+import { applyConflictResolutions } from './conflict-resolution.js';
+import { openConflictResolutionDialog } from './conflict-dialog.js';
 import { applyChangesToRows, findIdentityMutatingRowKey, isColumnEditable } from './edit-engine.js';
 import { applyRowTransaction, applyRowTransactionSequence } from './remote-row-model.js';
 import { buildRowEditChanges, createRowEditSession, validateRowEditSession } from './row-editing.js';
@@ -28,9 +30,11 @@ import type {
   TableCellChange,
   TableCellCoords,
   TableColumn,
+  TableConflictResolutionChoice,
   TableDraftCellChange,
   TableOperationError,
   TableOptions,
+  TableRecordConflict,
   TableRow,
   TableRowTransaction,
 } from './types.js';
@@ -274,6 +278,9 @@ export function resetTableEditStateForDatasetReplacement(
   const hadDrafts = rt.draftChanges.size > 0;
   rt.draftChanges.clear();
   rt.draftRevisions.clear();
+  rt.pendingConflicts = [];
+  rt.conflictDialog?.close(false);
+  rt.conflictDialog = null;
   rt.activeDraftSaveId = null;
   rt.savingDrafts = false;
   rt.lastDraftStatusText = null;
@@ -466,6 +473,9 @@ export function getTableDraftChanges(rt: TableRuntime) {
 export function discardTableDrafts(rt: TableRuntime, hooks: TableCoordinatorHooks): void {
   rt.draftChanges.clear();
   rt.draftRevisions.clear();
+  rt.pendingConflicts = [];
+  rt.conflictDialog?.close(false);
+  rt.conflictDialog = null;
   rt.lastDraftStatusText = null;
   destroyActiveCellEditor(rt);
   rt.editingCell = null;
@@ -676,6 +686,80 @@ export function focusFirstInvalidTableCell(
   return coords;
 }
 
+export function closeTableConflictDialog(rt: TableRuntime, restoreFocus = false): void {
+  if (!rt.conflictDialog) return;
+  const dlg = rt.conflictDialog;
+  rt.conflictDialog = null;
+  dlg.close(restoreFocus);
+}
+
+export function openTableConflictResolver(rt: TableRuntime, hooks: TableCoordinatorHooks): void {
+  if (rt.pendingConflicts.length === 0 || typeof document === 'undefined') return;
+  closeTableConflictDialog(rt, false);
+  const opener =
+    (document.activeElement instanceof HTMLElement && rt.dom?.rootEl?.contains(document.activeElement)
+      ? document.activeElement
+      : null) ?? rt.dom?.scrollerEl ?? null;
+  rt.conflictDialog = openConflictResolutionDialog({
+    initialConflicts: rt.pendingConflicts,
+    dir: rt.options.dir === 'rtl' ? 'rtl' : 'ltr',
+    openerEl: opener,
+    messages: rt.messages,
+    onResolve: (resolutions, retrySave) => {
+      rt.conflictDialog = null;
+      void resolveTableSaveConflicts(rt, hooks, resolutions, retrySave);
+    },
+    onCancel: () => {
+      rt.conflictDialog = null;
+    },
+  });
+}
+
+export async function resolveTableSaveConflicts(
+  rt: TableRuntime,
+  hooks: TableCoordinatorHooks,
+  resolutions?: Record<string, TableConflictResolutionChoice>,
+  retrySave = false
+) {
+  const conflicts = rt.pendingConflicts;
+  if (conflicts.length === 0) {
+    return {
+      savedRowKeys: [] as string[],
+      rejectedRows: {} as Record<string, string>,
+      validationErrors: 0,
+      conflicts: [] as TableRecordConflict[],
+    };
+  }
+  closeTableConflictDialog(rt, false);
+  const applied = applyConflictResolutions({
+    recordConflicts: conflicts,
+    resolutions,
+    rows: rt.options.rows,
+    draftChanges: rt.draftChanges,
+    draftRevisions: rt.draftRevisions,
+    nextRevision: () => ++rt.draftRevisionSeq,
+    options: rt.options,
+  });
+
+  rt.pendingConflicts = [];
+  rt.lastDraftStatusText = null;
+  rt.options = { ...rt.options, rows: applied.nextRows };
+  hooks.recomputeRows();
+  hooks.renderDraftBar();
+  hooks.renderVisibleRows();
+  rt.options.onDraftsChange?.(getTableDraftChanges(rt));
+
+  if (retrySave && applied.retriedRowKeys.length > 0 && rt.draftChanges.size > 0) {
+    return saveTableDrafts(rt, hooks);
+  }
+  return {
+    savedRowKeys: [] as string[],
+    rejectedRows: {} as Record<string, string>,
+    validationErrors: 0,
+    conflicts: [] as TableRecordConflict[],
+  };
+}
+
 export async function saveTableDrafts(rt: TableRuntime, hooks: TableCoordinatorHooks) {
   if (rt.remoteModel) {
     reportRemoteEditUnsupported(rt, hooks);
@@ -716,6 +800,14 @@ export async function saveTableDrafts(rt: TableRuntime, hooks: TableCoordinatorH
     renderDraftBar: hooks.renderDraftBar,
     renderVisibleRows: () => hooks.renderVisibleRows(),
     getDraftChangesSnapshot: () => getTableDraftChanges(rt),
+    onConflictsDetected: (conflicts) => {
+      rt.pendingConflicts = conflicts;
+      if (conflicts.length > 0) {
+        openTableConflictResolver(rt, hooks);
+      } else {
+        closeTableConflictDialog(rt, false);
+      }
+    },
     reportOperationError: (err) => {
       rt.options.onOperationError?.(err);
     },
@@ -725,7 +817,12 @@ export async function saveTableDrafts(rt: TableRuntime, hooks: TableCoordinatorH
 export function renderTableDraftBarUi(rt: TableRuntime, hooks: TableCoordinatorHooks): void {
   renderTableDraftBar(
     rt.dom.draftBarEl,
-    { drafts: getTableDraftChanges(rt), lastDraftStatusText: rt.lastDraftStatusText, savingDrafts: rt.savingDrafts },
+    {
+      drafts: getTableDraftChanges(rt),
+      lastDraftStatusText: rt.lastDraftStatusText,
+      savingDrafts: rt.savingDrafts,
+      conflictCount: rt.pendingConflicts.length,
+    },
     rt.messages,
     {
       onSaveDrafts: () => { void hooks.saveDrafts(); },
@@ -737,6 +834,7 @@ export function renderTableDraftBarUi(rt: TableRuntime, hooks: TableCoordinatorH
       onFocusFirstInvalidCell: () => {
         hooks.focusFirstInvalidCell?.();
       },
+      onOpenConflicts: () => openTableConflictResolver(rt, hooks),
     }
   );
 }

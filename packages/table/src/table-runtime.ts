@@ -1,5 +1,6 @@
 import type { AsyncTransactionBatcher } from './async-transactions.js';
 import type { BulkPreviewDialogHandle } from './bulk-preview-dialog.js';
+import type { ConflictDialogHandle } from './conflict-dialog.js';
 import { buildColumnGroupConfigMap, resolveVisibleColumnsForGroupState } from './column-groups.js';
 import { computeFlexColumnWidths } from './column-sizing.js';
 import type { ConditionalFormatContext } from './conditional-format.js';
@@ -33,6 +34,7 @@ import type {
   TablePaginationInfo,
   TablePinPosition,
   TablePivotConfig,
+  TableRecordConflict,
   TableRow,
   TableRowSelectionMode,
   TableSelectionMode,
@@ -160,6 +162,8 @@ export interface TableRuntime {
   pendingBulkPreview: TableBulkChangePreview | null;
   bulkPreviewDialog: BulkPreviewDialogHandle | null;
   bulkPreviewResolver: ((result: { applied: number; rejected: string[] }) => void) | null;
+  pendingConflicts: TableRecordConflict[];
+  conflictDialog: ConflictDialogHandle | null;
   stateListeners: Set<(state: TableState) => void>;
 }
 
@@ -245,8 +249,14 @@ export interface TableCoordinatorHooks {
   fillRange: (sourceRange: TableCellRange, targetRange: TableCellRange) => Promise<boolean>;
   stageDraftChange: (rowKey: string, columnKey: string, nextValue: unknown) => void;
   stageDraftChanges: (changes: TableCellChange[]) => number;
-  saveDrafts: () => Promise<{ savedRowKeys: string[]; rejectedRows: Record<string, string>; validationErrors: number }>;
+  saveDrafts: () => Promise<{
+    savedRowKeys: string[];
+    rejectedRows: Record<string, string>;
+    validationErrors: number;
+    conflicts?: TableRecordConflict[];
+  }>;
   discardDrafts: () => void;
+  openConflictResolver?: () => void;
   startCellEdit: (rowKey: string, columnKey: string, initialChar?: string) => boolean;
   cancelCellEdit: () => void;
   startRowEdit: (rowKey: string, columnKey?: string) => boolean;
@@ -403,6 +413,8 @@ export function createTableRuntimeState(
     pendingBulkPreview: null,
     bulkPreviewDialog: null,
     bulkPreviewResolver: null,
+    pendingConflicts: [],
+    conflictDialog: null,
     stateListeners: new Set(),
   };
 }

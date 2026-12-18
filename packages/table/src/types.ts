@@ -316,11 +316,51 @@ export interface TableDraftCellChange {
   draftValue: unknown;
   validationError: string | null;
   saveError: string | null;
+  baseRevision?: string | number | null;
+}
+
+export interface TableRowSaveConflict {
+  rowKey: string;
+  latestRevision?: string | number | null;
+  latestRow?: TableRow | null;
+  deleted?: boolean;
+  message?: string;
+}
+
+export type TableFieldConflictKind = 'same-field' | 'disjoint-local' | 'disjoint-remote' | 'deleted';
+export type TableConflictFieldChoice = 'keep-local' | 'accept-latest';
+
+export interface TableFieldConflict {
+  columnKey: string;
+  columnLabel: string;
+  kind: TableFieldConflictKind;
+  originalValue: unknown;
+  localValue: unknown;
+  latestValue: unknown;
+  choice: TableConflictFieldChoice;
+}
+
+export interface TableRecordConflict {
+  rowKey: string;
+  baseRevision: string | number | null;
+  latestRevision: string | number | null;
+  deleted: boolean;
+  deletedAction: 'discard' | 'recreate';
+  message: string | null;
+  latestRow: TableRow | null;
+  fields: TableFieldConflict[];
+}
+
+export interface TableConflictResolutionChoice {
+  fields?: Record<string, TableConflictFieldChoice>;
+  deletedAction?: 'discard' | 'recreate';
 }
 
 export interface TableBatchSaveResult {
   acceptedRowKeys?: string[];
   rejectedRows?: Record<string, string>;
+  conflicts?: TableRowSaveConflict[];
+  acceptedRevisions?: Record<string, string | number>;
 }
 
 export interface TableCellChange {
@@ -329,6 +369,7 @@ export interface TableCellChange {
   previousValue: unknown;
   nextValue: unknown;
   row: TableRow;
+  baseRevision?: string | number | null;
 }
 
 export interface TableCellCoords {
@@ -829,6 +870,8 @@ export interface TableOptions {
    */
   mutateRows?: boolean;
   rowKey?: string | ((row: TableRow, index: number) => string);
+  /** Field name or callback returning a record's host revision token for optimistic concurrency checks. */
+  rowRevision?: string | ((row: TableRow, rowKey: string) => string | number | null | undefined);
   exportable?: boolean;
   exportFilename?: string;
   initialState?: Partial<TableState>;
