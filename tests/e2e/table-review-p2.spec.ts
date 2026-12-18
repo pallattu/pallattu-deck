@@ -2578,4 +2578,96 @@ test.describe('Table review P2 regressions', () => {
     });
     expect(errors).toEqual([]);
   });
+
+  test('TB63: ignores out-of-order, duplicate, and delayed cross-origin search messages across pause and resume', async ({ page }) => {
+    const errors: string[] = [];
+    page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
+    page.on('pageerror', (e) => errors.push(e.message));
+
+    await page.goto(DEV_BASE);
+    await page.waitForSelector('.pd-root');
+
+    const res = await page.evaluate(async () => {
+      const {
+        PallattuTable,
+        createMemoryTableSyncHub,
+        createTableStateSync,
+      } = await import('/packages/table/src/index.ts');
+
+      const host = document.createElement('div');
+      host.id = 'tb63-host';
+      host.style.cssText = 'position:fixed;left:0;top:0;width:620px;height:240px;background:#fff;z-index:9999;';
+      document.body.appendChild(host);
+
+      const table = new PallattuTable(host, {
+        rowKey: 'id',
+        searchable: true,
+        exportable: false,
+        rows: [
+          { id: '1', name: 'Alpha' },
+          { id: '2', name: 'Beta' },
+          { id: '3', name: 'Gamma' },
+        ],
+        columns: [
+          { key: 'id', label: 'ID', width: 90 },
+          { key: 'name', label: 'Name', width: 200 },
+        ],
+      });
+
+      const hub = createMemoryTableSyncHub();
+      const sync = createTableStateSync(table, {
+        transport: hub,
+        scopes: ['search'],
+        originId: 'viewer',
+      });
+
+      const send = (originId: string, seq: number, timestamp: number, searchQuery: string) => {
+        hub.publish({
+          kind: 'pallattu-table-state',
+          version: 1,
+          originId,
+          seq,
+          timestamp,
+          state: { searchQuery },
+        });
+      };
+
+      const snapshot = () => ({
+        searchQuery: table.getState().searchQuery,
+        rows: Array.from(host.querySelectorAll('[data-pt-row-key]')).map((el) => el.getAttribute('data-pt-row-key')),
+      });
+
+      // Deliver seq 2 followed by seq 1 and duplicate seq 2 from same origin
+      send('remote-a', 2, 2000, 'beta');
+      send('remote-a', 1, 2100, 'alpha');
+      send('remote-a', 2, 2200, 'gamma');
+      const afterSameOrigin = snapshot();
+
+      // Delayed older cross-origin message ignored; newer cross-origin message accepted
+      send('remote-b', 1, 1500, 'alpha');
+      const afterStaleCross = snapshot();
+      send('remote-b', 1, 2500, 'gamma');
+      const afterNewerCross = snapshot();
+
+      // Pause ignores incoming seq 3, resume allows seq 3 afterward
+      sync.pause();
+      send('remote-a', 3, 2600, 'alpha');
+      const whilePaused = snapshot();
+      sync.resume();
+      send('remote-a', 3, 2700, 'alpha');
+      const afterResume = snapshot();
+
+      sync.destroy();
+      hub.destroy?.();
+      host.remove();
+      return { afterSameOrigin, afterStaleCross, afterNewerCross, whilePaused, afterResume };
+    });
+
+    expect(res.afterSameOrigin).toEqual({ searchQuery: 'beta', rows: ['2'] });
+    expect(res.afterStaleCross).toEqual({ searchQuery: 'beta', rows: ['2'] });
+    expect(res.afterNewerCross).toEqual({ searchQuery: 'gamma', rows: ['3'] });
+    expect(res.whilePaused).toEqual({ searchQuery: 'gamma', rows: ['3'] });
+    expect(res.afterResume).toEqual({ searchQuery: 'alpha', rows: ['1'] });
+    expect(errors).toEqual([]);
+  });
 });

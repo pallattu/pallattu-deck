@@ -1869,4 +1869,79 @@ describe('Table review P2 regressions', () => {
     syncSub.destroy();
     hub.destroy?.();
   });
+
+  it('TB63: ignores out-of-order, duplicate, and stale cross-origin envelopes while supporting pause and resume', () => {
+    const createMockSyncTarget = (): TableStateSyncTarget => {
+      let state: TableState = {
+        version: 1,
+        sorts: [],
+        searchQuery: '',
+        columnFilters: {},
+        filterExpression: null,
+        columnOrder: ['id', 'name'],
+        columnWidths: {},
+        hiddenColumns: [],
+        pinnedColumns: {},
+        pinnedRowKeys: [],
+        rowOrder: [],
+        selectedRowKeys: [],
+        focusedRowKey: null,
+        collapsedGroups: [],
+      };
+      return {
+        getState: () => structuredClone(state),
+        setState: (patch) => { state = { ...state, ...structuredClone(patch) }; },
+      };
+    };
+
+    const hub = createMemoryTableSyncHub();
+    const target = createMockSyncTarget();
+    const appliedSeqs: Array<{ originId: string; seq: number; query?: string }> = [];
+    const sync = createTableStateSync(target, {
+      transport: hub,
+      originId: 'receiver',
+      scopes: ['search'],
+      onSyncApplied: (env) => appliedSeqs.push({ originId: env.originId, seq: env.seq, query: env.state.searchQuery }),
+    });
+
+    const emit = (originId: string, seq: number, timestamp: number, searchQuery: string) => {
+      hub.publish({
+        kind: 'pallattu-table-state',
+        version: 1,
+        originId,
+        seq,
+        timestamp,
+        state: { searchQuery },
+      });
+    };
+
+    // Deliver seq 2 before seq 1 from origin-a; seq 2 wins and stale/duplicate messages are dropped
+    emit('origin-a', 2, 2000, 'second');
+    emit('origin-a', 1, 2500, 'first-delayed');
+    emit('origin-a', 2, 3000, 'duplicate-two');
+    expect(target.getState().searchQuery).toBe('second');
+
+    // Cross-origin older timestamp is ignored; newer or equal timestamp succeeds
+    emit('origin-b', 1, 1500, 'older-origin-b');
+    expect(target.getState().searchQuery).toBe('second');
+    emit('origin-b', 1, 2100, 'newer-origin-b');
+    expect(target.getState().searchQuery).toBe('newer-origin-b');
+
+    // Paused messages are dropped without advancing seq watermark; resumed newer message applies
+    sync.pause();
+    emit('origin-a', 3, 2200, 'while-paused');
+    expect(target.getState().searchQuery).toBe('newer-origin-b');
+    sync.resume();
+    emit('origin-a', 3, 2300, 'resumed-three');
+    expect(target.getState().searchQuery).toBe('resumed-three');
+
+    expect(appliedSeqs).toEqual([
+      { originId: 'origin-a', seq: 2, query: 'second' },
+      { originId: 'origin-b', seq: 1, query: 'newer-origin-b' },
+      { originId: 'origin-a', seq: 3, query: 'resumed-three' },
+    ]);
+
+    sync.destroy();
+    hub.destroy?.();
+  });
 });

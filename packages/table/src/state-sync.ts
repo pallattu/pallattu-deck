@@ -222,7 +222,11 @@ export function createBroadcastChannelTableTransport(channelName: string): Table
   };
 }
 
-/** Connects a PallattuTable instance to a multi-view/collaborative state sync transport. */
+/**
+ * Connects a PallattuTable instance to a multi-view/collaborative state sync transport.
+ * Enforces receiver scopes, per-origin monotonic sequence numbers (ignoring duplicates and
+ * out-of-order stale messages), and cross-origin last-writer ordering by envelope timestamp.
+ */
 export function createTableStateSync(
   table: TableStateSyncTarget,
   options: TableStateSyncOptions
@@ -239,6 +243,8 @@ export function createTableStateSync(
   let lastPublishedSig = '';
   let localDirty = false;
   let timer: ReturnType<typeof setTimeout> | undefined;
+  const lastAcceptedSeqByOrigin = new Map<string, number>();
+  let lastAcceptedTimestamp = 0;
 
   const clearTimer = () => {
     if (timer !== undefined) {
@@ -256,12 +262,14 @@ export function createTableStateSync(
     lastPublishedSig = sig;
     localDirty = false;
     seq += 1;
+    const timestamp = Date.now();
+    if (timestamp > lastAcceptedTimestamp) lastAcceptedTimestamp = timestamp;
     options.transport.publish({
       kind: 'pallattu-table-state',
       version: 1,
       originId,
       seq,
-      timestamp: Date.now(),
+      timestamp,
       state: scoped,
     });
   };
@@ -286,6 +294,12 @@ export function createTableStateSync(
     if (conflictPolicy === 'ignore-remote-when-dirty' && localDirty) return;
     const filteredState = filterPatchByScopes(envelope.state, scopes);
     if (Object.keys(filteredState).length === 0) return;
+    const prevOriginSeq = lastAcceptedSeqByOrigin.get(envelope.originId) ?? 0;
+    if (envelope.seq <= prevOriginSeq) return;
+    if (envelope.timestamp < lastAcceptedTimestamp) return;
+    lastAcceptedSeqByOrigin.set(envelope.originId, envelope.seq);
+    if (envelope.timestamp > lastAcceptedTimestamp) lastAcceptedTimestamp = envelope.timestamp;
+
     const mergedScoped = {
       ...extractScopedTableState(table.getState(), scopes),
       ...filteredState,
