@@ -6,6 +6,7 @@ import { startTableCellEdit, startTableRowEdit } from '../src/table-editing-coor
 import { computePaginatedTableFindMatches, formatTableFindAnnouncement } from '../src/table-find.js';
 import { handleTableKeyDown, handleTablePaste, type TableKeyboardContext } from '../src/table-keyboard.js';
 import type { TableCoordinatorHooks, TableRuntime } from '../src/table-runtime.js';
+import { getTableTotalWidth } from '../src/table-runtime.js';
 import {
   clearTableSelectedCells,
   copyTableSelectionToTsv,
@@ -19,7 +20,7 @@ import {
   reconcileTableCellSelection,
   recomputeTableFindMatches,
 } from '../src/table-selection-find-coordinator.js';
-import { resolveTableColumnsState } from '../src/table-state-columns-coordinator.js';
+import { fitTableColumnsToViewport, resolveTableColumnsState } from '../src/table-state-columns-coordinator.js';
 import {
   buildTableDisplayRowsForPage,
   ensureTableColumnVisible,
@@ -716,5 +717,43 @@ describe('Table review P2 regressions', () => {
     expect(attrs.get('aria-rowcount')).toBe('2');
     expect(rt.dom.spacerEl.style.minWidth).toBe('300px');
     expect(scrollerEl.scrollLeft).toBe(0);
+  });
+
+  it('TB47: fitTableColumnsToViewport reserves drag handle, select column, and active layout pins', () => {
+    const columns = [
+      { key: 'pinL', label: 'Pin', width: 100, pinned: 'left' as const },
+      { key: 'a', label: 'A', width: 300, minWidth: 80 },
+      { key: 'b', label: 'B', width: 300, minWidth: 80 },
+      { key: 'c', label: 'C', width: 300, minWidth: 80 },
+    ];
+    const rt = {
+      options: { rows: [{ id: '1' }], columns, selectable: true, rowDragReorder: true },
+      columns,
+      columnOrder: ['pinL', 'a', 'b', 'c'],
+      hiddenColumns: new Set<string>(),
+      collapsedColumnGroups: new Set<string>(),
+      pinnedColumns: new Map([['pinL', 'left' as const]]),
+      columnWidths: new Map<string, number>(),
+      computedFlexWidths: new Map<string, number>(),
+      pivotConfig: null,
+      pivotResult: null,
+      remoteModel: null,
+      dom: {
+        scrollerEl: { clientWidth: 848 } as HTMLElement,
+        spacerEl: { style: { minWidth: '' } } as unknown as HTMLElement,
+      },
+    } as unknown as TableRuntime;
+
+    const hooks = {
+      rebuildRowLayout: () => {},
+      renderHeader: () => {},
+      renderVisibleRows: () => {},
+      renderTotalsRow: () => {},
+      emitStateChange: () => {},
+    } as unknown as TableCoordinatorHooks;
+
+    fitTableColumnsToViewport(rt, hooks);
+    // 28 (drag) + 36 (select) + 100 (pinL) + flex columns = exact 848 with zero overflow
+    expect(getTableTotalWidth(rt)).toBe(848);
   });
 });

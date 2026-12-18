@@ -16,6 +16,7 @@ import {
   findTableDataRowByKey,
   getOrderedTableLocalRows,
   getTableColumnWidth,
+  getTableDragColWidth,
   getTableLayoutPins,
   getTableSelectColWidth,
   getTableTotalWidth,
@@ -294,19 +295,19 @@ export function fitTableColumnToContent(rt: TableRuntime, hooks: TableCoordinato
 export function fitTableColumnsToViewport(rt: TableRuntime, hooks: TableCoordinatorHooks): void {
   if (!rt.dom.scrollerEl.clientWidth) return;
   const visible = getTableVisibleColumns(rt);
-  const fixed = visible.filter((col) => rt.pinnedColumns.has(col.key));
+  const activePins = getTableLayoutPins(rt);
+  const fixed = visible.filter((col) => activePins.has(col.key));
   const available = fixed.reduce(
     (width, col) => width - getTableColumnWidth(rt, col),
-    rt.dom.scrollerEl.clientWidth - getTableSelectColWidth(rt)
+    rt.dom.scrollerEl.clientWidth - getTableDragColWidth(rt) - getTableSelectColWidth(rt)
   );
-  const activePins = getTableLayoutPins(rt);
   applyTableColumnWidths(
     rt,
     hooks,
     fitViewportWidths(
       visible.filter((col) => !activePins.has(col.key)),
       (col) => getTableColumnWidth(rt, col),
-      available
+      Math.max(0, available)
     )
   );
 }

@@ -930,4 +930,78 @@ test.describe('Table review P2 regressions', () => {
     });
     expect(errors).toEqual([]);
   });
+
+  test('TB47: fitColumnsToViewport reserves selection and drag handle widths with pins and RTL without overflow', async ({
+    page,
+  }) => {
+    const errors: string[] = [];
+    page.on('console', (msg) => {
+      if (msg.type() === 'error') errors.push(msg.text());
+    });
+    page.on('pageerror', (err) => errors.push(err.message));
+
+    await page.goto(DEV_BASE);
+    await page.waitForSelector('.pd-root');
+
+    const overflowRes = await page.evaluate(async () => {
+      const { PallattuTable } = await import('/packages/table/src/index.ts');
+
+      const hostLtr = document.createElement('div');
+      hostLtr.id = 'tb47-ltr';
+      hostLtr.style.cssText = 'position:fixed;left:0;top:0;width:848px;height:220px;background:#fff;z-index:10000;';
+      document.body.appendChild(hostLtr);
+      const tLtr = new PallattuTable(hostLtr, {
+        rows: [{ id: '1', pinCol: 'P', a: 'Alpha', b: 'Beta', c: 'Gamma' }],
+        rowKey: 'id',
+        selectable: true,
+        rowDragReorder: true,
+        searchable: false,
+        exportable: false,
+        columns: [
+          { key: 'pinCol', label: 'Pin', width: 120, pinned: 'left' },
+          { key: 'a', label: 'A', flex: 1, minWidth: 80 },
+          { key: 'b', label: 'B', flex: 1, minWidth: 80 },
+          { key: 'c', label: 'C', flex: 1, minWidth: 80 },
+        ],
+      });
+      tLtr.fitColumnsToViewport();
+
+      const hostRtl = document.createElement('div');
+      hostRtl.id = 'tb47-rtl';
+      hostRtl.style.cssText = 'position:fixed;left:0;top:230px;width:848px;height:220px;background:#fff;z-index:10000;';
+      document.body.appendChild(hostRtl);
+      const tRtl = new PallattuTable(hostRtl, {
+        rows: [{ id: '1', pinCol: 'P', a: 'Alpha', b: 'Beta', c: 'Gamma' }],
+        rowKey: 'id',
+        dir: 'rtl',
+        selectable: true,
+        rowDragReorder: true,
+        searchable: false,
+        exportable: false,
+        columns: [
+          { key: 'pinCol', label: 'Pin', width: 120, pinned: 'left' },
+          { key: 'a', label: 'A', flex: 1, minWidth: 80 },
+          { key: 'b', label: 'B', flex: 1, minWidth: 80 },
+          { key: 'c', label: 'C', flex: 1, minWidth: 80 },
+        ],
+      });
+      tRtl.fitColumnsToViewport();
+
+      const ltrScroller = hostLtr.querySelector('.pt-table-scroller')!;
+      const rtlScroller = hostRtl.querySelector('.pt-table-scroller')!;
+      const result = {
+        ltrScrollW: ltrScroller.scrollWidth,
+        ltrClientW: ltrScroller.clientWidth,
+        rtlScrollW: rtlScroller.scrollWidth,
+        rtlClientW: rtlScroller.clientWidth,
+      };
+      hostLtr.remove();
+      hostRtl.remove();
+      return result;
+    });
+
+    expect(overflowRes.ltrScrollW).toBeLessThanOrEqual(overflowRes.ltrClientW);
+    expect(overflowRes.rtlScrollW).toBeLessThanOrEqual(overflowRes.rtlClientW);
+    expect(errors).toEqual([]);
+  });
 });
