@@ -2475,4 +2475,86 @@ test.describe('Table review P1 regressions', () => {
     expect(result.fnLen).toBe(1);
     expect(errors).toEqual([]);
   });
+
+  test('TB21: reports missing edit targets and fails mixed batches atomically without false commits or history', async ({
+    page,
+  }) => {
+    const errors: string[] = [];
+    page.on('console', (msg) => {
+      if (msg.type() === 'error') errors.push(msg.text());
+    });
+    page.on('pageerror', (err) => errors.push(err.message));
+
+    await page.goto(DEV_BASE);
+    await page.waitForSelector('.pd-root');
+
+    const result = await page.evaluate(async () => {
+      const { PallattuTable } = await import('/packages/table/src/index.ts');
+      const host = document.createElement('div');
+      host.id = 'tb21-host';
+      host.style.cssText = 'position:fixed;inset:0;height:360px;background:#fff;z-index:10000;';
+      document.body.appendChild(host);
+
+      let cellEdits = 0;
+      const editErrors: string[] = [];
+      const table = new PallattuTable(host, {
+        rows: [{ id: 'A', val: 10 }],
+        rowKey: 'id',
+        editable: true,
+        searchable: false,
+        exportable: false,
+        columns: [
+          { key: 'id', label: 'ID', width: 80, editable: false },
+          { key: 'val', label: 'Val', width: 120, editable: true, editor: 'number' },
+        ],
+        onCellEdit: () => {
+          cellEdits += 1;
+        },
+        onEditError: (err) => {
+          editErrors.push(err.message);
+        },
+      });
+
+      const okMissing = await table.commitCellChanges([
+        { rowKey: 'MISSING', columnKey: 'val', previousValue: 1, nextValue: 99, row: { id: 'MISSING', val: 1 } },
+      ]);
+      const banner1 = host.querySelector('.pt-table-edit-banner')?.textContent ?? '';
+      const valAfterMissing = table.getRows()[0]?.val;
+      const canUndoAfterMissing = table.canUndoEdit;
+
+      const okMixed = await table.commitCellChanges([
+        { rowKey: 'A', columnKey: 'val', previousValue: 10, nextValue: 55, row: table.getRows()[0]! },
+        { rowKey: 'GHOST', columnKey: 'val', previousValue: 2, nextValue: 88, row: { id: 'GHOST', val: 2 } },
+      ]);
+      const banner2 = host.querySelector('.pt-table-edit-banner')?.textContent ?? '';
+      const valAfterMixed = table.getRows()[0]?.val;
+      const canUndoAfterMixed = table.canUndoEdit;
+
+      table.destroy();
+      return {
+        okMissing,
+        banner1,
+        valAfterMissing,
+        canUndoAfterMissing,
+        okMixed,
+        banner2,
+        valAfterMixed,
+        canUndoAfterMixed,
+        cellEdits,
+        editErrors,
+      };
+    });
+
+    expect(result.okMissing).toBe(false);
+    expect(result.banner1).toContain('MISSING');
+    expect(result.valAfterMissing).toBe(10);
+    expect(result.canUndoAfterMissing).toBe(false);
+    expect(result.okMixed).toBe(false);
+    expect(result.banner2).toContain('GHOST');
+    expect(result.valAfterMixed).toBe(10);
+    expect(result.canUndoAfterMixed).toBe(false);
+    expect(result.cellEdits).toBe(0);
+    expect(result.editErrors).toHaveLength(2);
+    expect(errors).toEqual([]);
+  });
 });

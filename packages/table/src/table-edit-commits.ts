@@ -188,6 +188,23 @@ export async function executeTableCellCommitBatch(
   const tracks = deps.getCellCommitTracks();
   const colByKey = new Map(deps.getColumns().map((c) => [c.key, c]));
 
+  const missingKeys: string[] = [];
+  const seenMissing = new Set<string>();
+  for (const ch of changes) {
+    if (!deps.findDataRowByKey(ch.rowKey) && !seenMissing.has(ch.rowKey)) {
+      seenMissing.add(ch.rowKey);
+      missingKeys.push(ch.rowKey);
+    }
+  }
+  if (missingKeys.length > 0) {
+    const error = new Error(deps.getMessages().missingEditTargets(missingKeys));
+    deps.setLastFailedEdit(null, error.message);
+    deps.clearEditingCell();
+    deps.renderEditBanner();
+    initialOptions.onEditError?.(error, changes);
+    return false;
+  }
+
   const mutatedKey = findIdentityMutatingRowKey(initialOptions.rows, initialOptions, changes, colByKey);
   if (mutatedKey !== null) {
     const error = new Error(deps.getMessages().rowKeyEditNotSupported(mutatedKey));
@@ -272,6 +289,11 @@ export async function executeTableCellCommitBatch(
     if (!track) {
       continue;
     }
+    const currentEntry = deps.findDataRowByKey(ch.rowKey);
+    if (!currentEntry) {
+      tracks.delete(key);
+      continue;
+    }
     track.pending = track.pending.filter((p) => p.commitId !== commitId);
     if (commitId > track.acceptedCommitId) {
       const prevAccepted = track.acceptedValue;
@@ -287,11 +309,8 @@ export async function executeTableCellCommitBatch(
     if (track.pending.length === 0) {
       tracks.delete(key);
     }
-    const currentEntry = deps.findDataRowByKey(ch.rowKey);
     const col = colByKey.get(ch.columnKey);
-    const currentVal = currentEntry
-      ? (col ? getTableCellValue(currentEntry.row, col) : currentEntry.row[ch.columnKey])
-      : ch.nextValue;
+    const currentVal = col ? getTableCellValue(currentEntry.row, col) : currentEntry.row[ch.columnKey];
     if (currentVal !== desiredValue) {
       displayUpdates.push({
         ...ch,

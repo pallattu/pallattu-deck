@@ -1414,4 +1414,77 @@ describe('@pallattu/table review P1 helpers', () => {
     });
     expect(replaced.rows).toEqual([{ code: 'X', val: 99 }]);
   });
+
+  it('TB21: rejects nonexistent and mixed missing edit batches atomically before callbacks or history', async () => {
+    const columns: TableColumn[] = [
+      { key: 'id', label: 'ID', editable: false },
+      { key: 'val', label: 'Val', editable: true, editor: 'number' },
+    ];
+    let cellEditCalls = 0;
+    const errors: string[] = [];
+    let failedBanner: string | null = null;
+    const rt = {
+      destroyed: false,
+      dataEpoch: 1,
+      commitSeq: 0,
+      cellCommitTracks: new Map(),
+      draftChanges: new Map(),
+      draftRevisions: new Map(),
+      lastFailedBatch: null,
+      lastFailedBatchEpoch: null,
+      lastEditError: null,
+      editingCell: null,
+      editingInitialChar: undefined,
+      activeEditorSession: null,
+      rowEditSession: null,
+      flashedCells: new Map(),
+      flashTimer: null,
+      editHistory: new EditHistoryStack(),
+      columns,
+      messages: resolveTableMessages(),
+      options: {
+        rows: [{ id: 'A', val: 10 }],
+        rowKey: 'id',
+        editable: true,
+        onCellEdit: () => {
+          cellEditCalls += 1;
+        },
+        onEditError: (err: Error) => {
+          errors.push(err.message);
+        },
+      },
+    } as unknown as TableRuntime;
+
+    const hooks = {
+      recomputeRows: () => {},
+      renderVisibleRows: () => {},
+      renderEditBanner: () => {
+        failedBanner = rt.lastEditError;
+      },
+      clearEditBanner: () => {},
+      updateSelectionSummary: () => {},
+    } as unknown as TableCoordinatorHooks;
+
+    // 1. Single nonexistent target
+    const okMissing = await commitTableCellChanges(rt, hooks, [
+      { rowKey: 'MISSING', columnKey: 'val', previousValue: 1, nextValue: 99, row: { id: 'MISSING', val: 1 } },
+    ]);
+    expect(okMissing).toBe(false);
+    expect(cellEditCalls).toBe(0);
+    expect(errors[0]).toContain('MISSING');
+    expect(failedBanner).toContain('MISSING');
+    expect(rt.editHistory.canUndo).toBe(false);
+    expect(rt.options.rows).toEqual([{ id: 'A', val: 10 }]);
+
+    // 2. Mixed batch (valid + missing) fails atomically without mutating valid row
+    const okMixed = await commitTableCellChanges(rt, hooks, [
+      { rowKey: 'A', columnKey: 'val', previousValue: 10, nextValue: 77, row: rt.options.rows[0]! },
+      { rowKey: 'GHOST', columnKey: 'val', previousValue: 2, nextValue: 88, row: { id: 'GHOST', val: 2 } },
+    ]);
+    expect(okMixed).toBe(false);
+    expect(cellEditCalls).toBe(0);
+    expect(errors[1]).toContain('GHOST');
+    expect(rt.editHistory.canUndo).toBe(false);
+    expect(rt.options.rows).toEqual([{ id: 'A', val: 10 }]);
+  });
 });
