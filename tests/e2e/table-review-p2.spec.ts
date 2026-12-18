@@ -781,4 +781,67 @@ test.describe('Table review P2 regressions', () => {
     });
     expect(errors).toEqual([]);
   });
+
+  test('TB45: pivot dimension formatter uses source row context and outputs single-formatted labels in grid, CSV, and print HTML', async ({
+    page,
+  }) => {
+    const errors: string[] = [];
+    page.on('console', (msg) => {
+      if (msg.type() === 'error') errors.push(msg.text());
+    });
+    page.on('pageerror', (err) => errors.push(err.message));
+
+    await page.goto(DEV_BASE);
+    await page.waitForSelector('.pd-root');
+
+    const exports = await page.evaluate(async () => {
+      const { PallattuTable } = await import('/packages/table/src/index.ts');
+      const host = document.createElement('div');
+      host.id = 'tb45-host';
+      host.style.cssText = 'position:fixed;inset:0;width:680px;height:280px;background:#fff;z-index:10000;';
+      document.body.appendChild(host);
+
+      const table = new PallattuTable(host, {
+        rows: [
+          { id: 'ID-7', region: 'EMEA', amount: 40 },
+          { id: 'ID-7', region: 'EMEA', amount: 60 },
+        ],
+        rowKey: 'id',
+        pivotable: true,
+        searchable: false,
+        exportable: false,
+        columns: [
+          { key: 'id', label: 'ID', width: 80 },
+          {
+            key: 'region',
+            label: 'Region',
+            width: 180,
+            format: (v, row) => `${String((row as { id?: string }).id ?? 'MISSING')}:${String(v)}`,
+          },
+          { key: 'amount', label: 'Amount', width: 120, type: 'number' },
+        ],
+        pivot: {
+          enabled: true,
+          rowFields: ['region'],
+          columnFields: [],
+          values: [{ field: 'amount', aggFunc: 'sum' }],
+        },
+      });
+
+      const dimCellText = host.querySelector('[role="gridcell"][data-pt-col-key="region"]')?.textContent ?? '';
+      const csv = table.exportCsv();
+      const printHtml = table.buildPrintHtml('Pivot');
+      document.getElementById('tb45-host')?.remove();
+      return { dimCellText, csv, printHtml };
+    });
+
+    expect(exports.dimCellText).toBe('ID-7:EMEA');
+    expect(exports.csv).toContain('ID-7:EMEA');
+    expect(exports.csv).not.toContain('MISSING');
+    expect(exports.csv).not.toContain('ID-7:ID-7');
+    expect(exports.printHtml).toContain('ID-7:EMEA');
+    expect(exports.printHtml).not.toContain('MISSING');
+    expect(exports.printHtml).not.toContain('ID-7:ID-7');
+    expect(errors).toEqual([]);
+  });
 });

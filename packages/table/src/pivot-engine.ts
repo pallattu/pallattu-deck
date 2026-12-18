@@ -1,4 +1,4 @@
-import { withTableLocale } from './format.js';
+import { formatTableCellValue, withTableLocale } from './format.js';
 import type { ResolvedTableMessages } from './messages.js';
 import {
   compareCells,
@@ -52,12 +52,18 @@ function getAggLabel(aggFunc: TablePivotAggFunc, messages: ResolvedTableMessages
 function toDimensionTokenAndLabel(
   raw: unknown,
   col: TableColumn | undefined,
-  emptyLabel: string
+  emptyLabel: string,
+  row: TableRow = {},
+  locale?: string
 ): { token: string; label: string; rawValue: unknown } {
   if (raw === null || raw === undefined || raw === '') {
     return { token: 'empty:', label: emptyLabel, rawValue: '' };
   }
-  const formatted = col?.format ? col.format(raw, {}) : String(raw);
+  const formatted = col?.format
+    ? col.format(raw, row)
+    : col?.valueFormat
+      ? formatTableCellValue(raw, withTableLocale(col.valueFormat, locale))
+      : String(raw);
   const label = formatted.trim() === '' ? emptyLabel : formatted;
   const token =
     raw instanceof Date ? `d:${raw.getTime()}` : `${typeof raw}:${String(raw)}`;
@@ -80,7 +86,7 @@ function compareBuckets(
     b.rawValue !== undefined &&
     b.rawValue !== ''
   ) {
-    cmp = col.comparator(a.rawValue, b.rawValue, {}, {});
+    cmp = col.comparator(a.rawValue, b.rawValue, a.rows[0] ?? {}, b.rows[0] ?? {});
   }
   if (cmp === 0) {
     cmp = compareCells(a.rawValue, b.rawValue);
@@ -181,7 +187,7 @@ export function computeTablePivot(
       for (const field of colFields) {
         const col = colByKey.get(field);
         const raw = col ? getTableCellValue(row, col) : row[field];
-        const info = toDimensionTokenAndLabel(raw, col, messages.emptyGroup);
+        const info = toDimensionTokenAndLabel(raw, col, messages.emptyGroup, row, locale);
         tupleParts.push(info.token);
         labels.push(info.label);
         buckets.push({ ...info, rows: [] });
@@ -222,8 +228,6 @@ export function computeTablePivot(
       align: 'left',
       pinned: rowFields.length <= 2 ? 'left' : false,
       sortable: true,
-      ...(sourceCol?.valueFormat ? { valueFormat: withTableLocale(sourceCol.valueFormat, locale) } : {}),
-      ...(sourceCol?.format ? { format: sourceCol.format } : {}),
     };
   });
 
@@ -309,7 +313,7 @@ export function computeTablePivot(
       .map((field) => {
         const col = colByKey.get(field);
         const raw = col ? getTableCellValue(row, col) : row[field];
-        return toDimensionTokenAndLabel(raw, col, messages.emptyGroup).token;
+        return toDimensionTokenAndLabel(raw, col, messages.emptyGroup, row, locale).token;
       })
       .join('\u0000');
   };
@@ -382,7 +386,7 @@ export function computeTablePivot(
       const groups = new Map<string, DimensionBucket>();
       for (const r of levelRows) {
         const raw = col ? getTableCellValue(r, col) : r[field];
-        const info = toDimensionTokenAndLabel(raw, col, messages.emptyGroup);
+        const info = toDimensionTokenAndLabel(raw, col, messages.emptyGroup, r, locale);
         let entry = groups.get(info.token);
         if (!entry) {
           entry = { ...info, rows: [] };
@@ -493,7 +497,7 @@ export function computePivotSelectedGrandTotals(
       const tokens = rowFields.map((field) => {
         const col = colByKey.get(field);
         const raw = col ? getTableCellValue(r, col) : r[field];
-        return toDimensionTokenAndLabel(raw, col, messages.emptyGroup).token;
+        return toDimensionTokenAndLabel(raw, col, messages.emptyGroup, r).token;
       });
       return selectedKeys.has(`pivot:${tokens.join('|')}`);
     });
@@ -504,7 +508,7 @@ export function computePivotSelectedGrandTotals(
       .map((field) => {
         const col = colByKey.get(field);
         const raw = col ? getTableCellValue(row, col) : row[field];
-        return toDimensionTokenAndLabel(raw, col, messages.emptyGroup).label;
+        return toDimensionTokenAndLabel(raw, col, messages.emptyGroup, row).label;
       })
       .join(' / ');
 

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
+import { buildTablePrintHtml, toCsv } from '../src/csv.js';
 import { resolveTableMessages } from '../src/messages.js';
-import { PIVOT_KEY_FIELD } from '../src/pivot-engine.js';
+import { computeTablePivot, PIVOT_KEY_FIELD } from '../src/pivot-engine.js';
 import { startTableCellEdit, startTableRowEdit } from '../src/table-editing-coordinator.js';
 import { computePaginatedTableFindMatches, formatTableFindAnnouncement } from '../src/table-find.js';
 import { handleTableKeyDown, handleTablePaste, type TableKeyboardContext } from '../src/table-keyboard.js';
@@ -610,5 +611,45 @@ describe('Table review P2 regressions', () => {
     expect(await pasteTableTsv(rt, hooks, '99')).toEqual({ applied: 0, rejected: [] });
     expect(await fillTableDown(rt, hooks)).toBe(false);
     expect(await fillTableRight(rt, hooks)).toBe(false);
+  });
+
+  it('TB45: pivot dimensions receive source row context and format once across grid, CSV, and print HTML', () => {
+    const messages = resolveTableMessages('en-US');
+    const sourceRows = [
+      { id: '1', prefix: 'PRE', region: 'EMEA', amount: 10 },
+      { id: '2', prefix: 'PRE', region: 'EMEA', amount: 20 },
+    ];
+    const sourceColumns = [
+      { key: 'id', label: 'ID' },
+      {
+        key: 'region',
+        label: 'Region',
+        format: (val: unknown, row: Record<string, unknown>) => `${String(row.prefix ?? 'MISSING')}-${String(val)}`,
+      },
+      { key: 'amount', label: 'Amount', type: 'number' as const },
+    ];
+
+    const pivot = computeTablePivot(
+      sourceRows,
+      sourceColumns,
+      { enabled: true, rowFields: ['region'], columnFields: [], values: [{ field: 'amount', aggFunc: 'sum' }] },
+      [],
+      messages
+    );
+
+    expect(pivot.rows).toHaveLength(1);
+    expect(pivot.rows[0]!.region).toBe('PRE-EMEA');
+    const dimCol = pivot.columns.find((c) => c.key === 'region')!;
+    expect(dimCol.format).toBeUndefined();
+
+    const csv = toCsv(pivot.rows, pivot.columns, { escapeFormulas: false });
+    expect(csv).toContain('PRE-EMEA');
+    expect(csv).not.toContain('PRE-PRE-EMEA');
+    expect(csv).not.toContain('MISSING');
+
+    const printHtml = buildTablePrintHtml(pivot.rows, pivot.columns, 'Pivot Report');
+    expect(printHtml).toContain('PRE-EMEA');
+    expect(printHtml).not.toContain('PRE-PRE-EMEA');
+    expect(printHtml).not.toContain('MISSING');
   });
 });
