@@ -84,6 +84,7 @@ export const defaultTableMessages = {
   saveRejected: 'Save rejected by host',
   editRejected: 'Save rejected by host.',
   rowKeyEditNotSupported: (rowKey: string) => `Row key "${rowKey}" cannot be changed during editing.`,
+  duplicateRowKey: (rowKey: string) => `Row key "${rowKey}" already exists.`,
   draftSaveError: (error: string) => `Save failed: ${error}`,
   draftRowError: (key: string, error: string) => `${key}: ${error}`,
   draftsSaved: (count: number) => `Saved ${count} ${plural(count, 'row')}.`,

@@ -147,6 +147,18 @@ export function applyRowTransaction(
   }
 
   if (tx.add && tx.add.length > 0) {
+    const insertAt =
+      typeof tx.addIndex === 'number' && tx.addIndex >= 0 && tx.addIndex <= next.length
+        ? tx.addIndex
+        : next.length;
+    const existingKeys = new Set(next.map((row, idx) => getTableRowKey(options, row, idx)));
+    for (let i = 0; i < tx.add.length; i++) {
+      const candidateKey = getTableRowKey(options, tx.add[i]!, insertAt + i);
+      if (existingKeys.has(candidateKey)) {
+        throw new Error(`Row key "${candidateKey}" already exists.`);
+      }
+      existingKeys.add(candidateKey);
+    }
     added = tx.add.length;
     if (
       typeof tx.addIndex === 'number' &&

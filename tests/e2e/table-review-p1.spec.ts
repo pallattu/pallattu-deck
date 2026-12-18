@@ -2343,4 +2343,136 @@ test.describe('Table review P1 regressions', () => {
     expect(result.codeAfterBatch).toBe('A');
     expect(errors).toEqual([]);
   });
+
+  test('TB20: rejects duplicate keys before local insertion across addRow, custom rowKey, and transactions', async ({
+    page,
+  }) => {
+    const errors: string[] = [];
+    page.on('console', (msg) => {
+      if (msg.type() === 'error') errors.push(msg.text());
+    });
+    page.on('pageerror', (err) => errors.push(err.message));
+
+    await page.goto(DEV_BASE);
+    await page.waitForSelector('.pd-root');
+
+    const result = await page.evaluate(async () => {
+      const { PallattuTable } = await import('/packages/table/src/index.ts');
+      const host = document.createElement('div');
+      host.id = 'tb20-host';
+      host.style.cssText = 'position:fixed;inset:0;height:360px;background:#fff;z-index:10000;';
+      document.body.appendChild(host);
+
+      const table = new PallattuTable(host, {
+        rows: [
+          { id: 'A', val: 10 },
+          { id: 'B', val: 20 },
+        ],
+        rowKey: 'id',
+        editable: true,
+        allowRowAdd: true,
+        asyncTransactionWaitMs: 200,
+        searchable: false,
+        exportable: false,
+        columns: [
+          { key: 'id', label: 'ID', width: 80, editable: false },
+          { key: 'val', label: 'Val', width: 120, editable: true, editor: 'number' },
+        ],
+      });
+
+      // Record an edit on A first to confirm undo history stays intact across rejected insertions
+      await table.commitCellChanges([
+        { rowKey: 'A', columnKey: 'val', previousValue: 10, nextValue: 15, row: table.getRows()[0]! },
+      ]);
+      const addDupResult = await table.addRow({ id: 'A', val: 99 });
+      const bannerAfterAddDup = host.querySelector('.pt-table-edit-banner')?.textContent ?? '';
+      const lenAfterAddDup = table.getRows().length;
+
+      let syncTxError = '';
+      try {
+        table.applyTransaction({ add: [{ id: 'A', val: 99 }] });
+      } catch (err) {
+        syncTxError = err instanceof Error ? err.message : String(err);
+      }
+
+      let intraBatchError = '';
+      try {
+        table.applyTransaction({ add: [{ id: 'Z', val: 1 }, { id: 'Z', val: 2 }] });
+      } catch (err) {
+        intraBatchError = err instanceof Error ? err.message : String(err);
+      }
+
+      let asyncTxError = '';
+      const asyncPromise = table.applyTransactionAsync({ add: [{ id: 'B', val: 88 }] });
+      table.flushAsyncTransactions();
+      try {
+        await asyncPromise;
+      } catch (err) {
+        asyncTxError = err instanceof Error ? err.message : String(err);
+      }
+
+      // Edit A again and verify only the single A record exists and undo history works
+      await table.commitCellChanges([
+        { rowKey: 'A', columnKey: 'val', previousValue: 15, nextValue: 25, row: table.getRows()[0]! },
+      ]);
+      const canUndoBefore = table.canUndoEdit;
+      await table.undoEdit();
+      const valAfterUndo = table.getRows()[0]?.val;
+      const rowsAfterAll = table.getRows().map((r) => ({ id: r.id, val: r.val }));
+      table.destroy();
+
+      // Custom function rowKey addRow check
+      const hostFn = document.createElement('div');
+      hostFn.id = 'tb20-host-fn';
+      hostFn.style.cssText = 'position:fixed;inset:0;height:360px;background:#fff;z-index:10000;';
+      document.body.appendChild(hostFn);
+      const tableFn = new PallattuTable(hostFn, {
+        rows: [{ code: 'X', val: 1 }],
+        rowKey: (r) => String(r.code),
+        allowRowAdd: true,
+        searchable: false,
+        exportable: false,
+        columns: [
+          { key: 'code', label: 'Code', width: 80 },
+          { key: 'val', label: 'Val', width: 120 },
+        ],
+      });
+      const fnDupAdd = await tableFn.addRow({ code: 'X', val: 99 });
+      const fnBanner = hostFn.querySelector('.pt-table-edit-banner')?.textContent ?? '';
+      const fnLen = tableFn.getRows().length;
+      tableFn.destroy();
+
+      return {
+        addDupResult,
+        bannerAfterAddDup,
+        lenAfterAddDup,
+        syncTxError,
+        intraBatchError,
+        asyncTxError,
+        canUndoBefore,
+        valAfterUndo,
+        rowsAfterAll,
+        fnDupAdd,
+        fnBanner,
+        fnLen,
+      };
+    });
+
+    expect(result.addDupResult).toBeNull();
+    expect(result.bannerAfterAddDup).toContain('A');
+    expect(result.lenAfterAddDup).toBe(2);
+    expect(result.syncTxError).toContain('A');
+    expect(result.intraBatchError).toContain('Z');
+    expect(result.asyncTxError).toContain('B');
+    expect(result.canUndoBefore).toBe(true);
+    expect(result.valAfterUndo).toBe(15);
+    expect(result.rowsAfterAll).toEqual([
+      { id: 'A', val: 15 },
+      { id: 'B', val: 20 },
+    ]);
+    expect(result.fnDupAdd).toBeNull();
+    expect(result.fnBanner).toContain('X');
+    expect(result.fnLen).toBe(1);
+    expect(errors).toEqual([]);
+  });
 });

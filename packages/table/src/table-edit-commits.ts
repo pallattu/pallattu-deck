@@ -29,6 +29,7 @@ export interface TableRowMutationDeps {
   setFocusedRowKey: (key: string | null) => void;
   setCellRange: (anchor: TableCellCoords, focus: TableCellCoords) => void;
   setRowActionStatus: (text: string) => void;
+  reportRowMutationError?: (message: string) => void;
   startRowEdit: (rowKey: string) => boolean;
   getSelectedRowKeys: () => string[];
   deleteRowSelectionsAndPins: (keys: string[]) => void;
@@ -65,6 +66,13 @@ export async function executeTableRowAdd(
   const opts = deps.getOptions();
   const epoch = deps.getDataEpoch?.() ?? 0;
   const nextRow = row ? { ...row } : createDefaultNewRow(deps.getColumns(), opts.rows, opts);
+  const candidateKey = getTableRowKey(opts, nextRow, opts.rows.length);
+  if (opts.rows.some((r, idx) => getTableRowKey(opts, r, idx) === candidateKey)) {
+    const msg = deps.getMessages().duplicateRowKey(candidateKey);
+    deps.setRowActionStatus(msg);
+    deps.reportRowMutationError?.(msg);
+    return null;
+  }
   if (opts.onRowAdd) {
     try {
       const allowed = await opts.onRowAdd(nextRow);
@@ -82,8 +90,14 @@ export async function executeTableRowAdd(
     return null;
   }
   const latestOpts = deps.getOptions();
+  const rowKey = getTableRowKey(latestOpts, nextRow, latestOpts.rows.length);
+  if (latestOpts.rows.some((r, idx) => getTableRowKey(latestOpts, r, idx) === rowKey)) {
+    const msg = deps.getMessages().duplicateRowKey(rowKey);
+    deps.setRowActionStatus(msg);
+    deps.reportRowMutationError?.(msg);
+    return null;
+  }
   const nextRows = [...latestOpts.rows, nextRow];
-  const rowKey = getTableRowKey(latestOpts, nextRow, nextRows.length - 1);
   if (deps.applyLocalRows) deps.applyLocalRows(nextRows);
   else deps.setRows(nextRows);
   deps.setFocusedRowKey(rowKey);

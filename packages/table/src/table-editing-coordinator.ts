@@ -224,10 +224,20 @@ export function applyTableTransaction(
   tx: TableRowTransaction
 ): { added: number; updated: number; removed: number } {
   const prevRows = rt.options.rows;
+  let result: { rows: TableRow[]; added: number; updated: number; removed: number };
+  try {
+    result = applyRowTransaction(prevRows, rt.options, tx);
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : String(err);
+    rt.lastFailedBatch = null;
+    rt.lastFailedBatchEpoch = null;
+    rt.lastEditError = msg;
+    hooks.renderEditBanner();
+    throw err;
+  }
   const removedKeys = collectRemovedTransactionKeys(prevRows, rt.options, tx.remove);
   const updatedKeys = collectUpdatedTransactionKeys(prevRows, rt.options, tx.update, removedKeys);
   const touchedKeys = new Set<string>([...removedKeys, ...updatedKeys]);
-  const result = applyRowTransaction(prevRows, rt.options, tx);
   const draftsMutated = pruneEditStateForTransaction(rt, hooks, removedKeys, touchedKeys);
   rt.options = { ...rt.options, rows: result.rows };
   hooks.resolveColumns();
@@ -251,7 +261,17 @@ export function commitTableAsyncTransactionBatch(
 ): TableAsyncTransactionResult {
   const prevRows = rt.options.rows;
   const txs = queue && queue.length > 0 ? queue : [merged];
-  const seq = applyRowTransactionSequence(prevRows, rt.options, txs);
+  let seq: ReturnType<typeof applyRowTransactionSequence>;
+  try {
+    seq = applyRowTransactionSequence(prevRows, rt.options, txs);
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : String(err);
+    rt.lastFailedBatch = null;
+    rt.lastFailedBatchEpoch = null;
+    rt.lastEditError = msg;
+    hooks.renderEditBanner();
+    throw err;
+  }
   const draftsMutated = pruneEditStateForTransaction(rt, hooks, seq.allRemovedKeys, seq.touchedKeys);
   const changedCells = diffUpdatedRows(
     prevRows,
@@ -620,6 +640,12 @@ function getRowMutationDeps(rt: TableRuntime, hooks: TableCoordinatorHooks) {
     setFocusedRowKey: hooks.setFocusedRowKey,
     setCellRange: hooks.setCellRange,
     setRowActionStatus: (text: string) => { rt.dom.rowActionStatus.textContent = text; },
+    reportRowMutationError: (msg: string) => {
+      rt.lastFailedBatch = null;
+      rt.lastFailedBatchEpoch = null;
+      rt.lastEditError = msg;
+      hooks.renderEditBanner();
+    },
     startRowEdit: hooks.startRowEdit,
     getSelectedRowKeys: hooks.getSelectedRowKeys,
     deleteRowSelectionsAndPins: (keys: string[]) => {

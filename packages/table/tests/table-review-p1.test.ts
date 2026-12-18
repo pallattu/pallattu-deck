@@ -1343,4 +1343,75 @@ describe('@pallattu/table review P1 helpers', () => {
     expect(saveRes.validationErrors).toBe(1);
     expect(fnOpts.rows.map((r) => r.code)).toEqual(['A', 'B']);
   });
+
+  it('TB20: rejects duplicate keys before local insertion across addRow and transactions while preserving data and history', async () => {
+    const initialRows: TableRow[] = [
+      { id: 'A', val: 10 },
+      { id: 'B', val: 20 },
+    ];
+    let opts: TableOptions = { rows: [...initialRows], rowKey: 'id', editable: true };
+    let statusMsg = '';
+    let bannerMsg = '';
+    let onRowAddCalls = 0;
+    opts.onRowAdd = () => {
+      onRowAddCalls += 1;
+      return true;
+    };
+
+    const deps: TableRowMutationDeps = {
+      getOptions: () => opts,
+      getColumns: () => [{ key: 'id' }, { key: 'val', editable: true, editor: 'number' }],
+      getMessages: () => resolveTableMessages(),
+      hasRemoteModel: () => false,
+      isPivotActive: () => false,
+      isDestroyed: () => false,
+      getDataEpoch: () => 1,
+      setRows: (next) => {
+        opts = { ...opts, rows: next };
+      },
+      applyLocalRows: (next) => {
+        opts = { ...opts, rows: next };
+      },
+      getVisibleColumns: () => [{ key: 'id' }, { key: 'val' }],
+      setFocusedRowKey: () => {},
+      setCellRange: () => {},
+      setRowActionStatus: (text) => {
+        statusMsg = text;
+      },
+      reportRowMutationError: (msg) => {
+        bannerMsg = msg;
+      },
+      startRowEdit: () => false,
+      getSelectedRowKeys: () => [],
+      deleteRowSelectionsAndPins: () => {},
+      clearFocusedIfInSet: () => {},
+      formatCount: (n) => String(n),
+      emitSelectionChange: () => {},
+    };
+
+    expect(await executeTableRowAdd({ id: 'A', val: 99 }, deps)).toBeNull();
+    expect(onRowAddCalls).toBe(0);
+    expect(statusMsg).toContain('A');
+    expect(bannerMsg).toContain('A');
+    expect(opts.rows).toHaveLength(2);
+
+    // Custom function rowKey collision in applyRowTransaction & intra-batch duplicate
+    const fnOpts: TableOptions = {
+      rows: [{ code: 'X', val: 1 }],
+      rowKey: (r) => String(r.code),
+    };
+    expect(() =>
+      applyRowTransaction(fnOpts.rows, fnOpts, { add: [{ code: 'X', val: 2 }] })
+    ).toThrow(/X/);
+    expect(() =>
+      applyRowTransaction(fnOpts.rows, fnOpts, { add: [{ code: 'Z', val: 1 }, { code: 'Z', val: 2 }] })
+    ).toThrow(/Z/);
+
+    // Remove and re-add same key in one transaction remains allowed
+    const replaced = applyRowTransaction(fnOpts.rows, fnOpts, {
+      remove: ['X'],
+      add: [{ code: 'X', val: 99 }],
+    });
+    expect(replaced.rows).toEqual([{ code: 'X', val: 99 }]);
+  });
 });
