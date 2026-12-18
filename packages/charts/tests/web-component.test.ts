@@ -9,8 +9,8 @@ const chartInstances: Array<{
   getState: ReturnType<typeof vi.fn>;
 }> = [];
 
-vi.mock('../src/chart.js', () => ({
-  PallattuChart: class MockPallattuChart {
+vi.mock('../src/chart.js', () => {
+  class MockChart {
     container: unknown;
     options: Record<string, unknown>;
     update = vi.fn((next: Record<string, unknown>) => {
@@ -29,8 +29,12 @@ vi.mock('../src/chart.js', () => ({
       this.options = options;
       chartInstances.push(this);
     }
-  },
-}));
+  }
+  return {
+    Chart: MockChart,
+    PallattuChart: MockChart,
+  };
+});
 
 import { PallattuChartElement, registerPallattuChartElement } from '../src/web-component.js';
 

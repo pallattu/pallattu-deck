@@ -9,8 +9,8 @@ const tableInstances: Array<{
   getState: ReturnType<typeof vi.fn>;
 }> = [];
 
-vi.mock('../src/table.js', () => ({
-  PallattuTable: class MockPallattuTable {
+vi.mock('../src/table.js', () => {
+  class MockTable {
     container: unknown;
     options: Record<string, unknown>;
     update = vi.fn((next: Record<string, unknown>) => {
@@ -29,8 +29,12 @@ vi.mock('../src/table.js', () => ({
       this.options = options;
       tableInstances.push(this);
     }
-  },
-}));
+  }
+  return {
+    Table: MockTable,
+    PallattuTable: MockTable,
+  };
+});
 
 import { PallattuTableElement, registerPallattuTableElement } from '../src/web-component.js';
 
