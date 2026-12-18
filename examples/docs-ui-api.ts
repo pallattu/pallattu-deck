@@ -89,7 +89,7 @@ const css = createThemeCss({
     title: 'UI SSR Primitives (@pallattu/ui/primitives)',
     category: 'API Reference',
     summary:
-      'Pure JSON-driven, XSS-escaped SSR HTML renderers and validators for Badge, Callout, StatStrip, EmptyState, Card, CardGrid, and progressive Action buttons.',
+      'Pure JSON-driven, XSS-escaped SSR HTML renderers and validators for Badge, Callout, StatStrip, EmptyState, Card, CardGrid, Skeleton, Progress, Avatar, DescriptionList, Switch, CodeSnippet, and progressive Action buttons.',
     keywords: [
       'primitives',
       'ssr',
@@ -99,12 +99,28 @@ const css = createThemeCss({
       'emptyState',
       'card',
       'cardGrid',
+      'skeleton',
+      'progress',
+      'avatar',
+      'avatarGroup',
+      'descriptionList',
+      'switch',
+      'codeSnippet',
       'renderBadgeHtml',
       'renderCalloutHtml',
       'renderStatStripHtml',
       'renderEmptyStateHtml',
       'renderCardHtml',
       'renderCardGridHtml',
+      'renderSkeletonHtml',
+      'renderProgressHtml',
+      'renderAvatarHtml',
+      'renderAvatarGroupHtml',
+      'renderDescriptionListHtml',
+      'renderSwitchHtml',
+      'PallattuSwitch',
+      'renderCodeSnippetHtml',
+      'PallattuCodeSnippet',
       'safeHref',
       'parseUiSpec',
     ],
@@ -175,6 +191,31 @@ const html =
             name: 'validate*Spec(spec) / parseUiSpec(json)',
             signature: '(spec) => UiValidationResult',
             description: 'Validates required fields, safe URLs, and enum values, and parses JSON while rejecting prototype-pollution keys.',
+          },
+          {
+            name: 'renderSkeletonHtml(spec) / renderProgressHtml(spec)',
+            signature: '(spec: UiSkeletonSpec | UiProgressSpec) => string',
+            description: 'Renders reduced-motion loading skeletons (text/card/chart/table-row) and accessible linear/circular SVG progress bars.',
+          },
+          {
+            name: 'renderAvatarHtml(spec) / renderAvatarGroupHtml(spec)',
+            signature: '(spec: UiAvatarSpec | UiAvatarGroupSpec) => string',
+            description: 'Renders image or initials avatars with online/away/busy/offline indicators and overflow +N stacks.',
+          },
+          {
+            name: 'renderDescriptionListHtml(spec)',
+            signature: '(spec: UiDescriptionListSpec) => string',
+            description: 'Renders responsive 1-to-3 column semantic <dl> key-value grids with optional striped and monospace values.',
+          },
+          {
+            name: 'renderSwitchHtml / enhanceSwitch / PallattuSwitch / <pallattu-switch>',
+            signature: '(spec: UiSwitchSpec) => string | PallattuSwitch',
+            description: 'Native <input type="checkbox" switch> toggle with optional helper description and progressive enhancement.',
+          },
+          {
+            name: 'renderCodeSnippetHtml / enhanceCodeSnippet / PallattuCodeSnippet / <pallattu-code-snippet>',
+            signature: '(spec: UiCodeSnippetSpec) => string | PallattuCodeSnippet',
+            description: 'Accessible monospace inline or block code snippet with clipboard copy button and status announcement.',
           },
         ],
       },
@@ -692,6 +733,370 @@ new PallattuTree('#tree-host', {
             name: 'renderTreeHtml / PallattuTree / <pallattu-tree>',
             signature: '@pallattu/ui/tree',
             description: 'Virtualized WAI-ARIA TreeView with flattenVisibleTree(), collectBranchIds(), typeahead, and RTL-aware Arrow navigation.',
+          },
+        ],
+      },
+    ],
+  },
+  {
+    id: 'ui-popover-api',
+    title: 'UI Popover & Tooltip (@pallattu/ui/popover)',
+    category: 'API Reference',
+    summary:
+      'Viewport-clamped anchored popovers, hover/focus hints (popover="hint"), and click/Enter accessible toggletips with @supports CSS anchor positioning.',
+    keywords: [
+      'popover',
+      'tooltip',
+      'toggletip',
+      'PallattuPopover',
+      'PallattuTooltip',
+      'pallattu-popover',
+      'pallattu-tooltip',
+      'renderPopoverHtml',
+      'renderTooltipHtml',
+      'enhancePopover',
+      'enhanceTooltip',
+    ],
+    sections: [
+      {
+        id: 'ui-popover-quickstart',
+        heading: 'Interactive Popover, Tooltip & Toggletip',
+        paragraphs: [
+          'Import @pallattu/ui/popover standalone. PallattuPopover renders top-layer interactive content anchored to its trigger; PallattuTooltip supports hover/focus hints (popover="hint") as well as click/Enter toggletips for rich or mobile-friendly disclosures.',
+        ],
+        code: {
+          label: 'TypeScript',
+          language: 'ts',
+          content: `import { PallattuPopover, PallattuTooltip } from '@pallattu/ui/popover';
+
+new PallattuPopover('#pop-host', {
+  triggerLabel: 'Sensor Thresholds',
+  title: 'Alert Window',
+  body: 'Triggers when temperature exceeds 68 C for 3 samples.',
+  placement: 'bottom',
+  onToggle: (open) => console.log('Popover open:', open),
+});
+
+new PallattuTooltip('#tip-host', {
+  triggerLabel: 'SLA Info',
+  content: 'Measured as 99.9% uptime over trailing 30 days.',
+  toggletip: true,
+});`,
+        },
+      },
+      {
+        id: 'ui-popover-api-table',
+        heading: 'Popover & Tooltip API Reference',
+        apiTable: [
+          {
+            name: 'renderPopoverHtml / enhancePopover / PallattuPopover / <pallattu-popover>',
+            signature: '@pallattu/ui/popover',
+            description: 'Anchored popover with @supports (position-area) enhancement, JS viewport clamping fallback, Escape/outside-click dismiss, and focus return.',
+          },
+          {
+            name: 'renderTooltipHtml / enhanceTooltip / PallattuTooltip / <pallattu-tooltip>',
+            signature: '@pallattu/ui/popover',
+            description: 'Hover/focus tooltip using native popover="hint" (or beforetoggle fallback) plus toggletip click/Enter mode.',
+          },
+          {
+            name: 'validatePopoverSpec / validateTooltipSpec',
+            signature: '(spec) => UiValidationResult',
+            description: 'Validates required triggerLabel, body/content strings, placement, and theme values.',
+          },
+        ],
+      },
+    ],
+  },
+  {
+    id: 'ui-segmented-api',
+    title: 'UI Segmented Control & Filter Chips (@pallattu/ui/segmented)',
+    category: 'API Reference',
+    summary:
+      'Single/multi segmented button groups with RTL Arrow navigation and selectable, dismissible filter chip bars with Clear all.',
+    keywords: [
+      'segmented',
+      'chips',
+      'filter chips',
+      'tags',
+      'PallattuSegmented',
+      'PallattuChipGroup',
+      'pallattu-segmented',
+      'pallattu-chip-group',
+      'renderSegmentedHtml',
+      'renderChipGroupHtml',
+    ],
+    sections: [
+      {
+        id: 'ui-segmented-quickstart',
+        heading: 'Segmented Switches & Filter Chip Bars',
+        paragraphs: [
+          'Import @pallattu/ui/segmented standalone. Use PallattuSegmented for exclusive view/density toggles or multi-select option pills, and PallattuChipGroup for interactive filter bars with removable tags and Clear all.',
+        ],
+        code: {
+          label: 'TypeScript',
+          language: 'ts',
+          content: `import { PallattuSegmented, PallattuChipGroup } from '@pallattu/ui/segmented';
+
+new PallattuSegmented('#seg-host', {
+  ariaLabel: 'Aggregation interval',
+  value: 'day',
+  options: [
+    { id: 'hour', label: 'Hourly' },
+    { id: 'day', label: 'Daily' },
+    { id: 'week', label: 'Weekly' },
+  ],
+  onChange: ({ value }) => console.log('Selected:', value),
+});
+
+new PallattuChipGroup('#chips-host', {
+  ariaLabel: 'Active filters',
+  selectable: true,
+  showClearAll: true,
+  items: [
+    { id: 'north', label: 'North Hub', selected: true, removable: true, tone: 'accent' },
+    { id: 'warn', label: 'Warnings', selected: false, removable: true, tone: 'warning' },
+  ],
+  onChange: ({ action, selectedIds }) => console.log(action, selectedIds),
+});`,
+        },
+      },
+      {
+        id: 'ui-segmented-api-table',
+        heading: 'Segmented & ChipGroup API Reference',
+        apiTable: [
+          {
+            name: 'renderSegmentedHtml / enhanceSegmented / PallattuSegmented / <pallattu-segmented>',
+            signature: '@pallattu/ui/segmented',
+            description: 'Radio-group (single) or toggle-group (multiple) segmented control with roving ArrowLeft/ArrowRight navigation and badges.',
+          },
+          {
+            name: 'renderChipGroupHtml / PallattuChipGroup / <pallattu-chip-group>',
+            signature: '@pallattu/ui/segmented',
+            description: 'Filter chip bar supporting selection toggles, individual removal, and Clear all callbacks.',
+          },
+          {
+            name: 'validateSegmentedSpec / validateChipGroupSpec',
+            signature: '(spec) => UiValidationResult',
+            description: 'Validates unique IDs, selection values, and chip tones.',
+          },
+        ],
+      },
+    ],
+  },
+  {
+    id: 'ui-nav-pagination-api',
+    title: 'UI Breadcrumbs & Pagination (@pallattu/ui/navigation)',
+    category: 'API Reference',
+    summary:
+      'Auto-collapsing breadcrumb trails with overflow expansion and accessible page/page-size pagination controls with SSR href templates.',
+    keywords: [
+      'breadcrumbs',
+      'pagination',
+      'pager',
+      'pageSize',
+      'PallattuBreadcrumbs',
+      'PallattuPagination',
+      'pallattu-breadcrumbs',
+      'pallattu-pagination',
+      'computeTotalPages',
+      'computePaginationRange',
+    ],
+    sections: [
+      {
+        id: 'ui-nav-pagination-quickstart',
+        heading: 'Auto-Collapsing Breadcrumbs & Pager',
+        paragraphs: [
+          'Import @pallattu/ui/navigation standalone. When Breadcrumbs exceed maxItems, middle ancestors collapse behind an accessible expand button; Pagination calculates page windows with ellipsis entries and emits page/pageSize change events or SSR hrefTemplate links.',
+        ],
+        code: {
+          label: 'TypeScript',
+          language: 'ts',
+          content: `import { PallattuBreadcrumbs, PallattuPagination } from '@pallattu/ui/navigation';
+
+new PallattuBreadcrumbs('#bc-host', {
+  maxItems: 3,
+  items: [
+    { id: 'org', label: 'Fleet Ops', href: '#org' },
+    { id: 'region', label: 'North Hub', href: '#north' },
+    { id: 'rack', label: 'Telemetry Rack B', href: '#rack-b' },
+    { id: 'sensor', label: 'Camera #104', current: true },
+  ],
+});
+
+new PallattuPagination('#pg-host', {
+  page: 1,
+  totalItems: 240,
+  pageSize: 25,
+  pageSizeOptions: [10, 25, 50],
+  showFirstLast: true,
+  onChange: ({ page, pageSize }) => console.log('Page:', page, 'Size:', pageSize),
+});`,
+        },
+      },
+      {
+        id: 'ui-nav-pagination-api-table',
+        heading: 'Navigation API Reference',
+        apiTable: [
+          {
+            name: 'renderBreadcrumbsHtml / PallattuBreadcrumbs / <pallattu-breadcrumbs>',
+            signature: '@pallattu/ui/navigation',
+            description: 'Semantic <nav aria-label><ol> breadcrumb bar with safeHref links, aria-current="page", and overflow expansion.',
+          },
+          {
+            name: 'renderPaginationHtml / PallattuPagination / <pallattu-pagination>',
+            signature: '@pallattu/ui/navigation',
+            description: 'Accessible pagination nav with Previous/Next/First/Last controls, SSR hrefTemplate support, and page-size <select>.',
+          },
+          {
+            name: 'computeTotalPages / computePaginationRange / validate*Spec',
+            signature: '@pallattu/ui/navigation',
+            description: 'Pure zero-DOM pagination window computation with siblingCount and ellipsis markers.',
+          },
+        ],
+      },
+    ],
+  },
+  {
+    id: 'ui-slider-upload-api',
+    title: 'UI Range Slider & File Upload (@pallattu/ui/slider, /file-upload)',
+    category: 'API Reference',
+    summary:
+      'Accessible native range sliders (single & dual-thumb intervals) and drag-and-drop file upload queues with validation, progress bars, and AbortController cancellation.',
+    keywords: [
+      'slider',
+      'range',
+      'dual thumb',
+      'file-upload',
+      'dropzone',
+      'PallattuSlider',
+      'PallattuFileUpload',
+      'pallattu-slider',
+      'pallattu-file-upload',
+    ],
+    sections: [
+      {
+        id: 'ui-slider-upload-quickstart',
+        heading: 'Single/Dual-Thumb Slider & Upload Queue',
+        paragraphs: [
+          'Import @pallattu/ui/slider and @pallattu/ui/file-upload standalone. PallattuSlider synchronizes overlapping native <input type="range"> controls so keyboard Arrow keys and screen-reader announcements remain native; PallattuFileUpload validates file accept/size/count rules and wires async onUpload handlers with cancellation and retry.',
+        ],
+        code: {
+          label: 'TypeScript',
+          language: 'ts',
+          content: `import { PallattuSlider } from '@pallattu/ui/slider';
+import { PallattuFileUpload } from '@pallattu/ui/file-upload';
+
+new PallattuSlider('#slider-host', {
+  label: 'Target Latency Band',
+  mode: 'range',
+  min: 0,
+  max: 500,
+  step: 10,
+  range: [80, 260],
+  unit: 'ms',
+  onChange: ({ range }) => console.log('Band:', range),
+});
+
+new PallattuFileUpload('#upload-host', {
+  label: 'Upload Telemetry Logs',
+  accept: ['.csv', '.json'],
+  maxFileSize: 5 * 1024 * 1024,
+  maxFiles: 4,
+  onUpload: async (item, _rawFile, { signal, onProgress }) => {
+    onProgress(50);
+    if (signal.aborted) throw new Error('Cancelled');
+    onProgress(100);
+  },
+});`,
+        },
+      },
+      {
+        id: 'ui-slider-upload-api-table',
+        heading: 'Slider & File Upload API Reference',
+        apiTable: [
+          {
+            name: 'renderSliderHtml / PallattuSlider / <pallattu-slider>',
+            signature: '@pallattu/ui/slider',
+            description: 'Native single or dual-thumb range input slider with live formatted readouts, optional tick marks, and custom formatValue.',
+          },
+          {
+            name: 'renderFileUploadHtml / PallattuFileUpload / <pallattu-file-upload>',
+            signature: '@pallattu/ui/file-upload',
+            description: 'Drag-and-drop & file picker queue with per-file progress bars, remove/cancel/retry buttons, and AbortController upload hook.',
+          },
+          {
+            name: 'matchesAcceptPattern / validateUploadCandidate / formatBytes',
+            signature: '@pallattu/ui/file-upload',
+            description: 'Pure validation and formatting helpers for MIME types, extensions, and byte sizes.',
+          },
+        ],
+      },
+    ],
+  },
+  {
+    id: 'ui-app-shell-api',
+    title: 'UI Responsive App Shell (@pallattu/ui/app-shell)',
+    category: 'API Reference',
+    summary:
+      'Accessible application frame with skip link, sticky header, collapsible desktop rail with collapsible nav groups, and inert-guarded mobile drawer.',
+    keywords: [
+      'app-shell',
+      'sidebar',
+      'drawer',
+      'navigation shell',
+      'PallattuAppShell',
+      'pallattu-app-shell',
+      'renderAppShellHtml',
+      'validateAppShellSpec',
+    ],
+    sections: [
+      {
+        id: 'ui-app-shell-quickstart',
+        heading: 'Responsive Sidebar Rail & Mobile Drawer',
+        paragraphs: [
+          'Import @pallattu/ui/app-shell standalone. Provides a semantic skip link, sticky top bar, collapsible desktop sidebar rail, accordion-style collapsible nav groups, and an accessible mobile drawer that marks mainEl.inert = true and restores trigger focus on Escape.',
+        ],
+        code: {
+          label: 'TypeScript',
+          language: 'ts',
+          content: `import { PallattuAppShell, registerPallattuAppShellElement } from '@pallattu/ui/app-shell';
+
+registerPallattuAppShellElement();
+
+const shell = new PallattuAppShell('#shell-host', {
+  brandTitle: 'Pallattu Ops',
+  headerSubtitle: 'North Region',
+  activeNavId: 'overview',
+  minHeight: 340,
+  navGroups: [
+    {
+      id: 'core',
+      label: 'Operations',
+      collapsible: true,
+      items: [
+        { id: 'overview', label: 'Overview', icon: 'info' },
+        { id: 'alerts', label: 'Alerts', icon: 'warning', badge: '2' },
+      ],
+    },
+  ],
+  mainText: 'Select any sidebar route to update the active workspace panel.',
+  onNavSelect: (item) => shell.update({ activeNavId: item.id, mainText: 'Viewing ' + item.label }),
+});`,
+        },
+      },
+      {
+        id: 'ui-app-shell-api-table',
+        heading: 'App Shell API Reference',
+        apiTable: [
+          {
+            name: 'renderAppShellHtml / PallattuAppShell / <pallattu-app-shell>',
+            signature: '@pallattu/ui/app-shell',
+            description: 'Responsive application layout shell exposing setCollapsed(), setMobileOpen(), setActiveNavId(), update(), and destroy().',
+          },
+          {
+            name: 'validateAppShellSpec(spec)',
+            signature: '(spec: UiAppShellSpec) => UiValidationResult',
+            description: 'Validates brandTitle, navGroups, safe hrefs, and icon/theme enums.',
           },
         ],
       },

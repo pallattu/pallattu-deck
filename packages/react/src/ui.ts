@@ -10,32 +10,54 @@ import {
 } from 'react';
 import {
   PallattuAccordion,
+  PallattuAppShell,
+  PallattuBreadcrumbs,
   PallattuCalendar,
+  PallattuChipGroup,
+  PallattuCodeSnippet,
   PallattuCombobox,
   PallattuCommand,
   PallattuDatePicker,
   PallattuDialog,
+  PallattuFileUpload,
   PallattuKanban,
   PallattuMenu,
+  PallattuPagination,
+  PallattuPopover,
+  PallattuSegmented,
+  PallattuSlider,
   PallattuSplitPane,
   PallattuStepper,
+  PallattuSwitch,
   PallattuTabs,
   PallattuTimeline,
   PallattuToastRegion,
+  PallattuTooltip,
   PallattuTree,
   type PallattuAccordionOptions,
+  type PallattuAppShellOptions,
+  type PallattuBreadcrumbsOptions,
   type PallattuCalendarOptions,
+  type PallattuChipGroupOptions,
+  type PallattuCodeSnippetOptions,
   type PallattuComboboxOptions,
   type PallattuCommandOptions,
   type PallattuDatePickerOptions,
   type PallattuDialogOptions,
+  type PallattuFileUploadOptions,
   type PallattuKanbanOptions,
   type PallattuMenuOptions,
+  type PallattuPaginationOptions,
+  type PallattuPopoverOptions,
+  type PallattuSegmentedOptions,
+  type PallattuSliderOptions,
   type PallattuSplitPaneOptions,
   type PallattuStepperOptions,
+  type PallattuSwitchOptions,
   type PallattuTabsOptions,
   type PallattuTimelineOptions,
   type PallattuToastRegionOptions,
+  type PallattuTooltipOptions,
   type PallattuTreeOptions,
 } from '@pallattu/ui';
 import { useInstanceRef } from './ref-utils.js';
@@ -112,6 +134,17 @@ export type PallattuSplitPaneViewProps = ReactUiViewProps<PallattuSplitPaneOptio
 export type PallattuDatePickerViewProps = ReactUiViewProps<PallattuDatePickerOptions>;
 export type PallattuComboboxViewProps = ReactUiViewProps<PallattuComboboxOptions>;
 export type PallattuTreeViewProps = ReactUiViewProps<PallattuTreeOptions>;
+export type PallattuSwitchViewProps = ReactUiViewProps<PallattuSwitchOptions>;
+export type PallattuCodeSnippetViewProps = ReactUiViewProps<PallattuCodeSnippetOptions>;
+export type PallattuPopoverViewProps = ReactUiViewProps<PallattuPopoverOptions>;
+export type PallattuTooltipViewProps = ReactUiViewProps<PallattuTooltipOptions>;
+export type PallattuSegmentedViewProps = ReactUiViewProps<PallattuSegmentedOptions>;
+export type PallattuChipGroupViewProps = ReactUiViewProps<PallattuChipGroupOptions>;
+export type PallattuBreadcrumbsViewProps = ReactUiViewProps<PallattuBreadcrumbsOptions>;
+export type PallattuPaginationViewProps = ReactUiViewProps<PallattuPaginationOptions>;
+export type PallattuSliderViewProps = ReactUiViewProps<PallattuSliderOptions>;
+export type PallattuFileUploadViewProps = ReactUiViewProps<PallattuFileUploadOptions>;
+export type PallattuAppShellViewProps = ReactUiViewProps<PallattuAppShellOptions>;
 
 export const PallattuTabsView = createReactUiView<PallattuTabs, PallattuTabsOptions>(PallattuTabs, 'PallattuTabsView');
 export const PallattuAccordionView = createReactUiView<PallattuAccordion, PallattuAccordionOptions>(PallattuAccordion, 'PallattuAccordionView');
@@ -127,3 +160,14 @@ export const PallattuSplitPaneView = createReactUiView<PallattuSplitPane, Pallat
 export const PallattuDatePickerView = createReactUiView<PallattuDatePicker, PallattuDatePickerOptions>(PallattuDatePicker, 'PallattuDatePickerView');
 export const PallattuComboboxView = createReactUiView<PallattuCombobox, PallattuComboboxOptions>(PallattuCombobox, 'PallattuComboboxView');
 export const PallattuTreeView = createReactUiView<PallattuTree, PallattuTreeOptions>(PallattuTree, 'PallattuTreeView');
+export const PallattuSwitchView = createReactUiView<PallattuSwitch, PallattuSwitchOptions>(PallattuSwitch, 'PallattuSwitchView');
+export const PallattuCodeSnippetView = createReactUiView<PallattuCodeSnippet, PallattuCodeSnippetOptions>(PallattuCodeSnippet, 'PallattuCodeSnippetView');
+export const PallattuPopoverView = createReactUiView<PallattuPopover, PallattuPopoverOptions>(PallattuPopover, 'PallattuPopoverView');
+export const PallattuTooltipView = createReactUiView<PallattuTooltip, PallattuTooltipOptions>(PallattuTooltip, 'PallattuTooltipView');
+export const PallattuSegmentedView = createReactUiView<PallattuSegmented, PallattuSegmentedOptions>(PallattuSegmented, 'PallattuSegmentedView');
+export const PallattuChipGroupView = createReactUiView<PallattuChipGroup, PallattuChipGroupOptions>(PallattuChipGroup, 'PallattuChipGroupView');
+export const PallattuBreadcrumbsView = createReactUiView<PallattuBreadcrumbs, PallattuBreadcrumbsOptions>(PallattuBreadcrumbs, 'PallattuBreadcrumbsView');
+export const PallattuPaginationView = createReactUiView<PallattuPagination, PallattuPaginationOptions>(PallattuPagination, 'PallattuPaginationView');
+export const PallattuSliderView = createReactUiView<PallattuSlider, PallattuSliderOptions>(PallattuSlider, 'PallattuSliderView');
+export const PallattuFileUploadView = createReactUiView<PallattuFileUpload, PallattuFileUploadOptions>(PallattuFileUpload, 'PallattuFileUploadView');
+export const PallattuAppShellView = createReactUiView<PallattuAppShell, PallattuAppShellOptions>(PallattuAppShell, 'PallattuAppShellView');

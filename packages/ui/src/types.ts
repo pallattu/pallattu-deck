@@ -28,11 +28,18 @@ export type UiIconName =
   | 'trendDown'
   | 'trendFlat'
   | 'chevronDown'
+  | 'chevronRight'
   | 'close'
   | 'moreHorizontal'
   | 'grip'
   | 'arrowLeft'
-  | 'arrowRight';
+  | 'arrowRight'
+  | 'copy'
+  | 'upload'
+  | 'menu'
+  | 'panelLeft'
+  | 'help'
+  | 'file';
 
 export interface UiActionSpec {
   id?: string;
@@ -551,6 +558,286 @@ export interface UiTreeSpec {
   selectionMode?: 'single' | 'multiple';
   itemHeight?: number;
   viewportHeight?: number;
+  theme?: UiTheme;
+  dir?: UiDirection;
+}
+
+export type UiSkeletonVariant = 'text' | 'card' | 'chart' | 'table-row';
+
+export interface UiSkeletonSpec {
+  id?: string;
+  variant?: UiSkeletonVariant;
+  lines?: number;
+  rows?: number;
+  columns?: number;
+  ariaLabel?: string;
+  theme?: UiTheme;
+  dir?: UiDirection;
+}
+
+export interface UiProgressSpec {
+  id?: string;
+  label?: string;
+  value?: number;
+  max?: number;
+  indeterminate?: boolean;
+  variant?: 'linear' | 'circular';
+  tone?: UiTone;
+  showValue?: boolean;
+  ariaLabel?: string;
+  theme?: UiTheme;
+  dir?: UiDirection;
+}
+
+export type UiAvatarSize = 'sm' | 'md' | 'lg';
+export type UiAvatarStatus = 'online' | 'away' | 'busy' | 'offline';
+
+export interface UiAvatarSpec {
+  id?: string;
+  name: string;
+  src?: string;
+  alt?: string;
+  size?: UiAvatarSize;
+  status?: UiAvatarStatus;
+  tone?: UiTone;
+  theme?: UiTheme;
+  dir?: UiDirection;
+}
+
+export interface UiAvatarGroupSpec {
+  id?: string;
+  avatars: UiAvatarSpec[];
+  max?: number;
+  size?: UiAvatarSize;
+  ariaLabel?: string;
+  theme?: UiTheme;
+  dir?: UiDirection;
+}
+
+export interface UiSwitchSpec {
+  id?: string;
+  name?: string;
+  label: string;
+  description?: string;
+  checked?: boolean;
+  disabled?: boolean;
+  value?: string;
+  theme?: UiTheme;
+  dir?: UiDirection;
+}
+
+export interface UiDescriptionListItemSpec {
+  term: string;
+  description: string;
+  tone?: UiTone;
+  mono?: boolean;
+}
+
+export interface UiDescriptionListSpec {
+  id?: string;
+  items: UiDescriptionListItemSpec[];
+  columns?: 1 | 2 | 3;
+  striped?: boolean;
+  compact?: boolean;
+  ariaLabel?: string;
+  theme?: UiTheme;
+  dir?: UiDirection;
+}
+
+export interface UiCodeSnippetSpec {
+  id?: string;
+  code: string;
+  language?: string;
+  label?: string;
+  copyLabel?: string;
+  copiedLabel?: string;
+  inline?: boolean;
+  theme?: UiTheme;
+  dir?: UiDirection;
+}
+
+export type UiPopoverPlacement = 'top' | 'bottom' | 'start' | 'end';
+
+export interface UiPopoverSpec {
+  id?: string;
+  triggerLabel: string;
+  triggerVariant?: UiActionSpec['variant'];
+  title?: string;
+  body: string;
+  placement?: UiPopoverPlacement;
+  open?: boolean;
+  ariaLabel?: string;
+  theme?: UiTheme;
+  dir?: UiDirection;
+}
+
+export interface UiTooltipSpec {
+  id?: string;
+  triggerLabel: string;
+  triggerAriaLabel?: string;
+  triggerVariant?: UiActionSpec['variant'];
+  content: string;
+  placement?: UiPopoverPlacement;
+  toggletip?: boolean;
+  delayMs?: number;
+  theme?: UiTheme;
+  dir?: UiDirection;
+}
+
+export interface UiSegmentedOptionSpec {
+  id: string;
+  label: string;
+  icon?: UiIconName;
+  badge?: string;
+  disabled?: boolean;
+}
+
+export interface UiSegmentedSpec {
+  id?: string;
+  ariaLabel?: string;
+  options: UiSegmentedOptionSpec[];
+  value?: string | string[];
+  multiple?: boolean;
+  size?: 'sm' | 'md';
+  fullWidth?: boolean;
+  theme?: UiTheme;
+  dir?: UiDirection;
+}
+
+export interface UiChipItemSpec {
+  id: string;
+  label: string;
+  selected?: boolean;
+  removable?: boolean;
+  tone?: UiTone;
+  disabled?: boolean;
+}
+
+export interface UiChipGroupSpec {
+  id?: string;
+  ariaLabel?: string;
+  items: UiChipItemSpec[];
+  selectable?: boolean;
+  clearAllLabel?: string;
+  showClearAll?: boolean;
+  theme?: UiTheme;
+  dir?: UiDirection;
+}
+
+export interface UiBreadcrumbItemSpec {
+  id?: string;
+  label: string;
+  href?: string;
+  current?: boolean;
+}
+
+export interface UiBreadcrumbsSpec {
+  id?: string;
+  ariaLabel?: string;
+  items: UiBreadcrumbItemSpec[];
+  maxItems?: number;
+  expandLabel?: string;
+  theme?: UiTheme;
+  dir?: UiDirection;
+}
+
+export interface UiPaginationSpec {
+  id?: string;
+  ariaLabel?: string;
+  page: number;
+  totalPages?: number;
+  totalItems?: number;
+  pageSize?: number;
+  pageSizeOptions?: number[];
+  siblingCount?: number;
+  showFirstLast?: boolean;
+  hrefTemplate?: string;
+  theme?: UiTheme;
+  dir?: UiDirection;
+}
+
+export interface UiSliderTickSpec {
+  value: number;
+  label?: string;
+}
+
+export interface UiSliderSpec {
+  id?: string;
+  label: string;
+  name?: string;
+  mode?: 'single' | 'range';
+  min?: number;
+  max?: number;
+  step?: number;
+  value?: number;
+  range?: [number, number];
+  unit?: string;
+  showValue?: boolean;
+  ticks?: UiSliderTickSpec[];
+  disabled?: boolean;
+  theme?: UiTheme;
+  dir?: UiDirection;
+}
+
+export type UiFileUploadStatus = 'queued' | 'uploading' | 'done' | 'error';
+
+export interface UiFileUploadItemSpec {
+  id: string;
+  name: string;
+  size: number;
+  type?: string;
+  status: UiFileUploadStatus;
+  progress?: number;
+  error?: string;
+}
+
+export interface UiFileUploadSpec {
+  id?: string;
+  label?: string;
+  description?: string;
+  buttonLabel?: string;
+  accept?: string[];
+  multiple?: boolean;
+  maxFileSize?: number;
+  maxFiles?: number;
+  disabled?: boolean;
+  files?: UiFileUploadItemSpec[];
+  theme?: UiTheme;
+  dir?: UiDirection;
+}
+
+export interface UiNavItemSpec {
+  id: string;
+  label: string;
+  href?: string;
+  icon?: UiIconName;
+  badge?: string;
+  active?: boolean;
+  disabled?: boolean;
+}
+
+export interface UiNavGroupSpec {
+  id: string;
+  label: string;
+  collapsible?: boolean;
+  collapsed?: boolean;
+  items: UiNavItemSpec[];
+}
+
+export interface UiAppShellSpec {
+  id?: string;
+  brandTitle: string;
+  brandHref?: string;
+  headerSubtitle?: string;
+  skipToContentLabel?: string;
+  navAriaLabel?: string;
+  navGroups: UiNavGroupSpec[];
+  activeNavId?: string;
+  collapsed?: boolean;
+  mobileOpen?: boolean;
+  mainHtml?: string;
+  mainText?: string;
+  minHeight?: number;
   theme?: UiTheme;
   dir?: UiDirection;
 }

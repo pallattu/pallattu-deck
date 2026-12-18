@@ -22,6 +22,12 @@ export default defineConfig({
         'date-picker': resolve(__dirname, 'src/date-picker.ts'),
         combobox: resolve(__dirname, 'src/combobox.ts'),
         tree: resolve(__dirname, 'src/tree.ts'),
+        popover: resolve(__dirname, 'src/popover.ts'),
+        segmented: resolve(__dirname, 'src/segmented.ts'),
+        navigation: resolve(__dirname, 'src/navigation.ts'),
+        slider: resolve(__dirname, 'src/slider.ts'),
+        'file-upload': resolve(__dirname, 'src/file-upload.ts'),
+        'app-shell': resolve(__dirname, 'src/app-shell.ts'),
       },
       formats: ['es', 'cjs'],
       fileName: (format, entryName) =>

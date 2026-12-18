@@ -17,11 +17,18 @@ const ICON_PATHS: Record<UiIconName, string> = {
   trendDown: '<path d="m2.5 5 4 4 2.5-2.5 4.5 4.5"/><path d="M10.5 11h3V8"/>',
   trendFlat: '<path d="M2.5 8h11"/><path d="m10.5 5.5 3 2.5-3 2.5"/>',
   chevronDown: '<path d="m4 6 4 4 4-4"/>',
+  chevronRight: '<path d="m6 4 4 4-4 4"/>',
   close: '<path d="M4 4l8 8M12 4l-8 8"/>',
   moreHorizontal: '<circle cx="3.5" cy="8" r="1.2" fill="currentColor" stroke="none"/><circle cx="8" cy="8" r="1.2" fill="currentColor" stroke="none"/><circle cx="12.5" cy="8" r="1.2" fill="currentColor" stroke="none"/>',
   grip: '<circle cx="6" cy="4.5" r="1.1" fill="currentColor" stroke="none"/><circle cx="10" cy="4.5" r="1.1" fill="currentColor" stroke="none"/><circle cx="6" cy="8" r="1.1" fill="currentColor" stroke="none"/><circle cx="10" cy="8" r="1.1" fill="currentColor" stroke="none"/><circle cx="6" cy="11.5" r="1.1" fill="currentColor" stroke="none"/><circle cx="10" cy="11.5" r="1.1" fill="currentColor" stroke="none"/>',
   arrowLeft: '<path d="M12.5 8H3.5"/><path d="M7.5 4 3.5 8l4 4"/>',
   arrowRight: '<path d="M3.5 8h9"/><path d="m8.5 4 4 4-4 4"/>',
+  copy: '<rect x="5.5" y="5.5" width="8" height="8" rx="1.4"/><path d="M10.5 5.5V3.7A1.2 1.2 0 0 0 9.3 2.5H3.7A1.2 1.2 0 0 0 2.5 3.7v5.6a1.2 1.2 0 0 0 1.2 1.2h1.8"/>',
+  upload: '<path d="M8 10.5V2.8"/><path d="m4.8 5.8 3.2-3.2 3.2 3.2"/><path d="M2.5 11.5v1.3A1.2 1.2 0 0 0 3.7 14h8.6a1.2 1.2 0 0 0 1.2-1.2v-1.3"/>',
+  menu: '<path d="M2.5 4.2h11M2.5 8h11M2.5 11.8h11"/>',
+  panelLeft: '<rect x="2" y="2.5" width="12" height="11" rx="1.6"/><path d="M6.2 2.5v11"/>',
+  help: '<circle cx="8" cy="8" r="6"/><path d="M6.3 6.2a1.8 1.8 0 0 1 3.4.6c0 1.2-1.7 1.5-1.7 2.6"/><path d="M8 11.6h.01"/>',
+  file: '<path d="M4 2.2h5.2L12.5 5.5v8.3a1 1 0 0 1-1 1h-7.5a1 1 0 0 1-1-1V3.2a1 1 0 0 1 1-1Z"/><path d="M9 2.2v3.5h3.5"/>',
 };
 
 /**

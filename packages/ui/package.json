@@ -92,6 +92,36 @@
       "types": "./dist/tree.d.ts",
       "import": "./dist/tree.es.js",
       "require": "./dist/tree.cjs"
+    },
+    "./popover": {
+      "types": "./dist/popover.d.ts",
+      "import": "./dist/popover.es.js",
+      "require": "./dist/popover.cjs"
+    },
+    "./segmented": {
+      "types": "./dist/segmented.d.ts",
+      "import": "./dist/segmented.es.js",
+      "require": "./dist/segmented.cjs"
+    },
+    "./navigation": {
+      "types": "./dist/navigation.d.ts",
+      "import": "./dist/navigation.es.js",
+      "require": "./dist/navigation.cjs"
+    },
+    "./slider": {
+      "types": "./dist/slider.d.ts",
+      "import": "./dist/slider.es.js",
+      "require": "./dist/slider.cjs"
+    },
+    "./file-upload": {
+      "types": "./dist/file-upload.d.ts",
+      "import": "./dist/file-upload.es.js",
+      "require": "./dist/file-upload.cjs"
+    },
+    "./app-shell": {
+      "types": "./dist/app-shell.d.ts",
+      "import": "./dist/app-shell.es.js",
+      "require": "./dist/app-shell.cjs"
     }
   },
   "files": [

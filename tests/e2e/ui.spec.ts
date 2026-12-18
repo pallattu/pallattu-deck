@@ -565,4 +565,114 @@ test.describe('@pallattu/ui Primitives, Tabs, Accordion, Stepper & WCAG 2.2 AA',
     expect(consoleErrors).toEqual([]);
     expect(pageErrors).toEqual([]);
   });
+
+  test('UI9 Feedback, Switch, CodeSnippet, Popover, Tooltip, Segmented, Chips, Breadcrumbs, Pagination, Slider, FileUpload & AppShell', async ({
+    page,
+  }) => {
+    const consoleErrors: string[] = [];
+    const pageErrors: string[] = [];
+    page.on('console', (msg) => {
+      if (msg.type() === 'error') consoleErrors.push(msg.text());
+    });
+    page.on('pageerror', (err) => pageErrors.push(err.message));
+
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await page.goto(`${DEV_BASE}/#ui`);
+
+    // 1. Skeleton, Progress & Avatars
+    const feedbackHost = page.locator('#standalone-ui-feedback');
+    await feedbackHost.scrollIntoViewIfNeeded();
+    await expect(feedbackHost.locator('.pui-skeleton').first()).toBeVisible();
+    await expect(feedbackHost.locator('.pui-progress').first()).toBeVisible();
+    await expect(feedbackHost.locator('.pui-avatar').first()).toBeVisible();
+    await expect(feedbackHost.locator('.pui-avatar-group')).toBeVisible();
+    await page.locator('#ui-progress-step').click();
+    await expect(page.locator('#ui-feedback-status')).toHaveText('Linear progress: 76%');
+
+    // 2. Switch, Description List & Code Snippet
+    const displayHost = page.locator('#standalone-ui-display');
+    await displayHost.scrollIntoViewIfNeeded();
+    await expect(displayHost.locator('.pui-dl')).toBeVisible();
+    await displayHost.locator('#ui-switch-mount input[type="checkbox"]').click();
+    await expect(page.locator('#ui-display-status')).toHaveText('Switch: disabled');
+    await displayHost.locator('#ui-snippet-mount [data-pui-copy]').click();
+    await expect(page.locator('#ui-display-status')).toContainText('Copied snippet');
+
+    // 3. Popover, Tooltip & Toggletip
+    const popoverHost = page.locator('#standalone-ui-popover');
+    await popoverHost.scrollIntoViewIfNeeded();
+    await popoverHost.locator('#ui-popover-mount [data-pui-popover-trigger]').click();
+    await expect(page.locator('#ui-popover-status')).toHaveText('Popover opened');
+    await page.keyboard.press('Escape');
+    await popoverHost.locator('#ui-tooltip-toggle-mount [data-pui-tooltip-trigger]').click();
+    await expect(page.locator('#ui-popover-status')).toHaveText('Toggletip opened');
+    await page.keyboard.press('Escape');
+
+    // 4. Segmented Control & Filter Chips
+    const segHost = page.locator('#standalone-ui-segmented');
+    await segHost.scrollIntoViewIfNeeded();
+    await segHost.locator('#ui-segmented-mount [data-pui-seg-id="week"]').click();
+    await expect(page.locator('#ui-segmented-status')).toContainText('Segment: week');
+    await segHost.locator('#ui-chips-mount [data-pui-chip-toggle="north"]').click();
+    await segHost.locator('#ui-chips-mount [data-pui-chips-clear]').click();
+    await page.locator('#ui-chips-reset').click();
+    await expect(page.locator('#ui-segmented-status')).toContainText('Chips reset');
+
+    // 5. Breadcrumbs & Pagination
+    const navHost = page.locator('#standalone-ui-navigation');
+    await navHost.scrollIntoViewIfNeeded();
+    await navHost.locator('#ui-breadcrumbs-mount [data-pui-crumb-expand]').first().click();
+    await expect(page.locator('#ui-navigation-status')).toHaveText('Expanded collapsed breadcrumb trail');
+    await navHost.locator('#ui-pagination-mount [data-pui-page="3"][aria-label="Page 3"]').click();
+    await expect(page.locator('#ui-navigation-status')).toContainText('Page 3');
+    await navHost.locator('#ui-pagination-mount [data-pui-page-size]').selectOption('50');
+    await expect(page.locator('#ui-navigation-status')).toContainText('50 per page');
+
+    // 6. Range Slider
+    const sliderHost = page.locator('#standalone-ui-slider');
+    await sliderHost.scrollIntoViewIfNeeded();
+    await expect(sliderHost.locator('#ui-slider-single-mount input[type="range"]')).toHaveCount(1);
+    await expect(sliderHost.locator('#ui-slider-range-mount input[type="range"]')).toHaveCount(2);
+    await sliderHost.locator('#ui-slider-single-mount [data-pui-slider-thumb="single"]').evaluate((el) => {
+      const input = el as HTMLInputElement;
+      input.value = '55';
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    await expect(page.locator('#ui-slider-status')).toContainText('Opacity: 55%');
+
+    // 7. File Upload Dropzone
+    const uploadHost = page.locator('#standalone-ui-file-upload');
+    await uploadHost.scrollIntoViewIfNeeded();
+    await uploadHost.locator('#ui-upload-mount [data-pui-file-input]').setInputFiles({
+      name: 'batch.csv',
+      mimeType: 'text/csv',
+      buffer: Buffer.from('id,val\n1,42\n', 'utf8'),
+    });
+    await expect(page.locator('#ui-upload-status')).toContainText('batch.csv [done]');
+
+    // 8. Responsive App Shell
+    const shellHost = page.locator('#standalone-ui-app-shell');
+    await shellHost.scrollIntoViewIfNeeded();
+    await shellHost.locator('#ui-shell-mount [data-pui-nav-id="alerts"]').click();
+    await expect(page.locator('#ui-shell-status')).toHaveText('Active route: alerts');
+    await shellHost.locator('#ui-shell-mount [data-pui-collapse-toggle]').click();
+    await expect(page.locator('#ui-shell-status')).toHaveText('Sidebar collapsed to rail');
+
+    // 9. Light & Dark Theme WCAG 2.2 AA Contrast Checks
+    const checkContrast = async (): Promise<void> => {
+      await expectContrastAtLeast(displayHost.locator('.pui-dl-desc').first());
+      await expectContrastAtLeast(segHost.locator('.pui-seg-btn[aria-checked="true"]').first());
+      await expectContrastAtLeast(segHost.locator('.pui-chip-btn').first());
+      await expectContrastAtLeast(navHost.locator('.pui-page-btn[aria-current="page"]').first());
+      await expectContrastAtLeast(sliderHost.locator('.pui-slider-value').first());
+      await expectContrastAtLeast(shellHost.locator('.pui-shell-nav-link[aria-current="page"]').first());
+    };
+
+    await checkContrast();
+    await page.locator('#btn-toggle-theme').click();
+    await checkContrast();
+
+    expect(consoleErrors).toEqual([]);
+    expect(pageErrors).toEqual([]);
+  });
 });

@@ -521,6 +521,14 @@ test.describe('Docs Portal, Interactive Theme Builder, and Quick Search', () => 
     await expect(page.locator('#ui-date-picker-mount .pui-dp')).toBeVisible();
     await expect(page.locator('#ui-combobox-mount .pui-cb')).toBeVisible();
     await expect(page.locator('#ui-tree-mount .pui-tree')).toBeVisible();
+    await expect(page.locator('#standalone-ui-feedback .pui-progress').first()).toBeVisible();
+    await expect(page.locator('#ui-switch-mount .pui-switch')).toBeVisible();
+    await expect(page.locator('#ui-popover-mount [data-pui-popover-trigger]')).toBeVisible();
+    await expect(page.locator('#ui-segmented-mount .pui-segmented')).toBeVisible();
+    await expect(page.locator('#ui-pagination-mount .pui-pagination')).toBeVisible();
+    await expect(page.locator('#ui-slider-single-mount .pui-slider')).toBeVisible();
+    await expect(page.locator('#ui-upload-mount .pui-upload')).toBeVisible();
+    await expect(page.locator('#ui-shell-mount .pui-shell')).toBeVisible();
 
     // 17. UI Kit flat Framework sidebar links work cleanly
     await page.locator('[data-sidebar-product="ui"] [data-doc="ui-react"]').click();
@@ -528,11 +536,16 @@ test.describe('Docs Portal, Interactive Theme Builder, and Quick Search', () => 
     await page.locator('[data-sidebar-product="ui"] [data-doc="ui-web-component"]').click();
     await expect(page.locator('#docs-content-root h2')).toHaveText('UI Kit Web Component (<pallattu-tabs>)');
 
-    // 18. Quick Search jumps to UI Inputs API docs
+    // 18. Quick Search jumps to UI Inputs API docs & UI Popover API docs
     await page.locator('#btn-quick-search').click();
     await page.locator('#quick-search-input').fill('UI Date Picker, Combobox & Tree');
     await page.locator('#quick-search-input').press('Enter');
     await expect(page.locator('#docs-content-root h2')).toHaveText('UI Date Picker, Combobox & Tree (@pallattu/ui/date-picker, /combobox, /tree)');
+
+    await page.locator('#btn-quick-search').click();
+    await page.locator('#quick-search-input').fill('UI Popover & Tooltip');
+    await page.locator('#quick-search-input').press('Enter');
+    await expect(page.locator('#docs-content-root h2')).toHaveText('UI Popover & Tooltip (@pallattu/ui/popover)');
 
     expect(errors).toEqual([]);
   });

@@ -202,6 +202,12 @@ function auditBundlesAndFoundations() {
             'date-picker',
             'combobox',
             'tree',
+            'popover',
+            'segmented',
+            'navigation',
+            'slider',
+            'file-upload',
+            'app-shell',
           ]
             .filter((sub) => existsSync(join(ROOT, 'packages/ui/dist', `${sub}.es.js`)))
             .map((sub) =>

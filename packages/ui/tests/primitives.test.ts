@@ -1,19 +1,33 @@
 import { describe, expect, it } from 'vitest';
 import {
   renderActionHtml,
+  renderAvatarGroupHtml,
+  renderAvatarHtml,
   renderBadgeHtml,
   renderCalloutHtml,
   renderCardGridHtml,
   renderCardHtml,
+  renderCodeSnippetHtml,
+  renderDescriptionListHtml,
   renderEmptyStateHtml,
+  renderProgressHtml,
+  renderSkeletonHtml,
   renderStatStripHtml,
+  renderSwitchHtml,
   validateActionSpec,
+  validateAvatarGroupSpec,
+  validateAvatarSpec,
   validateBadgeSpec,
   validateCalloutSpec,
   validateCardGridSpec,
   validateCardSpec,
+  validateCodeSnippetSpec,
+  validateDescriptionListSpec,
   validateEmptyStateSpec,
+  validateProgressSpec,
+  validateSkeletonSpec,
   validateStatStripSpec,
+  validateSwitchSpec,
 } from '../src/primitives.js';
 
 describe('@pallattu/ui SSR primitives and validators', () => {
@@ -175,5 +189,54 @@ describe('@pallattu/ui SSR primitives and validators', () => {
     });
     expect(standaloneEmpty).toContain('Nothing here yet');
     expect(standaloneEmpty).toContain('href="https://deck.pallattu.dev"');
+  });
+
+  it('validates and renders skeleton, progress, avatar, switch, description list, and code snippet primitives', () => {
+    expect(validateSkeletonSpec({ variant: 'chart' }).valid).toBe(true);
+    expect(validateSkeletonSpec({ variant: 'table-row', columns: 0 }).valid).toBe(false);
+    expect(renderSkeletonHtml({ variant: 'table-row', rows: 2, columns: 3 })).toContain('--pui-skel-cols:3');
+    expect(renderSkeletonHtml({ variant: 'card', lines: 2 })).toContain('aria-busy="true"');
+
+    expect(validateProgressSpec({ value: 64, max: 100 }).valid).toBe(true);
+    expect(validateProgressSpec({ value: -1 }).valid).toBe(false);
+    const linear = renderProgressHtml({ label: 'Import', value: 42, max: 100, tone: 'accent' });
+    expect(linear).toContain('role="progressbar"');
+    expect(linear).toContain('aria-valuenow="42"');
+    expect(linear).toContain('width:42%;');
+    const ring = renderProgressHtml({ variant: 'circular', value: 75, max: 100, label: 'Quota' });
+    expect(ring).toContain('pui-progress--circular');
+    expect(ring).toContain('stroke-dasharray');
+
+    expect(validateAvatarSpec({ name: 'Ada Lovelace', src: '/ada.png' }).valid).toBe(true);
+    expect(validateAvatarSpec({ name: 'Ada', src: 'javascript:bad()' }).valid).toBe(false);
+    expect(renderAvatarHtml({ name: 'Grace Hopper', status: 'online' })).toContain('>GH<');
+    expect(validateAvatarGroupSpec({ avatars: [{ name: 'A B' }, { name: 'C D' }], max: 1 }).valid).toBe(true);
+    const groupHtml = renderAvatarGroupHtml({
+      avatars: [{ name: 'Alice' }, { name: 'Bob' }, { name: 'Carol' }],
+      max: 2,
+    });
+    expect(groupHtml).toContain('+1');
+
+    expect(validateSwitchSpec({ label: 'Auto sync', checked: true }).valid).toBe(true);
+    expect(validateSwitchSpec({ label: '' }).valid).toBe(false);
+    const swHtml = renderSwitchHtml({ label: 'Dark Canvas', description: 'Follow system', checked: true });
+    expect(swHtml).toContain('type="checkbox"');
+    expect(swHtml).toContain('role="switch"');
+    expect(swHtml).toContain('switch');
+    expect(swHtml).toContain('checked');
+
+    expect(validateDescriptionListSpec({ items: [{ term: 'Owner', description: 'Platform' }], columns: 2 }).valid).toBe(true);
+    const dlHtml = renderDescriptionListHtml({
+      columns: 2,
+      striped: true,
+      items: [{ term: 'Dataset ID', description: 'ds_orders_2026', mono: true }],
+    });
+    expect(dlHtml).toContain('<dl');
+    expect(dlHtml).toContain('pui-dl-desc--mono');
+
+    expect(validateCodeSnippetSpec({ code: 'npm i @pallattu/ui' }).valid).toBe(true);
+    const snippetHtml = renderCodeSnippetHtml({ code: 'npm i @pallattu/ui && <bad>', label: 'Install' });
+    expect(snippetHtml).toContain('&lt;bad&gt;');
+    expect(snippetHtml).toContain('data-pui-copy="true"');
   });
 });

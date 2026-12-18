@@ -1,12 +1,19 @@
 import { safeHref } from './html.js';
 import type {
   UiActionSpec,
+  UiAvatarGroupSpec,
+  UiAvatarSpec,
   UiBadgeSpec,
   UiCalloutSpec,
   UiCardGridSpec,
   UiCardSpec,
+  UiCodeSnippetSpec,
+  UiDescriptionListSpec,
   UiEmptyStateSpec,
+  UiProgressSpec,
+  UiSkeletonSpec,
   UiStatStripSpec,
+  UiSwitchSpec,
   UiValidationIssue,
   UiValidationResult,
 } from './types.js';
@@ -245,5 +252,142 @@ export function validateCardGridSpec(spec: UiCardGridSpec): UiValidationResult {
   if (spec.emptyState !== undefined) {
     checkEmptyStateInto(spec.emptyState, 'cardGrid.emptyState', issues);
   }
+  return result(issues);
+}
+
+const SKELETON_VARIANTS = new Set(['text', 'card', 'chart', 'table-row']);
+const PROGRESS_VARIANTS = new Set(['linear', 'circular']);
+const AVATAR_SIZES = new Set(['sm', 'md', 'lg']);
+const AVATAR_STATUSES = new Set(['online', 'away', 'busy', 'offline']);
+
+export function validateSkeletonSpec(spec: UiSkeletonSpec): UiValidationResult {
+  const issues: UiValidationIssue[] = [];
+  if (!isRecord(spec)) {
+    pushIssue(issues, 'skeleton', 'INVALID_OBJECT', 'Skeleton spec must be an object.');
+    return result(issues);
+  }
+  checkOptionalEnum(spec.variant, SKELETON_VARIANTS, 'skeleton.variant', issues);
+  checkOptionalEnum(spec.theme, THEMES, 'skeleton.theme', issues);
+  checkOptionalEnum(spec.dir, DIRS, 'skeleton.dir', issues);
+  for (const key of ['lines', 'rows', 'columns'] as const) {
+    const val = spec[key];
+    if (val !== undefined && (typeof val !== 'number' || !Number.isInteger(val) || val < 1)) {
+      pushIssue(issues, `skeleton.${key}`, 'INVALID_NUMBER', `${key} must be a positive integer.`);
+    }
+  }
+  return result(issues);
+}
+
+export function validateProgressSpec(spec: UiProgressSpec): UiValidationResult {
+  const issues: UiValidationIssue[] = [];
+  if (!isRecord(spec)) {
+    pushIssue(issues, 'progress', 'INVALID_OBJECT', 'Progress spec must be an object.');
+    return result(issues);
+  }
+  checkOptionalEnum(spec.variant, PROGRESS_VARIANTS, 'progress.variant', issues);
+  checkOptionalEnum(spec.tone, TONES, 'progress.tone', issues);
+  checkOptionalEnum(spec.theme, THEMES, 'progress.theme', issues);
+  checkOptionalEnum(spec.dir, DIRS, 'progress.dir', issues);
+  if (spec.max !== undefined && (typeof spec.max !== 'number' || !Number.isFinite(spec.max) || spec.max <= 0)) {
+    pushIssue(issues, 'progress.max', 'INVALID_NUMBER', 'max must be a positive finite number.');
+  }
+  if (spec.value !== undefined && (typeof spec.value !== 'number' || !Number.isFinite(spec.value) || spec.value < 0)) {
+    pushIssue(issues, 'progress.value', 'INVALID_NUMBER', 'value must be a non-negative finite number.');
+  }
+  return result(issues);
+}
+
+function checkAvatarInto(spec: unknown, path: string, issues: UiValidationIssue[]): void {
+  if (!isRecord(spec)) {
+    pushIssue(issues, path, 'INVALID_OBJECT', 'Avatar spec must be an object.');
+    return;
+  }
+  checkNonEmptyString(spec.name, `${path}.name`, issues, 'Avatar name');
+  checkOptionalUrl(spec.src, `${path}.src`, issues);
+  checkOptionalEnum(spec.size, AVATAR_SIZES, `${path}.size`, issues);
+  checkOptionalEnum(spec.status, AVATAR_STATUSES, `${path}.status`, issues);
+  checkOptionalEnum(spec.tone, TONES, `${path}.tone`, issues);
+  checkOptionalEnum(spec.theme, THEMES, `${path}.theme`, issues);
+  checkOptionalEnum(spec.dir, DIRS, `${path}.dir`, issues);
+}
+
+export function validateAvatarSpec(spec: UiAvatarSpec): UiValidationResult {
+  const issues: UiValidationIssue[] = [];
+  checkAvatarInto(spec, 'avatar', issues);
+  return result(issues);
+}
+
+export function validateAvatarGroupSpec(spec: UiAvatarGroupSpec): UiValidationResult {
+  const issues: UiValidationIssue[] = [];
+  if (!isRecord(spec)) {
+    pushIssue(issues, 'avatarGroup', 'INVALID_OBJECT', 'AvatarGroup spec must be an object.');
+    return result(issues);
+  }
+  checkOptionalEnum(spec.size, AVATAR_SIZES, 'avatarGroup.size', issues);
+  checkOptionalEnum(spec.theme, THEMES, 'avatarGroup.theme', issues);
+  checkOptionalEnum(spec.dir, DIRS, 'avatarGroup.dir', issues);
+  if (spec.max !== undefined && (typeof spec.max !== 'number' || !Number.isInteger(spec.max) || spec.max < 1)) {
+    pushIssue(issues, 'avatarGroup.max', 'INVALID_NUMBER', 'max must be a positive integer.');
+  }
+  if (!Array.isArray(spec.avatars)) {
+    pushIssue(issues, 'avatarGroup.avatars', 'INVALID_ARRAY', 'avatars must be an array.');
+  } else {
+    spec.avatars.forEach((item, idx) => checkAvatarInto(item, `avatarGroup.avatars[${idx}]`, issues));
+  }
+  return result(issues);
+}
+
+export function validateSwitchSpec(spec: UiSwitchSpec): UiValidationResult {
+  const issues: UiValidationIssue[] = [];
+  if (!isRecord(spec)) {
+    pushIssue(issues, 'switch', 'INVALID_OBJECT', 'Switch spec must be an object.');
+    return result(issues);
+  }
+  checkNonEmptyString(spec.label, 'switch.label', issues, 'Switch label');
+  checkOptionalEnum(spec.theme, THEMES, 'switch.theme', issues);
+  checkOptionalEnum(spec.dir, DIRS, 'switch.dir', issues);
+  return result(issues);
+}
+
+export function validateDescriptionListSpec(spec: UiDescriptionListSpec): UiValidationResult {
+  const issues: UiValidationIssue[] = [];
+  if (!isRecord(spec)) {
+    pushIssue(issues, 'descriptionList', 'INVALID_OBJECT', 'DescriptionList spec must be an object.');
+    return result(issues);
+  }
+  checkOptionalEnum(spec.theme, THEMES, 'descriptionList.theme', issues);
+  checkOptionalEnum(spec.dir, DIRS, 'descriptionList.dir', issues);
+  if (spec.columns !== undefined && spec.columns !== 1 && spec.columns !== 2 && spec.columns !== 3) {
+    pushIssue(issues, 'descriptionList.columns', 'INVALID_ENUM', 'columns must be 1, 2, or 3.');
+  }
+  if (!Array.isArray(spec.items)) {
+    pushIssue(issues, 'descriptionList.items', 'INVALID_ARRAY', 'items must be an array.');
+  } else {
+    spec.items.forEach((item, idx) => {
+      if (!isRecord(item)) {
+        pushIssue(issues, `descriptionList.items[${idx}]`, 'INVALID_OBJECT', 'Item must be an object.');
+        return;
+      }
+      checkNonEmptyString(item.term, `descriptionList.items[${idx}].term`, issues, 'Term');
+      if (typeof item.description !== 'string') {
+        pushIssue(issues, `descriptionList.items[${idx}].description`, 'REQUIRED_STRING', 'Description must be a string.');
+      }
+      checkOptionalEnum(item.tone, TONES, `descriptionList.items[${idx}].tone`, issues);
+    });
+  }
+  return result(issues);
+}
+
+export function validateCodeSnippetSpec(spec: UiCodeSnippetSpec): UiValidationResult {
+  const issues: UiValidationIssue[] = [];
+  if (!isRecord(spec)) {
+    pushIssue(issues, 'codeSnippet', 'INVALID_OBJECT', 'CodeSnippet spec must be an object.');
+    return result(issues);
+  }
+  if (typeof spec.code !== 'string') {
+    pushIssue(issues, 'codeSnippet.code', 'REQUIRED_STRING', 'code must be a string.');
+  }
+  checkOptionalEnum(spec.theme, THEMES, 'codeSnippet.theme', issues);
+  checkOptionalEnum(spec.dir, DIRS, 'codeSnippet.dir', issues);
   return result(issues);
 }

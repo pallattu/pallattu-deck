@@ -3219,7 +3219,14 @@ import {
   mapHostPaletteToTokens,
 } from '@pallattu/ui/tokens';
 import {
+  renderAvatarGroupHtml,
+  renderAvatarHtml,
   renderCardHtml,
+  renderCodeSnippetHtml,
+  renderDescriptionListHtml,
+  renderProgressHtml,
+  renderSkeletonHtml,
+  renderSwitchHtml,
   validateCardGridSpec,
   type UiCardSpec,
 } from '@pallattu/ui/primitives';
@@ -3350,6 +3357,74 @@ import {
   validateTreeSpec,
   type UiTreeSpec,
 } from '@pallattu/ui/tree';
+import {
+  PallattuPopover,
+  PallattuPopoverElement,
+  PallattuTooltip,
+  PallattuTooltipElement,
+  registerPallattuPopoverElement,
+  registerPallattuTooltipElement,
+  renderPopoverHtml,
+  renderTooltipHtml,
+  validatePopoverSpec,
+  validateTooltipSpec,
+  type UiPopoverSpec,
+  type UiTooltipSpec,
+} from '@pallattu/ui/popover';
+import {
+  PallattuSegmented,
+  PallattuSegmentedElement,
+  PallattuChipGroup,
+  PallattuChipGroupElement,
+  registerPallattuSegmentedElement,
+  registerPallattuChipGroupElement,
+  renderSegmentedHtml,
+  renderChipGroupHtml,
+  validateSegmentedSpec,
+  validateChipGroupSpec,
+  type UiSegmentedSpec,
+  type UiChipGroupSpec,
+} from '@pallattu/ui/segmented';
+import {
+  PallattuBreadcrumbs,
+  PallattuBreadcrumbsElement,
+  PallattuPagination,
+  PallattuPaginationElement,
+  registerPallattuBreadcrumbsElement,
+  registerPallattuPaginationElement,
+  computeTotalPages,
+  renderBreadcrumbsHtml,
+  renderPaginationHtml,
+  validateBreadcrumbsSpec,
+  validatePaginationSpec,
+  type UiBreadcrumbsSpec,
+  type UiPaginationSpec,
+} from '@pallattu/ui/navigation';
+import {
+  PallattuSlider,
+  PallattuSliderElement,
+  registerPallattuSliderElement,
+  renderSliderHtml,
+  validateSliderSpec,
+  type UiSliderSpec,
+} from '@pallattu/ui/slider';
+import {
+  PallattuFileUpload,
+  PallattuFileUploadElement,
+  registerPallattuFileUploadElement,
+  matchesAcceptPattern,
+  renderFileUploadHtml,
+  validateFileUploadSpec,
+  type UiFileUploadSpec,
+} from '@pallattu/ui/file-upload';
+import {
+  PallattuAppShell,
+  PallattuAppShellElement,
+  registerPallattuAppShellElement,
+  renderAppShellHtml,
+  validateAppShellSpec,
+  type UiAppShellSpec,
+} from '@pallattu/ui/app-shell';
 
 const overrides = mapHostPaletteToTokens({ accent: '#5234bc', radius: 12 });
 const css = createThemeCss({ light: overrides, includePrimitivesCss: true });
@@ -3415,6 +3490,42 @@ const trSpec: UiTreeSpec = { nodes: [{ id: 'r', label: 'Root' }] };
 const trVal = validateTreeSpec(trSpec);
 const trFlat = flattenVisibleTree(trSpec.nodes, new Set());
 const trHtml = renderTreeHtml(trSpec);
+const skelHtml = renderSkeletonHtml({ variant: 'text', lines: 2 });
+const progHtml = renderProgressHtml({ value: 50 });
+const avHtml = renderAvatarHtml({ name: 'Ada Lovelace' });
+const avgHtml = renderAvatarGroupHtml({ avatars: [{ name: 'Ada' }, { name: 'Grace' }] });
+const dlHtml = renderDescriptionListHtml({ items: [{ term: 'Host', description: 'Local' }] });
+const swHtml = renderSwitchHtml({ label: 'Alerts', checked: true });
+const snipHtml = renderCodeSnippetHtml({ code: 'npm test' });
+const popSpec: UiPopoverSpec = { triggerLabel: 'Info', body: 'Details' };
+const popVal = validatePopoverSpec(popSpec);
+const popHtml = renderPopoverHtml(popSpec);
+const tipSpec: UiTooltipSpec = { triggerLabel: '?', content: 'Hint' };
+const tipVal = validateTooltipSpec(tipSpec);
+const tipHtml = renderTooltipHtml(tipSpec);
+const segSpec: UiSegmentedSpec = { options: [{ id: 'a', label: 'A' }], value: 'a' };
+const segVal = validateSegmentedSpec(segSpec);
+const segHtml = renderSegmentedHtml(segSpec);
+const chipSpec: UiChipGroupSpec = { items: [{ id: 'c1', label: 'Active', selected: true }] };
+const chipVal = validateChipGroupSpec(chipSpec);
+const chipHtml = renderChipGroupHtml(chipSpec);
+const bcSpec: UiBreadcrumbsSpec = { items: [{ id: 'h', label: 'Home' }] };
+const bcVal = validateBreadcrumbsSpec(bcSpec);
+const bcHtml = renderBreadcrumbsHtml(bcSpec);
+const pgSpec: UiPaginationSpec = { page: 1, totalItems: 50, pageSize: 10 };
+const pgVal = validatePaginationSpec(pgSpec);
+const pgPages = computeTotalPages(pgSpec);
+const pgHtml = renderPaginationHtml(pgSpec);
+const slSpec: UiSliderSpec = { label: 'Volume', value: 40 };
+const slVal = validateSliderSpec(slSpec);
+const slHtml = renderSliderHtml(slSpec);
+const fuSpec: UiFileUploadSpec = { accept: ['.csv'] };
+const fuVal = validateFileUploadSpec(fuSpec);
+const fuMatch = matchesAcceptPattern({ name: 'data.csv', size: 10 }, ['.csv']);
+const fuHtml = renderFileUploadHtml(fuSpec);
+const shSpec: UiAppShellSpec = { brandTitle: 'Ops', navGroups: [{ id: 'g', label: 'Main', items: [{ id: 'i', label: 'Home' }] }] };
+const shVal = validateAppShellSpec(shSpec);
+const shHtml = renderAppShellHtml(shSpec);
 registerPallattuTabsElement();
 registerPallattuAccordionElement();
 registerPallattuStepperElement();
@@ -3429,6 +3540,15 @@ registerPallattuSplitPaneElement();
 registerPallattuDatePickerElement();
 registerPallattuComboboxElement();
 registerPallattuTreeElement();
+registerPallattuPopoverElement();
+registerPallattuTooltipElement();
+registerPallattuSegmentedElement();
+registerPallattuChipGroupElement();
+registerPallattuBreadcrumbsElement();
+registerPallattuPaginationElement();
+registerPallattuSliderElement();
+registerPallattuFileUploadElement();
+registerPallattuAppShellElement();
 void [
   UI_SCHEMA_VERSION, UI_TOKENS_LIGHT, UI_TOKENS_DARK, css, badge, callout, stats, empty, validation, gridHtml, cardHtml, roundTrip,
   PallattuTabs, PallattuTabsElement, enhanceTabs, tabsHtml, tabsVal,
@@ -3445,6 +3565,13 @@ void [
   PallattuDatePicker, PallattuDatePickerElement, dpVal, dpPreset, dpHtml,
   PallattuCombobox, PallattuComboboxElement, cbVal, cbWin, cbHtml,
   PallattuTree, PallattuTreeElement, trVal, trFlat, trHtml,
+  skelHtml, progHtml, avHtml, avgHtml, dlHtml, swHtml, snipHtml,
+  PallattuPopover, PallattuPopoverElement, PallattuTooltip, PallattuTooltipElement, popVal, popHtml, tipVal, tipHtml,
+  PallattuSegmented, PallattuSegmentedElement, PallattuChipGroup, PallattuChipGroupElement, segVal, segHtml, chipVal, chipHtml,
+  PallattuBreadcrumbs, PallattuBreadcrumbsElement, PallattuPagination, PallattuPaginationElement, bcVal, bcHtml, pgVal, pgPages, pgHtml,
+  PallattuSlider, PallattuSliderElement, slVal, slHtml,
+  PallattuFileUpload, PallattuFileUploadElement, fuVal, fuMatch, fuHtml,
+  PallattuAppShell, PallattuAppShellElement, shVal, shHtml,
 ];
 `
   );
@@ -3453,7 +3580,7 @@ void [
     join(uiDir, 'consumer-esm.mjs'),
     `import { UI_SCHEMA_VERSION, parseUiSpec, serializeUiSpec } from '@pallattu/ui';
 import { createThemeCss, mapHostPaletteToTokens, injectUiStyles } from '@pallattu/ui/tokens';
-import { renderBadgeHtml, renderCalloutHtml, renderStatStripHtml, renderCardGridHtml, validateCardGridSpec } from '@pallattu/ui/primitives';
+import { renderBadgeHtml, renderCalloutHtml, renderStatStripHtml, renderCardGridHtml, validateCardGridSpec, renderSkeletonHtml, renderProgressHtml, renderAvatarHtml, renderAvatarGroupHtml, renderDescriptionListHtml, renderSwitchHtml, renderCodeSnippetHtml } from '@pallattu/ui/primitives';
 import { renderTabsHtml, validateTabsSpec, registerPallattuTabsElement } from '@pallattu/ui/tabs';
 import { renderAccordionHtml, validateAccordionSpec, registerPallattuAccordionElement } from '@pallattu/ui/accordion';
 import { renderStepperHtml, validateStepperSpec, registerPallattuStepperElement } from '@pallattu/ui/stepper';
@@ -3468,6 +3595,12 @@ import { renderSplitPaneHtml, validateSplitPaneSpec, registerPallattuSplitPaneEl
 import { renderDatePickerHtml, validateDatePickerSpec, registerPallattuDatePickerElement } from '@pallattu/ui/date-picker';
 import { renderComboboxHtml, validateComboboxSpec, registerPallattuComboboxElement } from '@pallattu/ui/combobox';
 import { renderTreeHtml, validateTreeSpec, registerPallattuTreeElement } from '@pallattu/ui/tree';
+import { renderPopoverHtml, renderTooltipHtml, validatePopoverSpec, validateTooltipSpec, registerPallattuPopoverElement, registerPallattuTooltipElement } from '@pallattu/ui/popover';
+import { renderSegmentedHtml, renderChipGroupHtml, validateSegmentedSpec, validateChipGroupSpec, registerPallattuSegmentedElement, registerPallattuChipGroupElement } from '@pallattu/ui/segmented';
+import { renderBreadcrumbsHtml, renderPaginationHtml, validateBreadcrumbsSpec, validatePaginationSpec, registerPallattuBreadcrumbsElement, registerPallattuPaginationElement } from '@pallattu/ui/navigation';
+import { renderSliderHtml, validateSliderSpec, registerPallattuSliderElement } from '@pallattu/ui/slider';
+import { renderFileUploadHtml, validateFileUploadSpec, registerPallattuFileUploadElement } from '@pallattu/ui/file-upload';
+import { renderAppShellHtml, validateAppShellSpec, registerPallattuAppShellElement } from '@pallattu/ui/app-shell';
 if (UI_SCHEMA_VERSION !== 1) throw new Error('ESM UI_SCHEMA_VERSION mismatch');
 if (injectUiStyles() !== null) throw new Error('injectUiStyles should return null in Node SSR');
 registerPallattuTabsElement();
@@ -3484,12 +3617,21 @@ registerPallattuSplitPaneElement();
 registerPallattuDatePickerElement();
 registerPallattuComboboxElement();
 registerPallattuTreeElement();
+registerPallattuPopoverElement();
+registerPallattuTooltipElement();
+registerPallattuSegmentedElement();
+registerPallattuChipGroupElement();
+registerPallattuBreadcrumbsElement();
+registerPallattuPaginationElement();
+registerPallattuSliderElement();
+registerPallattuFileUploadElement();
+registerPallattuAppShellElement();
 const css = createThemeCss({ light: mapHostPaletteToTokens({ accent: '#5234bc' }), includePrimitivesCss: true });
-if (!css.includes('--pd-accent: #5234bc;') || !css.includes('.pui-card-grid') || !css.includes('.pui-tabs') || !css.includes('.pui-dialog') || !css.includes('.pui-kanban') || !css.includes('.pui-calendar') || !css.includes('.pui-timeline') || !css.includes('.pui-command-dialog') || !css.includes('.pui-split') || !css.includes('.pui-dp') || !css.includes('.pui-cb') || !css.includes('.pui-tree')) throw new Error('ESM theme CSS failed');
+if (!css.includes('--pd-accent: #5234bc;') || !css.includes('.pui-card-grid') || !css.includes('.pui-tabs') || !css.includes('.pui-dialog') || !css.includes('.pui-kanban') || !css.includes('.pui-calendar') || !css.includes('.pui-timeline') || !css.includes('.pui-command-dialog') || !css.includes('.pui-split') || !css.includes('.pui-dp') || !css.includes('.pui-cb') || !css.includes('.pui-tree') || !css.includes('.pui-popover') || !css.includes('.pui-segmented') || !css.includes('.pui-pagination') || !css.includes('.pui-slider') || !css.includes('.pui-upload') || !css.includes('.pui-shell')) throw new Error('ESM theme CSS failed');
 const gridSpec = { cards: [{ title: 'Row 1', href: '/r/1', badge: { label: 'OK', tone: 'success' } }] };
 if (!validateCardGridSpec(gridSpec).valid) throw new Error('ESM validateCardGridSpec failed');
-const html = renderCalloutHtml({ body: 'Ready', tone: 'info' }) + renderStatStripHtml({ items: [{ label: 'Count', value: '5' }] }) + renderBadgeHtml({ label: 'Done' }) + renderCardGridHtml(gridSpec);
-if (!html.includes('pui-card-grid') || !html.includes('href="/r/1"')) throw new Error('ESM primitives HTML failed');
+const html = renderCalloutHtml({ body: 'Ready', tone: 'info' }) + renderStatStripHtml({ items: [{ label: 'Count', value: '5' }] }) + renderBadgeHtml({ label: 'Done' }) + renderCardGridHtml(gridSpec) + renderSkeletonHtml({ variant: 'text' }) + renderProgressHtml({ value: 50 }) + renderAvatarHtml({ name: 'Ada' }) + renderAvatarGroupHtml({ avatars: [{ name: 'Ada' }] }) + renderDescriptionListHtml({ items: [{ term: 'K', description: 'V' }] }) + renderSwitchHtml({ label: 'On' }) + renderCodeSnippetHtml({ code: 'x' });
+if (!html.includes('pui-card-grid') || !html.includes('href="/r/1"') || !html.includes('pui-skeleton') || !html.includes('pui-switch') || !html.includes('pui-snippet')) throw new Error('ESM primitives HTML failed');
 const tabsSpec = { items: [{ id: 'a', label: 'A', content: 'Alpha' }] };
 const accSpec = { items: [{ id: 'q1', summary: 'Q1', content: 'A1' }] };
 const stepSpec = { steps: [{ id: 's1', label: 'Step 1' }] };
@@ -3504,6 +3646,15 @@ const splitSpec = { initialRatio: 0.4, primaryText: 'A', secondaryText: 'B' };
 const dpSpec = { mode: 'single', value: '2026-05-06' };
 const cbSpec = { options: [{ value: 'a', label: 'A' }] };
 const trSpec = { nodes: [{ id: 'n1', label: 'Node 1' }] };
+const popSpec = { triggerLabel: 'Pop', body: 'Body' };
+const tipSpec = { triggerLabel: 'Tip', content: 'Hint' };
+const segSpec = { options: [{ id: 'a', label: 'A' }], value: 'a' };
+const chipSpec = { items: [{ id: 'c1', label: 'Tag', selected: true }] };
+const bcSpec = { items: [{ id: 'h', label: 'Home' }] };
+const pgSpec = { page: 1, totalPages: 4 };
+const slSpec = { label: 'Vol', value: 50 };
+const fuSpec = { accept: ['.csv'] };
+const shSpec = { brandTitle: 'Ops', navGroups: [{ id: 'g', label: 'G', items: [{ id: 'i', label: 'I' }] }] };
 if (!validateTabsSpec(tabsSpec).valid || !renderTabsHtml(tabsSpec).includes('role="tablist"')) throw new Error('ESM tabs failed');
 if (!validateAccordionSpec(accSpec).valid || !renderAccordionHtml(accSpec).includes('pui-accordion-item')) throw new Error('ESM accordion failed');
 if (!validateStepperSpec(stepSpec).valid || !renderStepperHtml(stepSpec).includes('aria-current="step"')) throw new Error('ESM stepper failed');
@@ -3518,6 +3669,15 @@ if (!validateSplitPaneSpec(splitSpec).valid || !renderSplitPaneHtml(splitSpec).i
 if (!validateDatePickerSpec(dpSpec).valid || !renderDatePickerHtml(dpSpec).includes('data-pui-dp')) throw new Error('ESM date-picker failed');
 if (!validateComboboxSpec(cbSpec).valid || !renderComboboxHtml(cbSpec).includes('data-pui-cb')) throw new Error('ESM combobox failed');
 if (!validateTreeSpec(trSpec).valid || !renderTreeHtml(trSpec).includes('role="tree"')) throw new Error('ESM tree failed');
+if (!validatePopoverSpec(popSpec).valid || !renderPopoverHtml(popSpec).includes('data-pui-popover')) throw new Error('ESM popover failed');
+if (!validateTooltipSpec(tipSpec).valid || !renderTooltipHtml(tipSpec).includes('data-pui-tooltip')) throw new Error('ESM tooltip failed');
+if (!validateSegmentedSpec(segSpec).valid || !renderSegmentedHtml(segSpec).includes('data-pui-segmented')) throw new Error('ESM segmented failed');
+if (!validateChipGroupSpec(chipSpec).valid || !renderChipGroupHtml(chipSpec).includes('data-pui-chips')) throw new Error('ESM chip-group failed');
+if (!validateBreadcrumbsSpec(bcSpec).valid || !renderBreadcrumbsHtml(bcSpec).includes('data-pui-breadcrumbs')) throw new Error('ESM breadcrumbs failed');
+if (!validatePaginationSpec(pgSpec).valid || !renderPaginationHtml(pgSpec).includes('data-pui-pagination')) throw new Error('ESM pagination failed');
+if (!validateSliderSpec(slSpec).valid || !renderSliderHtml(slSpec).includes('data-pui-slider')) throw new Error('ESM slider failed');
+if (!validateFileUploadSpec(fuSpec).valid || !renderFileUploadHtml(fuSpec).includes('data-pui-upload')) throw new Error('ESM file-upload failed');
+if (!validateAppShellSpec(shSpec).valid || !renderAppShellHtml(shSpec).includes('data-pui-shell')) throw new Error('ESM app-shell failed');
 const restored = parseUiSpec(serializeUiSpec(gridSpec));
 if (restored.cards[0].title !== 'Row 1') throw new Error('ESM parseUiSpec failed');
 `
@@ -3540,6 +3700,12 @@ const { renderSplitPaneHtml } = require('@pallattu/ui/split-pane');
 const { renderDatePickerHtml } = require('@pallattu/ui/date-picker');
 const { renderComboboxHtml } = require('@pallattu/ui/combobox');
 const { renderTreeHtml } = require('@pallattu/ui/tree');
+const { renderPopoverHtml, renderTooltipHtml } = require('@pallattu/ui/popover');
+const { renderSegmentedHtml, renderChipGroupHtml } = require('@pallattu/ui/segmented');
+const { renderBreadcrumbsHtml, renderPaginationHtml } = require('@pallattu/ui/navigation');
+const { renderSliderHtml } = require('@pallattu/ui/slider');
+const { renderFileUploadHtml } = require('@pallattu/ui/file-upload');
+const { renderAppShellHtml } = require('@pallattu/ui/app-shell');
 const css = createThemeCss();
 if (!css.includes('--pd-surface:')) throw new Error('CJS tokens failed');
 if (!validateCardGridSpec({ cards: [{ title: 'A' }] }).valid) throw new Error('CJS validation failed');
@@ -3558,6 +3724,15 @@ if (!renderSplitPaneHtml({}).includes('pui-split')) throw new Error('CJS split-p
 if (!renderDatePickerHtml({}).includes('data-pui-dp')) throw new Error('CJS date-picker failed');
 if (!renderComboboxHtml({ options: [] }).includes('data-pui-cb')) throw new Error('CJS combobox failed');
 if (!renderTreeHtml({ nodes: [] }).includes('role="tree"')) throw new Error('CJS tree failed');
+if (!renderPopoverHtml({ triggerLabel: 'P', body: 'B' }).includes('data-pui-popover')) throw new Error('CJS popover failed');
+if (!renderTooltipHtml({ triggerLabel: 'T', content: 'C' }).includes('data-pui-tooltip')) throw new Error('CJS tooltip failed');
+if (!renderSegmentedHtml({ options: [{ id: 'a', label: 'A' }] }).includes('data-pui-segmented')) throw new Error('CJS segmented failed');
+if (!renderChipGroupHtml({ items: [] }).includes('data-pui-chips')) throw new Error('CJS chip-group failed');
+if (!renderBreadcrumbsHtml({ items: [] }).includes('data-pui-breadcrumbs')) throw new Error('CJS breadcrumbs failed');
+if (!renderPaginationHtml({ page: 1, totalPages: 1 }).includes('data-pui-pagination')) throw new Error('CJS pagination failed');
+if (!renderSliderHtml({ label: 'S' }).includes('data-pui-slider')) throw new Error('CJS slider failed');
+if (!renderFileUploadHtml({}).includes('data-pui-upload')) throw new Error('CJS file-upload failed');
+if (!renderAppShellHtml({ brandTitle: 'App', navGroups: [] }).includes('data-pui-shell')) throw new Error('CJS app-shell failed');
 `
   );
   run(process.execPath, ['consumer-esm.mjs'], uiDir);
@@ -4282,11 +4457,17 @@ import {
   PallattuKanbanView,
   PallattuDatePickerView,
   PallattuTreeView,
+  PallattuSliderView,
+  PallattuPaginationView,
+  PallattuAppShellView,
   type PallattuTabsViewProps,
   type PallattuCalendarViewProps,
   type PallattuKanbanViewProps,
   type PallattuDatePickerViewProps,
   type PallattuTreeViewProps,
+  type PallattuSliderViewProps,
+  type PallattuPaginationViewProps,
+  type PallattuAppShellViewProps,
 } from '@pallattu/react/ui';
 
 const tabsProps: PallattuTabsViewProps = { items: [{ id: 'a', label: 'A', content: 'Alpha' }] };
@@ -4297,6 +4478,9 @@ const kanbanProps: PallattuKanbanViewProps = {
 };
 const dpProps: PallattuDatePickerViewProps = { mode: 'range' };
 const treeProps: PallattuTreeViewProps = { nodes: [] };
+const sliderProps: PallattuSliderViewProps = { label: 'Limit', value: 25 };
+const pageProps: PallattuPaginationViewProps = { page: 1, totalPages: 5 };
+const shellProps: PallattuAppShellViewProps = { brandTitle: 'Ops', navGroups: [] };
 
 void [
   createElement(PallattuTabsView, tabsProps),
@@ -4304,6 +4488,9 @@ void [
   createElement(PallattuKanbanView, kanbanProps),
   createElement(PallattuDatePickerView, dpProps),
   createElement(PallattuTreeView, treeProps),
+  createElement(PallattuSliderView, sliderProps),
+  createElement(PallattuPaginationView, pageProps),
+  createElement(PallattuAppShellView, shellProps),
 ];
 `
   );
@@ -4312,12 +4499,14 @@ void [
     join(reactUiDir, 'consumer.mjs'),
     `import { createElement } from 'react';
 import { renderToString } from 'react-dom/server';
-import { PallattuTabsView, PallattuCalendarView, PallattuTreeView } from '@pallattu/react/ui';
+import { PallattuTabsView, PallattuCalendarView, PallattuTreeView, PallattuSliderView, PallattuAppShellView } from '@pallattu/react/ui';
 const html =
   renderToString(createElement(PallattuTabsView, { items: [{ id: 'a', label: 'A', content: 'Alpha' }], className: 'iso-react-tabs' })) +
   renderToString(createElement(PallattuCalendarView, { events: [], className: 'iso-react-cal' })) +
-  renderToString(createElement(PallattuTreeView, { nodes: [], className: 'iso-react-tree' }));
-if (!html.includes('iso-react-tabs') || !html.includes('iso-react-cal') || !html.includes('iso-react-tree')) {
+  renderToString(createElement(PallattuTreeView, { nodes: [], className: 'iso-react-tree' })) +
+  renderToString(createElement(PallattuSliderView, { label: 'S', className: 'iso-react-slider' })) +
+  renderToString(createElement(PallattuAppShellView, { brandTitle: 'App', navGroups: [], className: 'iso-react-shell' }));
+if (!html.includes('iso-react-tabs') || !html.includes('iso-react-cal') || !html.includes('iso-react-tree') || !html.includes('iso-react-slider') || !html.includes('iso-react-shell')) {
   throw new Error('Isolated @pallattu/react/ui SSR failed');
 }
 `
@@ -4643,9 +4832,12 @@ if (!html.includes('isolated-vue-forms')) throw new Error('Isolated @pallattu/vu
   PallattuCalendarView,
   PallattuKanbanView,
   PallattuTreeView,
+  PallattuSliderView,
+  PallattuPaginationView,
+  PallattuAppShellView,
 } from '@pallattu/vue/ui';
 
-void [PallattuTabsView, PallattuCalendarView, PallattuKanbanView, PallattuTreeView];
+void [PallattuTabsView, PallattuCalendarView, PallattuKanbanView, PallattuTreeView, PallattuSliderView, PallattuPaginationView, PallattuAppShellView];
 `
   );
   run(TSC_BIN, ['-p', join(vueUiDir, 'tsconfig.json')], vueUiDir);
@@ -4653,12 +4845,14 @@ void [PallattuTabsView, PallattuCalendarView, PallattuKanbanView, PallattuTreeVi
     join(vueUiDir, 'consumer.mjs'),
     `import { createSSRApp, h } from 'vue';
 import { renderToString } from 'vue/server-renderer';
-import { PallattuTabsView, PallattuCalendarView, PallattuTreeView } from '@pallattu/vue/ui';
+import { PallattuTabsView, PallattuCalendarView, PallattuTreeView, PallattuSliderView, PallattuAppShellView } from '@pallattu/vue/ui';
 const html =
   (await renderToString(createSSRApp({ render: () => h(PallattuTabsView, { options: { items: [] }, className: 'iso-vue-tabs' }) }))) +
   (await renderToString(createSSRApp({ render: () => h(PallattuCalendarView, { options: { events: [] }, className: 'iso-vue-cal' }) }))) +
-  (await renderToString(createSSRApp({ render: () => h(PallattuTreeView, { options: { nodes: [] }, className: 'iso-vue-tree' }) })));
-if (!html.includes('iso-vue-tabs') || !html.includes('iso-vue-cal') || !html.includes('iso-vue-tree')) {
+  (await renderToString(createSSRApp({ render: () => h(PallattuTreeView, { options: { nodes: [] }, className: 'iso-vue-tree' }) }))) +
+  (await renderToString(createSSRApp({ render: () => h(PallattuSliderView, { options: { label: 'S' }, className: 'iso-vue-slider' }) }))) +
+  (await renderToString(createSSRApp({ render: () => h(PallattuAppShellView, { options: { brandTitle: 'App', navGroups: [] }, className: 'iso-vue-shell' }) })));
+if (!html.includes('iso-vue-tabs') || !html.includes('iso-vue-cal') || !html.includes('iso-vue-tree') || !html.includes('iso-vue-slider') || !html.includes('iso-vue-shell')) {
   throw new Error('Isolated @pallattu/vue/ui SSR failed');
 }
 `
@@ -5045,16 +5239,16 @@ if (!PallattuFormComponent || !('ɵcmp' in PallattuFormComponent)) {
   writeConsumerTsConfig(ngUiDir);
   writeFileSync(
     join(ngUiDir, 'consumer.ts'),
-    `import { PallattuTabsComponent, PallattuCalendarComponent, PallattuTreeComponent } from '@pallattu/angular/ui';
-void [PallattuTabsComponent, PallattuCalendarComponent, PallattuTreeComponent];
+    `import { PallattuTabsComponent, PallattuCalendarComponent, PallattuTreeComponent, PallattuSliderComponent, PallattuAppShellComponent } from '@pallattu/angular/ui';
+void [PallattuTabsComponent, PallattuCalendarComponent, PallattuTreeComponent, PallattuSliderComponent, PallattuAppShellComponent];
 `
   );
   run(TSC_BIN, ['-p', join(ngUiDir, 'tsconfig.json')], ngUiDir);
   writeFileSync(
     join(ngUiDir, 'consumer.mjs'),
     `import '@angular/compiler';
-import { PallattuTabsComponent, PallattuCalendarComponent, PallattuTreeComponent } from '@pallattu/angular/ui';
-for (const Cmp of [PallattuTabsComponent, PallattuCalendarComponent, PallattuTreeComponent]) {
+import { PallattuTabsComponent, PallattuCalendarComponent, PallattuTreeComponent, PallattuSliderComponent, PallattuAppShellComponent } from '@pallattu/angular/ui';
+for (const Cmp of [PallattuTabsComponent, PallattuCalendarComponent, PallattuTreeComponent, PallattuSliderComponent, PallattuAppShellComponent]) {
   if (!Cmp || !('ɵcmp' in Cmp)) {
     throw new Error('Isolated @pallattu/angular/ui missing Ivy ɵcmp definition');
   }

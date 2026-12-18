@@ -2829,6 +2829,92 @@ if (comparison.hasChanges) {
 }
 ```
 
+---
+
+### 57. Switch, Popover, Segmented Chips, Pagination, Range Slider, File Upload & App Shell (`@pallattu/ui`)
+
+Compose application navigation frames, interactive controls, and feedback primitives standalone with zero third-party runtime dependencies:
+
+```ts
+import { PallattuAppShell } from '@pallattu/ui/app-shell';
+import { PallattuBreadcrumbs, PallattuPagination } from '@pallattu/ui/navigation';
+import { PallattuPopover, PallattuTooltip } from '@pallattu/ui/popover';
+import { PallattuSwitch, PallattuCodeSnippet, renderSkeletonHtml, renderProgressHtml } from '@pallattu/ui/primitives';
+import { PallattuSegmented, PallattuChipGroup } from '@pallattu/ui/segmented';
+import { PallattuSlider } from '@pallattu/ui/slider';
+import { PallattuFileUpload } from '@pallattu/ui/file-upload';
+
+const shell = new PallattuAppShell(document.getElementById('app-shell')!, {
+  brandTitle: 'Fleet Ops',
+  activeNavId: 'overview',
+  navGroups: [
+    {
+      id: 'core',
+      label: 'Operations',
+      collapsible: true,
+      items: [{ id: 'overview', label: 'Overview', icon: 'info' }],
+    },
+  ],
+  onNavSelect: (item) => shell.update({ activeNavId: item.id }),
+});
+
+new PallattuBreadcrumbs('#breadcrumbs-host', {
+  maxItems: 3,
+  items: [
+    { id: 'org', label: 'Fleet Ops', href: '/ops' },
+    { id: 'region', label: 'North', href: '/ops/north' },
+    { id: 'device', label: 'Sensor #104', current: true },
+  ],
+});
+
+new PallattuSegmented('#segmented-host', {
+  value: 'day',
+  options: [
+    { id: 'hour', label: 'Hourly' },
+    { id: 'day', label: 'Daily' },
+  ],
+});
+
+new PallattuChipGroup('#chips-host', {
+  selectable: true,
+  showClearAll: true,
+  items: [{ id: 'online', label: 'Online', selected: true, removable: true, tone: 'success' }],
+});
+
+new PallattuSlider('#slider-host', {
+  label: 'Target Latency',
+  mode: 'range',
+  min: 0,
+  max: 500,
+  range: [80, 260],
+  unit: ' ms',
+});
+
+new PallattuPagination('#pagination-host', {
+  page: 1,
+  totalItems: 248,
+  pageSize: 25,
+  pageSizeOptions: [10, 25, 50],
+});
+
+new PallattuPopover('#popover-host', {
+  triggerLabel: 'Threshold Policy',
+  title: 'SLA Window',
+  body: 'Alert when p95 latency stays above 260 ms for 3 intervals.',
+});
+
+new PallattuTooltip('#tooltip-host', {
+  triggerLabel: 'Help',
+  toggletip: true,
+  content: 'Keyboard-accessible hint disclosure.',
+});
+
+new PallattuSwitch('#switch-host', { label: 'Enable webhook alerts', checked: true });
+new PallattuCodeSnippet('#snippet-host', { code: 'npx vitest run packages/ui/tests/' });
+new PallattuFileUpload('#upload-host', { accept: ['.csv', '.json'], maxFileSize: 5 * 1024 * 1024 });
+
+const loadingHtml = renderSkeletonHtml({ variant: 'card' }) + renderProgressHtml({ value: 64, showValue: true });
+void loadingHtml;
 ```
 
 

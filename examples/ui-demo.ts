@@ -1,54 +1,93 @@
 import {
   PallattuAccordion,
+  PallattuAppShell,
+  PallattuBreadcrumbs,
   PallattuCalendar,
+  PallattuChipGroup,
+  PallattuCodeSnippet,
   PallattuCombobox,
   PallattuCommand,
   PallattuDatePicker,
   PallattuDialog,
+  PallattuFileUpload,
   PallattuKanban,
   PallattuMenu,
+  PallattuPagination,
+  PallattuPopover,
+  PallattuSegmented,
+  PallattuSlider,
   PallattuSplitPane,
   PallattuStepper,
+  PallattuSwitch,
   PallattuTabs,
   PallattuTimeline,
   PallattuToastRegion,
+  PallattuTooltip,
   PallattuTree,
   createThemeCss,
   injectUiStyles,
   mapHostPaletteToTokens,
   registerPallattuAccordionElement,
+  registerPallattuAppShellElement,
+  registerPallattuBreadcrumbsElement,
   registerPallattuCalendarElement,
+  registerPallattuChipGroupElement,
+  registerPallattuCodeSnippetElement,
   registerPallattuComboboxElement,
   registerPallattuCommandElement,
   registerPallattuDatePickerElement,
   registerPallattuDialogElement,
+  registerPallattuFileUploadElement,
   registerPallattuKanbanElement,
   registerPallattuMenuElement,
+  registerPallattuPaginationElement,
+  registerPallattuPopoverElement,
+  registerPallattuSegmentedElement,
+  registerPallattuSliderElement,
   registerPallattuSplitPaneElement,
   registerPallattuStepperElement,
+  registerPallattuSwitchElement,
   registerPallattuTabsElement,
   registerPallattuTimelineElement,
   registerPallattuToastElement,
+  registerPallattuTooltipElement,
   registerPallattuTreeElement,
+  renderAvatarGroupHtml,
+  renderAvatarHtml,
   renderBadgeHtml,
   renderCalloutHtml,
   renderCardGridHtml,
+  renderDescriptionListHtml,
   renderEmptyStateHtml,
+  renderProgressHtml,
+  renderSkeletonHtml,
   renderStatStripHtml,
   type PallattuAccordionElement,
+  type PallattuAppShellElement,
+  type PallattuBreadcrumbsElement,
   type PallattuCalendarElement,
+  type PallattuChipGroupElement,
+  type PallattuCodeSnippetElement,
   type PallattuComboboxElement,
   type PallattuCommandElement,
   type PallattuDatePickerElement,
   type PallattuDialogElement,
+  type PallattuFileUploadElement,
   type PallattuKanbanElement,
   type PallattuMenuElement,
+  type PallattuPaginationElement,
+  type PallattuPopoverElement,
+  type PallattuSegmentedElement,
+  type PallattuSliderElement,
   type PallattuSplitPaneElement,
   type PallattuStepperElement,
+  type PallattuSwitchElement,
   type PallattuTabsElement,
   type PallattuTimelineElement,
+  type PallattuTooltipElement,
   type PallattuTreeElement,
   type UiCardGridSpec,
+  type UiChipItemSpec,
   type UiThemeTokens,
 } from '@pallattu/ui';
 
@@ -1135,6 +1174,450 @@ export function initStandaloneUi(): void {
           ],
         },
       ],
+    };
+  }
+
+  // 16. Skeleton, Progress & Avatars Demo
+  const feedbackHost = document.getElementById('standalone-ui-feedback');
+  if (feedbackHost) {
+    let progressVal = 64;
+    feedbackHost.innerHTML = `
+      <div style="display:flex;flex-direction:column;gap:16px;">
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+          <button type="button" class="demo-btn" id="ui-progress-step">Advance Progress (+12%)</button>
+          <span id="ui-feedback-status" style="font-size:12px;color:var(--text-muted);">Linear progress: 64%</span>
+        </div>
+        <div id="ui-progress-mount" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;align-items:center;"></div>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;">
+          <div id="ui-skeleton-text"></div>
+          <div id="ui-skeleton-card"></div>
+        </div>
+        <div id="ui-avatars-mount" style="display:flex;flex-wrap:wrap;gap:16px;align-items:center;"></div>
+      </div>
+    `;
+    const renderProgressDemo = (): void => {
+      document.getElementById('ui-progress-mount')!.innerHTML =
+        renderProgressHtml({ label: 'Dataset Ingestion', value: progressVal, showValue: true, tone: 'accent' }) +
+        renderProgressHtml({ label: 'Syncing Stream', indeterminate: true, tone: 'info' }) +
+        renderProgressHtml({ label: 'Verification SLA', value: 92, variant: 'circular', showValue: true, tone: 'success' });
+      document.getElementById('ui-feedback-status')!.textContent = `Linear progress: ${progressVal}%`;
+    };
+    renderProgressDemo();
+    document.getElementById('ui-progress-step')!.addEventListener('click', () => {
+      progressVal = progressVal >= 100 ? 16 : Math.min(100, progressVal + 12);
+      renderProgressDemo();
+    });
+    document.getElementById('ui-skeleton-text')!.innerHTML = renderSkeletonHtml({ variant: 'text', lines: 3, ariaLabel: 'Loading summary lines' });
+    document.getElementById('ui-skeleton-card')!.innerHTML = renderSkeletonHtml({ variant: 'card', ariaLabel: 'Loading asset card' });
+    document.getElementById('ui-avatars-mount')!.innerHTML =
+      renderAvatarHtml({ name: 'Nadia Patel', size: 'lg', status: 'online', tone: 'accent' }) +
+      renderAvatarHtml({ name: 'Marco Silva', size: 'md', status: 'away', tone: 'warning' }) +
+      renderAvatarHtml({ name: 'Elena Novak', size: 'sm', status: 'busy', tone: 'info' }) +
+      renderAvatarGroupHtml({
+        ariaLabel: 'Assigned field crew',
+        max: 3,
+        avatars: [
+          { name: 'Nadia Patel', tone: 'accent' },
+          { name: 'Marco Silva', tone: 'info' },
+          { name: 'Elena Novak', tone: 'success' },
+          { name: 'Devon Brooks', tone: 'warning' },
+          { name: 'Hana Kim', tone: 'neutral' },
+        ],
+      });
+  }
+
+  // 17. Switch, Description List & Code Snippet Demo
+  const displayHost = document.getElementById('standalone-ui-display');
+  if (displayHost) {
+    registerPallattuSwitchElement();
+    registerPallattuCodeSnippetElement();
+    displayHost.innerHTML = `
+      <div style="display:flex;flex-direction:column;gap:14px;">
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+          <span id="ui-display-status" style="font-size:12px;color:var(--text-muted);">Switch: enabled · Code snippet ready</span>
+        </div>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;align-items:start;">
+          <div id="ui-switch-mount"></div>
+          <div>
+            <div style="font-size:12px;font-weight:600;margin-bottom:4px;">&lt;pallattu-switch&gt; Web Component</div>
+            <pallattu-switch id="ui-switch-wc"></pallattu-switch>
+          </div>
+        </div>
+        <div id="ui-dl-mount"></div>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px;align-items:start;">
+          <div id="ui-snippet-mount"></div>
+          <div>
+            <div style="font-size:12px;font-weight:600;margin-bottom:4px;">&lt;pallattu-code-snippet&gt; Web Component</div>
+            <pallattu-code-snippet id="ui-snippet-wc"></pallattu-code-snippet>
+          </div>
+        </div>
+      </div>
+    `;
+    const displayStatus = document.getElementById('ui-display-status')!;
+    new PallattuSwitch(document.getElementById('ui-switch-mount')!, {
+      id: 'ui-demo-switch',
+      label: 'Real-time alert forwarding',
+      description: 'Send webhook notifications when telemetry exceeds SLA bounds.',
+      checked: true,
+      onChange: (ev) => {
+        displayStatus.textContent = `Switch: ${ev.checked ? 'enabled' : 'disabled'}`;
+      },
+    });
+    const switchWc = document.getElementById('ui-switch-wc') as PallattuSwitchElement;
+    switchWc.options = { label: 'Compact table density', checked: false };
+
+    document.getElementById('ui-dl-mount')!.innerHTML = renderDescriptionListHtml({
+      ariaLabel: 'Node deployment details',
+      columns: 2,
+      striped: true,
+      items: [
+        { term: 'Region', description: 'us-central-1 (Austin Hub)' },
+        { term: 'Build Tag', description: 'v1.9.0-rc2', mono: true },
+        { term: 'Health Status', description: 'Operational', tone: 'success' },
+        { term: 'Latency p95', description: '18.4 ms', mono: true },
+      ],
+    });
+
+    new PallattuCodeSnippet(document.getElementById('ui-snippet-mount')!, {
+      label: 'Install standalone subpath',
+      language: 'bash',
+      code: "npm install @pallattu/ui\nimport { PallattuSwitch } from '@pallattu/ui/primitives';",
+      onCopy: () => {
+        displayStatus.textContent = 'Copied snippet to clipboard';
+      },
+    });
+    const snippetWc = document.getElementById('ui-snippet-wc') as PallattuCodeSnippetElement;
+    snippetWc.options = {
+      label: 'Inline CLI',
+      inline: true,
+      code: 'npx vitest run packages/ui/tests/',
+    };
+  }
+
+  // 18. Popover, Tooltip & Toggletip Demo
+  const popoverHost = document.getElementById('standalone-ui-popover');
+  if (popoverHost) {
+    registerPallattuPopoverElement();
+    registerPallattuTooltipElement();
+    popoverHost.innerHTML = `
+      <div style="display:flex;flex-direction:column;gap:12px;">
+        <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:center;">
+          <div id="ui-popover-mount"></div>
+          <div id="ui-tooltip-hover-mount"></div>
+          <div id="ui-tooltip-toggle-mount"></div>
+          <span id="ui-popover-status" style="font-size:12px;color:var(--text-muted);">Popover closed</span>
+        </div>
+        <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:center;">
+          <pallattu-popover id="ui-popover-wc"></pallattu-popover>
+          <pallattu-tooltip id="ui-tooltip-wc"></pallattu-tooltip>
+        </div>
+      </div>
+    `;
+    const popStatus = document.getElementById('ui-popover-status')!;
+    new PallattuPopover(document.getElementById('ui-popover-mount')!, {
+      triggerLabel: 'Threshold Config',
+      triggerVariant: 'primary',
+      title: 'Alert Policy #4',
+      body: 'Dispatch notifications if sensor temperature stays above 68 C for 3 consecutive checks.',
+      placement: 'bottom',
+      onToggle: (open) => {
+        popStatus.textContent = open ? 'Popover opened' : 'Popover closed';
+      },
+    });
+    new PallattuTooltip(document.getElementById('ui-tooltip-hover-mount')!, {
+      triggerLabel: 'Hover Tip',
+      content: 'Uses top-layer popover="hint" with keyboard focus trigger.',
+      placement: 'top',
+    });
+    new PallattuTooltip(document.getElementById('ui-tooltip-toggle-mount')!, {
+      triggerLabel: 'Click Toggletip',
+      triggerVariant: 'secondary',
+      toggletip: true,
+      content: 'Toggletips stay interactive until Escape or outside click.',
+      placement: 'bottom',
+      onToggle: (open) => {
+        popStatus.textContent = open ? 'Toggletip opened' : 'Toggletip closed';
+      },
+    });
+    const popWc = document.getElementById('ui-popover-wc') as PallattuPopoverElement;
+    popWc.options = { triggerLabel: 'WC Popover', title: 'Top-Layer', body: 'Rendered inside <pallattu-popover>.' };
+    const tipWc = document.getElementById('ui-tooltip-wc') as PallattuTooltipElement;
+    tipWc.options = { triggerLabel: 'WC Tooltip', content: 'Native hint inside <pallattu-tooltip>.' };
+  }
+
+  // 19. Segmented Control & Filter Chips Demo
+  const segmentedHost = document.getElementById('standalone-ui-segmented');
+  if (segmentedHost) {
+    registerPallattuSegmentedElement();
+    registerPallattuChipGroupElement();
+    const initialChips: UiChipItemSpec[] = [
+      { id: 'north', label: 'North Hub', selected: true, removable: true, tone: 'accent' },
+      { id: 'online', label: 'Online', selected: true, removable: true, tone: 'success' },
+      { id: 'warn', label: 'Warnings', selected: false, removable: true, tone: 'warning' },
+      { id: 'maint', label: 'Maintenance', selected: false, removable: false, tone: 'neutral' },
+    ];
+    segmentedHost.innerHTML = `
+      <div style="display:flex;flex-direction:column;gap:14px;">
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+          <button type="button" class="demo-btn" id="ui-chips-reset">Reset Filter Chips</button>
+          <span id="ui-segmented-status" style="font-size:12px;color:var(--text-muted);">Segment: day · Selected chips: north, online</span>
+        </div>
+        <div style="display:flex;flex-wrap:wrap;gap:14px;align-items:center;">
+          <div id="ui-segmented-mount"></div>
+          <pallattu-segmented id="ui-segmented-wc"></pallattu-segmented>
+        </div>
+        <div id="ui-chips-mount"></div>
+        <pallattu-chip-group id="ui-chips-wc"></pallattu-chip-group>
+      </div>
+    `;
+    const segStatus = document.getElementById('ui-segmented-status')!;
+    new PallattuSegmented(document.getElementById('ui-segmented-mount')!, {
+      ariaLabel: 'Aggregation interval',
+      value: 'day',
+      options: [
+        { id: 'hour', label: 'Hourly' },
+        { id: 'day', label: 'Daily', badge: '24h' },
+        { id: 'week', label: 'Weekly' },
+      ],
+      onChange: (ev) => {
+        segStatus.textContent = `Segment: ${String(ev.value)}`;
+      },
+    });
+    const segWc = document.getElementById('ui-segmented-wc') as PallattuSegmentedElement;
+    segWc.options = {
+      ariaLabel: 'Metrics filter',
+      multiple: true,
+      value: ['cpu'],
+      options: [
+        { id: 'cpu', label: 'CPU' },
+        { id: 'mem', label: 'Memory' },
+        { id: 'net', label: 'Network' },
+      ],
+    };
+    const chipsController = new PallattuChipGroup(document.getElementById('ui-chips-mount')!, {
+      ariaLabel: 'Fleet filters',
+      selectable: true,
+      showClearAll: true,
+      items: initialChips,
+      onChange: (ev) => {
+        segStatus.textContent = `Chips (${ev.action}): ${ev.selectedIds.join(', ') || 'none'}`;
+      },
+    });
+    document.getElementById('ui-chips-reset')!.addEventListener('click', () => {
+      chipsController.update({ items: initialChips.map((item) => ({ ...item })) });
+      segStatus.textContent = 'Chips reset to default selection';
+    });
+    const chipsWc = document.getElementById('ui-chips-wc') as PallattuChipGroupElement;
+    chipsWc.options = {
+      ariaLabel: 'WC tags',
+      selectable: true,
+      items: [
+        { id: 'wc-a', label: 'v1.9', selected: true },
+        { id: 'wc-b', label: 'WCAG AA', selected: false },
+      ],
+    };
+  }
+
+  // 20. Breadcrumbs & Pagination Demo
+  const navHost = document.getElementById('standalone-ui-navigation');
+  if (navHost) {
+    registerPallattuBreadcrumbsElement();
+    registerPallattuPaginationElement();
+    navHost.innerHTML = `
+      <div style="display:flex;flex-direction:column;gap:14px;">
+        <span id="ui-navigation-status" style="font-size:12px;color:var(--text-muted);">Page 2 of 10 (25 per page)</span>
+        <div id="ui-breadcrumbs-mount"></div>
+        <pallattu-breadcrumbs id="ui-breadcrumbs-wc"></pallattu-breadcrumbs>
+        <div id="ui-pagination-mount"></div>
+        <pallattu-pagination id="ui-pagination-wc"></pallattu-pagination>
+      </div>
+    `;
+    const navStatus = document.getElementById('ui-navigation-status')!;
+    new PallattuBreadcrumbs(document.getElementById('ui-breadcrumbs-mount')!, {
+      ariaLabel: 'Inventory path',
+      maxItems: 3,
+      items: [
+        { id: 'org', label: 'Pallattu Ops', href: '#org' },
+        { id: 'region', label: 'North Hub', href: '#north' },
+        { id: 'zone', label: 'Zone B', href: '#zone-b' },
+        { id: 'rack', label: 'Rack 14', href: '#rack-14' },
+        { id: 'cam', label: 'Thermal Camera #104', current: true },
+      ],
+      onExpand: () => {
+        navStatus.textContent = 'Expanded collapsed breadcrumb trail';
+      },
+      onNavigate: (item) => {
+        navStatus.textContent = `Navigated breadcrumb: ${item.label}`;
+      },
+    });
+    const bcWc = document.getElementById('ui-breadcrumbs-wc') as PallattuBreadcrumbsElement;
+    bcWc.options = {
+      items: [
+        { id: 'home', label: 'Home', href: '#home' },
+        { id: 'ui', label: 'UI Kit', href: '#ui' },
+        { id: 'cur', label: 'Breadcrumbs', current: true },
+      ],
+    };
+    new PallattuPagination(document.getElementById('ui-pagination-mount')!, {
+      ariaLabel: 'Telemetry records pagination',
+      page: 2,
+      totalItems: 248,
+      pageSize: 25,
+      pageSizeOptions: [10, 25, 50],
+      showFirstLast: true,
+      onChange: (ev) => {
+        navStatus.textContent = `Page ${ev.page} (${ev.pageSize} per page)`;
+      },
+    });
+    const pgWc = document.getElementById('ui-pagination-wc') as PallattuPaginationElement;
+    pgWc.options = { ariaLabel: 'WC Pager', page: 1, totalPages: 6 };
+  }
+
+  // 21. Range Slider Demo
+  const sliderHost = document.getElementById('standalone-ui-slider');
+  if (sliderHost) {
+    registerPallattuSliderElement();
+    sliderHost.innerHTML = `
+      <div style="display:flex;flex-direction:column;gap:14px;">
+        <span id="ui-slider-status" style="font-size:12px;color:var(--text-muted);">Opacity: 75% · Latency Band: 80 - 260 ms</span>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px;">
+          <div id="ui-slider-single-mount"></div>
+          <div id="ui-slider-range-mount"></div>
+        </div>
+        <pallattu-slider id="ui-slider-wc"></pallattu-slider>
+      </div>
+    `;
+    const sliderStatus = document.getElementById('ui-slider-status')!;
+    new PallattuSlider(document.getElementById('ui-slider-single-mount')!, {
+      id: 'ui-demo-slider-single',
+      label: 'Overlay Opacity',
+      mode: 'single',
+      min: 0,
+      max: 100,
+      step: 5,
+      value: 75,
+      unit: '%',
+      ticks: [
+        { value: 0, label: '0%' },
+        { value: 50, label: '50%' },
+        { value: 100, label: '100%' },
+      ],
+      onChange: (ev) => {
+        sliderStatus.textContent = `Opacity: ${ev.value}%`;
+      },
+    });
+    new PallattuSlider(document.getElementById('ui-slider-range-mount')!, {
+      id: 'ui-demo-slider-range',
+      label: 'Target Latency Band',
+      mode: 'range',
+      min: 0,
+      max: 500,
+      step: 10,
+      range: [80, 260],
+      unit: ' ms',
+      onChange: (ev) => {
+        sliderStatus.textContent = `Latency Band: ${ev.range[0]} - ${ev.range[1]} ms`;
+      },
+    });
+    const sliderWc = document.getElementById('ui-slider-wc') as PallattuSliderElement;
+    sliderWc.options = { label: '<pallattu-slider> Alert Threshold', mode: 'single', min: 10, max: 90, value: 45, unit: ' C' };
+  }
+
+  // 22. File Upload Dropzone Demo
+  const uploadHost = document.getElementById('standalone-ui-file-upload');
+  if (uploadHost) {
+    registerPallattuFileUploadElement();
+    uploadHost.innerHTML = `
+      <div style="display:flex;flex-direction:column;gap:14px;">
+        <span id="ui-upload-status" style="font-size:12px;color:var(--text-muted);">1 sample file queued · drop or select .csv / .json / .txt files</span>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px;align-items:start;">
+          <div id="ui-upload-mount"></div>
+          <div>
+            <div style="font-size:12px;font-weight:600;margin-bottom:4px;">&lt;pallattu-file-upload&gt; Web Component</div>
+            <pallattu-file-upload id="ui-upload-wc"></pallattu-file-upload>
+          </div>
+        </div>
+      </div>
+    `;
+    const uploadStatus = document.getElementById('ui-upload-status')!;
+    new PallattuFileUpload(document.getElementById('ui-upload-mount')!, {
+      id: 'ui-demo-upload',
+      label: 'Telemetry Batch Import',
+      description: 'Accepts .csv, .json, .txt up to 5 MB (max 4 files).',
+      accept: ['.csv', '.json', '.txt'],
+      multiple: true,
+      maxFileSize: 5 * 1024 * 1024,
+      maxFiles: 4,
+      files: [{ id: 'sample-1', name: 'sensor-april.csv', size: 48200, status: 'done', progress: 100 }],
+      onFilesChange: (files) => {
+        uploadStatus.textContent = `Queue (${files.length}): ${files.map((f) => `${f.name} [${f.status}]`).join(', ') || 'empty'}`;
+      },
+      onUpload: async (_item, _rawFile, { signal, onProgress }) => {
+        onProgress(40);
+        await new Promise((resolve) => setTimeout(resolve, 60));
+        if (signal.aborted) throw new Error('Cancelled');
+        onProgress(100);
+      },
+    });
+    const uploadWc = document.getElementById('ui-upload-wc') as PallattuFileUploadElement;
+    uploadWc.options = { label: 'Attachment', accept: ['.pdf', '.png'], multiple: false };
+  }
+
+  // 23. Responsive App Shell Demo
+  const shellHost = document.getElementById('standalone-ui-app-shell');
+  if (shellHost) {
+    registerPallattuAppShellElement();
+    shellHost.innerHTML = `
+      <div style="display:flex;flex-direction:column;gap:14px;">
+        <span id="ui-shell-status" style="font-size:12px;color:var(--text-muted);">Active route: overview · Sidebar expanded</span>
+        <div id="ui-shell-mount"></div>
+        <pallattu-app-shell id="ui-shell-wc"></pallattu-app-shell>
+      </div>
+    `;
+    const shellStatus = document.getElementById('ui-shell-status')!;
+    const shellController = new PallattuAppShell(document.getElementById('ui-shell-mount')!, {
+      id: 'ui-demo-shell',
+      brandTitle: 'Pallattu Ops',
+      headerSubtitle: 'North Region',
+      activeNavId: 'overview',
+      minHeight: 300,
+      navGroups: [
+        {
+          id: 'core',
+          label: 'Operations',
+          collapsible: true,
+          items: [
+            { id: 'overview', label: 'Fleet Overview', icon: 'info' },
+            { id: 'alerts', label: 'Active Alerts', icon: 'warning', badge: '2' },
+            { id: 'reports', label: 'Daily Reports', icon: 'file' },
+          ],
+        },
+        {
+          id: 'admin',
+          label: 'System',
+          collapsible: true,
+          items: [{ id: 'tokens', label: 'Design Tokens', icon: 'shield' }],
+        },
+      ],
+      mainText: 'Fleet Overview: all 48 field devices reporting nominally.',
+      onNavSelect: (item) => {
+        shellController.update({
+          activeNavId: item.id,
+          mainText: `Viewing ${item.label} (${item.id}).`,
+        });
+        shellStatus.textContent = `Active route: ${item.id}`;
+      },
+      onCollapseChange: (collapsed) => {
+        shellStatus.textContent = `Sidebar ${collapsed ? 'collapsed to rail' : 'expanded'}`;
+      },
+    });
+    const shellWc = document.getElementById('ui-shell-wc') as PallattuAppShellElement;
+    shellWc.options = {
+      brandTitle: '<pallattu-app-shell>',
+      minHeight: 200,
+      activeNavId: 'wc-home',
+      navGroups: [{ id: 'g1', label: 'Workspace', items: [{ id: 'wc-home', label: 'Home' }] }],
+      mainText: 'Custom Element app frame ready.',
     };
   }
 }

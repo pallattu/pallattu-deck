@@ -1,31 +1,50 @@
-import { escapeHtml, renderAttrs, safeHref, safeId } from './html.js';
+import { escapeHtml, parseUiSpec, renderAttrs, safeHref, safeId } from './html.js';
 import { renderUiIconSvg } from './icons.js';
+import { injectUiStyles } from './tokens.js';
 import type {
   UiActionSpec,
+  UiAvatarGroupSpec,
+  UiAvatarSpec,
   UiBadgeSpec,
   UiCalloutSpec,
   UiCardGridSpec,
   UiCardSpec,
+  UiCodeSnippetSpec,
+  UiDescriptionListSpec,
   UiEmptyStateSpec,
   UiIconName,
+  UiProgressSpec,
+  UiSkeletonSpec,
   UiStatStripSpec,
+  UiSwitchSpec,
   UiTone,
 } from './types.js';
 
 export type {
   UiActionSpec,
+  UiAvatarGroupSpec,
+  UiAvatarSize,
+  UiAvatarSpec,
+  UiAvatarStatus,
   UiBadgeIconName,
   UiBadgeSpec,
   UiCalloutSpec,
   UiCardGridSpec,
   UiCardMetaItem,
   UiCardSpec,
+  UiCodeSnippetSpec,
+  UiDescriptionListItemSpec,
+  UiDescriptionListSpec,
   UiDirection,
   UiEmptyStateIconName,
   UiEmptyStateSpec,
   UiIconName,
+  UiProgressSpec,
+  UiSkeletonSpec,
+  UiSkeletonVariant,
   UiStatItemSpec,
   UiStatStripSpec,
+  UiSwitchSpec,
   UiTheme,
   UiTone,
   UiValidationIssue,
@@ -34,12 +53,19 @@ export type {
 
 export {
   validateActionSpec,
+  validateAvatarGroupSpec,
+  validateAvatarSpec,
   validateBadgeSpec,
   validateCalloutSpec,
   validateCardGridSpec,
   validateCardSpec,
+  validateCodeSnippetSpec,
+  validateDescriptionListSpec,
   validateEmptyStateSpec,
+  validateProgressSpec,
+  validateSkeletonSpec,
   validateStatStripSpec,
+  validateSwitchSpec,
 } from './validate.js';
 
 const VALID_TONES = new Set<UiTone>(['neutral', 'accent', 'info', 'success', 'warning', 'danger']);
@@ -309,4 +335,541 @@ export function renderCardGridHtml(spec: UiCardGridSpec): string {
       style: styleParts.length ? `${styleParts.join('; ')};` : undefined,
     })}>${cardsHtml}</div>`
   );
+}
+
+/**
+ * Renders SSR-ready loading skeletons with reduced-motion support.
+ */
+export function renderSkeletonHtml(spec: UiSkeletonSpec): string {
+  const variant = spec.variant ?? 'text';
+  const lines = typeof spec.lines === 'number' && spec.lines > 0 ? Math.min(12, Math.floor(spec.lines)) : 3;
+  const rows = typeof spec.rows === 'number' && spec.rows > 0 ? Math.min(12, Math.floor(spec.rows)) : 3;
+  const columns = typeof spec.columns === 'number' && spec.columns > 0 ? Math.min(8, Math.floor(spec.columns)) : 4;
+  const label = spec.ariaLabel ?? 'Loading content';
+
+  let inner = '';
+  if (variant === 'card') {
+    const lineHtml = Array.from({ length: lines }, (_, i) =>
+      `<div class="pui-skeleton-line${i === lines - 1 ? ' pui-skeleton-line--short' : ''}"></div>`
+    ).join('');
+    inner = `<div class="pui-skeleton-card"><div class="pui-skeleton-line pui-skeleton-line--title"></div>${lineHtml}</div>`;
+  } else if (variant === 'chart') {
+    const heights = [45, 78, 56, 92, 68, 84];
+    inner = `<div class="pui-skeleton-chart">${heights.map((h) => `<div class="pui-skeleton-bar" style="height:${h}%;"></div>`).join('')}</div>`;
+  } else if (variant === 'table-row') {
+    const rowHtml = Array.from({ length: rows }, () =>
+      `<div class="pui-skeleton-row">${Array.from({ length: columns }, () => '<div class="pui-skeleton-line"></div>').join('')}</div>`
+    ).join('');
+    inner = `<div class="pui-skeleton-table" style="--pui-skel-cols:${columns};">${rowHtml}</div>`;
+  } else {
+    inner = Array.from({ length: lines }, (_, i) =>
+      `<div class="pui-skeleton-line${i === lines - 1 && lines > 1 ? ' pui-skeleton-line--short' : ''}"></div>`
+    ).join('');
+  }
+
+  return `<div${renderAttrs({
+    ...surfaceWrapperAttrs(spec),
+    class: 'pui-surface pui-skeleton',
+    role: 'status',
+    'aria-busy': 'true',
+    'aria-label': label,
+  })}>${inner}</div>`;
+}
+
+/**
+ * Renders determinate or indeterminate progress indicators (linear bar or circular SVG ring).
+ */
+export function renderProgressHtml(spec: UiProgressSpec): string {
+  const tone = resolveTone(spec.tone);
+  const max = typeof spec.max === 'number' && Number.isFinite(spec.max) && spec.max > 0 ? spec.max : 100;
+  const indeterminate = Boolean(spec.indeterminate) || typeof spec.value !== 'number' || !Number.isFinite(spec.value);
+  const clampedVal = indeterminate ? 0 : Math.max(0, Math.min(max, spec.value!));
+  const pct = indeterminate ? 0 : Math.round((clampedVal / max) * 100);
+  const showValue = spec.showValue !== false && !indeterminate;
+  const labelText = spec.label ?? spec.ariaLabel ?? 'Progress';
+
+  if (spec.variant === 'circular') {
+    const r = 16;
+    const circ = 2 * Math.PI * r;
+    const dashOffset = indeterminate ? circ * 0.72 : circ * (1 - pct / 100);
+    return (
+      `<div${renderAttrs({
+        ...surfaceWrapperAttrs(spec),
+        class: `pui-surface pui-progress pui-progress--circular pui-tone-${tone}`,
+        role: 'progressbar',
+        'aria-label': spec.ariaLabel ?? labelText,
+        'aria-valuemin': '0',
+        'aria-valuemax': String(max),
+        'aria-valuenow': indeterminate ? undefined : String(clampedVal),
+      })}>` +
+      `<svg class="pui-progress-ring" width="40" height="40" viewBox="0 0 40 40" aria-hidden="true">` +
+      `<circle class="pui-progress-ring-bg" cx="20" cy="20" r="${r}" fill="none" stroke-width="4"/>` +
+      `<circle class="pui-progress-ring-fg" cx="20" cy="20" r="${r}" fill="none" stroke-width="4" stroke-dasharray="${circ.toFixed(2)}" stroke-dashoffset="${dashOffset.toFixed(2)}" stroke-linecap="round"/>` +
+      `</svg>` +
+      `<div class="pui-progress-header">${spec.label ? `<span class="pui-progress-label">${escapeHtml(spec.label)}</span>` : ''}` +
+      `${showValue ? `<span class="pui-progress-val">${pct}%</span>` : ''}</div></div>`
+    );
+  }
+
+  return (
+    `<div${renderAttrs({
+      ...surfaceWrapperAttrs(spec),
+      class: `pui-surface pui-progress pui-tone-${tone}`,
+    })}>` +
+    (spec.label || showValue
+      ? `<div class="pui-progress-header"><span class="pui-progress-label">${escapeHtml(spec.label ?? '')}</span>` +
+        `${showValue ? `<span class="pui-progress-val">${pct}%</span>` : ''}</div>`
+      : '') +
+    `<div${renderAttrs({
+      class: 'pui-progress-track',
+      role: 'progressbar',
+      'aria-label': spec.ariaLabel ?? labelText,
+      'aria-valuemin': '0',
+      'aria-valuemax': String(max),
+      'aria-valuenow': indeterminate ? undefined : String(clampedVal),
+    })}><div class="pui-progress-fill${indeterminate ? ' pui-progress-fill--indeterminate' : ''}"${indeterminate ? '' : ` style="width:${pct}%;"`}></div></div></div>`
+  );
+}
+
+function initialsForName(name: string): string {
+  const parts = String(name ?? '').trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return '?';
+  if (parts.length === 1) return parts[0]!.slice(0, 2).toUpperCase();
+  return `${parts[0]!.charAt(0)}${parts[parts.length - 1]!.charAt(0)}`.toUpperCase();
+}
+
+/**
+ * Renders an accessible avatar with image fallback to initials and optional status indicator.
+ */
+export function renderAvatarHtml(spec: UiAvatarSpec): string {
+  const tone = resolveTone(spec.tone);
+  const size = spec.size === 'sm' || spec.size === 'lg' ? spec.size : 'md';
+  const safeSrc = safeHref(spec.src);
+  const altText = spec.alt ?? spec.name;
+  const body = safeSrc
+    ? `<img${renderAttrs({ class: 'pui-avatar-img', src: safeSrc, alt: altText })}/>`
+    : `<span aria-hidden="true">${escapeHtml(initialsForName(spec.name))}</span>`;
+  const statusDot = spec.status
+    ? `<span class="pui-avatar-status pui-avatar-status--${spec.status}" title="${escapeHtml(spec.status)}" aria-hidden="true"></span>`
+    : '';
+  return `<span${renderAttrs({
+    ...surfaceWrapperAttrs(spec),
+    class: `pui-avatar pui-avatar--${size} pui-tone-${tone}`,
+    role: safeSrc ? undefined : 'img',
+    'aria-label': safeSrc ? undefined : `${spec.name}${spec.status ? ` (${spec.status})` : ''}`,
+  })}>${body}${statusDot}</span>`;
+}
+
+/**
+ * Renders an overlapping group of avatars with an overflow `+N` badge.
+ */
+export function renderAvatarGroupHtml(spec: UiAvatarGroupSpec): string {
+  const items = Array.isArray(spec.avatars) ? spec.avatars : [];
+  const max = typeof spec.max === 'number' && spec.max > 0 ? Math.floor(spec.max) : 4;
+  const visible = items.slice(0, max);
+  const overflow = Math.max(0, items.length - visible.length);
+  const size = spec.size === 'sm' || spec.size === 'lg' ? spec.size : 'md';
+  const overflowHtml = overflow > 0
+    ? `<span class="pui-avatar-overflow" aria-label="${overflow} more members">+${overflow}</span>`
+    : '';
+  return `<div${renderAttrs({
+    ...surfaceWrapperAttrs(spec),
+    class: 'pui-surface pui-avatar-group',
+    role: 'group',
+    'aria-label': spec.ariaLabel ?? 'Team members',
+  })}>${visible.map((av) => renderAvatarHtml({ size, ...av })).join('')}${overflowHtml}</div>`;
+}
+
+/**
+ * Renders a semantic description list (`<dl>`) for key/value metadata pairs.
+ */
+export function renderDescriptionListHtml(spec: UiDescriptionListSpec): string {
+  const cols = spec.columns === 1 || spec.columns === 3 ? spec.columns : 2;
+  const cls = [
+    'pui-surface',
+    'pui-dl',
+    spec.striped ? 'pui-dl--striped' : '',
+    spec.compact ? 'pui-dl--compact' : '',
+  ]
+    .filter(Boolean)
+    .join(' ');
+  const rowsHtml = (spec.items ?? [])
+    .map((item) => {
+      const tone = resolveTone(item.tone);
+      return (
+        `<div class="pui-dl-item pui-tone-${tone}">` +
+        `<dt class="pui-dl-term">${escapeHtml(item.term)}</dt>` +
+        `<dd class="pui-dl-desc${item.mono ? ' pui-dl-desc--mono' : ''}">${escapeHtml(item.description)}</dd>` +
+        `</div>`
+      );
+    })
+    .join('');
+
+  return `<dl${renderAttrs({
+    ...surfaceWrapperAttrs(spec),
+    class: cls,
+    style: `--pui-dl-cols: ${cols};`,
+  })}>${rowsHtml}</dl>`;
+}
+
+let primitiveSwitchCounter = 0;
+
+/**
+ * Renders an SSR-safe accessible switch backed by `<input type="checkbox" switch>`.
+ */
+export function renderSwitchHtml(spec: UiSwitchSpec): string {
+  const inputId = safeId(spec.id) ?? `pui-switch-${++primitiveSwitchCounter}`;
+  const descId = spec.description ? `${inputId}-desc` : undefined;
+  return (
+    `<label${renderAttrs({
+      class: `pui-surface pui-switch${spec.disabled ? ' pui-switch--disabled' : ''}`,
+      'data-theme': spec.theme,
+      dir: spec.dir,
+      for: inputId,
+      'data-pui-switch': 'true',
+    })}>` +
+    `<span class="pui-switch-copy"><span class="pui-switch-label">${escapeHtml(spec.label)}</span>` +
+    `${spec.description ? `<span class="pui-switch-desc" id="${descId}">${escapeHtml(spec.description)}</span>` : ''}</span>` +
+    `<input${renderAttrs({
+      id: inputId,
+      name: spec.name,
+      value: spec.value,
+      type: 'checkbox',
+      role: 'switch',
+      switch: true,
+      class: 'pui-switch-input',
+      checked: spec.checked ? true : undefined,
+      disabled: spec.disabled ? true : undefined,
+      'aria-describedby': descId,
+    })}/></label>`
+  );
+}
+
+export interface UiSwitchChangeEvent {
+  checked: boolean;
+}
+
+export interface PallattuSwitchOptions extends UiSwitchSpec {
+  onChange?: (event: UiSwitchChangeEvent) => void;
+}
+
+export interface PallattuSwitchHandle {
+  isChecked: () => boolean;
+  setChecked: (checked: boolean) => void;
+  toggle: () => boolean;
+  destroy: () => void;
+}
+
+export function enhanceSwitch(
+  root: HTMLElement,
+  options?: { onChange?: (event: UiSwitchChangeEvent) => void }
+): PallattuSwitchHandle {
+  const input = root.matches('input[type="checkbox"]')
+    ? (root as HTMLInputElement)
+    : root.querySelector<HTMLInputElement>('input[type="checkbox"]');
+  const handleChange = (): void => {
+    if (!input) return;
+    options?.onChange?.({ checked: input.checked });
+  };
+  input?.addEventListener('change', handleChange);
+  return {
+    isChecked: () => Boolean(input?.checked),
+    setChecked(checked: boolean) {
+      if (!input || input.disabled) return;
+      input.checked = Boolean(checked);
+      options?.onChange?.({ checked: input.checked });
+    },
+    toggle() {
+      if (!input || input.disabled) return Boolean(input?.checked);
+      input.checked = !input.checked;
+      options?.onChange?.({ checked: input.checked });
+      return input.checked;
+    },
+    destroy() {
+      input?.removeEventListener('change', handleChange);
+    },
+  };
+}
+
+export class PallattuSwitch {
+  private container: HTMLElement;
+  private options: PallattuSwitchOptions;
+  private handle: PallattuSwitchHandle | null = null;
+
+  constructor(container: HTMLElement, options: PallattuSwitchOptions) {
+    this.container = container;
+    this.options = { ...options };
+    this.render();
+  }
+
+  private render(): void {
+    this.handle?.destroy();
+    if (typeof document !== 'undefined') injectUiStyles(this.container.getRootNode() as Document | ShadowRoot);
+    this.container.innerHTML = renderSwitchHtml(this.options);
+    this.handle = enhanceSwitch(this.container, { onChange: this.options.onChange });
+  }
+
+  isChecked(): boolean {
+    return this.handle?.isChecked() ?? Boolean(this.options.checked);
+  }
+
+  setChecked(checked: boolean): void {
+    this.options.checked = Boolean(checked);
+    this.handle?.setChecked(this.options.checked);
+  }
+
+  toggle(): boolean {
+    const next = this.handle?.toggle() ?? !this.options.checked;
+    this.options.checked = next;
+    return next;
+  }
+
+  update(nextOptions: Partial<PallattuSwitchOptions>): void {
+    this.options = { ...this.options, ...nextOptions };
+    this.render();
+  }
+
+  destroy(): void {
+    this.handle?.destroy();
+    this.handle = null;
+    this.container.innerHTML = '';
+  }
+}
+
+export class PallattuSwitchElement extends (typeof HTMLElement !== 'undefined' ? HTMLElement : class {} as typeof HTMLElement) {
+  static get observedAttributes(): string[] {
+    return ['label', 'description', 'checked', 'disabled', 'theme', 'dir', 'config'];
+  }
+  private _ctrl: PallattuSwitch | null = null;
+  private _opts: PallattuSwitchOptions | null = null;
+  set options(next: PallattuSwitchOptions) {
+    this._opts = next;
+    if (this._ctrl) this._ctrl.update(next);
+    else if (this.isConnected) this.mount();
+  }
+  get options(): PallattuSwitchOptions | null {
+    return this._opts;
+  }
+  connectedCallback(): void {
+    this.mount();
+  }
+  disconnectedCallback(): void {
+    if (this._ctrl) this._opts = { ...(this._opts ?? { label: 'Switch' }), checked: this._ctrl.isChecked() };
+    this._ctrl?.destroy();
+    this._ctrl = null;
+  }
+  attributeChangedCallback(): void {
+    if (this.isConnected) this.mount();
+  }
+  private mount(): void {
+    const rawCfg = this.getAttribute('config');
+    const cfg = rawCfg ? parseUiSpec<Partial<UiSwitchSpec>>(rawCfg) : null;
+    const opts: PallattuSwitchOptions = {
+      ...(cfg ?? {}),
+      ...(this._opts ?? {}),
+      label: this._opts?.label ?? cfg?.label ?? this.getAttribute('label') ?? 'Toggle option',
+      ...(this.hasAttribute('checked') ? { checked: this.getAttribute('checked') !== 'false' } : {}),
+      ...(this.hasAttribute('disabled') ? { disabled: this.getAttribute('disabled') !== 'false' } : {}),
+      ...(this.getAttribute('theme') === 'light' || this.getAttribute('theme') === 'dark'
+        ? { theme: this.getAttribute('theme') as 'light' | 'dark' }
+        : {}),
+    };
+    if (this._ctrl) this._ctrl.update(opts);
+    else this._ctrl = new PallattuSwitch(this, opts);
+  }
+}
+
+export function registerPallattuSwitchElement(tagName = 'pallattu-switch'): void {
+  if (typeof customElements === 'undefined' || customElements.get(tagName)) return;
+  customElements.define(tagName, PallattuSwitchElement);
+}
+
+/**
+ * Renders an SSR-ready copyable code or identifier snippet with polite live status.
+ */
+export function renderCodeSnippetHtml(spec: UiCodeSnippetSpec): string {
+  const copyLabel = spec.copyLabel ?? 'Copy';
+  const copiedLabel = spec.copiedLabel ?? 'Copied';
+  const codeText = escapeHtml(spec.code ?? '');
+  const copyBtn =
+    `<button${renderAttrs({
+      type: 'button',
+      class: 'pui-btn pui-btn--ghost pui-snippet-copy',
+      'data-pui-copy': 'true',
+      'data-copy-label': copyLabel,
+      'data-copied-label': copiedLabel,
+      'aria-label': spec.label ? `${copyLabel} ${spec.label}` : copyLabel,
+    })}>${renderUiIconSvg('copy', 14)}<span>${escapeHtml(copyLabel)}</span></button>` +
+    `<span class="pui-sr-only" aria-live="polite" data-pui-copy-live="true"></span>`;
+
+  if (spec.inline) {
+    return `<span${renderAttrs({
+      ...surfaceWrapperAttrs(spec),
+      class: 'pui-surface pui-snippet pui-snippet--inline',
+      'data-pui-snippet': 'true',
+      'data-code': spec.code ?? '',
+    })}><code class="pui-snippet-code">${codeText}</code>${copyBtn}</span>`;
+  }
+
+  return (
+    `<div${renderAttrs({
+      ...surfaceWrapperAttrs(spec),
+      class: 'pui-surface pui-snippet',
+      'data-pui-snippet': 'true',
+      'data-code': spec.code ?? '',
+    })}>` +
+    `<div class="pui-snippet-header"><span class="pui-snippet-label">${escapeHtml(spec.label ?? spec.language ?? 'Snippet')}</span>${copyBtn}</div>` +
+    `<pre class="pui-snippet-pre"><code>${codeText}</code></pre></div>`
+  );
+}
+
+export interface PallattuCodeSnippetHandle {
+  copy: () => Promise<boolean>;
+  destroy: () => void;
+}
+
+export function enhanceCodeSnippet(
+  root: HTMLElement,
+  options?: { onCopy?: (code: string) => void }
+): PallattuCodeSnippetHandle {
+  const container = root.matches('[data-pui-snippet]') ? root : root.querySelector<HTMLElement>('[data-pui-snippet]');
+  const btn = container?.querySelector<HTMLButtonElement>('[data-pui-copy]') ?? null;
+  const live = container?.querySelector<HTMLElement>('[data-pui-copy-live]') ?? null;
+  let resetTimer: ReturnType<typeof setTimeout> | null = null;
+
+  const doCopy = async (): Promise<boolean> => {
+    const code = container?.getAttribute('data-code') ?? '';
+    let ok = false;
+    try {
+      if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(code);
+        ok = true;
+      }
+    } catch {
+      ok = false;
+    }
+    if (!ok && typeof document !== 'undefined') {
+      const ta = document.createElement('textarea');
+      ta.value = code;
+      ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        ok = document.execCommand('copy');
+      } catch {
+        ok = false;
+      }
+      ta.remove();
+    }
+    const copiedLabel = btn?.getAttribute('data-copied-label') ?? 'Copied';
+    const copyLabel = btn?.getAttribute('data-copy-label') ?? 'Copy';
+    const span = btn?.querySelector('span');
+    if (span) span.textContent = copiedLabel;
+    if (live) live.textContent = copiedLabel;
+    options?.onCopy?.(code);
+    if (resetTimer) clearTimeout(resetTimer);
+    resetTimer = setTimeout(() => {
+      if (span) span.textContent = copyLabel;
+      if (live) live.textContent = '';
+    }, 1800);
+    return ok;
+  };
+
+  const onClick = (): void => {
+    void doCopy();
+  };
+  btn?.addEventListener('click', onClick);
+
+  return {
+    copy: doCopy,
+    destroy() {
+      btn?.removeEventListener('click', onClick);
+      if (resetTimer) clearTimeout(resetTimer);
+    },
+  };
+}
+
+export interface PallattuCodeSnippetOptions extends UiCodeSnippetSpec {
+  onCopy?: (code: string) => void;
+}
+
+export class PallattuCodeSnippet {
+  private container: HTMLElement;
+  private options: PallattuCodeSnippetOptions;
+  private handle: PallattuCodeSnippetHandle | null = null;
+
+  constructor(container: HTMLElement, options: PallattuCodeSnippetOptions) {
+    this.container = container;
+    this.options = { ...options };
+    this.render();
+  }
+
+  private render(): void {
+    this.handle?.destroy();
+    if (typeof document !== 'undefined') injectUiStyles(this.container.getRootNode() as Document | ShadowRoot);
+    this.container.innerHTML = renderCodeSnippetHtml(this.options);
+    this.handle = enhanceCodeSnippet(this.container, { onCopy: this.options.onCopy });
+  }
+
+  copy(): Promise<boolean> {
+    return this.handle ? this.handle.copy() : Promise.resolve(false);
+  }
+
+  update(nextOptions: Partial<PallattuCodeSnippetOptions>): void {
+    this.options = { ...this.options, ...nextOptions };
+    this.render();
+  }
+
+  destroy(): void {
+    this.handle?.destroy();
+    this.handle = null;
+    this.container.innerHTML = '';
+  }
+}
+
+export class PallattuCodeSnippetElement extends (typeof HTMLElement !== 'undefined' ? HTMLElement : class {} as typeof HTMLElement) {
+  static get observedAttributes(): string[] {
+    return ['code', 'label', 'language', 'inline', 'theme', 'dir', 'config'];
+  }
+  private _ctrl: PallattuCodeSnippet | null = null;
+  private _opts: PallattuCodeSnippetOptions | null = null;
+  set options(next: PallattuCodeSnippetOptions) {
+    this._opts = next;
+    if (this._ctrl) this._ctrl.update(next);
+    else if (this.isConnected) this.mount();
+  }
+  get options(): PallattuCodeSnippetOptions | null {
+    return this._opts;
+  }
+  connectedCallback(): void {
+    this.mount();
+  }
+  disconnectedCallback(): void {
+    this._ctrl?.destroy();
+    this._ctrl = null;
+  }
+  attributeChangedCallback(): void {
+    if (this.isConnected) this.mount();
+  }
+  private mount(): void {
+    const rawCfg = this.getAttribute('config');
+    const cfg = rawCfg ? parseUiSpec<Partial<UiCodeSnippetSpec>>(rawCfg) : null;
+    const opts: PallattuCodeSnippetOptions = {
+      ...(cfg ?? {}),
+      ...(this._opts ?? {}),
+      code: this._opts?.code ?? cfg?.code ?? this.getAttribute('code') ?? '',
+      ...(this.getAttribute('label') ? { label: this.getAttribute('label')! } : {}),
+      ...(this.getAttribute('language') ? { language: this.getAttribute('language')! } : {}),
+      ...(this.hasAttribute('inline') ? { inline: this.getAttribute('inline') !== 'false' } : {}),
+    };
+    if (this._ctrl) this._ctrl.update(opts);
+    else this._ctrl = new PallattuCodeSnippet(this, opts);
+  }
+}
+
+export function registerPallattuCodeSnippetElement(tagName = 'pallattu-code-snippet'): void {
+  if (typeof customElements === 'undefined' || customElements.get(tagName)) return;
+  customElements.define(tagName, PallattuCodeSnippetElement);
 }

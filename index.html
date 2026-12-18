@@ -629,6 +629,14 @@
             <button type="button" class="sidebar-item" data-tab-jump="ui" data-scroll-target="standalone-ui-date-picker">Date &amp; Range Picker</button>
             <button type="button" class="sidebar-item" data-tab-jump="ui" data-scroll-target="standalone-ui-combobox">Virtualized Combobox</button>
             <button type="button" class="sidebar-item" data-tab-jump="ui" data-scroll-target="standalone-ui-tree">Tree Explorer</button>
+            <button type="button" class="sidebar-item" data-tab-jump="ui" data-scroll-target="standalone-ui-feedback">Skeleton, Progress &amp; Avatars</button>
+            <button type="button" class="sidebar-item" data-tab-jump="ui" data-scroll-target="standalone-ui-display">Switch, Details &amp; Code Snippet</button>
+            <button type="button" class="sidebar-item" data-tab-jump="ui" data-scroll-target="standalone-ui-popover">Popover &amp; Tooltip</button>
+            <button type="button" class="sidebar-item" data-tab-jump="ui" data-scroll-target="standalone-ui-segmented">Segmented &amp; Filter Chips</button>
+            <button type="button" class="sidebar-item" data-tab-jump="ui" data-scroll-target="standalone-ui-navigation">Breadcrumbs &amp; Pagination</button>
+            <button type="button" class="sidebar-item" data-tab-jump="ui" data-scroll-target="standalone-ui-slider">Range Slider</button>
+            <button type="button" class="sidebar-item" data-tab-jump="ui" data-scroll-target="standalone-ui-file-upload">File Upload Dropzone</button>
+            <button type="button" class="sidebar-item" data-tab-jump="ui" data-scroll-target="standalone-ui-app-shell">Responsive App Shell</button>
 
             <div class="sidebar-heading" style="margin-top:12px;"><span>Documentation</span><code>UI API</code></div>
             <button type="button" class="sidebar-item" data-doc="ui-tokens-api">Tokens &amp; Theme Bridge</button>
@@ -639,6 +647,11 @@
             <button type="button" class="sidebar-item" data-doc="ui-calendar-api">Calendar &amp; Agenda</button>
             <button type="button" class="sidebar-item" data-doc="ui-workbench-api">Timeline, Command &amp; Split-Pane</button>
             <button type="button" class="sidebar-item" data-doc="ui-inputs-api">Date Picker, Combobox &amp; Tree</button>
+            <button type="button" class="sidebar-item" data-doc="ui-popover-api">Popover &amp; Tooltip</button>
+            <button type="button" class="sidebar-item" data-doc="ui-segmented-api">Segmented &amp; Filter Chips</button>
+            <button type="button" class="sidebar-item" data-doc="ui-nav-pagination-api">Breadcrumbs &amp; Pagination</button>
+            <button type="button" class="sidebar-item" data-doc="ui-slider-upload-api">Range Slider &amp; File Upload</button>
+            <button type="button" class="sidebar-item" data-doc="ui-app-shell-api">Responsive App Shell</button>
 
             <div class="sidebar-heading" style="margin-top:12px;"><span>Frameworks</span><code>Adapters</code></div>
             <button type="button" class="sidebar-item" data-doc="ui-react">React</button>
@@ -3866,6 +3879,118 @@ const table = new PallattuTable(document.querySelector('#table')!, {
             </div>
           </div>
           <div id="standalone-ui-tree"></div>
+        </div>
+
+        <div class="demo-card">
+          <div class="demo-card-header">
+            <div>
+              <h2>Skeleton, Progress &amp; Avatars (@pallattu/ui/primitives)</h2>
+              <p class="demo-card-subtitle">Shimmer-safe loading skeletons, linear &amp; circular SVG progress indicators, accessible avatars, and overflow avatar stacks.</p>
+            </div>
+            <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+              <button type="button" class="demo-btn" data-doc="ui-primitives-api">Primitives API →</button>
+              <span class="badge">Feedback &amp; Identity</span>
+            </div>
+          </div>
+          <div id="standalone-ui-feedback"></div>
+        </div>
+
+        <div class="demo-card">
+          <div class="demo-card-header">
+            <div>
+              <h2>Switch, Description List &amp; Code Snippet (@pallattu/ui/primitives)</h2>
+              <p class="demo-card-subtitle">Native checkbox switches (PallattuSwitch), structured key-value description lists, and copyable code snippets with status readout.</p>
+            </div>
+            <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+              <button type="button" class="demo-btn" data-doc="ui-primitives-api">Primitives API →</button>
+              <span class="badge">Switch &amp; CodeSnippet</span>
+            </div>
+          </div>
+          <div id="standalone-ui-display"></div>
+        </div>
+
+        <div class="demo-card">
+          <div class="demo-card-header">
+            <div>
+              <h2>Anchored Popover, Tooltip &amp; Toggletip (@pallattu/ui/popover)</h2>
+              <p class="demo-card-subtitle">Viewport-clamped interactive popovers, hover/focus tooltips (popover="hint"), and click/Enter toggletips with @supports anchor positioning.</p>
+            </div>
+            <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+              <button type="button" class="demo-btn" data-doc="ui-popover-api">Popover API →</button>
+              <span class="badge">PallattuPopover</span>
+            </div>
+          </div>
+          <div id="standalone-ui-popover"></div>
+        </div>
+
+        <div class="demo-card">
+          <div class="demo-card-header">
+            <div>
+              <h2>Segmented Control &amp; Filter Chips (@pallattu/ui/segmented)</h2>
+              <p class="demo-card-subtitle">Single/multi segmented toggles with RTL Arrow navigation and selectable, dismissible filter chip bars with Clear all.</p>
+            </div>
+            <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+              <button type="button" class="demo-btn" data-doc="ui-segmented-api">Segmented API →</button>
+              <span class="badge">PallattuSegmented</span>
+            </div>
+          </div>
+          <div id="standalone-ui-segmented"></div>
+        </div>
+
+        <div class="demo-card">
+          <div class="demo-card-header">
+            <div>
+              <h2>Breadcrumbs &amp; Pagination (@pallattu/ui/navigation)</h2>
+              <p class="demo-card-subtitle">Auto-collapsing breadcrumb trails with overflow expansion and full pagination controls with page-size selection.</p>
+            </div>
+            <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+              <button type="button" class="demo-btn" data-doc="ui-nav-pagination-api">Navigation API →</button>
+              <span class="badge">PallattuPagination</span>
+            </div>
+          </div>
+          <div id="standalone-ui-navigation"></div>
+        </div>
+
+        <div class="demo-card">
+          <div class="demo-card-header">
+            <div>
+              <h2>Single &amp; Dual-Thumb Range Slider (@pallattu/ui/slider)</h2>
+              <p class="demo-card-subtitle">Accessible native &lt;input type="range"&gt; sliders supporting single values and synchronized dual-thumb min/max intervals.</p>
+            </div>
+            <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+              <button type="button" class="demo-btn" data-doc="ui-slider-upload-api">Slider &amp; Upload API →</button>
+              <span class="badge">PallattuSlider</span>
+            </div>
+          </div>
+          <div id="standalone-ui-slider"></div>
+        </div>
+
+        <div class="demo-card">
+          <div class="demo-card-header">
+            <div>
+              <h2>Accessible File Upload Dropzone (@pallattu/ui/file-upload)</h2>
+              <p class="demo-card-subtitle">Drag-and-drop or file picker queue with extension/size validation, progress bars, AbortController cancel, and retry.</p>
+            </div>
+            <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+              <button type="button" class="demo-btn" data-doc="ui-slider-upload-api">Slider &amp; Upload API →</button>
+              <span class="badge">PallattuFileUpload</span>
+            </div>
+          </div>
+          <div id="standalone-ui-file-upload"></div>
+        </div>
+
+        <div class="demo-card">
+          <div class="demo-card-header">
+            <div>
+              <h2>Responsive App Shell &amp; Sidebar (@pallattu/ui/app-shell)</h2>
+              <p class="demo-card-subtitle">Skip link, sticky header, collapsible desktop rail with collapsible nav groups, and inert-guarded mobile drawer.</p>
+            </div>
+            <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+              <button type="button" class="demo-btn" data-doc="ui-app-shell-api">App Shell API →</button>
+              <span class="badge">PallattuAppShell</span>
+            </div>
+          </div>
+          <div id="standalone-ui-app-shell"></div>
         </div>
       </section>
 

@@ -120,6 +120,17 @@ vi.mock('@pallattu/ui', () => ({
   PallattuDatePicker: class {},
   PallattuCombobox: class {},
   PallattuTree: class {},
+  PallattuSwitch: class {},
+  PallattuCodeSnippet: class {},
+  PallattuPopover: class {},
+  PallattuTooltip: class {},
+  PallattuSegmented: class {},
+  PallattuChipGroup: class {},
+  PallattuBreadcrumbs: class {},
+  PallattuPagination: class {},
+  PallattuSlider: class {},
+  PallattuFileUpload: class {},
+  PallattuAppShell: class {},
 }));
 
 import {
