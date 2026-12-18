@@ -17,6 +17,12 @@ export const defaultTableMessages = {
   pinRight: 'R',
   exportCsv: 'Export CSV',
   exportTitle: 'Table Export',
+  partialRemoteExportDeclined: (loaded: string, expected: string) =>
+    `Cannot export complete results: only ${loaded} of ${expected} remote rows are loaded. Pass allowPartialRemote: true to export loaded rows only.`,
+  partialRemoteAllUnavailable:
+    'Cannot export all remote rows while filters are active because unfiltered server rows are not loaded.',
+  partialRemoteExportWarning: (loaded: string, expected: string) =>
+    `Partial export: showing ${loaded} of ${expected} matching remote rows (loaded rows only).`,
   noMatchingRows: 'No matching rows',
   emptyGroup: '(Empty)',
   groupSummary: (label: string, count: string) => `${label} (${count})`,

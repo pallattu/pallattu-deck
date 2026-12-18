@@ -47,6 +47,13 @@ import {
   pasteTableTsv,
 } from '../src/table-selection-find-coordinator.js';
 import { applyTableStatePatch } from '../src/table-state-columns-coordinator.js';
+import {
+  buildTablePrintHtmlForScope,
+  exportTableCsv,
+  exportTableXlsx,
+  type TableExportContext,
+  type TableRemoteExportState,
+} from '../src/table-export-helpers.js';
 import type { TableCoordinatorHooks, TableRuntime } from '../src/table-runtime.js';
 import type { TableColumn, TableDraftCellChange, TableOptions, TableRow } from '../src/types.js';
 
@@ -2164,5 +2171,92 @@ describe('@pallattu/table review P1 helpers', () => {
     expect(rt.editHistory.canUndo).toBe(false);
     expect(bannerRenderCount).toBe(4);
     expect(editErrors).toHaveLength(4);
+  });
+
+  it('TB33: declines partial remote exports by default and reports structured warning info when allowPartialRemote is enabled', () => {
+    const messages = resolveTableMessages();
+    const cols: TableColumn[] = [
+      { key: 'id', label: 'ID' },
+      { key: 'name', label: 'Name' },
+    ];
+    const loadedRows: TableRow[] = Array.from({ length: 50 }, (_, i) => ({
+      id: `R-${i + 1}`,
+      name: `Row ${i + 1}`,
+    }));
+    let remoteState: TableRemoteExportState = {
+      isRemote: true,
+      initialized: true,
+      hasError: false,
+      totalRows: 200,
+      loadedRows,
+      hasActiveFilters: false,
+      selectionMode: 'allMatching',
+      selectedCount: 198,
+      selectedCountExact: true,
+      explicitSelectedKeyCount: 0,
+    };
+    let selectedRows = loadedRows.slice(2); // 48 loaded non-excluded rows
+
+    const ctx: TableExportContext = {
+      getOptions: () => ({ rows: [], columns: cols, rowKey: 'id' }),
+      getMessages: () => messages,
+      getVisibleColumns: () => cols,
+      getSelectedRows: () => selectedRows,
+      getProcessedRows: () => remoteState.loadedRows,
+      isPivotActive: () => false,
+      getRemoteExportState: () => remoteState,
+    };
+
+    // 1. Declines filtered, all, and selected when only 50 of 200 loaded
+    expect(() => exportTableCsv(ctx, { scope: 'filtered' })).toThrow(/50 of 200/);
+    expect(() => exportTableXlsx(ctx, { scope: 'all' })).toThrow(/50 of 200/);
+    expect(() => buildTablePrintHtmlForScope(ctx, 'Report', 'selected')).toThrow(/48 of 198/);
+
+    // 2. Explicit opt-in exports loaded rows across CSV, XLSX, and Print (and scope:'all' is NOT empty!)
+    const partialEvents: Array<{ scope: string; loadedRows: number; expectedRows: number; reason: string }> = [];
+    const filteredCsv = exportTableCsv(ctx, {
+      scope: 'filtered',
+      allowPartialRemote: true,
+      onPartialRemoteExport: (info) => partialEvents.push(info),
+    });
+    expect(filteredCsv.trim().split('\r\n')).toHaveLength(51);
+
+    const allCsv = exportTableCsv(ctx, {
+      scope: 'all',
+      allowPartialRemote: true,
+      onPartialRemoteExport: (info) => partialEvents.push(info),
+    });
+    expect(allCsv.trim().split('\r\n')).toHaveLength(51);
+
+    const printHtml = buildTablePrintHtmlForScope(ctx, 'Remote Report', 'selected', {
+      allowPartialRemote: true,
+      onPartialRemoteExport: (info) => partialEvents.push(info),
+    });
+    expect(printHtml).toContain('Partial export: showing 48 of 198');
+    expect(partialEvents).toEqual([
+      { scope: 'filtered', loadedRows: 50, expectedRows: 200, missingRows: 150, reason: 'unloaded-blocks' },
+      { scope: 'all', loadedRows: 50, expectedRows: 200, missingRows: 150, reason: 'unloaded-blocks' },
+      { scope: 'selected', loadedRows: 48, expectedRows: 198, missingRows: 150, reason: 'unloaded-blocks' },
+    ]);
+
+    // 3. Evicted explicit selection is detected cleanly
+    remoteState = {
+      ...remoteState,
+      selectionMode: 'explicit',
+      explicitSelectedKeyCount: 2,
+    };
+    selectedRows = [loadedRows[0]!];
+    expect(() => exportTableCsv(ctx, { scope: 'selected' })).toThrow(/1 of 2/);
+
+    // 4. Complete remote dataset with active filters rejects scope: 'all' by default
+    remoteState = {
+      ...remoteState,
+      totalRows: 50,
+      hasActiveFilters: true,
+      explicitSelectedKeyCount: 1,
+    };
+    expect(() => exportTableCsv(ctx, { scope: 'filtered' })).not.toThrow();
+    expect(() => exportTableCsv(ctx, { scope: 'selected' })).not.toThrow();
+    expect(() => exportTableCsv(ctx, { scope: 'all' })).toThrow(/unfiltered server rows/i);
   });
 });

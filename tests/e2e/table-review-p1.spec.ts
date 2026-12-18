@@ -3741,4 +3741,153 @@ test.describe('Table review P1 regressions', () => {
     expect(result.editErrors).toHaveLength(4);
     expect(errors).toEqual([]);
   });
+
+  test('TB33: makes partial remote exports explicit across CSV, XLSX, Print, cache eviction, and exclusions', async ({
+    page,
+  }) => {
+    const errors: string[] = [];
+    page.on('pageerror', (e) => errors.push(e.message));
+    page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
+
+    await page.goto(DEV_BASE);
+    await page.waitForSelector('.pd-root');
+
+    const result = await page.evaluate(async () => {
+      const { PallattuTable } = await import('/packages/table/src/index.ts');
+      const host = document.createElement('div');
+      host.style.cssText = 'position:fixed;inset:0;height:360px;background:#fff;z-index:10000;';
+      document.body.appendChild(host);
+
+      const total = 200;
+      const allRows = Array.from({ length: total }, (_, i) => ({
+        id: `R-${i + 1}`,
+        name: `Row ${i + 1}`,
+        amount: i + 1,
+      }));
+
+      const table = new PallattuTable(host, {
+        rows: [],
+        rowKey: 'id',
+        selectable: true,
+        columns: [
+          { key: 'id', label: 'ID', width: 90 },
+          { key: 'name', label: 'Name', width: 140 },
+          { key: 'amount', label: 'Amount', width: 100 },
+        ],
+        remoteRowSource: {
+          blockSize: 50,
+          maxCachedBlocks: 2,
+          async getRows(req) {
+            return {
+              rows: allRows.slice(req.startRow, req.endRow),
+              totalRows: total,
+            };
+          },
+        },
+      });
+
+      await new Promise((r) => setTimeout(r, 40));
+
+      // Select all 200 matching rows, then exclude 2 -> 198 expected vs 48 loaded
+      table.selectAllMatching();
+      host.querySelector<HTMLInputElement>('input[aria-label="Select row R-1"]')!.click();
+      host.querySelector<HTMLInputElement>('input[aria-label="Select row R-2"]')!.click();
+
+      const captureError = (fn: () => unknown): string | null => {
+        try {
+          fn();
+          return null;
+        } catch (err) {
+          return err instanceof Error ? err.message : String(err);
+        }
+      };
+
+      const errFilteredCsv = captureError(() => table.exportCsv({ scope: 'filtered' }));
+      const errSelectedXlsx = captureError(() => table.exportXlsx({ scope: 'selected' }));
+      const errAllPrint = captureError(() => table.buildPrintHtml('Remote Print', 'all'));
+
+      const optInEvents: unknown[] = [];
+      const csvFilteredPartial = table.exportCsv({
+        scope: 'filtered',
+        allowPartialRemote: true,
+        onPartialRemoteExport: (info) => optInEvents.push(info),
+      });
+      const csvAllPartial = table.exportCsv({
+        scope: 'all',
+        allowPartialRemote: true,
+        onPartialRemoteExport: (info) => optInEvents.push(info),
+      });
+      const xlsxSelectedPartial = table.exportXlsx({
+        scope: 'selected',
+        allowPartialRemote: true,
+        onPartialRemoteExport: (info) => optInEvents.push(info),
+      });
+      const printFilteredPartial = table.buildPrintHtml('Remote Print', 'filtered', {
+        allowPartialRemote: true,
+        onPartialRemoteExport: (info) => optInEvents.push(info),
+      });
+
+      // Explicit selection cache eviction check: select R-1 (block 0), scroll to block 3 (R-151..R-200),
+      // forcing eviction of block 0 (maxCachedBlocks = 2), then select R-160 and export selected.
+      table.clearSelection();
+      table.setSelectedRowKeys(['R-1']);
+      table.scrollToRow('R-150'); // loads further blocks -> Wait: scroll via scrollerEl so blocks 2 & 3 load
+      const scroller = host.querySelector<HTMLElement>('.pt-table-scroller')!;
+      scroller.scrollTop = 55 * 36; // block 1 (50..99)
+      scroller.dispatchEvent(new Event('scroll'));
+      await new Promise((r) => setTimeout(r, 40));
+      scroller.scrollTop = 120 * 36; // block 2 (100..149) -> evicts block 0!
+      scroller.dispatchEvent(new Event('scroll'));
+      await new Promise((r) => setTimeout(r, 40));
+      table.setSelectedRowKeys(['R-1', 'R-101']);
+
+      let evictedWarning: unknown = null;
+      const errEvicted = captureError(() => table.exportCsv({ scope: 'selected' }));
+      const csvEvictedPartial = table.exportCsv({
+        scope: 'selected',
+        allowPartialRemote: true,
+        onPartialRemoteExport: (info) => { evictedWarning = info; },
+      });
+
+      table.destroy();
+      host.remove();
+      return {
+        errFilteredCsv,
+        errSelectedXlsx,
+        errAllPrint,
+        filteredCsvLines: csvFilteredPartial.trim().split('\r\n').length,
+        allCsvLines: csvAllPartial.trim().split('\r\n').length,
+        xlsxBytes: xlsxSelectedPartial.byteLength,
+        printHasWarning: printFilteredPartial.includes('Partial export: showing 50 of 200'),
+        optInEvents,
+        errEvicted,
+        evictedWarning,
+        csvEvictedLines: csvEvictedPartial.trim().split('\r\n').length,
+      };
+    });
+
+    expect(result.errFilteredCsv).toMatch(/50 of 200/);
+    expect(result.errSelectedXlsx).toMatch(/48 of 198/);
+    expect(result.errAllPrint).toMatch(/50 of 200/);
+    expect(result.filteredCsvLines).toBe(51);
+    expect(result.allCsvLines).toBe(51);
+    expect(result.xlsxBytes).toBeGreaterThan(200);
+    expect(result.printHasWarning).toBe(true);
+    expect(result.optInEvents).toEqual([
+      { scope: 'filtered', loadedRows: 50, expectedRows: 200, missingRows: 150, reason: 'unloaded-blocks' },
+      { scope: 'all', loadedRows: 50, expectedRows: 200, missingRows: 150, reason: 'unloaded-blocks' },
+      { scope: 'selected', loadedRows: 48, expectedRows: 198, missingRows: 150, reason: 'unloaded-blocks' },
+      { scope: 'filtered', loadedRows: 50, expectedRows: 200, missingRows: 150, reason: 'unloaded-blocks' },
+    ]);
+    expect(result.errEvicted).toMatch(/1 of 2/);
+    expect(result.evictedWarning).toEqual({
+      scope: 'selected',
+      loadedRows: 1,
+      expectedRows: 2,
+      missingRows: 1,
+      reason: 'evicted-selection',
+    });
+    expect(result.csvEvictedLines).toBe(2);
+    expect(errors).toEqual([]);
+  });
 });

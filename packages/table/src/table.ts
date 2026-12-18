@@ -170,6 +170,7 @@ import type {
   TablePaginationInfo,
   TablePinPosition,
   TablePivotConfig,
+  TablePrintExportOptions,
   TableRangeData,
   TableRow,
   TableRowTransaction,
@@ -636,8 +637,12 @@ export class Table {
   downloadXlsx(filename = 'pallattu-table.xlsx', options?: TableXlsxExportOptions): Uint8Array {
     return downloadTableXlsx(this.getExportContext(), filename, options);
   }
-  buildPrintHtml(title = this.rt.messages.exportTitle, scope: 'filtered' | 'selected' | 'all' = 'filtered'): string {
-    return buildTablePrintHtmlForScope(this.getExportContext(), title, scope);
+  buildPrintHtml(
+    title = this.rt.messages.exportTitle,
+    scope: 'filtered' | 'selected' | 'all' = 'filtered',
+    options?: TablePrintExportOptions
+  ): string {
+    return buildTablePrintHtmlForScope(this.getExportContext(), title, scope, options);
   }
 
   resize(): void { this.hooks.renderVisibleRows(); }

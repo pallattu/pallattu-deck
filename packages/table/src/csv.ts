@@ -57,7 +57,8 @@ function escapeHtml(text: string): string {
 export function buildTablePrintHtml(
   rows: TableRow[],
   columns: TableColumn[],
-  title = 'Table Export'
+  title = 'Table Export',
+  warningBanner?: string
 ): string {
   const ths = columns
     .map((c) => `<th>${escapeHtml(c.label ?? c.key)}</th>`)
@@ -80,6 +81,9 @@ export function buildTablePrintHtml(
       return `<tr>${tds}</tr>`;
     })
     .join('');
+  const warningHtml = warningBanner
+    ? `\n  <p class="pt-print-partial-warning" role="note" style="color:#92400e;background:#fef3c7;border:1px solid #f59e0b;padding:8px 12px;margin:0 0 12px;border-radius:4px;font-size:12px;">${escapeHtml(warningBanner)}</p>`
+    : '';
 
   return `<!DOCTYPE html>
 <html>
@@ -96,7 +100,7 @@ export function buildTablePrintHtml(
 </style>
 </head>
 <body>
-  <h1>${escapeHtml(title)}</h1>
+  <h1>${escapeHtml(title)}</h1>${warningHtml}
   <table><thead><tr>${ths}</tr></thead><tbody>${trs}</tbody></table>
 </body>
 </html>`;

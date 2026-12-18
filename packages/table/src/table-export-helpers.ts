@@ -6,10 +6,25 @@ import type {
   TableConditionalFormatRule,
   TableCsvExportOptions,
   TableOptions,
+  TablePartialRemoteExportInfo,
+  TablePrintExportOptions,
   TableRow,
   TableXlsxExportOptions,
 } from './types.js';
 import { toXlsx } from './xlsx.js';
+
+export interface TableRemoteExportState {
+  isRemote: true;
+  initialized: boolean;
+  hasError: boolean;
+  totalRows: number;
+  loadedRows: TableRow[];
+  hasActiveFilters: boolean;
+  selectionMode: 'explicit' | 'allMatching';
+  selectedCount: number;
+  selectedCountExact: boolean;
+  explicitSelectedKeyCount: number;
+}
 
 export interface TableExportContext {
   getOptions: () => TableOptions;
@@ -19,15 +34,119 @@ export interface TableExportContext {
   getProcessedRows: () => TableRow[];
   isPivotActive: () => boolean;
   getConditionalFormats?: () => TableConditionalFormatRule[];
+  getRemoteExportState?: () => TableRemoteExportState | null;
+  reportExportWarning?: (message: string) => void;
 }
 
-function resolveScopedRows(
+function buildPartialRemoteInfo(
+  remote: TableRemoteExportState,
+  scope: 'filtered' | 'selected' | 'all',
+  rows: TableRow[]
+): TablePartialRemoteExportInfo | null {
+  if (scope === 'selected') {
+    const loadedRows = rows.length;
+    if (remote.selectionMode === 'allMatching') {
+      const expectedRows = remote.selectedCount;
+      const incomplete =
+        !remote.initialized ||
+        remote.hasError ||
+        !remote.selectedCountExact ||
+        loadedRows < expectedRows;
+      if (!incomplete) return null;
+      return {
+        scope,
+        loadedRows,
+        expectedRows,
+        missingRows: Math.max(0, expectedRows - loadedRows),
+        reason: 'unloaded-blocks',
+      };
+    }
+    const expectedRows = remote.explicitSelectedKeyCount;
+    if (loadedRows < expectedRows) {
+      return {
+        scope,
+        loadedRows,
+        expectedRows,
+        missingRows: Math.max(0, expectedRows - loadedRows),
+        reason: 'evicted-selection',
+      };
+    }
+    return null;
+  }
+
+  const loadedRows = remote.loadedRows.length;
+  if (scope === 'all' && remote.hasActiveFilters) {
+    const expectedRows = Math.max(remote.totalRows, loadedRows);
+    return {
+      scope,
+      loadedRows,
+      expectedRows,
+      missingRows: Math.max(0, expectedRows - loadedRows),
+      reason: 'remote-all-unavailable',
+    };
+  }
+
+  const expectedRows = remote.totalRows;
+  const incomplete = !remote.initialized || remote.hasError || loadedRows < expectedRows;
+  if (!incomplete) return null;
+  return {
+    scope,
+    loadedRows,
+    expectedRows,
+    missingRows: Math.max(0, expectedRows - loadedRows),
+    reason: 'unloaded-blocks',
+  };
+}
+
+function formatPartialRemoteMessage(
+  messages: ResolvedTableMessages,
+  locale: string | undefined,
+  info: TablePartialRemoteExportInfo,
+  forWarning: boolean
+): string {
+  if (info.reason === 'remote-all-unavailable' && !forWarning) {
+    return messages.partialRemoteAllUnavailable;
+  }
+  const loaded = info.loadedRows.toLocaleString(locale);
+  const expected = info.expectedRows.toLocaleString(locale);
+  return forWarning
+    ? messages.partialRemoteExportWarning(loaded, expected)
+    : messages.partialRemoteExportDeclined(loaded, expected);
+}
+
+function resolveScopedRowsWithRemoteCheck(
   ctx: TableExportContext,
-  scope: 'filtered' | 'selected' | 'all'
-): TableRow[] {
-  if (scope === 'selected') return ctx.getSelectedRows();
-  if (scope === 'all') return ctx.getOptions().rows;
-  return ctx.getProcessedRows();
+  scope: 'filtered' | 'selected' | 'all',
+  remoteOpts?: {
+    allowPartialRemote?: boolean;
+    onPartialRemoteExport?: (info: TablePartialRemoteExportInfo) => void;
+  }
+): { rows: TableRow[]; warningBanner?: string } {
+  const remote = ctx.getRemoteExportState?.();
+  if (!remote) {
+    if (scope === 'selected') return { rows: ctx.getSelectedRows() };
+    if (scope === 'all') return { rows: ctx.getOptions().rows };
+    return { rows: ctx.getProcessedRows() };
+  }
+
+  const rows = scope === 'selected' ? ctx.getSelectedRows() : remote.loadedRows;
+  const partialInfo = buildPartialRemoteInfo(remote, scope, rows);
+  if (partialInfo) {
+    const messages = ctx.getMessages();
+    const locale = ctx.getOptions().locale;
+    if (!remoteOpts?.allowPartialRemote) {
+      throw new Error(formatPartialRemoteMessage(messages, locale, partialInfo, false));
+    }
+    remoteOpts.onPartialRemoteExport?.(partialInfo);
+    return {
+      rows,
+      warningBanner:
+        partialInfo.reason === 'remote-all-unavailable'
+          ? messages.partialRemoteAllUnavailable
+          : formatPartialRemoteMessage(messages, locale, partialInfo, true),
+    };
+  }
+  return { rows };
 }
 
 function triggerFileDownload(blob: Blob, filename: string): void {
@@ -45,7 +164,7 @@ export function exportTableCsv(
   ctx: TableExportContext,
   options?: TableCsvExportOptions
 ): string {
-  const rows = resolveScopedRows(ctx, options?.scope ?? 'filtered');
+  const { rows } = resolveScopedRowsWithRemoteCheck(ctx, options?.scope ?? 'filtered', options);
   return toCsv(rows, ctx.getVisibleColumns(), {
     escapeFormulas: options?.escapeFormulas ?? true,
   });
@@ -53,9 +172,14 @@ export function exportTableCsv(
 
 /** Triggers a browser CSV file download for the current filtered rows. */
 export function downloadTableCsv(ctx: TableExportContext): void {
-  const csv = exportTableCsv(ctx);
-  const filename = ctx.getOptions().exportFilename ?? 'pallattu-table.csv';
-  triggerFileDownload(new Blob([csv], { type: 'text/csv;charset=utf-8;' }), filename);
+  try {
+    const csv = exportTableCsv(ctx);
+    const filename = ctx.getOptions().exportFilename ?? 'pallattu-table.csv';
+    triggerFileDownload(new Blob([csv], { type: 'text/csv;charset=utf-8;' }), filename);
+  } catch (err) {
+    const message = err instanceof Error ? err.message : String(err);
+    ctx.reportExportWarning?.(message);
+  }
 }
 
 /** Exports scoped table rows into an OpenXML XLSX byte buffer. */
@@ -63,7 +187,11 @@ export function exportTableXlsx(
   ctx: TableExportContext,
   options?: TableXlsxExportOptions
 ): Uint8Array {
-  const baseRows = resolveScopedRows(ctx, options?.scope ?? 'filtered');
+  const { rows: baseRows } = resolveScopedRowsWithRemoteCheck(
+    ctx,
+    options?.scope ?? 'filtered',
+    options
+  );
   const rows = ctx.isPivotActive()
     ? baseRows.filter((row) => !row[PIVOT_SUBTOTAL_FIELD])
     : baseRows;
@@ -102,8 +230,9 @@ export function downloadTableXlsx(
 export function buildTablePrintHtmlForScope(
   ctx: TableExportContext,
   title = ctx.getMessages().exportTitle,
-  scope: 'filtered' | 'selected' | 'all' = 'filtered'
+  scope: 'filtered' | 'selected' | 'all' = 'filtered',
+  options?: TablePrintExportOptions
 ): string {
-  const rows = resolveScopedRows(ctx, scope);
-  return buildRawPrintHtml(rows, ctx.getVisibleColumns(), title);
+  const { rows, warningBanner } = resolveScopedRowsWithRemoteCheck(ctx, scope, options);
+  return buildRawPrintHtml(rows, ctx.getVisibleColumns(), title, warningBanner);
 }

@@ -13,7 +13,12 @@ import {
 import { renderTablePagination } from './table-controls.js';
 import type { TableExportContext } from './table-export-helpers.js';
 import { renderTableTotalsAndPinnedBottom } from './table-panel-popups.js';
-import { enforceTableSelectionRules, getTableSelectedCount, reconcileTableCellSelection } from './table-selection-find-coordinator.js';
+import {
+  enforceTableSelectionRules,
+  getTableSelectedCount,
+  getTableSelectionDescriptor,
+  reconcileTableCellSelection,
+} from './table-selection-find-coordinator.js';
 import {
   formatTableCount,
   getOrderedTableLocalRows,
@@ -22,6 +27,7 @@ import {
   getTableDragColWidth,
   getTableLayoutPins,
   getTableOverscan,
+  getTableRemoteLoadedEntries,
   getTableRowHeight,
   getTableSelectColWidth,
   getTableShowRowDragHandle,
@@ -629,5 +635,34 @@ export function getTableExportContext(
     getProcessedRows: () => rt.processedRows,
     isPivotActive: () => isTablePivotActive(rt),
     getConditionalFormats,
+    getRemoteExportState: () => {
+      if (!rt.remoteModel) return null;
+      const hasActiveFilters = Boolean(
+        rt.searchQuery ||
+        rt.columnFilterValues.size > 0 ||
+        rt.filterExpression !== null
+      );
+      const descriptor = getTableSelectionDescriptor(rt, hooks, true);
+      const loadedEntries = getTableRemoteLoadedEntries(rt);
+      return {
+        isRemote: true as const,
+        initialized: rt.remoteModel.isInitialized(),
+        hasError: Boolean(rt.remoteModel.getLastError()),
+        totalRows: rt.remoteModel.getTotalRows(),
+        loadedRows: loadedEntries.map((entry) => entry.row),
+        hasActiveFilters,
+        selectionMode: rt.selectionMode,
+        selectedCount: descriptor.selectedCount,
+        selectedCountExact: descriptor.selectedCountExact !== false,
+        explicitSelectedKeyCount: rt.selectedRowKeys.size,
+      };
+    },
+    reportExportWarning: (message: string) => {
+      rt.lastFailedBatch = null;
+      rt.lastFailedBatchEpoch = null;
+      rt.lastEditError = message;
+      rt.dom.rowActionStatus.textContent = message;
+      hooks.renderEditBanner();
+    },
   };
 }

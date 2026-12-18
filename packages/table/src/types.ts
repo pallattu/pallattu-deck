@@ -67,9 +67,24 @@ export interface TableContextMenuItem {
   onSelect: (ctx: TableContextMenuContext) => void;
 }
 
+export interface TablePartialRemoteExportInfo {
+  scope: 'filtered' | 'selected' | 'all';
+  loadedRows: number;
+  expectedRows: number;
+  missingRows: number;
+  reason: 'unloaded-blocks' | 'evicted-selection' | 'remote-all-unavailable';
+}
+
+export interface TablePrintExportOptions {
+  allowPartialRemote?: boolean;
+  onPartialRemoteExport?: (info: TablePartialRemoteExportInfo) => void;
+}
+
 export interface TableCsvExportOptions {
   scope?: 'filtered' | 'selected' | 'all';
   escapeFormulas?: boolean;
+  allowPartialRemote?: boolean;
+  onPartialRemoteExport?: (info: TablePartialRemoteExportInfo) => void;
 }
 
 export interface TableXlsxExportOptions {
@@ -81,6 +96,8 @@ export interface TableXlsxExportOptions {
   autoFilter?: boolean;
   columnWidths?: boolean;
   conditionalFormats?: TableConditionalFormatRule[];
+  allowPartialRemote?: boolean;
+  onPartialRemoteExport?: (info: TablePartialRemoteExportInfo) => void;
 }
 
 export interface TableXlsxSheetInput {
