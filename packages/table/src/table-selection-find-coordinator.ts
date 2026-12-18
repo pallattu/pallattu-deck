@@ -662,6 +662,10 @@ export async function clearTableSelectedCells(rt: TableRuntime, hooks: TableCoor
     rt.draftChanges
   );
   if (changes.length === 0) return false;
+  if (rt.options.editMode === 'row') {
+    const res = await hooks.commitBulkRowEditChanges(changes);
+    return res.applied > 0;
+  }
   return hooks.commitCellChanges(changes, true);
 }
 
@@ -686,6 +690,10 @@ export async function pasteTableTsv(
     const staged = hooks.stageDraftChanges(built.changes);
     return { applied: staged, rejected: built.rejected };
   }
+  if (rt.options.editMode === 'row') {
+    const res = await hooks.commitBulkRowEditChanges(built.changes);
+    return { applied: res.applied, rejected: [...built.rejected, ...res.rejected] };
+  }
   const ok = await hooks.commitCellChanges(built.changes, true);
   return { applied: ok ? built.changes.length : 0, rejected: built.rejected };
 }
@@ -702,6 +710,10 @@ export async function fillTableDown(rt: TableRuntime, hooks: TableCoordinatorHoo
   if (rt.options.editMode === 'batch') {
     return hooks.stageDraftChanges(changes) > 0;
   }
+  if (rt.options.editMode === 'row') {
+    const res = await hooks.commitBulkRowEditChanges(changes);
+    return res.applied > 0;
+  }
   return hooks.commitCellChanges(changes, true);
 }
 
@@ -716,6 +728,10 @@ export async function fillTableRight(rt: TableRuntime, hooks: TableCoordinatorHo
   if (changes.length === 0) return false;
   if (rt.options.editMode === 'batch') {
     return hooks.stageDraftChanges(changes) > 0;
+  }
+  if (rt.options.editMode === 'row') {
+    const res = await hooks.commitBulkRowEditChanges(changes);
+    return res.applied > 0;
   }
   return hooks.commitCellChanges(changes, true);
 }
@@ -740,6 +756,10 @@ export async function fillTableRange(
   if (changes.length === 0) return false;
   if (rt.options.editMode === 'batch') {
     return hooks.stageDraftChanges(changes) > 0;
+  }
+  if (rt.options.editMode === 'row') {
+    const res = await hooks.commitBulkRowEditChanges(changes);
+    return res.applied > 0;
   }
   return hooks.commitCellChanges(changes, true);
 }

@@ -407,4 +407,133 @@ test.describe('Table review P1 regressions', () => {
 
     expect(errors).toEqual([]);
   });
+
+  test('TB03: row edit mode routes paste, fill, and clear through onRowEditCommit with rejection, mixed results, and undo', async ({
+    page,
+  }) => {
+    const errors: string[] = [];
+    page.on('console', (msg) => {
+      if (msg.type() === 'error') errors.push(msg.text());
+    });
+    page.on('pageerror', (err) => errors.push(err.message));
+
+    await page.goto(DEV_BASE);
+    await page.waitForSelector('.pd-root');
+
+    await page.evaluate(async () => {
+      const { PallattuTable } = await import('/packages/table/src/index.ts');
+      const host = document.createElement('div');
+      host.id = 'tb03-host';
+      host.style.cssText = 'position:fixed;inset:0;height:360px;background:#fff;z-index:10000;';
+      document.body.appendChild(host);
+
+      const hookCalls: Array<{ rowKey: string; q1: unknown }> = [];
+      let rejectPolicy: 'all' | 'r2-only' = 'all';
+
+      const table = new PallattuTable(host, {
+        rows: [
+          { id: 'R1', q1: 10 },
+          { id: 'R2', q1: 20 },
+          { id: 'R3', q1: 30 },
+        ],
+        rowKey: 'id',
+        editable: true,
+        editMode: 'row',
+        searchable: false,
+        exportable: false,
+        columns: [
+          { key: 'id', label: 'ID', width: 80, editable: false },
+          { key: 'q1', label: 'Q1', width: 120, editable: true, editor: 'number' },
+        ],
+        onRowEditCommit: async (rowKey, _changes, nextRow) => {
+          hookCalls.push({ rowKey, q1: nextRow.q1 });
+          if (rejectPolicy === 'all') return false;
+          if (rejectPolicy === 'r2-only' && rowKey === 'R2') return false;
+          return true;
+        },
+      });
+
+      (window as unknown as Record<string, unknown>).__tb03 = {
+        table,
+        setRejectPolicy: (p: 'all' | 'r2-only') => {
+          rejectPolicy = p;
+        },
+        getHookCalls: () => hookCalls,
+      };
+    });
+
+    const host = page.locator('#tb03-host');
+
+    // 1. Return false from onRowEditCommit and paste 90 -> hook called, value NOT committed, banner shown
+    const rejectedRes = await page.evaluate(async () => {
+      const api = (window as unknown as {
+        __tb03: {
+          table: {
+            setCellRange: (a: { rowKey: string; columnKey: string }, b: { rowKey: string; columnKey: string }) => void;
+            pasteTsv: (t: string) => Promise<{ applied: number; rejected: string[] }>;
+            getRows: () => Array<{ id: string; q1: number }>;
+            canUndoEdit: boolean;
+          };
+          getHookCalls: () => Array<{ rowKey: string; q1: unknown }>;
+        };
+      }).__tb03;
+      api.table.setCellRange({ rowKey: 'R1', columnKey: 'q1' }, { rowKey: 'R1', columnKey: 'q1' });
+      const pasteRes = await api.table.pasteTsv('90');
+      return {
+        pasteRes,
+        q1: api.table.getRows()[0]!.q1,
+        hooks: api.getHookCalls(),
+        canUndo: api.table.canUndoEdit,
+      };
+    });
+
+    expect(rejectedRes.pasteRes.applied).toBe(0);
+    expect(rejectedRes.pasteRes.rejected).toHaveLength(1);
+    expect(rejectedRes.q1).toBe(10);
+    expect(rejectedRes.hooks).toEqual([{ rowKey: 'R1', q1: 90 }]);
+    expect(rejectedRes.canUndo).toBe(false);
+    await expect(host.locator('.pt-table-edit-banner')).toBeVisible();
+
+    // 2. Mixed results: paste 90\n95 across R1 and R2 when only R2 is rejected -> R1 commits, R2 stays 20, undo reverts only R1
+    const mixedRes = await page.evaluate(async () => {
+      const api = (window as unknown as {
+        __tb03: {
+          table: {
+            setCellRange: (a: { rowKey: string; columnKey: string }, b: { rowKey: string; columnKey: string }) => void;
+            pasteTsv: (t: string) => Promise<{ applied: number; rejected: string[] }>;
+            fillDown: () => Promise<boolean>;
+            undoEdit: () => Promise<boolean>;
+            getRows: () => Array<{ id: string; q1: number }>;
+          };
+          setRejectPolicy: (p: 'all' | 'r2-only') => void;
+        };
+      }).__tb03;
+
+      api.setRejectPolicy('r2-only');
+      api.table.setCellRange({ rowKey: 'R1', columnKey: 'q1' }, { rowKey: 'R1', columnKey: 'q1' });
+      const pasteRes = await api.table.pasteTsv('90\n95');
+      const afterMixedPaste = api.table.getRows().map((r) => r.q1);
+
+      api.table.setCellRange({ rowKey: 'R1', columnKey: 'q1' }, { rowKey: 'R3', columnKey: 'q1' });
+      const fillOk = await api.table.fillDown();
+      const afterMixedFill = api.table.getRows().map((r) => r.q1);
+
+      await api.table.undoEdit();
+      const afterUndoFill = api.table.getRows().map((r) => r.q1);
+      await api.table.undoEdit();
+      const afterUndoPaste = api.table.getRows().map((r) => r.q1);
+
+      return { pasteRes, afterMixedPaste, fillOk, afterMixedFill, afterUndoFill, afterUndoPaste };
+    });
+
+    expect(mixedRes.pasteRes.applied).toBe(1);
+    expect(mixedRes.pasteRes.rejected).toHaveLength(1);
+    expect(mixedRes.afterMixedPaste).toEqual([90, 20, 30]);
+    expect(mixedRes.fillOk).toBe(true);
+    expect(mixedRes.afterMixedFill).toEqual([90, 20, 90]);
+    expect(mixedRes.afterUndoFill).toEqual([90, 20, 30]);
+    expect(mixedRes.afterUndoPaste).toEqual([10, 20, 30]);
+
+    expect(errors).toEqual([]);
+  });
 });

@@ -210,6 +210,7 @@ export interface TableCoordinatorHooks {
   setCellRanges: (ranges: TableCellRange[]) => void;
   getSelectedCellRange: () => TableCellCoords[];
   commitCellChanges: (changes: TableCellChange[], recordHistory?: boolean) => Promise<boolean>;
+  commitBulkRowEditChanges: (changes: TableCellChange[]) => Promise<{ applied: number; rejected: string[] }>;
   retryLastFailedEdit: () => Promise<boolean>;
   undoEdit: () => Promise<boolean>;
   redoEdit: () => Promise<boolean>;

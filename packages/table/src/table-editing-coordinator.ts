@@ -300,6 +300,81 @@ export async function commitTableRowEdit(rt: TableRuntime, hooks: TableCoordinat
   return hooks.commitCellChanges(changes, true);
 }
 
+export async function commitTableBulkRowEditChanges(
+  rt: TableRuntime,
+  hooks: TableCoordinatorHooks,
+  changes: TableCellChange[]
+): Promise<{ applied: number; rejected: string[] }> {
+  if (changes.length === 0 || rt.destroyed) return { applied: 0, rejected: [] };
+  const epoch = rt.dataEpoch;
+  const colByKey = new Map(rt.columns.map((c) => [c.key, c]));
+  const grouped = new Map<string, TableCellChange[]>();
+  for (const ch of changes) {
+    const list = grouped.get(ch.rowKey) ?? [];
+    list.push(ch);
+    grouped.set(ch.rowKey, list);
+  }
+
+  const approvedChanges: TableCellChange[] = [];
+  const rejected: string[] = [];
+
+  for (const [rowKey, rowChanges] of grouped.entries()) {
+    if (rt.destroyed || rt.dataEpoch !== epoch) {
+      return { applied: 0, rejected: [] };
+    }
+    const entry = findTableDataRowByKey(rt, rowKey);
+    if (!entry) {
+      rejected.push(`${rowKey}: ${rt.messages.editRejected}`);
+      continue;
+    }
+    if (rt.options.onRowEditCommit) {
+      try {
+        const nextRow = applyChangesToRows(
+          [entry.row],
+          { ...rt.options, rowKey: () => rowKey },
+          rowChanges,
+          false,
+          colByKey
+        )[0]!;
+        const allowed = await rt.options.onRowEditCommit(rowKey, rowChanges, nextRow);
+        if (rt.destroyed || rt.dataEpoch !== epoch) {
+          return { applied: 0, rejected: [] };
+        }
+        if (allowed === false) {
+          rejected.push(`${rowKey}: ${rt.messages.editRejected}`);
+          continue;
+        }
+      } catch (err) {
+        if (rt.destroyed || rt.dataEpoch !== epoch) {
+          return { applied: 0, rejected: [] };
+        }
+        const msg = err instanceof Error ? err.message : String(err);
+        rejected.push(`${rowKey}: ${msg}`);
+        continue;
+      }
+    }
+    approvedChanges.push(...rowChanges);
+  }
+
+  if (rt.destroyed || rt.dataEpoch !== epoch) {
+    return { applied: 0, rejected: [] };
+  }
+
+  let applied = 0;
+  if (approvedChanges.length > 0) {
+    const ok = await hooks.commitCellChanges(approvedChanges, true);
+    if (ok) applied = approvedChanges.length;
+  }
+
+  if (rejected.length > 0 && !rt.destroyed && rt.dataEpoch === epoch) {
+    rt.lastFailedBatch = null;
+    rt.lastEditError = rejected.join('; ');
+    hooks.renderEditBanner();
+  }
+
+  return { applied, rejected };
+}
+
 function getRowMutationDeps(rt: TableRuntime, hooks: TableCoordinatorHooks) {
   return {
     getOptions: () => rt.options,

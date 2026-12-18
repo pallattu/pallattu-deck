@@ -7,6 +7,8 @@ import {
 import { buildSmartFillChanges } from '../src/fill-series.js';
 import { resolveTableMessages } from '../src/messages.js';
 import type { DisplayRow } from '../src/row-model.js';
+import { commitTableBulkRowEditChanges } from '../src/table-editing-coordinator.js';
+import type { TableCoordinatorHooks, TableRuntime } from '../src/table-runtime.js';
 import type { TableColumn, TableDraftCellChange, TableOptions, TableRow } from '../src/types.js';
 
 describe('@pallattu/table review P1 helpers', () => {
@@ -119,5 +121,64 @@ describe('@pallattu/table review P1 helpers', () => {
     });
     expect(smart).toHaveLength(1);
     expect(smart[0]?.nextValue).toBe(41);
+  });
+
+  it('TB03: commitTableBulkRowEditChanges routes each row through onRowEditCommit and filters out rejected rows', async () => {
+    const rows: TableRow[] = [
+      { id: 'R1', q1: 10 },
+      { id: 'R2', q1: 20 },
+    ];
+    const columns: TableColumn[] = [
+      { key: 'id', label: 'ID' },
+      { key: 'q1', label: 'Q1', editable: true },
+    ];
+    const hookCalls: Array<{ rowKey: string; nextVal: unknown }> = [];
+    const committed: Array<{ rowKey: string; nextValue: unknown }> = [];
+    let bannerRendered = 0;
+
+    const rt = {
+      options: {
+        rows,
+        columns,
+        rowKey: 'id',
+        editMode: 'row',
+        onRowEditCommit: async (rowKey, _changes, nextRow) => {
+          hookCalls.push({ rowKey, nextVal: nextRow.q1 });
+          return rowKey !== 'R2';
+        },
+      },
+      columns,
+      messages: resolveTableMessages(),
+      destroyed: false,
+      dataEpoch: 1,
+      remoteModel: null,
+      lastFailedBatch: null,
+      lastEditError: null,
+    } as unknown as TableRuntime;
+
+    const hooks = {
+      commitCellChanges: async (changes) => {
+        for (const ch of changes) committed.push({ rowKey: ch.rowKey, nextValue: ch.nextValue });
+        return true;
+      },
+      renderEditBanner: () => {
+        bannerRendered += 1;
+      },
+    } as unknown as TableCoordinatorHooks;
+
+    const res = await commitTableBulkRowEditChanges(rt, hooks, [
+      { rowKey: 'R1', columnKey: 'q1', previousValue: 10, nextValue: 90, row: rows[0]! },
+      { rowKey: 'R2', columnKey: 'q1', previousValue: 20, nextValue: 95, row: rows[1]! },
+    ]);
+
+    expect(hookCalls).toEqual([
+      { rowKey: 'R1', nextVal: 90 },
+      { rowKey: 'R2', nextVal: 95 },
+    ]);
+    expect(committed).toEqual([{ rowKey: 'R1', nextValue: 90 }]);
+    expect(res.applied).toBe(1);
+    expect(res.rejected).toHaveLength(1);
+    expect(bannerRendered).toBe(1);
+    expect(rt.lastEditError).toContain('R2');
   });
 });
