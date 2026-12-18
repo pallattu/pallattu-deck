@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { buildFillDownResult, buildFillRightResult, resolveSelectedCellRange } from '../src/cell-range.js';
 import { buildTablePrintHtml, toCsv } from '../src/csv.js';
-import { applyChangesToRows } from '../src/edit-engine.js';
+import { applyChangesToRows, EditHistoryStack } from '../src/edit-engine.js';
 import { resolveTableMessages } from '../src/messages.js';
 import { computeTablePivot, PIVOT_KEY_FIELD } from '../src/pivot-engine.js';
 import { makeTableCellKey } from '../src/row-model.js';
-import { stageDraftCellChange } from '../src/table-drafts.js';
+import { commitDraftChanges, stageDraftCellChange } from '../src/table-drafts.js';
 import { startTableCellEdit, startTableRowEdit } from '../src/table-editing-coordinator.js';
 import { computePaginatedTableFindMatches, formatTableFindAnnouncement } from '../src/table-find.js';
 import { handleTableKeyDown, handleTablePaste, type TableKeyboardContext } from '../src/table-keyboard.js';
@@ -903,5 +903,74 @@ describe('Table review P2 regressions', () => {
     expect(stageDraftCellChange(drafts, { row: row1, index: 0 }, columns[0], 'a::b', 'V1')).toBe(true);
     expect(drafts.size).toBe(1);
     expect(drafts.get(makeTableCellKey('a', 'b::c'))?.draftValue).toBe('Edited-2');
+  });
+
+  it('TB50: commitDraftChanges handles constructor, toString, hasOwnProperty, and __proto__ row IDs safely', async () => {
+    const columns = [
+      { key: 'id', label: 'ID' },
+      { key: 'val', label: 'Val', editable: true },
+    ];
+    const specialIds = ['constructor', 'toString', 'hasOwnProperty', '__proto__'];
+    let rejectPhase = true;
+    let opts = {
+      rows: specialIds.map((id, i) => ({ id, val: i + 1 })),
+      rowKey: 'id',
+      columns,
+      editable: true,
+      editMode: 'batch' as const,
+      onSaveDrafts: async () =>
+        rejectPhase ? { rejectedRows: { constructor: 'Conflict' } } : { rejectedRows: {} },
+    };
+
+    const draftChanges = new Map();
+    const editHistory = new EditHistoryStack();
+    const messages = resolveTableMessages('en-US');
+
+    specialIds.forEach((id, i) => {
+      stageDraftCellChange(draftChanges, { row: opts.rows[i]!, index: i }, columns[1], id, (i + 1) * 10);
+    });
+
+    const params = {
+      get allDrafts() {
+        return Array.from(draftChanges.values()).map((d) => ({ ...d }));
+      },
+      draftChanges,
+      editHistory,
+      messages,
+      getOptions: () => opts,
+      setOptions: (next: typeof opts) => {
+        opts = next;
+      },
+      getColumns: () => columns,
+      getDataEpoch: () => 1,
+      isDestroyed: () => false,
+      isSaving: () => false,
+      setSaving: () => {},
+      setStatusText: () => {},
+      findDataRowByKey: (rk: string) => {
+        const idx = opts.rows.findIndex((r) => r.id === rk);
+        return idx >= 0 ? { row: opts.rows[idx]!, index: idx } : null;
+      },
+      recomputeRows: () => {},
+      renderDraftBar: () => {},
+      renderVisibleRows: () => {},
+      getDraftChangesSnapshot: () => Array.from(draftChanges.values()),
+    };
+
+    // First save rejects only 'constructor', accepting 'toString', 'hasOwnProperty', '__proto__'
+    const res1 = await commitDraftChanges(params);
+    expect(res1.savedRowKeys).toEqual(['toString', 'hasOwnProperty', '__proto__']);
+    expect(Object.keys(res1.rejectedRows)).toEqual(['constructor']);
+    expect(res1.rejectedRows.constructor).toBe('Conflict');
+    expect(draftChanges.size).toBe(1);
+    expect(draftChanges.get(makeTableCellKey('constructor', 'val'))?.saveError).toBe('Conflict');
+
+    // Retry succeeds with empty rejectedRows
+    rejectPhase = false;
+    const res2 = await commitDraftChanges(params);
+    expect(res2.savedRowKeys).toEqual(['constructor']);
+    expect(res2.rejectedRows).toEqual({});
+    expect(draftChanges.size).toBe(0);
+    expect(opts.rows.find((r) => r.id === 'constructor')?.val).toBe(10);
   });
 });

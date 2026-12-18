@@ -1190,4 +1190,106 @@ test.describe('Table review P2 regressions', () => {
     });
     expect(errors).toEqual([]);
   });
+
+  test('TB50: batch draft save handles row keys named constructor and toString through acceptance, rejection, and retry', async ({
+    page,
+  }) => {
+    const errors: string[] = [];
+    page.on('console', (msg) => {
+      if (msg.type() === 'error') errors.push(msg.text());
+    });
+    page.on('pageerror', (err) => errors.push(err.message));
+
+    await page.goto(DEV_BASE);
+    await page.waitForSelector('.pd-root');
+
+    await page.evaluate(async () => {
+      const { PallattuTable } = await import('/packages/table/src/index.ts');
+      const host = document.createElement('div');
+      host.id = 'tb50-host';
+      host.style.cssText = 'position:fixed;inset:0;width:620px;height:260px;background:#fff;z-index:10000;';
+      document.body.appendChild(host);
+
+      let failFirst = true;
+      const table = new PallattuTable(host, {
+        rows: [
+          { id: 'constructor', name: 'Ctor Row' },
+          { id: 'toString', name: 'ToString Row' },
+        ],
+        rowKey: 'id',
+        editable: true,
+        editMode: 'batch',
+        searchable: false,
+        exportable: false,
+        columns: [
+          { key: 'id', label: 'ID', width: 120 },
+          { key: 'name', label: 'Name', width: 200, editable: true },
+        ],
+        onSaveDrafts: async () => {
+          if (failFirst) {
+            failFirst = false;
+            return { rejectedRows: { constructor: 'Version conflict' } };
+          }
+          return { rejectedRows: {} };
+        },
+      });
+      (window as unknown as { __tb50?: unknown }).__tb50 = table;
+    });
+
+    const host = page.locator('#tb50-host');
+
+    // Stage edits on both 'constructor' and 'toString'
+    await page.evaluate(() => {
+      const t = (window as unknown as { __tb50: { startCellEdit: (rk: string, ck: string) => boolean } }).__tb50;
+      t.startCellEdit('constructor', 'name');
+    });
+    const ed1 = host.locator('input[aria-label="Edit Name"]');
+    await ed1.fill('Ctor Updated');
+    await ed1.press('Enter');
+
+    await page.evaluate(() => {
+      const t = (window as unknown as { __tb50: { startCellEdit: (rk: string, ck: string) => boolean } }).__tb50;
+      t.startCellEdit('toString', 'name');
+    });
+    const ed2 = host.locator('input[aria-label="Edit Name"]');
+    await ed2.fill('ToString Updated');
+    await ed2.press('Enter');
+
+    // First save accepts toString and rejects constructor with error message
+    const res1 = await page.evaluate(() =>
+      (window as unknown as {
+        __tb50: { saveDrafts: () => Promise<{ savedRowKeys: string[]; rejectedRows: Record<string, string> }> };
+      }).__tb50.saveDrafts()
+    );
+    expect(res1.savedRowKeys).toEqual(['toString']);
+    expect(res1.rejectedRows.constructor).toBe('Version conflict');
+    await expect(host.locator('[data-pt-row-key="toString"] [data-pt-col-key="name"]')).toHaveText('ToString Updated');
+    await expect(host.locator('[data-pt-row-key="constructor"] [data-pt-col-key="name"]')).toHaveAttribute(
+      'data-pt-cell-draft',
+      'true'
+    );
+
+    // Retry save succeeds cleanly when rejectedRows is empty {}
+    const res2 = await page.evaluate(() =>
+      (window as unknown as {
+        __tb50: {
+          saveDrafts: () => Promise<{ savedRowKeys: string[]; rejectedRows: Record<string, string> }>;
+          hasDraftChanges: () => boolean;
+        };
+      }).__tb50.saveDrafts()
+    );
+    expect(res2.savedRowKeys).toEqual(['constructor']);
+    expect(res2.rejectedRows).toEqual({});
+    const remainingDrafts = await page.evaluate(() =>
+      (window as unknown as { __tb50: { hasDraftChanges: () => boolean } }).__tb50.hasDraftChanges()
+    );
+    expect(remainingDrafts).toBe(false);
+    await expect(host.locator('[data-pt-row-key="constructor"] [data-pt-col-key="name"]')).toHaveText('Ctor Updated');
+
+    await page.evaluate(() => {
+      document.getElementById('tb50-host')?.remove();
+      delete (window as unknown as { __tb50?: unknown }).__tb50;
+    });
+    expect(errors).toEqual([]);
+  });
 });

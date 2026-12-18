@@ -14,6 +14,15 @@ import type {
   TableRow,
 } from './types.js';
 
+function setOwnStringProp(target: Record<string, string>, key: string, value: string): void {
+  Object.defineProperty(target, key, {
+    value,
+    enumerable: true,
+    configurable: true,
+    writable: true,
+  });
+}
+
 export function stageDraftCellChange(
   draftChanges: Map<string, TableDraftCellChange>,
   rowEntry: { row: TableRow; index: number } | null,
@@ -145,7 +154,7 @@ export async function commitDraftChanges(params: {
       const cellKey = makeTableCellKey(draft.rowKey, draft.columnKey);
       const liveDraft = draftChanges.get(cellKey);
       if (liveDraft) liveDraft.validationError = errMsg;
-      rejectedRows[draft.rowKey] = errMsg;
+      setOwnStringProp(rejectedRows, draft.rowKey, errMsg);
     }
     params.setStatusText(errMsg);
     params.renderDraftBar();
@@ -177,12 +186,12 @@ export async function commitDraftChanges(params: {
       return { savedRowKeys: [], rejectedRows: {}, validationErrors: 0 };
     }
 
-    const rejectedRows: Record<string, string> = { ...(result?.rejectedRows ?? {}) };
+    const rejectedMap = new Map<string, string>(Object.entries(result?.rejectedRows ?? {}));
     const allRowKeys = Array.from(new Set(allDrafts.map((d) => d.rowKey)));
     const acceptedSet = new Set<string>(
       result?.acceptedRowKeys
-        ? result.acceptedRowKeys.filter((rk) => !(rk in rejectedRows))
-        : allRowKeys.filter((rk) => !(rk in rejectedRows))
+        ? result.acceptedRowKeys.filter((rk) => !rejectedMap.has(rk))
+        : allRowKeys.filter((rk) => !rejectedMap.has(rk))
     );
 
     const acceptedChanges: TableCellChange[] = [];
@@ -215,12 +224,17 @@ export async function commitDraftChanges(params: {
           params.draftRevisions?.delete(cellKey);
         }
       } else {
-        const reason = rejectedRows[draft.rowKey] ?? messages.saveRejected;
-        rejectedRows[draft.rowKey] = reason;
+        const reason = rejectedMap.get(draft.rowKey) ?? messages.saveRejected;
+        rejectedMap.set(draft.rowKey, reason);
         if (liveDraft && isSameRevision) {
           liveDraft.saveError = reason;
         }
       }
+    }
+
+    const rejectedRows: Record<string, string> = {};
+    for (const [rk, msg] of rejectedMap.entries()) {
+      setOwnStringProp(rejectedRows, rk, msg);
     }
 
     const latestOpts = params.getOptions();
@@ -276,7 +290,7 @@ export async function commitDraftChanges(params: {
       if (liveDraft && isSameRevision) {
         liveDraft.saveError = msg;
       }
-      rejectedRows[draft.rowKey] = msg;
+      setOwnStringProp(rejectedRows, draft.rowKey, msg);
     }
     params.setStatusText(messages.draftSaveError(msg));
     params.renderDraftBar();
