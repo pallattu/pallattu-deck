@@ -9,7 +9,13 @@ import { commitDraftChanges, stageDraftCellChange } from '../src/table-drafts.js
 import { applyTableTransaction, deleteTableRows, startTableCellEdit, startTableRowEdit } from '../src/table-editing-coordinator.js';
 import { computePaginatedTableFindMatches, formatTableFindAnnouncement } from '../src/table-find.js';
 import { handleTableKeyDown, handleTablePaste, type TableKeyboardContext } from '../src/table-keyboard.js';
-import type { TableRow } from '../src/types.js';
+import type { TableRow, TableState } from '../src/types.js';
+import {
+  createMemoryTableSyncHub,
+  createTableStateSync,
+  type TableStateSyncEnvelope,
+  type TableStateSyncTarget,
+} from '../src/state-sync.js';
 import type { TableCoordinatorHooks, TableRuntime } from '../src/table-runtime.js';
 import { getTableTotalWidth } from '../src/table-runtime.js';
 import {
@@ -1781,5 +1787,86 @@ describe('Table review P2 regressions', () => {
     goToTableFindMatch(rt, hooks, 2);
     expect(rt.focusedRowKey).toBe('R2');
     expect(stateChanges).toBe(2);
+  });
+
+  it('TB62: enforces receiver sync scopes on incoming patches including broader and partial updates', () => {
+    const createMockSyncTarget = (initial?: Partial<TableState>): TableStateSyncTarget & {
+      receivedPatches: Partial<TableState>[];
+    } => {
+      let state: TableState = {
+        version: 1,
+        sorts: [],
+        searchQuery: '',
+        columnFilters: {},
+        filterExpression: null,
+        columnOrder: ['id', 'name'],
+        columnWidths: {},
+        hiddenColumns: [],
+        pinnedColumns: {},
+        pinnedRowKeys: [],
+        rowOrder: [],
+        selectedRowKeys: [],
+        focusedRowKey: null,
+        collapsedGroups: [],
+        ...initial,
+      };
+      const receivedPatches: Partial<TableState>[] = [];
+      const listeners = new Set<(s: TableState) => void>();
+      return {
+        getState: () => structuredClone(state),
+        setState: (patch) => {
+          receivedPatches.push(structuredClone(patch));
+          state = { ...state, ...structuredClone(patch) };
+          const snap = structuredClone(state);
+          for (const l of listeners) l(snap);
+        },
+        subscribeState: (l) => {
+          listeners.add(l);
+          return () => listeners.delete(l);
+        },
+        receivedPatches,
+      };
+    };
+
+    const hub = createMemoryTableSyncHub();
+    const publisher = createMockSyncTarget();
+    const searchOnly = createMockSyncTarget();
+    const appliedEnvelopes: TableStateSyncEnvelope[] = [];
+
+    const syncPub = createTableStateSync(publisher, {
+      transport: hub,
+      originId: 'pub',
+      scopes: ['search', 'columns', 'selection'],
+    });
+    const syncSub = createTableStateSync(searchOnly, {
+      transport: hub,
+      originId: 'sub',
+      scopes: ['search'],
+      onSyncApplied: (env) => appliedEnvelopes.push(env),
+    });
+
+    // Pure out-of-scope column + selection update does not touch search-only subscriber
+    publisher.setState({ hiddenColumns: ['id'], selectedRowKeys: ['R1'] });
+    expect(searchOnly.getState().hiddenColumns).toEqual([]);
+    expect(searchOnly.getState().selectedRowKeys).toEqual([]);
+    expect(searchOnly.receivedPatches).toEqual([]);
+    expect(appliedEnvelopes).toEqual([]);
+
+    // Mixed patch applies only searchQuery and drops columns/selection fields
+    publisher.setState({ searchQuery: 'North', hiddenColumns: ['name'], selectedRowKeys: ['R2'] });
+    expect(searchOnly.getState().searchQuery).toBe('North');
+    expect(searchOnly.getState().hiddenColumns).toEqual([]);
+    expect(searchOnly.getState().selectedRowKeys).toEqual([]);
+    expect(searchOnly.receivedPatches).toEqual([{ searchQuery: 'North' }]);
+    expect(appliedEnvelopes.map((e) => e.state)).toEqual([{ searchQuery: 'North' }]);
+
+    // Subscriber search update propagates back to publisher without leaking selection
+    searchOnly.setState({ searchQuery: 'South', selectedRowKeys: ['SUB-ONLY'] });
+    expect(publisher.getState().searchQuery).toBe('South');
+    expect(publisher.getState().selectedRowKeys).toEqual(['R2']);
+
+    syncPub.destroy();
+    syncSub.destroy();
+    hub.destroy?.();
   });
 });

@@ -2486,4 +2486,96 @@ test.describe('Table review P2 regressions', () => {
     expect(res.afterFind2NextRow).toEqual({ a: 'R2', b: 'R2', countA: 4, publishedCount: 4 });
     expect(errors).toEqual([]);
   });
+
+  test('TB62: receiver state sync enforces its own scopes when paired with a broader publisher', async ({ page }) => {
+    const errors: string[] = [];
+    page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
+    page.on('pageerror', (e) => errors.push(e.message));
+
+    await page.goto(DEV_BASE);
+    await page.waitForSelector('.pd-root');
+
+    const res = await page.evaluate(async () => {
+      const {
+        PallattuTable,
+        createMemoryTableSyncHub,
+        createTableStateSync,
+      } = await import('/packages/table/src/index.ts');
+
+      const hostPub = document.createElement('div');
+      hostPub.id = 'tb62-pub';
+      hostPub.style.cssText = 'position:fixed;left:0;top:0;width:620px;height:210px;background:#fff;z-index:9999;';
+      const hostSub = document.createElement('div');
+      hostSub.id = 'tb62-sub';
+      hostSub.style.cssText = 'position:fixed;left:0;top:220px;width:620px;height:210px;background:#fff;z-index:9999;';
+      document.body.append(hostPub, hostSub);
+
+      const rows = [
+        { id: '1', name: 'Alpha', dept: 'Eng' },
+        { id: '2', name: 'Beta', dept: 'Sales' },
+      ];
+      const columns = [
+        { key: 'id', label: 'ID', width: 90 },
+        { key: 'name', label: 'Name', width: 150 },
+        { key: 'dept', label: 'Dept', width: 150 },
+      ];
+
+      const pub = new PallattuTable(hostPub, { rowKey: 'id', selectable: true, searchable: true, exportable: false, rows, columns });
+      const sub = new PallattuTable(hostSub, { rowKey: 'id', selectable: true, searchable: true, exportable: false, rows, columns });
+
+      const hub = createMemoryTableSyncHub();
+      let subAppliedPatches: Record<string, unknown>[] = [];
+      const syncPub = createTableStateSync(pub, { transport: hub, scopes: ['search', 'columns', 'selection'], originId: 'pub' });
+      const syncSub = createTableStateSync(sub, {
+        transport: hub,
+        scopes: ['search'],
+        originId: 'sub',
+        onSyncApplied: (env) => subAppliedPatches.push(env.state as Record<string, unknown>),
+      });
+
+      // Hiding column and selecting rows on broader publisher must not affect search-only subscriber
+      pub.setColumnVisibility('dept', false);
+      pub.setSelectedRowKeys(['1']);
+      const subAfterOutOfScope = {
+        hiddenColumns: sub.getState().hiddenColumns,
+        selectedKeys: sub.getSelectedRowKeys(),
+        visibleHeaders: Array.from(hostSub.querySelectorAll('[role="columnheader"][data-pt-header-col-key]'))
+          .map((el) => el.getAttribute('data-pt-header-col-key')),
+        applied: [...subAppliedPatches],
+      };
+
+      // Mixed patch updates search on subscriber while keeping columns & selection isolated
+      pub.setState({ hiddenColumns: ['name'], selectedRowKeys: ['2'], searchQuery: 'Beta' });
+      const subAfterMixed = {
+        searchQuery: sub.getState().searchQuery,
+        hiddenColumns: sub.getState().hiddenColumns,
+        selectedKeys: sub.getSelectedRowKeys(),
+        visibleRows: Array.from(hostSub.querySelectorAll('[data-pt-row-key]')).map((el) => el.getAttribute('data-pt-row-key')),
+        applied: [...subAppliedPatches],
+      };
+
+      syncPub.destroy();
+      syncSub.destroy();
+      hub.destroy?.();
+      hostPub.remove();
+      hostSub.remove();
+
+      return { subAfterOutOfScope, subAfterMixed };
+    });
+
+    expect(res.subAfterOutOfScope).toEqual({
+      hiddenColumns: [],
+      selectedKeys: [],
+      visibleHeaders: ['id', 'name', 'dept'],
+      applied: [],
+    });
+    expect(res.subAfterMixed).toEqual({
+      searchQuery: 'beta',
+      hiddenColumns: [],
+      selectedKeys: [],
+      visibleRows: ['2'],
+      applied: [{ searchQuery: 'beta' }],
+    });
+    expect(errors).toEqual([]);
+  });
 });

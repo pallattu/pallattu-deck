@@ -111,6 +111,34 @@ export function extractScopedTableState(
   return patch;
 }
 
+const SCOPE_FIELDS: Record<TableStateSyncScope, ReadonlyArray<keyof TableState>> = {
+  sorts: ['sorts'],
+  filters: ['columnFilters', 'filterExpression'],
+  search: ['searchQuery'],
+  columns: ['columnOrder', 'columnWidths', 'hiddenColumns', 'pinnedColumns'],
+  selection: ['selectedRowKeys', 'selectionMode', 'excludedRowKeys', 'focusedRowKey'],
+  grouping: ['collapsedGroups', 'expandedGroups', 'groupBy'],
+  pivot: ['pivot'],
+  calculatedColumns: ['calculatedColumns'],
+};
+
+function filterPatchByScopes(
+  patch: Partial<TableState>,
+  scopes: readonly TableStateSyncScope[]
+): Partial<TableState> {
+  const allowed = new Set<keyof TableState>();
+  for (const scope of scopes) {
+    for (const field of SCOPE_FIELDS[scope]) allowed.add(field);
+  }
+  const next: Partial<TableState> = {};
+  for (const field of allowed) {
+    if (field in patch && patch[field] !== undefined) {
+      (next as Record<string, unknown>)[field] = structuredClone(patch[field]);
+    }
+  }
+  return next;
+}
+
 const memoryChannelRegistry = new Map<string, Set<(env: TableStateSyncEnvelope) => void>>();
 
 /** Creates an in-memory pub/sub transport hub for syncing multiple tables in the same page or worker. */
@@ -256,16 +284,22 @@ export function createTableStateSync(
   const unsubTransport = options.transport.subscribe((envelope) => {
     if (paused || envelope.originId === originId) return;
     if (conflictPolicy === 'ignore-remote-when-dirty' && localDirty) return;
-    const nextSig = JSON.stringify(envelope.state);
+    const filteredState = filterPatchByScopes(envelope.state, scopes);
+    if (Object.keys(filteredState).length === 0) return;
+    const mergedScoped = {
+      ...extractScopedTableState(table.getState(), scopes),
+      ...filteredState,
+    };
+    const nextSig = JSON.stringify(mergedScoped);
     if (nextSig === lastPublishedSig) return;
 
     applyingRemote = true;
     try {
       lastPublishedSig = nextSig;
       localDirty = false;
-      table.setState(envelope.state);
+      table.setState(filteredState);
       lastPublishedSig = JSON.stringify(extractScopedTableState(table.getState(), scopes));
-      options.onSyncApplied?.(envelope);
+      options.onSyncApplied?.({ ...envelope, state: filteredState });
     } finally {
       applyingRemote = false;
     }
