@@ -255,6 +255,7 @@ export function exportTableCsv(
   const target = resolveExportTarget(ctx, options?.scope ?? 'filtered', options);
   return toCsv(target.rows, target.columns, {
     escapeFormulas: options?.escapeFormulas ?? true,
+    locale: ctx.getOptions().locale,
   });
 }
 
@@ -329,5 +330,5 @@ export function buildTablePrintHtmlForScope(
   options?: TablePrintExportOptions
 ): string {
   const target = resolveExportTarget(ctx, scope, options);
-  return buildRawPrintHtml(target.rows, target.columns, title, target.warningBanner);
+  return buildRawPrintHtml(target.rows, target.columns, title, target.warningBanner, ctx.getOptions().locale);
 }

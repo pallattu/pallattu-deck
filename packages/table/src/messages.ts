@@ -16,6 +16,7 @@ export const defaultTableMessages = {
   pinLeft: 'L',
   pinRight: 'R',
   exportCsv: 'Export CSV',
+  exportCsvDescription: 'Export accepted formatted values as CSV with spreadsheet formula protection',
   exportTitle: 'Table Export',
   partialRemoteExportDeclined: (loaded: string, expected: string) =>
     `Cannot export complete results: only ${loaded} of ${expected} remote rows are loaded. Pass allowPartialRemote: true to export loaded rows only.`,

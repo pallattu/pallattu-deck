@@ -1,24 +1,38 @@
-import { formatTableCellValue } from './format.js';
+import { formatTableCellValue, withTableLocale } from './format.js';
 import { getTableCellValue } from './row-model.js';
 import type { TableColumn, TableRow } from './types.js';
 
 export interface ToCsvOptions {
   /** Neutralize leading spreadsheet formula characters (=, +, -, @, tab, CR) with a leading single quote (default true). */
   escapeFormulas?: boolean;
+  /** Optional BCP-47 locale applied to `col.valueFormat` specs without an explicit locale. */
+  locale?: string;
 }
 
 const FORMULA_TRIGGER_RE = /^[=+\-@\t\r]/;
 
-function escapeCsvCell(value: unknown, escapeFormulas: boolean): string {
+function isSafeNegativeNumberText(text: string, isFiniteNumericSource: boolean): boolean {
+  if (/^-\d+(\.\d+)?$/.test(text)) return true;
+  return isFiniteNumericSource && /^-\s*\d[\d.,\s]*%?$/.test(text);
+}
+
+function escapeCsvCell(value: unknown, escapeFormulas: boolean, isFiniteNumericSource = false): string {
   if (value === null || value === undefined) return '';
   let text = value instanceof Date ? value.toISOString() : String(value);
-  if (escapeFormulas && FORMULA_TRIGGER_RE.test(text) && !/^-\d+(\.\d+)?$/.test(text)) {
+  if (escapeFormulas && FORMULA_TRIGGER_RE.test(text) && !isSafeNegativeNumberText(text, isFiniteNumericSource)) {
     text = `'${text}`;
   }
   if (/[",\r\n]/.test(text)) {
     return `"${text.replace(/"/g, '""')}"`;
   }
   return text;
+}
+
+function formatPrintValue(raw: unknown, row: TableRow, col: TableColumn, locale?: string): string {
+  if (col.format) return col.format(raw, row);
+  if (col.valueFormat) return formatTableCellValue(raw, withTableLocale(col.valueFormat, locale));
+  if (raw === null || raw === undefined) return '';
+  return raw instanceof Date ? raw.toISOString() : String(raw);
 }
 
 export function toCsv(
@@ -37,9 +51,10 @@ export function toCsv(
         const formatted = col.format
           ? col.format(raw, row)
           : col.valueFormat
-            ? formatTableCellValue(raw, col.valueFormat)
+            ? formatTableCellValue(raw, withTableLocale(col.valueFormat, options.locale))
             : raw;
-        return escapeCsvCell(formatted, escapeFormulas);
+        const isFiniteNum = typeof raw === 'number' && Number.isFinite(raw);
+        return escapeCsvCell(formatted, escapeFormulas, isFiniteNum);
       })
       .join(',')
   );
@@ -58,7 +73,8 @@ export function buildTablePrintHtml(
   rows: TableRow[],
   columns: TableColumn[],
   title = 'Table Export',
-  warningBanner?: string
+  warningBanner?: string,
+  locale?: string
 ): string {
   const ths = columns
     .map((c) => `<th>${escapeHtml(c.label ?? c.key)}</th>`)
@@ -66,17 +82,7 @@ export function buildTablePrintHtml(
   const trs = rows
     .map((row) => {
       const tds = columns
-        .map((col) => {
-          const raw = getTableCellValue(row, col);
-          const formatted = col.format
-            ? col.format(raw, row)
-            : col.valueFormat
-              ? formatTableCellValue(raw, col.valueFormat)
-              : raw === null || raw === undefined
-                ? ''
-                : String(raw);
-          return `<td>${escapeHtml(formatted)}</td>`;
-        })
+        .map((col) => `<td>${escapeHtml(formatPrintValue(getTableCellValue(row, col), row, col, locale))}</td>`)
         .join('');
       return `<tr>${tds}</tr>`;
     })
@@ -95,6 +101,7 @@ export function buildTablePrintHtml(
   h1 { font-size: 16px; margin: 0 0 12px; }
   table { width: 100%; border-collapse: collapse; font-size: 12px; }
   th, td { border: 1px solid #cbd5e1; padding: 6px 8px; text-align: left; }
+  td { white-space: pre-wrap; }
   th { background: #f1f5f9; font-weight: 600; }
   @media print { body { margin: 0; } tr { page-break-inside: avoid; } }
 </style>

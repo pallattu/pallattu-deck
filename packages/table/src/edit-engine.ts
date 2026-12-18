@@ -343,7 +343,7 @@ export function parseTsvClipboard(text: string): string[][] {
 
 function formatTsvCell(cell: unknown): string {
   if (cell === null || cell === undefined) return '';
-  const str = String(cell);
+  const str = cell instanceof Date ? cell.toISOString() : String(cell);
   if (/[\t\n\r"]/.test(str)) {
     return `"${str.replace(/"/g, '""')}"`;
   }

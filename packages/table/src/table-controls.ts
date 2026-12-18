@@ -345,7 +345,10 @@ export function renderTableControls(
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.className = 'pd-btn';
+    btn.dataset.ptExportCsv = 'true';
     btn.textContent = messages.exportCsv;
+    btn.title = messages.exportCsvDescription;
+    btn.setAttribute('aria-description', messages.exportCsvDescription);
     btn.style.padding = '4px 10px';
     btn.style.fontSize = '12px';
     btn.addEventListener('click', callbacks.onDownloadCsv);

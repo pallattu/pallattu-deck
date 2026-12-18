@@ -454,6 +454,19 @@ table.scrollToRow('A-42', 'center');
 - Disjoint and rectangular cell range selection (`Shift+Click`, `Ctrl/Cmd+Click`, pointer click-and-drag with viewport edge auto-scroll, `onCellSelectionChange`, `getSelectionSummary`), TSV clipboard copy/paste (`copySelectionToTsv(includeHeaders?)`, `pasteTsv`, `Ctrl/Cmd+Shift+C`), `Delete`/`Backspace` clear, smart series fill handle (numeric progressions, ISO `YYYY-MM-DD` dates, numbered labels, live drag preview), and `fillDown`/`fillRight`
 - Interactive Pivot Mode (`pivotable`, `setPivotConfig()`) with row dimensions, column dimensions, value aggregations, multi-level subtotals, swap action, and `TableState.pivot` persistence
 - Context menus (`getContextMenuItems`), print HTML (`buildPrintHtml`), typed `.xlsx` export (`freezeHeader`, `autoFilter`, `columnWidths`), and CSV export (`escapeFormulas`)
+
+### Clipboard and Export Value Semantics
+
+All four tabular outputs (`copySelectionToTsv`, `exportCsv`/`toCsv`, `exportXlsx`/`toXlsx`, and `buildPrintHtml`) read **accepted (committed) row data**, including derived values computed via `col.valueGetter` and calculated columns. Pending batch drafts or open cell/row edits remain separate until saved so partial or unvalidated edits never leak into downloads or clipboard copies.
+
+| Behavior | TSV Clipboard (`copySelectionToTsv`) | CSV (`exportCsv` / `toCsv`) | XLSX (`exportXlsx` / `toXlsx`) | Print HTML (`buildPrintHtml`) |
+|---|---|---|---|---|
+| **Value source** | Accepted row or pivot value (raw) | Accepted display-formatted string (`col.format`, `col.valueFormat`) | Accepted raw numeric/boolean/date value with Excel `numFmt` from `col.valueFormat` | Accepted display-formatted string (`col.format`, `col.valueFormat`) |
+| **Derived columns** | Evaluated (`valueGetter` and calculated expressions) | Evaluated | Evaluated | Evaluated |
+| **Pending drafts** | Excluded until committed | Excluded until committed | Excluded until committed | Excluded until committed |
+| **`Date` instances** | ISO-8601 string (`toISOString()`) | ISO-8601 string (`toISOString()`) unless `col.format` overrides | Excel date serial with `yyyy-mm-dd` format | ISO-8601 string (`toISOString()`) unless `col.format` overrides |
+| **Multiline text** | RFC-4180 quoted (`"a\nb"`) for lossless internal copy/paste | RFC-4180 quoted (`"a\nb"`) | `<t xml:space="preserve">` inside `<is>` | HTML-escaped with `white-space: pre-wrap` on `<td>` |
+| **Formula-like strings** | Preserved verbatim for exact `copySelectionToTsv()` -> `pasteTsv()` round-trips | Prefixed with `'` when `escapeFormulas` is enabled (default `true`); negative numbers kept as numbers | Prefixed with `'` when `escapeFormulas` is enabled (default `true`); numeric values kept typed | HTML-escaped plain text (`<td>`) |
 - Adapts to `--pd-surface`, `--pd-surface-subtle`, `--pd-border`, `--pd-text`, and `--pd-text-muted` tokens with standalone defaults
 
 ## Standalone Web Component (`<pallattu-table>`)

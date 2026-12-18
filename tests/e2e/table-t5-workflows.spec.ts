@@ -1391,4 +1391,104 @@ test.describe('Pallattu Table T5 workflows', () => {
     expect(new Set(out.sheetNames.map((n) => n.toLowerCase())).size).toBe(5);
     expect(out.singleSheetName).toBe('Single Sheet');
   });
+
+  test('T5.9: aligns accepted, derived, date, multiline, and formula values across TSV, CSV, XLSX, and Print HTML with labeled controls', async ({
+    page,
+  }) => {
+    const errors: string[] = [];
+    page.on('console', (msg) => {
+      if (msg.type() === 'error') errors.push(msg.text());
+    });
+    page.on('pageerror', (err) => errors.push(err.message));
+
+    await page.goto(ADAPTERS_HARNESS_URL);
+
+    const out = await page.evaluate(async () => {
+      const { Table } = await import('/packages/table/src/index.ts');
+
+      const host = document.createElement('div');
+      host.style.cssText = 'height:280px;width:640px;';
+      document.body.appendChild(host);
+
+      const dt = new Date('2026-07-01T08:15:00.000Z');
+      const table = new Table(host, {
+        rows: [
+          { id: '1', dt, amount: -42.5, text: 'Alpha\nBeta' },
+          { id: '2', dt: '2026-07-02', amount: 1500, text: '=SUM(B1:B2)' },
+        ],
+        rowKey: 'id',
+        locale: 'en-US',
+        editable: true,
+        editMode: 'batch',
+        exportable: true,
+        calculatedColumns: [
+          { key: 'doubleAmt', label: 'Double', formula: 'amount * 2', valueFormat: 'number' },
+        ],
+        columns: [
+          { key: 'id', label: 'ID', width: 70 },
+          { key: 'dt', label: 'Date', width: 140 },
+          { key: 'amount', label: 'Amount', width: 100, editable: true, valueFormat: { type: 'number', decimals: 2 } },
+          { key: 'text', label: 'Notes', width: 140, editable: true },
+        ],
+      });
+
+      // Stage an unaccepted batch draft on row 1 amount -> exports & TSV must use accepted value (-42.5)
+      table.startCellEdit('1', 'amount');
+      const input = host.querySelector<HTMLInputElement>('[data-pt-row-key="1"] input')!;
+      input.value = '9999';
+      input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+
+      table.setCellRange(
+        { rowKey: '1', columnKey: 'id' },
+        { rowKey: '2', columnKey: 'doubleAmt' }
+      );
+
+      const exportBtn = host.querySelector<HTMLButtonElement>('[data-pt-export-csv="true"]')!;
+      const exportBtnText = exportBtn.textContent?.trim() ?? '';
+      const exportBtnTitle = exportBtn.getAttribute('title') ?? '';
+      const exportBtnAriaDesc = exportBtn.getAttribute('aria-description') ?? '';
+
+      const tsv = table.copySelectionToTsv(true);
+      const csv = table.exportCsv();
+      const xlsx = table.exportXlsx();
+      const printHtml = table.buildPrintHtml('Fixture Print');
+
+      table.destroy();
+      host.remove();
+
+      return {
+        exportBtnText,
+        exportBtnTitle,
+        exportBtnAriaDesc,
+        tsv,
+        csv,
+        xlsxHeaderOk: xlsx[0] === 0x50 && xlsx[1] === 0x4b,
+        printHtml,
+      };
+    });
+
+    expect(errors).toEqual([]);
+    expect(out.exportBtnText).toBe('Export CSV');
+    expect(out.exportBtnTitle).toContain('accepted formatted values');
+    expect(out.exportBtnAriaDesc).toBe(out.exportBtnTitle);
+
+    // Accepted value (-42.5) used rather than pending draft (9999)
+    expect(out.tsv).not.toContain('9999');
+    expect(out.csv).not.toContain('9999');
+    expect(out.printHtml).not.toContain('9999');
+
+    // Derived calculated column, ISO date, multiline, and formula escaping aligned
+    expect(out.tsv).toContain('2026-07-01T08:15:00.000Z');
+    expect(out.csv).toContain('2026-07-01T08:15:00.000Z');
+    expect(out.printHtml).toContain('2026-07-01T08:15:00.000Z');
+    expect(out.tsv).toContain('"Alpha\nBeta"');
+    expect(out.csv).toContain('"Alpha\nBeta"');
+    expect(out.printHtml).toContain('Alpha\nBeta');
+    expect(out.csv).toContain("'=SUM(B1:B2)");
+    expect(out.tsv).toContain('-42.5\t"Alpha');
+    expect(out.tsv).toContain('-85');
+    expect(out.csv).toContain('-42.5');
+    expect(out.csv).toContain('-85');
+    expect(out.xlsxHeaderOk).toBe(true);
+  });
 });
