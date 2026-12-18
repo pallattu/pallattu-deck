@@ -20,7 +20,7 @@ import {
 } from '../src/edit-engine.js';
 import { resolveTableMessages } from '../src/messages.js';
 import { AsyncTransactionBatcher } from '../src/async-transactions.js';
-import { applyRowTransaction, applyRowTransactionSequence } from '../src/remote-row-model.js';
+import { RemoteRowModel, applyRowTransaction, applyRowTransactionSequence } from '../src/remote-row-model.js';
 import type { DisplayRow } from '../src/row-model.js';
 import { handleTableKeyDown, handleTablePaste, type TableKeyboardContext } from '../src/table-keyboard.js';
 import { commitDraftChanges, stageDraftCellChange } from '../src/table-drafts.js';
@@ -1974,5 +1974,56 @@ describe('@pallattu/table review P1 helpers', () => {
     expect(restored).toBe(false);
     expect(rt.selectionMode).toBe('allMatching');
     expect([...rt.excludedRowKeys]).toEqual(['2']);
+  });
+
+  it('TB30: RemoteRowModel destroy aborts in-flight requests, clears totals, and ignores late completions or errors', async () => {
+    let resolveA!: (val: { rows: TableRow[]; totalRows: number }) => void;
+    let rejectB!: (err: Error) => void;
+    let abortedA = false;
+    let updates = 0;
+
+    const modelA = new RemoteRowModel(
+      {
+        blockSize: 10,
+        getRows(req) {
+          req.signal?.addEventListener('abort', () => { abortedA = true; });
+          return new Promise((res) => { resolveA = res; });
+        },
+      },
+      () => { updates += 1; }
+    );
+
+    const query = { sorts: [], searchQuery: '', columnFilters: {}, filterExpression: null };
+    modelA.invalidateAndReset(query);
+    expect(abortedA).toBe(false);
+    modelA.destroy();
+    expect(abortedA).toBe(true);
+    expect(modelA.getTotalRows()).toBe(0);
+    expect(modelA.isInitialized()).toBe(false);
+
+    // Late resolution from destroyed modelA does not fire callbacks or populate cache
+    resolveA({ rows: [{ id: 'A-1' }], totalRows: 5 });
+    await Promise.resolve();
+    expect(updates).toBe(0);
+    expect(modelA.getCachedBlockCount()).toBe(0);
+
+    let failedCalls = 0;
+    const modelError = new RemoteRowModel(
+      {
+        blockSize: 10,
+        getRows() {
+          failedCalls += 1;
+          return new Promise((_res, rej) => { rejectB = rej; });
+        },
+      },
+      () => { updates += 1; }
+    );
+    modelError.invalidateAndReset(query);
+    modelError.destroy();
+    rejectB(new Error('late A failure'));
+    await Promise.resolve();
+    expect(failedCalls).toBe(1);
+    expect(modelError.getLastError()).toBeNull();
+    expect(updates).toBe(0);
   });
 });

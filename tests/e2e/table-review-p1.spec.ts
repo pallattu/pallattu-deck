@@ -3316,4 +3316,167 @@ test.describe('Table review P1 regressions', () => {
     expect(result.descAfterRestore.excludedRowKeys).toEqual(['2']);
     expect(errors).toEqual([]);
   });
+
+  test('TB30: Table.update() replaces remote row model cleanly across remote A -> B, remote -> local, and local -> remote', async ({
+    page,
+  }) => {
+    const errors: string[] = [];
+    page.on('pageerror', (e) => errors.push(e.message));
+    page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
+
+    await page.goto(DEV_BASE);
+    await page.waitForSelector('.pd-root');
+
+    const result = await page.evaluate(async () => {
+      const { PallattuTable } = await import('/packages/table/src/index.ts');
+      const host = document.createElement('div');
+      host.style.cssText = 'position:fixed;inset:0;height:360px;background:#fff;z-index:10000;';
+      document.body.appendChild(host);
+
+      const cols = [
+        { key: 'id', label: 'ID', width: 90 },
+        { key: 'name', label: 'Name', width: 160 },
+      ];
+
+      let callsA = 0;
+      let abortedA = 0;
+      let resolveDelayedA!: (val: { rows: Array<Record<string, unknown>>; totalRows: number }) => void;
+      const sourceA = {
+        blockSize: 10,
+        async getRows(req: { searchQuery: string; signal?: AbortSignal }) {
+          callsA += 1;
+          req.signal?.addEventListener('abort', () => { abortedA += 1; });
+          if (req.searchQuery === 'hang') {
+            return new Promise<{ rows: Array<Record<string, unknown>>; totalRows: number }>((res) => {
+              resolveDelayedA = res;
+            });
+          }
+          return { rows: [{ id: 'A-1', name: 'Source A' }], totalRows: 1 };
+        },
+      };
+
+      let callsB = 0;
+      let failB = false;
+      const sourceB = {
+        blockSize: 10,
+        async getRows() {
+          callsB += 1;
+          if (failB) throw new Error('Source B temporary failure');
+          return { rows: [{ id: 'B-1', name: 'Source B' }], totalRows: 1 };
+        },
+      };
+
+      const table = new PallattuTable(host, {
+        rows: [],
+        rowKey: 'id',
+        searchable: true,
+        columns: cols,
+        remoteRowSource: sourceA,
+      });
+
+      await new Promise((r) => setTimeout(r, 30));
+      const textInitialA = host.textContent ?? '';
+
+      // Trigger in-flight request on A, then switch to B while A is pending
+      table.setSearchQuery('hang');
+      const callsABeforeSwitch = callsA;
+      table.update({
+        rows: [],
+        rowKey: 'id',
+        searchable: true,
+        columns: cols,
+        remoteRowSource: sourceB,
+      });
+      await new Promise((r) => setTimeout(r, 30));
+
+      // Resolve delayed A response -> must be ignored
+      resolveDelayedA({ rows: [{ id: 'A-LATE', name: 'Late Source A' }], totalRows: 1 });
+      await new Promise((r) => setTimeout(r, 30));
+      const textAfterSwitchToB = host.textContent ?? '';
+      const callsAAfterSwitch = callsA;
+
+      // Force B failure then retry -> calls B (not A)
+      failB = true;
+      table.refreshRemote();
+      await new Promise((r) => setTimeout(r, 30));
+      const hasBannerOnBError = (host.querySelector('.pd-remote-banner, [data-pt-remote-banner]')?.textContent ?? host.textContent ?? '').includes('Source B temporary failure');
+      failB = false;
+      table.retryRemote();
+      await new Promise((r) => setTimeout(r, 30));
+      const textAfterRetryB = host.textContent ?? '';
+
+      // Switch from Remote B -> Local rows while B had an error banner
+      failB = true;
+      table.refreshRemote();
+      await new Promise((r) => setTimeout(r, 30));
+      table.update({
+        rows: [{ id: 'L-1', name: 'Local Row 1' }, { id: 'L-2', name: 'Local Row 2' }],
+        rowKey: 'id',
+        searchable: true,
+        pagination: { pageSize: 10 },
+        state: { searchQuery: '' },
+        columns: cols,
+      });
+      await new Promise((r) => setTimeout(r, 20));
+      const callsBAfterToLocal = callsB;
+      const textAfterToLocal = host.textContent ?? '';
+      table.setSearchQuery('Row 2');
+      await new Promise((r) => setTimeout(r, 20));
+      const callsBAfterLocalFilter = callsB;
+      const textAfterLocalFilter = host.textContent ?? '';
+      table.setSearchQuery('');
+      const remoteStatsLocal = table.getRemoteStats();
+
+      // Switch from Local -> Remote B again -> must fetch B immediately and hide local rows
+      failB = false;
+      table.update({
+        rows: [],
+        rowKey: 'id',
+        searchable: true,
+        columns: cols,
+        remoteRowSource: sourceB,
+      });
+      await new Promise((r) => setTimeout(r, 30));
+      const textAfterLocalToRemote = host.textContent ?? '';
+      const callsBAfterLocalToRemote = callsB;
+
+      table.destroy();
+      host.remove();
+      return {
+        textInitialA,
+        callsABeforeSwitch,
+        callsAAfterSwitch,
+        abortedA,
+        textAfterSwitchToB,
+        hasBannerOnBError,
+        textAfterRetryB,
+        callsBAfterToLocal,
+        textAfterToLocal,
+        callsBAfterLocalFilter,
+        textAfterLocalFilter,
+        remoteStatsLocal,
+        textAfterLocalToRemote,
+        callsBAfterLocalToRemote,
+      };
+    });
+
+    expect(result.textInitialA).toContain('Source A');
+    expect(result.abortedA).toBe(1);
+    expect(result.callsAAfterSwitch).toBe(result.callsABeforeSwitch);
+    expect(result.textAfterSwitchToB).toContain('Source B');
+    expect(result.textAfterSwitchToB).not.toContain('Late Source A');
+    expect(result.hasBannerOnBError).toBe(true);
+    expect(result.textAfterRetryB).toContain('Source B');
+    expect(result.remoteStatsLocal).toBeNull();
+    expect(result.textAfterToLocal).toContain('Local Row 1');
+    expect(result.textAfterToLocal).toContain('Local Row 2');
+    expect(result.textAfterToLocal).not.toContain('Source B temporary failure');
+    expect(result.callsBAfterLocalFilter).toBe(result.callsBAfterToLocal);
+    expect(result.textAfterLocalFilter).toContain('Local Row 2');
+    expect(result.textAfterLocalFilter).not.toContain('Local Row 1');
+    expect(result.callsBAfterLocalToRemote).toBeGreaterThan(result.callsBAfterToLocal);
+    expect(result.textAfterLocalToRemote).toContain('Source B');
+    expect(result.textAfterLocalToRemote).not.toContain('Local Row 1');
+    expect(errors).toEqual([]);
+  });
 });

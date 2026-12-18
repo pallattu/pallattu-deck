@@ -394,8 +394,36 @@ export class Table {
     };
   }
 
+  private replaceRemoteModel(nextSource: TableOptions['remoteRowSource']): void {
+    this.rt.remoteModel?.destroy();
+    this.rt.remoteModel = null;
+    this.rt.expandedRemoteGroups.clear();
+    this.rt.remoteExpandedGroupSpans = [];
+    this.rt.remoteExpandAllMaxDepth = null;
+    this.rt.remoteCollapsedGroupOverrides.clear();
+    this.rt.dom.remoteBannerEl.style.display = 'none';
+    this.rt.dom.remoteBannerEl.innerHTML = '';
+    this.rt.selectionMode = 'explicit';
+    this.rt.selectedRowKeys.clear();
+    this.rt.excludedRowKeys.clear();
+    this.rt.lastSelectedRowKey = null;
+    this.rt.activeCell = null;
+    this.rt.rangeAnchor = null;
+    this.rt.cellRanges = [];
+    this.rt.focusedRowKey = null;
+    this.rt.focusedDisplayIndex = -1;
+    this.rt.dom.scrollerEl.scrollTop = 0;
+    if (nextSource) {
+      this.rt.remoteModel = new RemoteRowModel(nextSource, () => {
+        if (!this.rt.destroyed) this.hooks.syncRemoteView();
+      });
+    }
+  }
+
   update(nextOptions: TableOptions): void {
     const rowsChanged = nextOptions.rows !== this.rt.options.rows;
+    const remoteSourceChanged = nextOptions.remoteRowSource !== this.rt.options.remoteRowSource;
+    const datasetChanged = rowsChanged || remoteSourceChanged;
     if (nextOptions.groupBy !== this.rt.options.groupBy) this.rt.groupBy = nextOptions.groupBy;
     if (nextOptions.calculatedColumns !== this.rt.options.calculatedColumns) {
       this.rt.calculatedColumns = structuredClone(nextOptions.calculatedColumns ?? []);
@@ -410,10 +438,13 @@ export class Table {
       this.rt.sideBarActivePanel = nextOptions.sideBar.defaultPanel ?? null;
     }
     this.rt.options = nextOptions;
+    if (remoteSourceChanged) {
+      this.replaceRemoteModel(nextOptions.remoteRowSource);
+    }
     this.rt.messages = resolveTableMessages(nextOptions.messages);
     this.rt.dom.scrollerEl.setAttribute('aria-label', this.rt.messages.gridLabel);
     this.rt.dom.pinnedRecordsEl.setAttribute('aria-label', this.rt.messages.pinnedRecords);
-    const hadDrafts = rowsChanged ? resetTableEditStateForDatasetReplacement(this.rt, this.hooks) : false;
+    const hadDrafts = datasetChanged ? resetTableEditStateForDatasetReplacement(this.rt, this.hooks) : false;
     this.hooks.resolveColumns();
     this.hooks.syncColumnOrderWithColumns();
     if (nextOptions.columns && !nextOptions.state?.hiddenColumns) {
@@ -427,7 +458,7 @@ export class Table {
     applyTableThemeAndDensity(this.rt);
     this.hooks.buildControls();
     this.hooks.recomputeRows();
-    if (rowsChanged) this.hooks.renderDraftBar();
+    if (datasetChanged) this.hooks.renderDraftBar();
     this.hooks.renderHeader();
     this.hooks.renderVisibleRows();
     this.hooks.renderTotalsRow();

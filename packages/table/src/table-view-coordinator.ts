@@ -141,6 +141,7 @@ export function syncTableRemoteView(rt: TableRuntime, hooks: TableCoordinatorHoo
     rt.dom.scrollerEl.focus();
   });
   hooks.updateCountText();
+  hooks.renderPagination();
   hooks.renderHeader();
   hooks.renderVisibleRows();
   hooks.renderTotalsRow();
