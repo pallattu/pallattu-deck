@@ -129,6 +129,12 @@ export function resetTableEditStateForDatasetReplacement(
 ): boolean {
   rt.fillDragCleanup?.();
   rt.fillDragCleanup = null;
+  rt.asyncBatcher?.cancelPending();
+  if (rt.flashTimer !== null) {
+    clearTimeout(rt.flashTimer);
+    rt.flashTimer = null;
+  }
+  rt.flashedCells?.clear();
   rt.dataEpoch += 1;
   rt.cellCommitTracks.clear();
   const hadDrafts = rt.draftChanges.size > 0;

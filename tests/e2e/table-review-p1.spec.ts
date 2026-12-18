@@ -1840,4 +1840,81 @@ test.describe('Table review P1 regressions', () => {
     expect(result.flushed.changedCells).toEqual([{ rowKey: 'A', columnKey: 'val', direction: 'up' }]);
     expect(errors).toEqual([]);
   });
+
+  test('TB15: retires queued async transactions and active flashes on dataset replacement', async ({
+    page,
+  }) => {
+    const errors: string[] = [];
+    page.on('console', (msg) => {
+      if (msg.type() === 'error') errors.push(msg.text());
+    });
+    page.on('pageerror', (err) => errors.push(err.message));
+
+    await page.goto(DEV_BASE);
+    await page.waitForSelector('.pd-root');
+
+    const result = await page.evaluate(async () => {
+      const { PallattuTable } = await import('/packages/table/src/index.ts');
+      const host = document.createElement('div');
+      host.id = 'tb15-host';
+      host.style.cssText = 'position:fixed;inset:0;height:360px;background:#fff;z-index:10000;';
+      document.body.appendChild(host);
+
+      const table = new PallattuTable(host, {
+        rows: [{ id: 'A', val: 10 }],
+        rowKey: 'id',
+        enableCellChangeFlash: true,
+        asyncTransactionWaitMs: 30,
+        searchable: false,
+        exportable: false,
+        columns: [
+          { key: 'id', label: 'ID', width: 80 },
+          { key: 'val', label: 'Val', width: 120 },
+        ],
+      });
+
+      // 1. Trigger a flash, enqueue async tx -> 77, replace rows with 500 via setRows, manual flush -> empty
+      table.flashCells([{ rowKey: 'A', columnKey: 'val', direction: 'up' }], 2000);
+      const flashCountBefore = host.querySelectorAll('[data-pt-cell-flash]').length;
+      const p1 = table.applyTransactionAsync({ update: [{ id: 'A', val: 77 }] });
+      table.setRows([{ id: 'A', val: 500 }]);
+      const manualFlush = table.flushAsyncTransactions();
+      const res1 = await p1;
+      const valAfterSetRows = table.getRows()[0]?.val;
+      const flashCountAfterSetRows = host.querySelectorAll('[data-pt-cell-flash]').length;
+
+      // 2. Enqueue async tx -> 88, call update({ rows: [{ id: 'A', val: 600 }] }), wait past asyncTransactionWaitMs
+      const p2 = table.applyTransactionAsync({ update: [{ id: 'A', val: 88 }] });
+      table.update({
+        rows: [{ id: 'A', val: 600 }],
+        columns: [
+          { key: 'id', label: 'ID', width: 80 },
+          { key: 'val', label: 'Val', width: 120 },
+        ],
+      });
+      await new Promise((r) => setTimeout(r, 60));
+      const res2 = await p2;
+      const valAfterTimer = table.getRows()[0]?.val;
+
+      table.destroy();
+      return {
+        manualFlush,
+        res1,
+        valAfterSetRows,
+        flashCountBefore,
+        flashCountAfterSetRows,
+        res2,
+        valAfterTimer,
+      };
+    });
+
+    expect(result.manualFlush).toBeNull();
+    expect(result.res1).toEqual({ add: [], update: [], remove: [], changedCells: [] });
+    expect(result.valAfterSetRows).toBe(500);
+    expect(result.flashCountBefore).toBe(1);
+    expect(result.flashCountAfterSetRows).toBe(0);
+    expect(result.res2).toEqual({ add: [], update: [], remove: [], changedCells: [] });
+    expect(result.valAfterTimer).toBe(600);
+    expect(errors).toEqual([]);
+  });
 });

@@ -112,7 +112,7 @@ export class AsyncTransactionBatcher {
     }
   }
 
-  destroy(): void {
+  cancelPending(): void {
     if (this.timer !== null) {
       clearTimeout(this.timer);
       this.timer = null;
@@ -123,5 +123,9 @@ export class AsyncTransactionBatcher {
     for (const w of waiters) {
       w.resolve({ add: [], update: [], remove: [], changedCells: [] });
     }
+  }
+
+  destroy(): void {
+    this.cancelPending();
   }
 }

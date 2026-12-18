@@ -1018,4 +1018,43 @@ describe('@pallattu/table review P1 helpers', () => {
       expect(r).toEqual(flushed);
     }
   });
+
+  it('TB15: resetTableEditStateForDatasetReplacement cancels pending AsyncTransactionBatcher writes and clears flashes', async () => {
+    let flushCalls = 0;
+    const batcher = new AsyncTransactionBatcher(
+      () => 20,
+      () => {
+        flushCalls += 1;
+        return { add: [], update: [], remove: [], changedCells: [] };
+      }
+    );
+    const rt = {
+      dataEpoch: 1,
+      cellCommitTracks: new Map(),
+      draftChanges: new Map(),
+      draftRevisions: new Map(),
+      activeDraftSaveId: null,
+      savingDrafts: false,
+      lastDraftStatusText: null,
+      lastFailedBatch: null,
+      lastFailedBatchEpoch: null,
+      lastEditError: null,
+      editHistory: new EditHistoryStack(),
+      activeEditorSession: null,
+      editingCell: null,
+      editingInitialChar: undefined,
+      rowEditSession: null,
+      asyncBatcher: batcher,
+      flashTimer: null,
+      flashedCells: new Map([['A::val', 'up']]),
+    } as unknown as TableRuntime;
+
+    const pendingPromise = batcher.enqueue({ update: [{ id: 'A', val: 77 }] });
+    resetTableEditStateForDatasetReplacement(rt);
+    expect(batcher.flush()).toBeNull();
+    expect(await pendingPromise).toEqual({ add: [], update: [], remove: [], changedCells: [] });
+    expect(flushCalls).toBe(0);
+    expect(rt.flashedCells.size).toBe(0);
+    batcher.destroy();
+  });
 });
