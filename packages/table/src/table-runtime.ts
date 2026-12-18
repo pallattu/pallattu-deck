@@ -146,6 +146,7 @@ export interface TableRuntime {
   lastObservedWidth: number;
   lastObservedHeight: number;
   remoteModel: RemoteRowModel | null;
+  lastRemoteQuerySig: string | null;
   expandedRemoteGroups: Set<string>;
   remoteExpandedGroupSpans: RemoteExpandedGroupSpan[];
   remoteExpandAllMaxDepth: number | null;
@@ -382,6 +383,7 @@ export function createTableRuntimeState(
     lastObservedWidth: -1,
     lastObservedHeight: -1,
     remoteModel: null,
+    lastRemoteQuerySig: null,
     expandedRemoteGroups: new Set(),
     remoteExpandedGroupSpans: [],
     remoteExpandAllMaxDepth: null,

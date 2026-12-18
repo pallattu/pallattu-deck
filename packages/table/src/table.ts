@@ -4,6 +4,7 @@ import { resolveTableMessages, type ResolvedTableMessages } from './messages.js'
 import { attachCellRangeDrag } from './pointer-range.js';
 import { normalizePivotConfig } from './pivot-panel.js';
 import { RemoteRowModel } from './remote-row-model.js';
+import { serializeRemoteQueryParams } from './remote-view.js';
 import { createTableDomScaffold } from './table-dom-scaffold.js';
 import {
   addTableRow,
@@ -70,7 +71,6 @@ import {
   getTableSelectionSummary,
   isTableRowSelected,
   pasteTableTsv,
-  reconcileTableCellSelection,
   recomputeTableFindMatches,
   resetTableAllMatchingOnFilter,
   selectAllTableMatching,
@@ -159,7 +159,6 @@ import {
   scrollTableToRow,
   setTableGroupExpanded,
   syncTableFocusedIndexFromKey,
-  syncTableGridDimensions,
   syncTableRemoteView,
   toggleTableGroup,
   toggleTableRowDetail,
@@ -296,7 +295,9 @@ export class Table {
 
     this.hooks.buildControls();
     if (this.rt.remoteModel) {
-      this.rt.remoteModel.invalidateAndReset(getTableRemoteQueryParams(this.rt));
+      const params = getTableRemoteQueryParams(this.rt);
+      this.rt.lastRemoteQuerySig = serializeRemoteQueryParams(params);
+      this.rt.remoteModel.invalidateAndReset(params);
       this.hooks.syncRemoteView();
     } else {
       this.hooks.recomputeRows();
@@ -434,6 +435,7 @@ export class Table {
   private replaceRemoteModel(nextSource: TableOptions['remoteRowSource']): void {
     this.rt.remoteModel?.destroy();
     this.rt.remoteModel = null;
+    this.rt.lastRemoteQuerySig = null;
     this.rt.expandedRemoteGroups.clear();
     this.rt.remoteExpandedGroupSpans = [];
     this.rt.remoteExpandAllMaxDepth = null;
@@ -551,11 +553,6 @@ export class Table {
    */
   setColumns(columns: TableColumn[]): void {
     this.rt.options = { ...this.rt.options, columns };
-    const prevSorts = JSON.stringify(this.rt.sorts);
-    const prevFilters = JSON.stringify([...this.rt.columnFilterValues.entries()]);
-    const prevExpr = JSON.stringify(this.rt.filterExpression ?? null);
-    const prevGroupBy = JSON.stringify(this.rt.groupBy ?? null);
-    const prevPivot = JSON.stringify(this.rt.pivotConfig ?? null);
     resolveTableColumnsState(this.rt, true);
     this.hooks.syncColumnOrderWithColumns();
     for (const col of this.rt.columns) {
@@ -565,20 +562,7 @@ export class Table {
     syncColumnPinDefinitions(this.rt.columns, this.rt.pinnedColumns);
     this.rt.findDirty = true;
     this.hooks.buildControls();
-    const queryPruned =
-      JSON.stringify(this.rt.sorts) !== prevSorts ||
-      JSON.stringify([...this.rt.columnFilterValues.entries()]) !== prevFilters ||
-      JSON.stringify(this.rt.filterExpression ?? null) !== prevExpr ||
-      JSON.stringify(this.rt.groupBy ?? null) !== prevGroupBy ||
-      JSON.stringify(this.rt.pivotConfig ?? null) !== prevPivot;
-    if (!this.rt.remoteModel || queryPruned) {
-      this.hooks.recomputeRows();
-    } else {
-      reconcileTableCellSelection(this.rt, this.hooks);
-      recomputeTableFlexWidths(this.rt);
-      this.hooks.rebuildRowLayout();
-      syncTableGridDimensions(this.rt);
-    }
+    this.hooks.recomputeRows();
     this.hooks.renderHeader();
     this.hooks.renderVisibleRows();
     this.hooks.renderTotalsRow();
@@ -606,7 +590,9 @@ export class Table {
   refreshRemote(): void {
     if (!this.rt.remoteModel) return;
     this.rt.dom.scrollerEl.scrollTop = 0;
-    this.rt.remoteModel.invalidateAndReset(getTableRemoteQueryParams(this.rt));
+    const params = getTableRemoteQueryParams(this.rt);
+    this.rt.lastRemoteQuerySig = serializeRemoteQueryParams(params);
+    this.rt.remoteModel.invalidateAndReset(params);
     this.hooks.syncRemoteView();
   }
   retryRemote(): void {

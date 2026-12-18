@@ -60,6 +60,32 @@ export function buildRemoteQueryParams(state: {
   };
 }
 
+function stableJsonSerialize(value: unknown): string {
+  if (value === null || typeof value !== 'object') return JSON.stringify(value);
+  if (Array.isArray(value)) return `[${value.map((item) => stableJsonSerialize(item)).join(',')}]`;
+  const entries = Object.entries(value as Record<string, unknown>)
+    .filter(([, v]) => v !== undefined)
+    .sort(([a], [b]) => a.localeCompare(b));
+  return `{${entries.map(([k, v]) => `${JSON.stringify(k)}:${stableJsonSerialize(v)}`).join(',')}}`;
+}
+
+/** Computes a deterministic signature for remote query & requested field/measure inputs. */
+export function serializeRemoteQueryParams(params: RemoteQueryParams): string {
+  const normalizedMeasures = params.measures
+    ? [...params.measures].sort((a, b) => a.field.localeCompare(b.field) || a.aggFunc.localeCompare(b.aggFunc))
+    : undefined;
+  return stableJsonSerialize({
+    sorts: params.sorts,
+    searchQuery: params.searchQuery,
+    columnFilters: params.columnFilters,
+    filterExpression: params.filterExpression ?? null,
+    groupKeys: params.groupKeys ?? null,
+    measures: normalizedMeasures ?? null,
+    pivot: params.pivot ?? null,
+    selectionEligibility: params.selectionEligibility ?? null,
+  });
+}
+
 export function buildRemoteDisplayRows(
   remoteModel: RemoteRowModel,
   expandedRemoteGroups: Set<string>

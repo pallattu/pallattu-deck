@@ -1,7 +1,12 @@
 import { prepareConditionalFormatContext } from './conditional-format.js';
 import { computeTablePivot } from './pivot-engine.js';
 import { computeColumnWindow, type ColumnWindow, type RemoteQueryParams } from './remote-row-model.js';
-import { buildRemoteDisplayRows, buildRemoteQueryParams, renderRemoteErrorBanner } from './remote-view.js';
+import {
+  buildRemoteDisplayRows,
+  buildRemoteQueryParams,
+  renderRemoteErrorBanner,
+  serializeRemoteQueryParams,
+} from './remote-view.js';
 import { buildRowHeightLayout } from './row-heights.js';
 import {
   buildDisplayRows,
@@ -186,10 +191,30 @@ export function renderTablePaginationUi(rt: TableRuntime, hooks: TableCoordinato
 
 export function recomputeTableRows(rt: TableRuntime, hooks: TableCoordinatorHooks): void {
   if (rt.remoteModel) {
+    const nextParams = getTableRemoteQueryParams(rt);
+    const nextSig = serializeRemoteQueryParams(nextParams);
+    if (rt.lastRemoteQuerySig === nextSig) {
+      rt.findDirty = true;
+      enforceTableSelectionRules(rt);
+      reconcileTableCellSelection(rt, hooks);
+      rt.conditionalFormatCtx = rt.conditionalFormats.length
+        ? prepareConditionalFormatContext(rt.processedRows, rt.columns, rt.conditionalFormats)
+        : null;
+      recomputeTableFlexWidths(rt);
+      hooks.rebuildRowLayout();
+      syncTableGridDimensions(rt);
+      hooks.updateCountText();
+      hooks.renderPagination();
+      hooks.renderHeader();
+      hooks.renderVisibleRows();
+      hooks.renderTotalsRow();
+      return;
+    }
+    rt.lastRemoteQuerySig = nextSig;
     rt.expandedRemoteGroups.clear();
     rt.remoteExpandAllMaxDepth = null;
     rt.remoteCollapsedGroupOverrides.clear();
-    rt.remoteModel.invalidateAndReset(getTableRemoteQueryParams(rt));
+    rt.remoteModel.invalidateAndReset(nextParams);
     hooks.syncRemoteView();
     return;
   }

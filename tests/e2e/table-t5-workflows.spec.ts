@@ -509,4 +509,180 @@ test.describe('Pallattu Table T5 workflows', () => {
       opErrorCount: 5,
     });
   });
+
+  test('T5.4: preserves remote blocks, expanded groups, and scroll position across presentation changes and aborts slow superseded queries', async ({
+    page,
+  }) => {
+    const errors: string[] = [];
+    page.on('console', (msg) => {
+      if (msg.type() === 'error') errors.push(msg.text());
+    });
+    page.on('pageerror', (err) => errors.push(err.message));
+
+    await page.goto(PACKED_TABLE_URL);
+    await page.waitForSelector('.pt-table-root');
+
+    const result = await page.evaluate(async () => {
+      const mod = await import('/table-only/node_modules/@pallattu/table/dist/index.es.js');
+      const { Table } = mod;
+
+      const host = document.createElement('div');
+      host.style.height = '240px';
+      host.style.width = '680px';
+      document.body.appendChild(host);
+
+      const requests: Array<{
+        groupPath: string[];
+        sorts: Array<{ key: string; direction: string }>;
+        signal?: AbortSignal;
+      }> = [];
+      let pendingSlowSort: {
+        resolve: (val: any) => void;
+        signal?: AbortSignal;
+      } | null = null;
+      let slowMode = false;
+
+      const allNorth = Array.from({ length: 40 }, (_, i) => ({
+        id: `N-${i + 1}`,
+        region: 'North',
+        revenue: (i + 1) * 100,
+      }));
+
+      const columns = [
+        { key: 'id', label: 'ID', width: 90 },
+        { key: 'region', label: 'Region', width: 140 },
+        { key: 'revenue', label: 'Revenue', width: 130, aggFunc: 'sum' as const },
+      ];
+
+      const baseOpts = {
+        rows: [],
+        rowKey: 'id',
+        groupBy: ['region'],
+        columns,
+        density: 'comfortable' as const,
+        remoteRowSource: {
+          blockSize: 20,
+          maxCachedBlocks: 8,
+          getRows: (req: any) => {
+            requests.push({
+              groupPath: req.groupPath ?? [],
+              sorts: req.sorts ?? [],
+              signal: req.signal,
+            });
+            if (slowMode) {
+              return new Promise((resolve) => {
+                pendingSlowSort = { resolve, signal: req.signal };
+              });
+            }
+            if ((req.groupPath ?? []).length === 0) {
+              return Promise.resolve({
+                totalRows: 40,
+                rows: [],
+                groups: [
+                  {
+                    groupKey: 'region::North',
+                    label: 'North',
+                    path: ['North'],
+                    childCount: 40,
+                    aggregates: { revenue: 82000 },
+                  },
+                ],
+              });
+            }
+            const sorted =
+              req.sorts?.[0]?.direction === 'desc' ? [...allNorth].reverse() : allNorth;
+            return Promise.resolve({
+              totalRows: sorted.length,
+              rows: sorted.slice(req.startRow, req.endRow),
+            });
+          },
+        },
+      };
+
+      const table = new Table(host, baseOpts);
+      const waitTick = () => new Promise<void>((r) => setTimeout(r, 30));
+      await waitTick();
+
+      // Expand North group -> triggers child block fetch
+      const groupRow = host.querySelector<HTMLElement>('[role="row"][aria-expanded]');
+      groupRow?.click();
+      await waitTick();
+
+      // Scroll viewport down so scroll position is non-zero
+      const scroller = host.querySelector<HTMLElement>('.pt-table-scroller')!;
+      scroller.scrollTop = 120;
+      await waitTick();
+
+      const requestsBeforePresentation = requests.length;
+      const statsBefore = table.getRemoteStats();
+      const scrollBefore = scroller.scrollTop;
+
+      // Presentation-only mutations: hide a column, toggle density, change theme, reorder columns, setColumns label update
+      table.setColumnVisibility('id', false);
+      table.update({ ...baseOpts, density: 'compact', theme: { accent: '#0f766e' } });
+      table.setColumnOrder(['revenue', 'region', 'id']);
+      table.setColumns([
+        { key: 'id', label: 'Record ID', width: 90 },
+        { key: 'region', label: 'Territory', width: 140 },
+        { key: 'revenue', label: 'Total Revenue', width: 130, aggFunc: 'sum' },
+      ]);
+      await waitTick();
+
+      const requestsAfterPresentation = requests.length;
+      const statsAfter = table.getRemoteStats();
+      const scrollAfter = scroller.scrollTop;
+      const stillExpanded = host.querySelector('[role="row"][aria-expanded="true"]') !== null;
+      const renderedChildRow = host.querySelectorAll('[data-pt-row-key^="N-"]').length > 0;
+
+      // Slow source cancellation test: start slow sort, trigger newer sort, confirm first AbortSignal aborted
+      slowMode = true;
+      table.setSorts([{ key: 'revenue', direction: 'asc' }]);
+      await waitTick();
+      const firstSlow = pendingSlowSort!;
+
+      // Presentation change mid-flight MUST NOT abort slow request
+      table.setColumnVisibility('id', true);
+      const abortedByPresentation = Boolean(firstSlow.signal?.aborted);
+
+      // Superseding query change MUST abort slow request
+      slowMode = false;
+      table.setSorts([{ key: 'revenue', direction: 'desc' }]);
+      await waitTick();
+      const abortedByNewQuery = Boolean(firstSlow.signal?.aborted);
+
+      // Resolving the aborted request does nothing
+      firstSlow.resolve({ totalRows: 999, rows: [{ id: 'STALE', region: 'Stale', revenue: 1 }] });
+      await waitTick();
+      const finalTotalRows = table.getRemoteStats()?.totalRows;
+
+      table.destroy();
+      host.remove();
+
+      return {
+        requestsBeforePresentation,
+        requestsAfterPresentation,
+        cachedBlocksBefore: statsBefore?.cachedBlocks ?? 0,
+        cachedBlocksAfter: statsAfter?.cachedBlocks ?? 0,
+        scrollBefore,
+        scrollAfter,
+        stillExpanded,
+        renderedChildRow,
+        abortedByPresentation,
+        abortedByNewQuery,
+        finalTotalRows,
+      };
+    });
+
+    expect(errors).toEqual([]);
+    expect(result.requestsAfterPresentation).toBe(result.requestsBeforePresentation);
+    expect(result.cachedBlocksBefore).toBe(1);
+    expect(result.cachedBlocksAfter).toBe(result.cachedBlocksBefore);
+    expect(result.scrollBefore).toBeGreaterThan(100);
+    expect(Math.abs(result.scrollAfter - result.scrollBefore)).toBeLessThanOrEqual(2);
+    expect(result.stillExpanded).toBe(true);
+    expect(result.renderedChildRow).toBe(true);
+    expect(result.abortedByPresentation).toBe(false);
+    expect(result.abortedByNewQuery).toBe(true);
+    expect(result.finalTotalRows).toBe(40);
+  });
 });
