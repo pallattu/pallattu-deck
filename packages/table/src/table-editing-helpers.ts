@@ -9,9 +9,47 @@ import type {
   TableCellCoords,
   TableColumn,
   TableDraftCellChange,
+  TableOperationFailureReason,
   TableOptions,
   TableRow,
 } from './types.js';
+
+/** Classifies an operation failure reason and retryability while preserving plain error text. */
+export function classifyTableOperationError(
+  err: unknown,
+  fallbackReason: TableOperationFailureReason = 'rejected'
+): { reason: TableOperationFailureReason; message: string; retryable: boolean } {
+  const rawMessage = err instanceof Error ? err.message : String(err ?? '');
+  const errName = err instanceof Error ? err.name : '';
+  if (fallbackReason === 'clipboard-denied') {
+    return {
+      reason: 'clipboard-denied',
+      message: rawMessage,
+      retryable: true,
+    };
+  }
+  if (fallbackReason === 'validation') {
+    return { reason: 'validation', message: rawMessage, retryable: false };
+  }
+  if (fallbackReason === 'cancelled') {
+    return { reason: 'cancelled', message: rawMessage, retryable: false };
+  }
+  if (
+    errName === 'AbortError' ||
+    errName === 'NetworkError' ||
+    (err instanceof TypeError && /fetch|network/i.test(rawMessage)) ||
+    /\b(network|timeout|timed out|offline|failed to fetch|econnrefused|econnreset|502|503|504)\b/i.test(
+      rawMessage
+    )
+  ) {
+    return { reason: 'network', message: rawMessage, retryable: true };
+  }
+  return {
+    reason: fallbackReason,
+    message: rawMessage,
+    retryable: fallbackReason === 'rejected',
+  };
+}
 
 export interface CellCommitTrack {
   acceptedValue: unknown;

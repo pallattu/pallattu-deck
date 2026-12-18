@@ -27,6 +27,7 @@ import type {
   TableDraftCellChange,
   TableFilterExpression,
   TableOptions,
+  TableOperationKind,
   TablePaginationInfo,
   TablePinPosition,
   TablePivotConfig,
@@ -103,6 +104,10 @@ export interface TableRuntime {
   lastFailedBatch: TableCellChange[] | null;
   lastFailedBatchEpoch: number | null;
   lastEditError: string | null;
+  lastEditErrorRawMessage: boolean;
+  lastEditOperation: TableOperationKind | null;
+  lastOperationRetry: (() => Promise<unknown>) | null;
+  lastOperationFocusTarget: HTMLElement | null;
   activeCellCleanups: Array<() => void>;
   sorts: TableSort[];
   searchQuery: string;
@@ -170,6 +175,7 @@ export interface TableCoordinatorHooks {
   renderEditBanner: () => void;
   clearEditBanner: () => void;
   renderDraftBar: () => void;
+  writeClipboardText?: (text: string, focusTarget?: HTMLElement | null) => Promise<boolean>;
   renderPinnedRecords: () => void;
   syncPanels: () => void;
   syncPivotPanel: () => void;
@@ -333,6 +339,10 @@ export function createTableRuntimeState(
     lastFailedBatch: null,
     lastFailedBatchEpoch: null,
     lastEditError: null,
+    lastEditErrorRawMessage: false,
+    lastEditOperation: null,
+    lastOperationRetry: null,
+    lastOperationFocusTarget: null,
     activeCellCleanups: [],
     sorts: [],
     searchQuery: '',

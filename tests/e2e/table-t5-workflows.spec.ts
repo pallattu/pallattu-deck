@@ -175,4 +175,167 @@ test.describe('Pallattu Table T5 workflows', () => {
       });
     }
   });
+
+  test('T5.2: surfaces row-add, row-delete, and clipboard failures distinctly while preserving focus and localized recovery', async ({
+    page,
+  }) => {
+    const errors: string[] = [];
+    page.on('console', (msg) => {
+      if (msg.type() === 'error') errors.push(msg.text());
+    });
+    page.on('pageerror', (err) => errors.push(err.message));
+
+    await page.goto(PACKED_TABLE_URL);
+    await page.waitForSelector('.pt-table-root');
+
+    const setup = await page.evaluate(async () => {
+      const mod = await import('/table-only/node_modules/@pallattu/table/dist/index.es.js');
+      const { Table } = mod;
+
+      const host = document.createElement('div');
+      host.id = 't5-2-host';
+      host.style.height = '260px';
+      host.style.width = '720px';
+      document.body.appendChild(host);
+
+      const state = {
+        addMode: 'cancel' as 'cancel' | 'network' | 'ok',
+        deleteMode: 'cancel' as 'cancel' | 'reject' | 'ok',
+        clipboardDenied: true,
+        copiedText: '',
+        opErrors: [] as Array<{ operation: string; reason: string; retryable: boolean }>,
+      };
+
+      // Mock navigator.clipboard to simulate permission denied -> retry grant
+      Object.defineProperty(navigator, 'clipboard', {
+        configurable: true,
+        value: {
+          writeText: async (text: string) => {
+            if (state.clipboardDenied) {
+              const err = new Error('Permission denied by browser policy.');
+              err.name = 'NotAllowedError';
+              throw err;
+            }
+            state.copiedText = text;
+          },
+        },
+      });
+
+      const table = new Table(host, {
+        rows: [
+          { id: 'R-1', name: 'Alpha', amount: 100 },
+          { id: 'R-2', name: 'Beta', amount: 200 },
+        ],
+        rowKey: 'id',
+        selectable: true,
+        editable: true,
+        allowRowAdd: true,
+        allowRowDelete: true,
+        columns: [
+          { key: 'id', label: 'ID', width: 90 },
+          { key: 'name', label: 'Name', width: 160, editable: true },
+          { key: 'amount', label: 'Amount', width: 120, editor: 'number', editable: true },
+        ],
+        createEmptyRow: () => ({ id: 'R-3', name: 'Gamma', amount: 300 }),
+        messages: {
+          retry: 'Reintentar',
+          rowAddCancelled: 'Alta cancelada',
+          rowDeleteCancelled: 'Borrado cancelado',
+          clipboardCopyFailed: (e: string) => `Error portapapeles: ${e}`,
+        },
+        onRowAdd: async () => {
+          if (state.addMode === 'cancel') return false;
+          if (state.addMode === 'network') throw new TypeError('Failed to fetch');
+          return true;
+        },
+        onRowDelete: async () => {
+          if (state.deleteMode === 'cancel') return false;
+          if (state.deleteMode === 'reject') throw new Error('Foreign key constraint');
+          return true;
+        },
+        onOperationError: (err: any) => {
+          state.opErrors.push({ operation: err.operation, reason: err.reason, retryable: err.retryable });
+        },
+      });
+
+      (window as any).__t52State = state;
+      (window as any).__t52Table = table;
+      return true;
+    });
+    expect(setup).toBe(true);
+
+    const host = page.locator('#t5-2-host');
+    const addBtn = host.locator('[data-pt-add-row="true"]');
+    const banner = host.locator('.pt-table-edit-banner');
+    const retryBtn = banner.locator('[data-pt-edit-retry="true"]');
+
+    // 1. Cancelled add: no error banner, no onOperationError, focus stays on Add Row button, status updated
+    await addBtn.focus();
+    await addBtn.click();
+    await expect(banner).toBeHidden();
+    await expect(host.locator('[role="status"]').first()).toContainText('Alta cancelada');
+    expect(await page.evaluate(() => (document.activeElement as HTMLElement)?.dataset.ptAddRow)).toBe('true');
+    expect(await page.evaluate(() => (window as any).__t52State.opErrors.length)).toBe(0);
+
+    // 2. Network failure on add: error banner with localized Reintentar, focus STILL on Add Row button
+    await page.evaluate(() => { (window as any).__t52State.addMode = 'network'; });
+    await addBtn.click();
+    await expect(banner).toBeVisible();
+    await expect(retryBtn).toHaveText('Reintentar');
+    expect(await page.evaluate(() => (document.activeElement as HTMLElement)?.dataset.ptAddRow)).toBe('true');
+
+    // Retry add now succeeds
+    await page.evaluate(() => { (window as any).__t52State.addMode = 'ok'; });
+    await retryBtn.click();
+    await expect(banner).toBeHidden();
+    expect(await page.evaluate(() => (window as any).__t52Table.getRows().length)).toBe(3);
+
+    // 3. Delete cancellation vs rejection + focus preservation on Delete button
+    await host.locator('[data-pt-row-key="R-3"] input[type="checkbox"]').click();
+    const deleteBtn = host.locator('[data-pt-delete-rows="true"]');
+    await deleteBtn.focus();
+    await deleteBtn.click();
+    await expect(banner).toBeHidden();
+    await expect(host.locator('[role="status"]').first()).toContainText('Borrado cancelado');
+    expect(await page.evaluate(() => (document.activeElement as HTMLElement)?.dataset.ptDeleteRows)).toBe('true');
+
+    await page.evaluate(() => { (window as any).__t52State.deleteMode = 'reject'; });
+    await deleteBtn.click();
+    await expect(banner).toBeVisible();
+    await expect(banner).toContainText('Foreign key constraint');
+    expect(await page.evaluate(() => (document.activeElement as HTMLElement)?.dataset.ptDeleteRows)).toBe('true');
+
+    await page.evaluate(() => { (window as any).__t52State.deleteMode = 'ok'; });
+    await retryBtn.click();
+    await expect(banner).toBeHidden();
+    expect(await page.evaluate(() => (window as any).__t52Table.getRows().length)).toBe(2);
+
+    // 4. Clipboard denied on Ctrl+C: localized recovery banner with Reintentar, focus stays on grid
+    const scroller = host.locator('.pt-table-scroller');
+    await host.locator('[data-pt-row-key="R-1"] [data-pt-col-key="name"]').click();
+    await scroller.focus();
+    await page.keyboard.press('ControlOrMeta+c');
+    await expect(banner).toBeVisible();
+    await expect(banner).toContainText('Error portapapeles: Permission denied by browser policy.');
+    expect(
+      await page.evaluate(() => document.activeElement?.classList.contains('pt-table-scroller'))
+    ).toBe(true);
+
+    // Grant clipboard permission and click Retry: banner clears, clipboard written, focus restored to grid
+    await page.evaluate(() => { (window as any).__t52State.clipboardDenied = false; });
+    await retryBtn.click();
+    await expect(banner).toBeHidden();
+    expect(await page.evaluate(() => (window as any).__t52State.copiedText)).toBe('Alpha');
+    expect(
+      await page.evaluate(() => document.activeElement?.classList.contains('pt-table-scroller'))
+    ).toBe(true);
+
+    const opErrors = await page.evaluate(() => (window as any).__t52State.opErrors);
+    expect(opErrors).toEqual([
+      { operation: 'row-add', reason: 'network', retryable: true },
+      { operation: 'row-delete', reason: 'rejected', retryable: true },
+      { operation: 'clipboard-copy', reason: 'clipboard-denied', retryable: true },
+    ]);
+    expect(errors).toEqual([]);
+  });
 });

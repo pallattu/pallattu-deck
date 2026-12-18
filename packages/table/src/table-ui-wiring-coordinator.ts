@@ -281,6 +281,7 @@ export function openTableContextMenu(
     isDetailExpanded: rt.expandedDetailKeys.has(rowKey),
     onSetColumnFilter: hooks.setColumnFilter,
     onToggleRowDetail: hooks.toggleRowDetail,
+    onCopyText: (text) => hooks.writeClipboardText?.(text, rt.dom.scrollerEl),
     onClosed: () => { rt.contextMenuClose = null; },
   });
 }
@@ -515,6 +516,7 @@ export function getTableKeyboardContext(rt: TableRuntime, hooks: TableCoordinato
     getDisplayRowKey: (row, idx) => getTableDisplayRowKey(rt, row, idx),
     getVisibleColumns: () => getTableVisibleColumns(rt),
     copySelectionToTsv: hooks.copySelectionToTsv,
+    writeClipboardText: hooks.writeClipboardText,
     pasteTsv: hooks.pasteTsv,
     clearSelectedCells: hooks.clearSelectedCells,
     undoEdit: hooks.undoEdit,

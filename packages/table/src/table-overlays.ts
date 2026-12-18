@@ -93,12 +93,13 @@ export function renderTableDraftBar(
 export function renderTableEditBanner(
   editBannerEl: HTMLElement,
   errorText: string | null,
-  hasFailedBatch: boolean,
+  hasRetry: boolean,
   messages: ResolvedTableMessages,
   callbacks: {
     onRetry: () => void;
     onDismiss: () => void;
-  }
+  },
+  rawMessage = false
 ): void {
   if (!errorText) {
     editBannerEl.style.display = 'none';
@@ -108,14 +109,15 @@ export function renderTableEditBanner(
   editBannerEl.innerHTML = '';
   editBannerEl.style.display = 'flex';
   const msg = document.createElement('span');
-  msg.textContent = messages.editFailed(errorText);
+  msg.textContent = rawMessage ? errorText : messages.editFailed(errorText);
   const actions = document.createElement('div');
   actions.style.display = 'flex';
   actions.style.gap = '6px';
-  if (hasFailedBatch) {
+  if (hasRetry) {
     const retryBtn = document.createElement('button');
     retryBtn.type = 'button';
     retryBtn.className = 'pd-btn';
+    retryBtn.setAttribute('data-pt-edit-retry', 'true');
     retryBtn.textContent = messages.retry;
     retryBtn.addEventListener('click', callbacks.onRetry);
     actions.appendChild(retryBtn);
@@ -123,6 +125,7 @@ export function renderTableEditBanner(
   const dismissBtn = document.createElement('button');
   dismissBtn.type = 'button';
   dismissBtn.className = 'pd-btn';
+  dismissBtn.setAttribute('data-pt-edit-dismiss', 'true');
   dismissBtn.textContent = messages.dismiss;
   dismissBtn.addEventListener('click', callbacks.onDismiss);
   actions.appendChild(dismissBtn);
@@ -139,6 +142,7 @@ export function openTableContextMenu(
     isDetailExpanded: boolean;
     onSetColumnFilter: (key: string, filter: TableColumnFilter) => void;
     onToggleRowDetail: (rowKey: string) => void;
+    onCopyText?: (text: string) => Promise<boolean> | void;
     onClosed?: () => void;
   }
 ): { menuEl: HTMLElement; close: () => void } | null {
@@ -162,8 +166,11 @@ export function openTableContextMenu(
           id: 'copy-cell',
           label: 'Copy cell value',
           onSelect: () => {
-            if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
-              void navigator.clipboard.writeText(String(ctx.value ?? ''));
+            const text = String(ctx.value ?? '');
+            if (params.onCopyText) {
+              void params.onCopyText(text);
+            } else if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
+              void navigator.clipboard.writeText(text).catch(() => {});
             }
           },
         },

@@ -5,6 +5,7 @@ import { buildRowEditChanges, createRowEditSession, validateRowEditSession } fro
 import { getTableRowKey, makeTableCellKey } from './row-model.js';
 import { commitDraftChanges, stageDraftCellChange } from './table-drafts.js';
 import { executeTableCellCommitBatch, executeTableRowAdd, executeTableRowDelete } from './table-edit-commits.js';
+import { classifyTableOperationError } from './table-editing-helpers.js';
 import { renderTableDraftBar, renderTableEditBanner } from './table-overlays.js';
 import {
   destroyActiveCellEditor,
@@ -26,10 +27,115 @@ import type {
   TableCellChange,
   TableCellCoords,
   TableColumn,
+  TableOperationError,
   TableOptions,
   TableRow,
   TableRowTransaction,
 } from './types.js';
+
+function captureActiveOperationFocusTarget(rt: TableRuntime, explicitTarget?: HTMLElement | null): HTMLElement | null {
+  if (explicitTarget) return explicitTarget;
+  if (typeof document !== 'undefined' && document.activeElement instanceof HTMLElement) {
+    if (rt.dom?.rootEl?.contains(document.activeElement)) {
+      return document.activeElement;
+    }
+  }
+  return rt.dom?.scrollerEl ?? null;
+}
+
+export function clearTableOperationErrorState(rt: TableRuntime, hooks?: Pick<TableCoordinatorHooks, 'clearEditBanner'>): void {
+  rt.lastFailedBatch = null;
+  rt.lastFailedBatchEpoch = null;
+  rt.lastOperationRetry = null;
+  rt.lastOperationFocusTarget = null;
+  rt.lastEditError = null;
+  rt.lastEditErrorRawMessage = false;
+  rt.lastEditOperation = null;
+  hooks?.clearEditBanner();
+}
+
+export function reportTableOperationError(
+  rt: TableRuntime,
+  hooks: Pick<TableCoordinatorHooks, 'renderEditBanner'>,
+  error: TableOperationError,
+  options?: {
+    rawMessage?: boolean;
+    retry?: () => Promise<unknown>;
+    showBanner?: boolean;
+    focusTarget?: HTMLElement | null;
+  }
+): void {
+  rt.lastOperationFocusTarget = captureActiveOperationFocusTarget(rt, options?.focusTarget);
+  if (options?.showBanner !== false) {
+    rt.lastFailedBatch = null;
+    rt.lastFailedBatchEpoch = null;
+    rt.lastOperationRetry = options?.retry ?? null;
+    rt.lastEditError = error.message;
+    rt.lastEditErrorRawMessage = options?.rawMessage ?? true;
+    rt.lastEditOperation = error.operation;
+    hooks.renderEditBanner();
+  }
+  rt.options.onOperationError?.(error);
+}
+
+export async function writeTableClipboardText(
+  rt: TableRuntime,
+  hooks: TableCoordinatorHooks,
+  text: string,
+  focusTarget?: HTMLElement | null
+): Promise<boolean> {
+  const writeText =
+    typeof navigator !== 'undefined' && navigator.clipboard?.writeText
+      ? (value: string) => navigator.clipboard.writeText(value)
+      : null;
+  if (!writeText) {
+    reportTableOperationError(
+      rt,
+      hooks,
+      {
+        operation: 'clipboard-copy',
+        reason: 'clipboard-denied',
+        message: rt.messages.clipboardUnavailable,
+        retryable: true,
+      },
+      {
+        rawMessage: true,
+        focusTarget,
+        retry: () => writeTableClipboardText(rt, hooks, text, focusTarget),
+      }
+    );
+    return false;
+  }
+  try {
+    await writeText(text);
+    if (!rt.destroyed && rt.lastEditOperation === 'clipboard-copy') {
+      clearTableOperationErrorState(rt, hooks);
+    }
+    return true;
+  } catch (err) {
+    if (rt.destroyed) return false;
+    const classified = classifyTableOperationError(err, 'clipboard-denied');
+    const detail = classified.message || rt.messages.clipboardUnavailable;
+    const message = rt.messages.clipboardCopyFailed(detail);
+    reportTableOperationError(
+      rt,
+      hooks,
+      {
+        operation: 'clipboard-copy',
+        reason: 'clipboard-denied',
+        message,
+        retryable: true,
+        cause: err,
+      },
+      {
+        rawMessage: true,
+        focusTarget,
+        retry: () => writeTableClipboardText(rt, hooks, text, focusTarget),
+      }
+    );
+    return false;
+  }
+}
 
 function findVisibleDisplayRowIndex(rt: TableRuntime, rowKey: string): number {
   return rt.displayRows.findIndex(
@@ -168,10 +274,7 @@ export function resetTableEditStateForDatasetReplacement(
   rt.activeDraftSaveId = null;
   rt.savingDrafts = false;
   rt.lastDraftStatusText = null;
-  rt.lastFailedBatch = null;
-  rt.lastFailedBatchEpoch = null;
-  rt.lastEditError = null;
-  hooks?.clearEditBanner();
+  clearTableOperationErrorState(rt, hooks);
   rt.editHistory.clear();
   destroyActiveCellEditor(rt);
   rt.editingCell = null;
@@ -477,6 +580,9 @@ export async function saveTableDrafts(rt: TableRuntime, hooks: TableCoordinatorH
     renderDraftBar: hooks.renderDraftBar,
     renderVisibleRows: () => hooks.renderVisibleRows(),
     getDraftChangesSnapshot: () => getTableDraftChanges(rt),
+    reportOperationError: (err) => {
+      rt.options.onOperationError?.(err);
+    },
   });
 }
 
@@ -582,6 +688,13 @@ export async function commitTableRowEdit(rt: TableRuntime, hooks: TableCoordinat
   const session = rt.rowEditSession;
   if (!session || session.saving) return false;
   if (!validateRowEditSession(session, rt.columns, rt.options)) {
+    rt.options.onOperationError?.({
+      operation: 'row-edit',
+      reason: 'validation',
+      message: Array.from(session.errors.values())[0] ?? rt.messages.editRejected,
+      retryable: false,
+      rowKeys: [session.rowKey],
+    });
     hooks.syncPanels();
     hooks.renderVisibleRows();
     return false;
@@ -595,11 +708,19 @@ export async function commitTableRowEdit(rt: TableRuntime, hooks: TableCoordinat
   const mutatedKey = findIdentityMutatingRowKey(rt.options.rows, rt.options, changes, colByKey);
   if (mutatedKey !== null) {
     const errMsg = rt.messages.rowKeyEditNotSupported(mutatedKey);
-    rt.lastFailedBatch = null;
-    rt.lastFailedBatchEpoch = null;
-    rt.lastEditError = errMsg;
+    reportTableOperationError(
+      rt,
+      hooks,
+      {
+        operation: 'row-edit',
+        reason: 'validation',
+        message: errMsg,
+        retryable: false,
+        rowKeys: [mutatedKey],
+      },
+      { rawMessage: false }
+    );
     rt.options.onEditError?.(new Error(errMsg), changes);
-    hooks.renderEditBanner();
     hooks.syncPanels();
     return false;
   }
@@ -622,8 +743,21 @@ export async function commitTableRowEdit(rt: TableRuntime, hooks: TableCoordinat
     } catch (err) {
       session.saving = false;
       if (!isCurrentSession()) return false;
-      rt.lastEditError = err instanceof Error ? err.message : String(err);
-      hooks.renderEditBanner();
+      const classified = classifyTableOperationError(err, 'rejected');
+      const errMsg = classified.message || rt.messages.editRejected;
+      reportTableOperationError(
+        rt,
+        hooks,
+        {
+          operation: 'row-edit',
+          reason: classified.reason,
+          message: errMsg,
+          retryable: classified.retryable,
+          cause: err,
+          rowKeys: [session.rowKey],
+        },
+        { rawMessage: false }
+      );
       hooks.syncPanels();
       return false;
     }
@@ -728,12 +862,24 @@ function getRowMutationDeps(rt: TableRuntime, hooks: TableCoordinatorHooks) {
     setFocusedRowKey: hooks.setFocusedRowKey,
     setCellRange: hooks.setCellRange,
     setRowActionStatus: (text: string) => { rt.dom.rowActionStatus.textContent = text; },
+    clearErrorBanner: () => {
+      if (rt.lastEditOperation === 'row-add' || rt.lastEditOperation === 'row-delete') {
+        clearTableOperationErrorState(rt, hooks);
+      }
+    },
     reportRowMutationError: (msg: string) => {
       rt.lastFailedBatch = null;
       rt.lastFailedBatchEpoch = null;
+      rt.lastOperationRetry = null;
       rt.lastEditError = msg;
+      rt.lastEditErrorRawMessage = true;
       hooks.renderEditBanner();
     },
+    reportOperationError: (error: TableOperationError, options?: { rawMessage?: boolean; retry?: () => Promise<unknown> }) => {
+      reportTableOperationError(rt, hooks, error, options);
+    },
+    retryRowAdd: (candidate: TableRow) => hooks.addRow(candidate),
+    retryRowDelete: (keys: string[]) => hooks.deleteRows(keys),
     startRowEdit: hooks.startRowEdit,
     getSelectedRowKeys: () => getTableEffectiveSelectedRowKeys(rt),
     deleteRowSelectionsAndPins: (keys: string[], clearAllMatching = false) => {
@@ -802,7 +948,11 @@ export async function commitTableCellChanges(
     setLastFailedEdit: (batch, errorMsg) => {
       rt.lastFailedBatch = batch;
       rt.lastFailedBatchEpoch = batch ? rt.dataEpoch : null;
+      rt.lastOperationRetry = null;
+      rt.lastOperationFocusTarget = batch || errorMsg ? rt.dom?.scrollerEl ?? null : null;
       rt.lastEditError = errorMsg;
+      rt.lastEditErrorRawMessage = false;
+      rt.lastEditOperation = batch || errorMsg ? 'cell-edit' : null;
     },
     findDataRowByKey: (rk) => findTableDataRowByKey(rt, rk),
     recomputeAndRender: () => {
@@ -853,20 +1003,52 @@ export function clearTableEditBanner(rt: TableRuntime): void {
   rt.dom.editBannerEl.innerHTML = '';
 }
 
+function restoreOperationFocus(rt: TableRuntime): void {
+  const target = rt.lastOperationFocusTarget;
+  rt.lastOperationFocusTarget = null;
+  if (
+    target &&
+    target.isConnected &&
+    !(target as HTMLButtonElement).disabled &&
+    typeof target.focus === 'function'
+  ) {
+    target.focus();
+  } else if (rt.dom?.scrollerEl && typeof rt.dom.scrollerEl.focus === 'function') {
+    rt.dom.scrollerEl.focus();
+  }
+}
+
 export function renderTableEditBannerUi(rt: TableRuntime, hooks: TableCoordinatorHooks): void {
-  renderTableEditBanner(rt.dom.editBannerEl, rt.lastEditError, Boolean(rt.lastFailedBatch), rt.messages, {
-    onRetry: () => {
-      rt.dom.scrollerEl.focus();
-      void hooks.retryLastFailedEdit();
+  renderTableEditBanner(
+    rt.dom.editBannerEl,
+    rt.lastEditError,
+    Boolean(rt.lastFailedBatch || rt.lastOperationRetry),
+    rt.messages,
+    {
+      onRetry: () => {
+        if (rt.lastFailedBatch) {
+          restoreOperationFocus(rt);
+          void hooks.retryLastFailedEdit();
+          return;
+        }
+        const retryOp = rt.lastOperationRetry;
+        const retryOpKind = rt.lastEditOperation;
+        rt.lastOperationRetry = null;
+        if (retryOp) {
+          void retryOp().finally(() => {
+            if (!rt.destroyed && !rt.lastEditError && retryOpKind !== 'row-add') {
+              restoreOperationFocus(rt);
+            }
+          });
+        }
+      },
+      onDismiss: () => {
+        restoreOperationFocus(rt);
+        clearTableOperationErrorState(rt, hooks);
+      },
     },
-    onDismiss: () => {
-      rt.lastFailedBatch = null;
-      rt.lastFailedBatchEpoch = null;
-      rt.lastEditError = null;
-      hooks.clearEditBanner();
-      rt.dom.scrollerEl.focus();
-    },
-  });
+    rt.lastEditErrorRawMessage
+  );
 }
 
 export function findAdjacentEditableCellForTable(

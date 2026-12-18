@@ -3,6 +3,7 @@ import type { ResolvedTableMessages } from './messages.js';
 import { createDefaultNewRow } from './row-editing.js';
 import { getTableCellValue, getTableRowKey, makeTableCellKey } from './row-model.js';
 import {
+  classifyTableOperationError,
   reconcileRejectedCommitBatch,
   resolveEffectiveTrackedValue,
   type CellCommitTrack,
@@ -11,6 +12,7 @@ import type {
   TableCellChange,
   TableCellCoords,
   TableColumn,
+  TableOperationError,
   TableOptions,
   TableRow,
 } from './types.js';
@@ -30,6 +32,13 @@ export interface TableRowMutationDeps {
   setCellRange: (anchor: TableCellCoords, focus: TableCellCoords) => void;
   setRowActionStatus: (text: string) => void;
   reportRowMutationError?: (message: string) => void;
+  clearErrorBanner?: () => void;
+  reportOperationError?: (
+    error: TableOperationError,
+    options?: { rawMessage?: boolean; retry?: () => Promise<unknown> }
+  ) => void;
+  retryRowAdd?: (candidate: TableRow) => Promise<unknown>;
+  retryRowDelete?: (keys: string[]) => Promise<unknown>;
   startRowEdit: (rowKey: string) => boolean;
   getSelectedRowKeys: () => string[];
   deleteRowSelectionsAndPins: (keys: string[], clearAllMatching?: boolean) => void;
@@ -58,27 +67,76 @@ export interface TableCellCommitDeps {
   updateSelectionSummary: () => void;
 }
 
+function reportMutationValidationError(
+  deps: TableRowMutationDeps,
+  operation: 'row-add' | 'row-delete',
+  message: string,
+  rowKeys?: string[]
+): void {
+  deps.setRowActionStatus(message);
+  if (deps.reportOperationError) {
+    deps.reportOperationError(
+      { operation, reason: 'validation', message, retryable: false, rowKeys },
+      { rawMessage: true }
+    );
+  } else {
+    deps.reportRowMutationError?.(message);
+  }
+}
+
 /** Appends a local row with optional host confirmation and row-edit activation. */
 export async function executeTableRowAdd(
   row: TableRow | undefined,
   deps: TableRowMutationDeps
 ): Promise<TableRow | null> {
-  if (deps.isDestroyed?.() || deps.hasRemoteModel() || deps.isPivotActive()) return null;
+  if (deps.isDestroyed?.() || deps.isPivotActive()) return null;
+  const messages = deps.getMessages();
+  if (deps.hasRemoteModel()) {
+    reportMutationValidationError(deps, 'row-add', messages.remoteEditingUnsupported);
+    return null;
+  }
   const opts = deps.getOptions();
   const epoch = deps.getDataEpoch?.() ?? 0;
   const nextRow = row ? { ...row } : createDefaultNewRow(deps.getColumns(), opts.rows, opts);
   const candidateKey = getTableRowKey(opts, nextRow, opts.rows.length);
   if (opts.rows.some((r, idx) => getTableRowKey(opts, r, idx) === candidateKey)) {
-    const msg = deps.getMessages().duplicateRowKey(candidateKey);
-    deps.setRowActionStatus(msg);
-    deps.reportRowMutationError?.(msg);
+    reportMutationValidationError(deps, 'row-add', messages.duplicateRowKey(candidateKey), [candidateKey]);
     return null;
   }
   if (opts.onRowAdd) {
     try {
       const allowed = await opts.onRowAdd(nextRow);
-      if (allowed === false) return null;
-    } catch {
+      if (allowed === false) {
+        if (!deps.isDestroyed?.()) {
+          deps.clearErrorBanner?.();
+          deps.setRowActionStatus(messages.rowAddCancelled);
+        }
+        return null;
+      }
+    } catch (err) {
+      if (!deps.isDestroyed?.()) {
+        const classified = classifyTableOperationError(err, 'rejected');
+        const message = messages.rowAddFailed(classified.message || messages.saveRejected);
+        deps.setRowActionStatus(message);
+        if (deps.reportOperationError) {
+          deps.reportOperationError(
+            {
+              operation: 'row-add',
+              reason: classified.reason,
+              message,
+              retryable: classified.retryable,
+              cause: err,
+              rowKeys: [candidateKey],
+            },
+            {
+              rawMessage: true,
+              retry: deps.retryRowAdd ? () => deps.retryRowAdd!(nextRow) : undefined,
+            }
+          );
+        } else {
+          deps.reportRowMutationError?.(message);
+        }
+      }
       return null;
     }
   }
@@ -93,11 +151,10 @@ export async function executeTableRowAdd(
   const latestOpts = deps.getOptions();
   const rowKey = getTableRowKey(latestOpts, nextRow, latestOpts.rows.length);
   if (latestOpts.rows.some((r, idx) => getTableRowKey(latestOpts, r, idx) === rowKey)) {
-    const msg = deps.getMessages().duplicateRowKey(rowKey);
-    deps.setRowActionStatus(msg);
-    deps.reportRowMutationError?.(msg);
+    reportMutationValidationError(deps, 'row-add', messages.duplicateRowKey(rowKey), [rowKey]);
     return null;
   }
+  deps.clearErrorBanner?.();
   const nextRows = [...latestOpts.rows, nextRow];
   if (deps.applyLocalRows) deps.applyLocalRows(nextRows);
   else deps.setRows(nextRows);
@@ -106,7 +163,7 @@ export async function executeTableRowAdd(
   if (firstVisible) {
     deps.setCellRange({ rowKey, columnKey: firstVisible }, { rowKey, columnKey: firstVisible });
   }
-  deps.setRowActionStatus(deps.getMessages().rowAdded);
+  deps.setRowActionStatus(messages.rowAdded);
   if (deps.getOptions().editMode === 'row') {
     deps.startRowEdit(rowKey);
   }
@@ -118,7 +175,12 @@ export async function executeTableRowDelete(
   rowKeys: string[] | undefined,
   deps: TableRowMutationDeps
 ): Promise<number> {
-  if (deps.isDestroyed?.() || deps.hasRemoteModel() || deps.isPivotActive()) return 0;
+  if (deps.isDestroyed?.() || deps.isPivotActive()) return 0;
+  const messages = deps.getMessages();
+  if (deps.hasRemoteModel()) {
+    reportMutationValidationError(deps, 'row-delete', messages.remoteEditingUnsupported);
+    return 0;
+  }
   const keys = rowKeys ?? deps.getSelectedRowKeys();
   if (keys.length === 0) return 0;
   const keySet = new Set(keys);
@@ -137,8 +199,37 @@ export async function executeTableRowDelete(
   if (opts.onRowDelete) {
     try {
       const allowed = await opts.onRowDelete(targetRows, confirmedKeys);
-      if (allowed === false) return 0;
-    } catch {
+      if (allowed === false) {
+        if (!deps.isDestroyed?.()) {
+          deps.clearErrorBanner?.();
+          deps.setRowActionStatus(messages.rowDeleteCancelled);
+        }
+        return 0;
+      }
+    } catch (err) {
+      if (!deps.isDestroyed?.()) {
+        const classified = classifyTableOperationError(err, 'rejected');
+        const message = messages.rowDeleteFailed(classified.message || messages.saveRejected);
+        deps.setRowActionStatus(message);
+        if (deps.reportOperationError) {
+          deps.reportOperationError(
+            {
+              operation: 'row-delete',
+              reason: classified.reason,
+              message,
+              retryable: classified.retryable,
+              cause: err,
+              rowKeys: confirmedKeys,
+            },
+            {
+              rawMessage: true,
+              retry: deps.retryRowDelete ? () => deps.retryRowDelete!(confirmedKeys) : undefined,
+            }
+          );
+        } else {
+          deps.reportRowMutationError?.(message);
+        }
+      }
       return 0;
     }
   }
@@ -163,13 +254,14 @@ export async function executeTableRowDelete(
     }
   });
   if (removedKeys.length === 0) return 0;
+  deps.clearErrorBanner?.();
   const removedKeySet = new Set(removedKeys);
   deps.deleteRowSelectionsAndPins(removedKeys, rowKeys === undefined);
   deps.clearFocusedIfInSet(removedKeySet);
   if (deps.applyLocalRows) deps.applyLocalRows(remaining, removedKeySet);
   else deps.setRows(remaining);
   deps.setRowActionStatus(
-    deps.getMessages().rowsDeleted(deps.formatCount(removedKeys.length))
+    messages.rowsDeleted(deps.formatCount(removedKeys.length))
   );
   deps.emitSelectionChange();
   return removedKeys.length;
@@ -189,6 +281,14 @@ export async function executeTableCellCommitBatch(
     deps.clearEditingCell();
     deps.renderEditBanner();
     initialOptions.onEditError?.(error, changes);
+    initialOptions.onOperationError?.({
+      operation: 'cell-edit',
+      reason: 'validation',
+      message: error.message,
+      retryable: false,
+      cause: error,
+      rowKeys: Array.from(new Set(changes.map((c) => c.rowKey))),
+    });
     return false;
   }
   const commitId = deps.nextCommitSeq();
@@ -211,6 +311,14 @@ export async function executeTableCellCommitBatch(
     deps.clearEditingCell();
     deps.renderEditBanner();
     initialOptions.onEditError?.(error, changes);
+    initialOptions.onOperationError?.({
+      operation: 'cell-edit',
+      reason: 'validation',
+      message: error.message,
+      retryable: false,
+      cause: error,
+      rowKeys: missingKeys,
+    });
     return false;
   }
 
@@ -221,6 +329,14 @@ export async function executeTableCellCommitBatch(
     deps.clearEditingCell();
     deps.renderEditBanner();
     initialOptions.onEditError?.(error, changes);
+    initialOptions.onOperationError?.({
+      operation: 'cell-edit',
+      reason: 'validation',
+      message: error.message,
+      retryable: false,
+      cause: error,
+      rowKeys: [mutatedKey],
+    });
     return false;
   }
 
@@ -281,6 +397,15 @@ export async function executeTableCellCommitBatch(
       deps.recomputeAndRender();
       deps.renderEditBanner();
       liveOptions.onEditError?.(error, changes);
+      const classified = classifyTableOperationError(err, 'rejected');
+      liveOptions.onOperationError?.({
+        operation: 'cell-edit',
+        reason: classified.reason,
+        message: error.message,
+        retryable: classified.retryable,
+        cause: err,
+        rowKeys: Array.from(new Set(changes.map((c) => c.rowKey))),
+      });
       return false;
     }
   }

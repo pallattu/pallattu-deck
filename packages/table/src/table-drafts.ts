@@ -6,10 +6,12 @@ import {
 } from './edit-engine.js';
 import type { ResolvedTableMessages } from './messages.js';
 import { getTableCellValue, getTableRowKey, makeTableCellKey } from './row-model.js';
+import { classifyTableOperationError } from './table-editing-helpers.js';
 import type {
   TableCellChange,
   TableColumn,
   TableDraftCellChange,
+  TableOperationError,
   TableOptions,
   TableRow,
 } from './types.js';
@@ -115,6 +117,7 @@ export async function commitDraftChanges(params: {
   renderDraftBar: () => void;
   renderVisibleRows: () => void;
   getDraftChangesSnapshot: () => TableDraftCellChange[];
+  reportOperationError?: (error: TableOperationError) => void;
 }): Promise<{
   savedRowKeys: string[];
   rejectedRows: Record<string, string>;
@@ -126,8 +129,16 @@ export async function commitDraftChanges(params: {
   }
   const validationErrors = allDrafts.filter((d) => d.validationError !== null).length;
   if (validationErrors > 0) {
-    params.setStatusText(messages.fixValidationErrors(validationErrors));
+    const errText = messages.fixValidationErrors(validationErrors);
+    params.setStatusText(errText);
     params.renderDraftBar();
+    params.reportOperationError?.({
+      operation: 'draft-save',
+      reason: 'validation',
+      message: errText,
+      retryable: false,
+      rowKeys: Array.from(new Set(allDrafts.filter((d) => d.validationError !== null).map((d) => d.rowKey))),
+    });
     return { savedRowKeys: [], rejectedRows: {}, validationErrors };
   }
 
@@ -160,6 +171,13 @@ export async function commitDraftChanges(params: {
     params.renderDraftBar();
     params.renderVisibleRows();
     params.getOptions().onDraftsChange?.(params.getDraftChangesSnapshot());
+    params.reportOperationError?.({
+      operation: 'draft-save',
+      reason: 'validation',
+      message: errMsg,
+      retryable: false,
+      rowKeys: [mutatedKey],
+    });
     return { savedRowKeys: [], rejectedRows, validationErrors: allDrafts.length };
   }
 
@@ -260,11 +278,18 @@ export async function commitDraftChanges(params: {
     const rejectedEntries = Object.entries(rejectedRows);
     if (rejectedEntries.length > 0) {
       const summary = rejectedEntries.map(([rk, msg]) => messages.draftRowError(rk, msg)).join('; ');
-      params.setStatusText(
+      const errText =
         savedRowKeys.length > 0
           ? messages.draftsPartiallySaved(savedRowKeys.length, rejectedEntries.length, summary)
-          : messages.draftRowsFailed(rejectedEntries.length, summary)
-      );
+          : messages.draftRowsFailed(rejectedEntries.length, summary);
+      params.setStatusText(errText);
+      params.reportOperationError?.({
+        operation: 'draft-save',
+        reason: 'rejected',
+        message: errText,
+        retryable: true,
+        rowKeys: rejectedEntries.map(([rk]) => rk),
+      });
     } else if (draftChanges.size > 0) {
       params.setStatusText(null);
     } else {
@@ -279,7 +304,8 @@ export async function commitDraftChanges(params: {
     if (!isCurrentSave()) {
       return { savedRowKeys: [], rejectedRows: {}, validationErrors: 0 };
     }
-    const msg = err instanceof Error ? err.message : String(err);
+    const classified = classifyTableOperationError(err, 'rejected');
+    const msg = classified.message || messages.saveRejected;
     const rejectedRows: Record<string, string> = {};
     for (const draft of allDrafts) {
       const cellKey = makeTableCellKey(draft.rowKey, draft.columnKey);
@@ -292,10 +318,19 @@ export async function commitDraftChanges(params: {
       }
       setOwnStringProp(rejectedRows, draft.rowKey, msg);
     }
-    params.setStatusText(messages.draftSaveError(msg));
+    const errText = messages.draftSaveError(msg);
+    params.setStatusText(errText);
     params.renderDraftBar();
     params.renderVisibleRows();
     params.getOptions().onDraftsChange?.(params.getDraftChangesSnapshot());
+    params.reportOperationError?.({
+      operation: 'draft-save',
+      reason: classified.reason,
+      message: errText,
+      retryable: classified.retryable,
+      cause: err,
+      rowKeys: Array.from(new Set(allDrafts.map((d) => d.rowKey))),
+    });
     return { savedRowKeys: [], rejectedRows, validationErrors: 0 };
   } finally {
     if (!params.getActiveSaveId || params.getActiveSaveId() === saveId) {

@@ -15,6 +15,7 @@ export interface TableKeyboardContext {
   getDisplayRowKey?: (row: TableRow, fallbackIndex: number) => string;
   getVisibleColumns: () => TableColumn[];
   copySelectionToTsv: (includeHeaders?: boolean) => string;
+  writeClipboardText?: (text: string, focusTarget?: HTMLElement | null) => Promise<boolean>;
   pasteTsv: (text: string) => Promise<unknown>;
   clearSelectedCells?: () => Promise<boolean>;
   undoEdit: () => Promise<boolean>;
@@ -114,8 +115,12 @@ export function handleTableKeyDown(event: KeyboardEvent, ctx: TableKeyboardConte
   }
   if (mod && event.key.toLowerCase() === 'c' && ctx.activeCell) {
     const tsv = ctx.copySelectionToTsv(event.shiftKey);
-    if (tsv && typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
-      void navigator.clipboard.writeText(tsv).catch(() => {});
+    if (tsv) {
+      if (ctx.writeClipboardText) {
+        void ctx.writeClipboardText(tsv, ctx.scrollerEl);
+      } else if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
+        void navigator.clipboard.writeText(tsv).catch(() => {});
+      }
     }
     return;
   }

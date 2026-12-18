@@ -336,6 +336,10 @@ export function renderTableControls(
     deleteSelectedBtn.addEventListener('click', callbacks.onDeleteSelectedRows);
     right.append(deleteSelectedBtn);
   }
+  if (!options.rowActions && (options.allowRowAdd || options.allowRowDelete) && !state.hasRemoteModel) {
+    state.rowActionStatus.style.cssText = 'position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)';
+    right.append(state.rowActionStatus);
+  }
 
   if (showExport) {
     const btn = document.createElement('button');

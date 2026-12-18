@@ -483,6 +483,32 @@ export interface TableSelectionDescriptor {
   selectionScope?: 'allMatching' | 'loaded';
 }
 
+export type TableOperationKind =
+  | 'row-add'
+  | 'row-delete'
+  | 'clipboard-copy'
+  | 'cell-edit'
+  | 'row-edit'
+  | 'draft-save'
+  | 'state-restore';
+
+export type TableOperationFailureReason =
+  | 'cancelled'
+  | 'validation'
+  | 'clipboard-denied'
+  | 'network'
+  | 'rejected'
+  | 'unknown';
+
+export interface TableOperationError {
+  operation: TableOperationKind;
+  reason: TableOperationFailureReason;
+  message: string;
+  retryable: boolean;
+  cause?: unknown;
+  rowKeys?: string[];
+}
+
 export type TablePivotAggFunc = 'sum' | 'avg' | 'min' | 'max' | 'count' | 'countDistinct';
 
 export interface TablePivotValueConfig {
@@ -788,6 +814,8 @@ export interface TableOptions {
   onDraftsChange?: (drafts: TableDraftCellChange[]) => void;
   onCellEdit?: (changes: TableCellChange[]) => void;
   onEditError?: (error: Error, changes: TableCellChange[]) => void;
+  /** Structured failure notification for rejected/failed add, delete, edit, save, or clipboard operations. */
+  onOperationError?: (error: TableOperationError) => void;
   onCellSelectionChange?: (summary: TableSelectionSummary, range: TableCellCoords[]) => void;
   onPivotChange?: (pivot: TablePivotConfig | null) => void;
   onExplainSubtotal?: (ctx: {

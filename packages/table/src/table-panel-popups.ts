@@ -310,6 +310,7 @@ export function openTableCellContextMenu(
     isDetailExpanded: boolean;
     onSetColumnFilter: (key: string, filter: TableColumnFilter | null) => void;
     onToggleRowDetail: (rk: string) => void;
+    onCopyText?: (text: string) => Promise<boolean> | void;
     onClosed: () => void;
   }
 ): (() => void) | null {
@@ -318,6 +319,7 @@ export function openTableCellContextMenu(
     isDetailExpanded: deps.isDetailExpanded,
     onSetColumnFilter: deps.onSetColumnFilter,
     onToggleRowDetail: deps.onToggleRowDetail,
+    onCopyText: deps.onCopyText,
     onClosed: deps.onClosed,
   });
   return opened ? opened.close : null;

@@ -5,6 +5,7 @@ import type {
   TableDensity,
   TableDirection,
   TableDraftCellChange,
+  TableOperationError,
   TableOptions,
   TableRow,
   TableSelectionDescriptor,
@@ -338,6 +339,7 @@ export class TableElement extends BaseElement {
     const userOnSelectionDescriptorChange = base.onSelectionDescriptorChange;
     const userOnCellEdit = base.onCellEdit;
     const userOnDraftsChange = base.onDraftsChange;
+    const userOnOperationError = base.onOperationError;
     const userOnRowClick = base.onRowClick;
 
     return {
@@ -398,6 +400,10 @@ export class TableElement extends BaseElement {
       onDraftsChange: (drafts: TableDraftCellChange[]) => {
         userOnDraftsChange?.(drafts);
         this.emitCustomEvent('pt-drafts-change', { drafts });
+      },
+      onOperationError: (error: TableOperationError) => {
+        userOnOperationError?.(error);
+        this.emitCustomEvent('pt-operation-error', { error });
       },
       onRowClick: (row: TableRow, index: number) => {
         userOnRowClick?.(row, index);

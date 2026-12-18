@@ -30,6 +30,7 @@ import {
   startTableCellEdit,
   startTableRowEdit,
   undoTableEdit,
+  writeTableClipboardText,
 } from './table-editing-coordinator.js';
 import {
   buildTablePrintHtmlForScope,
@@ -300,6 +301,8 @@ export class Table {
       renderEditBanner: () => renderTableEditBannerUi(this.rt, this.hooks),
       clearEditBanner: () => clearTableEditBanner(this.rt),
       renderDraftBar: () => renderTableDraftBarUi(this.rt, this.hooks),
+      writeClipboardText: (text, focusTarget) =>
+        writeTableClipboardText(this.rt, this.hooks, text, focusTarget),
       renderPinnedRecords: () => renderTablePinnedRecordsUi(this.rt),
       syncPanels: () => syncTablePanelsUi(this.rt, this.hooks),
       syncPivotPanel: () => syncTablePivotPanel(this.rt, this.hooks),
@@ -707,7 +710,11 @@ export class Table {
     this.rt.savingDrafts = false;
     this.rt.lastFailedBatch = null;
     this.rt.lastFailedBatchEpoch = null;
+    this.rt.lastOperationRetry = null;
+    this.rt.lastOperationFocusTarget = null;
     this.rt.lastEditError = null;
+    this.rt.lastEditErrorRawMessage = false;
+    this.rt.lastEditOperation = null;
     this.rt.cellCommitTracks.clear();
     this.rt.remoteModel?.destroy();
     this.rt.remoteModel = null;
