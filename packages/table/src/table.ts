@@ -733,7 +733,7 @@ export class Table {
   findNext(): boolean { return stepTableFind(this.rt, this.hooks, 1); }
   findPrevious(): boolean { return stepTableFind(this.rt, this.hooks, -1); }
   getFindState(): { query: string; matchCount: number; activeIndex: number } {
-    if (this.rt.findQuery && this.rt.findDirty) recomputeTableFindMatches(this.rt, this.hooks, false);
+    if (this.rt.findQuery && this.rt.findDirty) recomputeTableFindMatches(this.rt, this.hooks, true);
     return { query: this.rt.findQuery, matchCount: this.rt.findMatches.length, activeIndex: this.rt.findIndex };
   }
 

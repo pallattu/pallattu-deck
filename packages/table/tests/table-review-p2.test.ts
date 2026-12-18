@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest';
+import { resolveTableMessages } from '../src/messages.js';
 import { PIVOT_KEY_FIELD } from '../src/pivot-engine.js';
 import { startTableCellEdit, startTableRowEdit } from '../src/table-editing-coordinator.js';
+import { formatTableFindAnnouncement } from '../src/table-find.js';
 import { handleTableKeyDown, handleTablePaste, type TableKeyboardContext } from '../src/table-keyboard.js';
 import type { TableCoordinatorHooks, TableRuntime } from '../src/table-runtime.js';
-import { goToTableFindMatch } from '../src/table-selection-find-coordinator.js';
+import { goToTableFindMatch, recomputeTableFindMatches } from '../src/table-selection-find-coordinator.js';
 import { ensureTableColumnVisible, focusTableDisplayIndex } from '../src/table-view-coordinator.js';
 
 describe('Table review P2 regressions', () => {
@@ -328,5 +330,81 @@ describe('Table review P2 regressions', () => {
     expect(headerRendered).toBe(1);
     expect(bodyRendered).toBe(1);
     expect(statusUpdated).toBe(1);
+  });
+
+  it('TB42: recomputeTableFindMatches clamps index, announces status changes, and avoids "0 of N"', () => {
+    const messages = resolveTableMessages('en-US');
+    expect(formatTableFindAnnouncement('gamma', 3, -1, messages, String)).toBe('1 of 3');
+
+    const columns = [{ key: 'name', label: 'Name' }];
+    const rAlpha = { id: '1', name: 'Alpha item' };
+    const rGamma1 = { id: '2', name: 'Gamma one' };
+    const rGamma2 = { id: '3', name: 'Gamma two' };
+    const rGamma3 = { id: '4', name: 'Gamma three' };
+
+    const findStatusEl = { textContent: '' } as unknown as HTMLElement;
+    const rt = {
+      options: { rows: [rAlpha, rGamma1, rGamma2, rGamma3], rowKey: 'id', columns },
+      columns,
+      columnOrder: ['name'],
+      hiddenColumns: new Set<string>(),
+      collapsedColumnGroups: new Set<string>(),
+      pinnedColumns: new Map(),
+      displayRows: [
+        { kind: 'data', row: rGamma1, dataIndex: 1 },
+        { kind: 'data', row: rGamma2, dataIndex: 2 },
+        { kind: 'data', row: rGamma3, dataIndex: 3 },
+      ],
+      findQuery: 'gamma',
+      findMatches: [
+        { rowKey: '2', columnKey: 'name', displayIndex: 0 },
+        { rowKey: '3', columnKey: 'name', displayIndex: 1 },
+        { rowKey: '4', columnKey: 'name', displayIndex: 2 },
+      ],
+      findIndex: 2,
+      findDirty: true,
+      findStatusEl,
+      pivotConfig: null,
+      pivotResult: null,
+      remoteModel: null,
+    } as unknown as TableRuntime;
+
+    let announcements = 0;
+    const hooks = {
+      updateFindStatus: () => {
+        announcements += 1;
+        findStatusEl.textContent = formatTableFindAnnouncement(
+          rt.findQuery,
+          rt.findMatches.length,
+          rt.findIndex,
+          messages,
+          String
+        );
+      },
+    } as unknown as TableCoordinatorHooks;
+
+    // Remove the previously active 3rd match -> index clamps to 1 ('2 of 2'), never -1 ('0 of 2')
+    rt.displayRows = [
+      { kind: 'data', row: rGamma1, dataIndex: 1 },
+      { kind: 'data', row: rGamma2, dataIndex: 2 },
+    ];
+    recomputeTableFindMatches(rt, hooks, true);
+    expect(rt.findIndex).toBe(1);
+    expect(findStatusEl.textContent).toBe('2 of 2');
+    expect(announcements).toBe(1);
+
+    // Filter down to only Alpha -> 0 matches and 'No matches'
+    rt.displayRows = [{ kind: 'data', row: rAlpha, dataIndex: 0 }];
+    rt.findDirty = true;
+    recomputeTableFindMatches(rt, hooks, true);
+    expect(rt.findIndex).toBe(-1);
+    expect(findStatusEl.textContent).toBe(messages.findNoMatches);
+
+    // Reintroduce Gamma -> activeIndex resets cleanly to 0 ('1 of 1')
+    rt.displayRows = [{ kind: 'data', row: rGamma1, dataIndex: 1 }];
+    rt.findDirty = true;
+    recomputeTableFindMatches(rt, hooks, true);
+    expect(rt.findIndex).toBe(0);
+    expect(findStatusEl.textContent).toBe('1 of 1');
   });
 });

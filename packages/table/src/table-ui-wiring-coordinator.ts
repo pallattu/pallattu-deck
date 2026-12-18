@@ -381,7 +381,7 @@ export function renderTableVisibleRowsUi(rt: TableRuntime, hooks: TableCoordinat
   const visibleCols = getTableVisibleColumns(rt);
   const pins = getTableLayoutPins(rt);
   const selectedCellKeys = new Set(hooks.getSelectedCellRange().map((c) => `${c.rowKey}::${c.columnKey}`));
-  if (rt.findQuery && rt.findDirty) hooks.recomputeFindMatches(false);
+  if (rt.findQuery && rt.findDirty) hooks.recomputeFindMatches(true);
 
   renderTableBodySection({
     getOptions: () => rt.options,

@@ -225,6 +225,7 @@ export function setTableColumnFilter(
 export function setTableColumnOrder(rt: TableRuntime, hooks: TableCoordinatorHooks, order: string[]): void {
   const merged = mergeColumnOrderKeys(rt.columns, order);
   rt.columnOrder = enforceColumnLocksOnOrder(rt.columns, merged, rt.columnOrder);
+  rt.findDirty = true;
   hooks.buildControls();
   hooks.renderHeader();
   hooks.renderVisibleRows();
@@ -414,6 +415,7 @@ export function setTableColumnPin(
   else rt.pinnedColumns.delete(key);
   recomputeTableFlexWidths(rt);
   reconcileTableCellSelection(rt, hooks);
+  rt.findDirty = true;
   hooks.buildControls();
   hooks.renderHeader();
   hooks.renderVisibleRows();
@@ -443,6 +445,7 @@ export function setTableColumnGroupCollapsed(
   else rt.collapsedColumnGroups.delete(groupId);
   recomputeTableFlexWidths(rt);
   reconcileTableCellSelection(rt, hooks);
+  rt.findDirty = true;
   rt.dom.spacerEl.style.minWidth = Math.max(getTableTotalWidth(rt), rt.dom.scrollerEl.clientWidth) + 'px';
   hooks.buildControls();
   hooks.rebuildRowLayout();

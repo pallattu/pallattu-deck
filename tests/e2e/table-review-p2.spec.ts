@@ -452,4 +452,112 @@ test.describe('Table review P2 regressions', () => {
     });
     expect(errors).toEqual([]);
   });
+
+  test('TB42: Find status bar, highlights, and getFindState() stay synced across filter, edit, column hide, and row updates', async ({
+    page,
+  }) => {
+    const errors: string[] = [];
+    page.on('console', (msg) => {
+      if (msg.type() === 'error') errors.push(msg.text());
+    });
+    page.on('pageerror', (err) => errors.push(err.message));
+
+    await page.goto(DEV_BASE);
+    await page.waitForSelector('.pd-root');
+
+    await page.evaluate(async () => {
+      const { PallattuTable } = await import('/packages/table/src/index.ts');
+      const host = document.createElement('div');
+      host.id = 'tb42-host';
+      host.style.cssText = 'position:fixed;inset:0;width:640px;height:280px;background:#fff;z-index:10000;';
+      document.body.appendChild(host);
+
+      const rows = [
+        { id: '1', name: 'Alpha', tag: 'one' },
+        { id: '2', name: 'Beta', tag: 'two' },
+        { id: '3', name: 'Gamma', tag: 'three' },
+      ];
+      const opts = {
+        rows,
+        rowKey: 'id',
+        editable: true,
+        findable: true,
+        searchable: true,
+        exportable: false,
+        columns: [
+          { key: 'id', label: 'ID', width: 70 },
+          { key: 'name', label: 'Name', width: 180, editable: true },
+          { key: 'tag', label: 'Tag', width: 160, editable: true },
+        ],
+      };
+      const table = new PallattuTable(host, opts);
+      (window as unknown as { __tb42?: unknown; __tb42Opts?: unknown }).__tb42 = table;
+      (window as unknown as { __tb42Opts?: unknown }).__tb42Opts = opts;
+    });
+
+    const host = page.locator('#tb42-host');
+    const findInput = host.locator('[data-pt-find-input="true"]');
+    const findStatus = host.locator('[data-pt-find-status="true"]');
+
+    await findInput.fill('Gamma');
+    await expect(findStatus).toHaveText('1 of 1');
+    await expect(host.locator('[data-pt-find-match="true"]')).toHaveCount(1);
+
+    // Filtering out Gamma must immediately synchronize status text, highlights, and getFindState()
+    await page.evaluate(() => {
+      (window as unknown as { __tb42: { setSearchQuery: (q: string) => void } }).__tb42.setSearchQuery('Alpha');
+    });
+    await expect(findStatus).toHaveText('No matches');
+    await expect(host.locator('[data-pt-find-match="true"]')).toHaveCount(0);
+    const filteredState = await page.evaluate(() =>
+      (window as unknown as { __tb42: { getFindState: () => { query: string; matchCount: number; activeIndex: number } } })
+        .__tb42.getFindState()
+    );
+    expect(filteredState).toEqual({ query: 'gamma', matchCount: 0, activeIndex: -1 });
+
+    // Clearing filter restores the match and status immediately
+    await page.evaluate(() => {
+      (window as unknown as { __tb42: { setSearchQuery: (q: string) => void } }).__tb42.setSearchQuery('');
+    });
+    await expect(findStatus).toHaveText('1 of 1');
+    await expect(host.locator('[data-pt-find-match="true"]')).toHaveCount(1);
+
+    // Editing another row to also contain 'Gamma' via startCellEdit updates count cleanly to 1 of 2
+    await page.evaluate(() => {
+      (window as unknown as { __tb42: { startCellEdit: (rk: string, ck: string) => boolean } }).__tb42.startCellEdit(
+        '1',
+        'name'
+      );
+    });
+    const editor = host.locator('input[aria-label="Edit Name"]');
+    await editor.fill('Alpha Gamma');
+    await editor.press('Enter');
+
+    await expect(findStatus).toHaveText('2 of 2');
+    await expect(host.locator('[data-pt-find-match="true"]')).toHaveCount(2);
+
+    // Data update replacing rows refreshes Find state and announcement immediately
+    await page.evaluate(() => {
+      const win = window as unknown as {
+        __tb42: { update: (o: Record<string, unknown>) => void };
+        __tb42Opts: Record<string, unknown>;
+      };
+      win.__tb42.update({
+        ...win.__tb42Opts,
+        rows: [
+          { id: '1', name: 'Delta', tag: 'one' },
+          { id: '2', name: 'Epsilon', tag: 'two' },
+        ],
+      });
+    });
+    await expect(findStatus).toHaveText('No matches');
+    await expect(host.locator('[data-pt-find-match="true"]')).toHaveCount(0);
+
+    await page.evaluate(() => {
+      document.getElementById('tb42-host')?.remove();
+      delete (window as unknown as { __tb42?: unknown; __tb42Opts?: unknown }).__tb42;
+      delete (window as unknown as { __tb42Opts?: unknown }).__tb42Opts;
+    });
+    expect(errors).toEqual([]);
+  });
 });

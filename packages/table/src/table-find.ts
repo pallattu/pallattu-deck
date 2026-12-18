@@ -48,7 +48,8 @@ export function formatTableFindAnnouncement(
 ): string {
   if (!findQuery) return '';
   if (matchCount === 0) return messages.findNoMatches;
-  return messages.findPosition(formatCount(activeIndex + 1), formatCount(matchCount));
+  const displayIndex = activeIndex >= 0 ? Math.min(matchCount, activeIndex + 1) : 1;
+  return messages.findPosition(formatCount(displayIndex), formatCount(matchCount));
 }
 
 /** Syncs the Find status DOM node with the current match summary. */

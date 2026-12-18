@@ -1020,11 +1020,17 @@ export function stepTableFind(rt: TableRuntime, hooks: TableCoordinatorHooks, de
 
 export function recomputeTableFindMatches(rt: TableRuntime, hooks: TableCoordinatorHooks, announce: boolean): void {
   rt.findDirty = false;
-  const prev = rt.findMatches[rt.findIndex];
+  const prevIndex = rt.findIndex;
+  const prev = prevIndex >= 0 ? rt.findMatches[prevIndex] : undefined;
   rt.findMatches = computeTableFindMatches(rt.findQuery, rt.displayRows, getTableVisibleColumns(rt), rt.options);
-  rt.findIndex = prev
-    ? rt.findMatches.findIndex((m) => m.rowKey === prev.rowKey && m.columnKey === prev.columnKey)
-    : -1;
+  if (rt.findMatches.length === 0) {
+    rt.findIndex = -1;
+  } else if (prev) {
+    const matchedIdx = rt.findMatches.findIndex((m) => m.rowKey === prev.rowKey && m.columnKey === prev.columnKey);
+    rt.findIndex = matchedIdx >= 0 ? matchedIdx : Math.min(Math.max(0, prevIndex), rt.findMatches.length - 1);
+  } else {
+    rt.findIndex = 0;
+  }
   if (announce) hooks.updateFindStatus();
 }
 
