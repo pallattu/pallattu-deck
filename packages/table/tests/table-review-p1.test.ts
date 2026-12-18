@@ -41,6 +41,7 @@ import {
   retryLastFailedTableEdit,
   undoTableEdit,
 } from '../src/table-editing-coordinator.js';
+import { applyTableStatePatch } from '../src/table-state-columns-coordinator.js';
 import type { TableCoordinatorHooks, TableRuntime } from '../src/table-runtime.js';
 import type { TableColumn, TableDraftCellChange, TableOptions, TableRow } from '../src/types.js';
 
@@ -1888,5 +1889,90 @@ describe('@pallattu/table review P1 helpers', () => {
     });
     expect(overlapRes.changes).toEqual([]);
     expect(overlapRes.rejected).toHaveLength(1);
+  });
+
+  it('TB29 resets allMatching selection on setState query changes while preserving it on sort and explicit restore', () => {
+    const rows: TableRow[] = [
+      { id: '1', name: 'Alpha' },
+      { id: '2', name: 'Beta' },
+      { id: '3', name: 'Gamma' },
+    ];
+    let selectionChangeCount = 0;
+    let stateChangeCount = 0;
+    const rt = {
+      options: { rows, rowKey: 'id', selectable: true },
+      columns: [{ key: 'id', label: 'ID' }, { key: 'name', label: 'Name' }],
+      calculatedColumns: [],
+      conditionalFormats: [],
+      pinnedRowKeys: new Set<string>(),
+      rowOrder: [],
+      filterExpression: null,
+      sorts: [],
+      searchQuery: 'alpha',
+      columnFilterValues: new Map(),
+      columnOrder: ['id', 'name'],
+      columnWidths: new Map(),
+      hiddenColumns: new Set<string>(),
+      pinnedColumns: new Map(),
+      selectedRowKeys: new Set<string>(),
+      selectionMode: 'allMatching',
+      excludedRowKeys: new Set<string>(),
+      lastSelectedRowKey: null,
+      focusedRowKey: null,
+      collapsedGroups: new Set<string>(),
+      collapsedColumnGroups: new Set<string>(),
+      groupBy: undefined,
+      pivotConfig: null,
+      pivotResult: null,
+      remoteModel: null,
+      processedRows: [rows[0]!],
+    } as unknown as TableRuntime;
+
+    const hooks = {
+      resolveColumns: () => {},
+      syncColumnOrderWithColumns: () => {},
+      emitSelectionChange: () => { selectionChangeCount += 1; },
+      emitStateChange: () => { stateChangeCount += 1; },
+    } as unknown as TableCoordinatorHooks;
+
+    // 1. Sort-only patch preserves allMatching
+    const resetOnSort = applyTableStatePatch(rt, hooks, { sorts: [{ key: 'name', direction: 'desc' }] }, true);
+    expect(resetOnSort).toBe(false);
+    expect(rt.selectionMode).toBe('allMatching');
+    expect(selectionChangeCount).toBe(0);
+    expect(stateChangeCount).toBe(1);
+
+    // 2. Clearing searchQuery resets allMatching back to explicit
+    const resetOnSearch = applyTableStatePatch(rt, hooks, { searchQuery: '' }, true);
+    expect(resetOnSearch).toBe(true);
+    expect(rt.selectionMode).toBe('explicit');
+    expect(rt.selectedRowKeys.size).toBe(0);
+    expect(rt.excludedRowKeys.size).toBe(0);
+    expect(selectionChangeCount).toBe(1);
+
+    // 3. Re-enter allMatching on columnFilter and verify clearing columnFilters resets it
+    rt.columnFilterValues = new Map([['name', 'Alpha']]);
+    rt.selectionMode = 'allMatching';
+    expect(applyTableStatePatch(rt, hooks, { columnFilters: {} }, true)).toBe(true);
+    expect(rt.selectionMode).toBe('explicit');
+
+    // 4. FilterExpression change resets allMatching
+    rt.filterExpression = { join: 'and', conditions: [{ field: 'name', operator: 'equals', value: 'Alpha' }] };
+    rt.selectionMode = 'allMatching';
+    expect(applyTableStatePatch(rt, hooks, { filterExpression: null }, true)).toBe(true);
+    expect(rt.selectionMode).toBe('explicit');
+
+    // 5. Explicit selection restoration in the same patch honors selectionMode/excludedRowKeys
+    rt.searchQuery = 'alpha';
+    rt.selectionMode = 'allMatching';
+    const restored = applyTableStatePatch(
+      rt,
+      hooks,
+      { searchQuery: '', selectionMode: 'allMatching', excludedRowKeys: ['2'] },
+      true
+    );
+    expect(restored).toBe(false);
+    expect(rt.selectionMode).toBe('allMatching');
+    expect([...rt.excludedRowKeys]).toEqual(['2']);
   });
 });

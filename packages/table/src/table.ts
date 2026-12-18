@@ -502,12 +502,14 @@ export class Table {
   setPivotConfig(config: TablePivotConfig | null): void { setTablePivotConfig(this.rt, this.hooks, config); }
 
   setState(patch: Partial<TableState>): void {
-    applyTableStatePatch(this.rt, this.hooks, patch, true);
+    const selectionReset = applyTableStatePatch(this.rt, this.hooks, patch, false);
     this.hooks.buildControls();
     this.hooks.recomputeRows();
     this.hooks.renderHeader();
     this.hooks.renderVisibleRows();
     this.hooks.renderTotalsRow();
+    if (selectionReset) this.hooks.emitSelectionChange();
+    this.hooks.emitStateChange();
   }
 
   getCalculatedColumns(): TableCalculatedColumn[] { return structuredClone(this.rt.calculatedColumns); }

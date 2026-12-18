@@ -3222,4 +3222,98 @@ test.describe('Table review P1 regressions', () => {
     expect(result.vAfterOverlap).toEqual([10, 20, 30, 40, 50]);
     expect(errors).toEqual([]);
   });
+
+  test('TB29: setState query changes reset allMatching selection while sort preserves it and explicit restore works', async ({
+    page,
+  }) => {
+    const errors: string[] = [];
+    page.on('pageerror', (e) => errors.push(e.message));
+    page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
+
+    await page.goto(DEV_BASE);
+    await page.waitForSelector('.pd-root');
+
+    const result = await page.evaluate(async () => {
+      const { PallattuTable } = await import('/packages/table/src/index.ts');
+      const host = document.createElement('div');
+      host.style.cssText = 'position:fixed;inset:0;height:360px;background:#fff;z-index:10000;';
+      document.body.appendChild(host);
+
+      const selectionEvents: number[] = [];
+      const descriptors: Array<{ mode: string; selectedCount: number; totalMatchingRows: number; excludedRowKeys: string[] }> = [];
+      const table = new PallattuTable(host, {
+        rows: [
+          { id: '1', name: 'Alpha', dept: 'Eng' },
+          { id: '2', name: 'Beta', dept: 'Sales' },
+          { id: '3', name: 'Gamma', dept: 'Eng' },
+        ],
+        rowKey: 'id',
+        selectable: true,
+        searchable: true,
+        onSelectionChange: (rows) => selectionEvents.push(rows.length),
+        onSelectionDescriptorChange: (d) =>
+          descriptors.push({
+            mode: d.mode,
+            selectedCount: d.selectedCount,
+            totalMatchingRows: d.totalMatchingRows,
+            excludedRowKeys: d.excludedRowKeys,
+          }),
+        columns: [
+          { key: 'id', label: 'ID', width: 70 },
+          { key: 'name', label: 'Name', width: 120, sortable: true },
+          { key: 'dept', label: 'Dept', width: 120 },
+        ],
+      });
+
+      // Filter to Alpha, select all matching (1 row)
+      table.setSearchQuery('Alpha');
+      table.selectAllMatching();
+      const countMatched = table.getSelectedCount();
+
+      // Sort via setState -> keeps allMatching selection
+      table.setState({ sorts: [{ key: 'name', direction: 'desc' }] });
+      const descAfterSort = table.getSelectionDescriptor();
+
+      // Clear searchQuery via setState -> resets allMatching (does NOT silently grow to 3)
+      table.setState({ searchQuery: '' });
+      const descAfterClearSearch = table.getSelectionDescriptor();
+      const countAfterClearSearch = table.getSelectedCount();
+
+      // Re-filter via columnFilters, selectAllMatching, then clear columnFilters via setState -> resets
+      table.setColumnFilter('dept', 'Eng');
+      table.selectAllMatching();
+      table.setState({ columnFilters: {} });
+      const countAfterClearColFilter = table.getSelectedCount();
+
+      // Explicit selection restoration alongside searchQuery reset is honored
+      table.setState({ searchQuery: 'Alpha', selectionMode: 'allMatching' });
+      table.setState({ searchQuery: '', selectionMode: 'allMatching', excludedRowKeys: ['2'] });
+      const descAfterRestore = table.getSelectionDescriptor();
+
+      table.destroy();
+      host.remove();
+      return {
+        countMatched,
+        descAfterSort,
+        descAfterClearSearch,
+        countAfterClearSearch,
+        countAfterClearColFilter,
+        descAfterRestore,
+        selectionEvents,
+        descriptors,
+      };
+    });
+
+    expect(result.countMatched).toBe(1);
+    expect(result.descAfterSort.mode).toBe('allMatching');
+    expect(result.descAfterSort.selectedCount).toBe(1);
+    expect(result.descAfterClearSearch.mode).toBe('explicit');
+    expect(result.descAfterClearSearch.totalMatchingRows).toBe(3);
+    expect(result.countAfterClearSearch).toBe(0);
+    expect(result.countAfterClearColFilter).toBe(0);
+    expect(result.descAfterRestore.mode).toBe('allMatching');
+    expect(result.descAfterRestore.selectedCount).toBe(2);
+    expect(result.descAfterRestore.excludedRowKeys).toEqual(['2']);
+    expect(errors).toEqual([]);
+  });
 });

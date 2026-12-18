@@ -456,12 +456,20 @@ export function setTableColumnGroupCollapsed(
   hooks.emitStateChange();
 }
 
+function serializeColumnFilters(filters: Map<string, TableColumnFilter>): string {
+  return JSON.stringify([...filters.entries()].sort(([a], [b]) => a.localeCompare(b)));
+}
+
 export function applyTableStatePatch(
   rt: TableRuntime,
   hooks: TableCoordinatorHooks,
   patch: Partial<TableState>,
   notify: boolean
-): void {
+): boolean {
+  const prevSearch = rt.searchQuery;
+  const prevFilters = serializeColumnFilters(rt.columnFilterValues);
+  const prevExpr = JSON.stringify(rt.filterExpression ?? null);
+
   if (Array.isArray(patch.calculatedColumns)) {
     rt.calculatedColumns = structuredClone(patch.calculatedColumns);
     hooks.resolveColumns();
@@ -481,6 +489,23 @@ export function applyTableStatePatch(
   if (patch.columnWidths) rt.columnWidths = new Map(Object.entries(patch.columnWidths));
   if (patch.hiddenColumns) rt.hiddenColumns = new Set(patch.hiddenColumns);
   if (patch.pinnedColumns) rt.pinnedColumns = new Map(Object.entries(patch.pinnedColumns));
+
+  const queryChanged =
+    rt.searchQuery !== prevSearch ||
+    serializeColumnFilters(rt.columnFilterValues) !== prevFilters ||
+    JSON.stringify(rt.filterExpression ?? null) !== prevExpr;
+  const patchRestoresSelection =
+    patch.selectionMode !== undefined ||
+    patch.selectedRowKeys !== undefined ||
+    patch.excludedRowKeys !== undefined;
+  let resetAllMatching = false;
+  if (queryChanged && rt.selectionMode === 'allMatching' && !patchRestoresSelection) {
+    rt.selectionMode = 'explicit';
+    rt.selectedRowKeys.clear();
+    rt.excludedRowKeys.clear();
+    resetAllMatching = true;
+  }
+
   if (patch.selectedRowKeys) rt.selectedRowKeys = new Set(patch.selectedRowKeys);
   if (patch.selectionMode !== undefined) rt.selectionMode = patch.selectionMode;
   else if (patch.selectedRowKeys) rt.selectionMode = 'explicit';
@@ -495,7 +520,9 @@ export function applyTableStatePatch(
     rt.pivotConfig = patch.pivot ? normalizePivotConfig(patch.pivot) : null;
     if (!rt.pivotConfig?.enabled) rt.pivotResult = null;
   }
+  if (notify && resetAllMatching) hooks.emitSelectionChange();
   if (notify) hooks.emitStateChange();
+  return resetAllMatching;
 }
 
 export function resolveTableColumnsState(rt: TableRuntime): void {
