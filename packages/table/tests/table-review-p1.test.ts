@@ -2357,4 +2357,87 @@ describe('@pallattu/table review P1 helpers', () => {
     expect(selectedSheet).toMatch(/<c r="E4" t="n" s="\d+"><v>2<\/v><\/c>/);
     expect(selectedSheet).toContain('<is><t>Total (2)</t></is>');
   });
+
+  it('TB35: matches pivot export rows to pivot columns across filtered, selected, and all scopes in CSV, XLSX, and print HTML', () => {
+    const messages = resolveTableMessages();
+    const readSheet1Xml = (bytes: Uint8Array): string => {
+      const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+      const decoder = new TextDecoder();
+      let pos = 0;
+      while (pos + 30 <= bytes.length) {
+        if (view.getUint32(pos, true) !== 0x04034b50) break;
+        const size = view.getUint32(pos + 22, true);
+        const nameLen = view.getUint16(pos + 26, true);
+        const extraLen = view.getUint16(pos + 28, true);
+        const name = decoder.decode(bytes.subarray(pos + 30, pos + 30 + nameLen));
+        const start = pos + 30 + nameLen + extraLen;
+        if (name === 'xl/worksheets/sheet1.xml') {
+          return decoder.decode(bytes.subarray(start, start + size));
+        }
+        pos = start + size;
+      }
+      throw new Error('sheet1.xml missing');
+    };
+
+    const sourceCols: TableColumn[] = [
+      { key: 'region', label: 'Region' },
+      { key: 'quarter', label: 'Quarter' },
+      { key: 'revenue', label: 'Revenue' },
+    ];
+    const allRows: TableRow[] = [
+      { region: 'North', quarter: 'Q1', revenue: 100 },
+      { region: 'South', quarter: 'Q2', revenue: 250 },
+    ];
+    const filteredSource = [allRows[0]!]; // Filter: North / Q1 only
+    const pivotConfig = {
+      enabled: true,
+      rowFields: ['region'],
+      columnFields: ['quarter'],
+      values: [{ field: 'revenue', aggFunc: 'sum' as const }],
+      showRowTotals: true,
+      showGrandTotals: true,
+    };
+
+    const filteredPivot = computeTablePivot(filteredSource, sourceCols, pivotConfig, [], messages);
+    const unfilteredPivot = computeTablePivot(allRows, sourceCols, pivotConfig, [], messages);
+
+    const ctx: TableExportContext = {
+      getOptions: () => ({ rows: allRows, columns: sourceCols }),
+      getMessages: () => messages,
+      getVisibleColumns: () => filteredPivot.columns,
+      getSelectedRows: () => [filteredPivot.rows[0]!],
+      getProcessedRows: () => filteredPivot.rows,
+      isPivotActive: () => true,
+      getPivotResult: () => filteredPivot,
+      getPivotConfig: () => pivotConfig,
+      getFilteredSourceRows: () => filteredSource,
+      getSourceColumns: () => sourceCols,
+      computeUnfilteredPivot: () => unfilteredPivot,
+    };
+
+    // scope: 'all' exports unfiltered pivot matching unfiltered pivot columns (both North Q1=100 and South Q2=250)
+    const allCsv = exportTableCsv(ctx, { scope: 'all' });
+    expect(allCsv).toContain('Region,Revenue (Sum),Revenue (Sum),Revenue (Sum)');
+    expect(allCsv).toContain('North,100,,100');
+    expect(allCsv).toContain('South,,250,250');
+
+    const allSheet = readSheet1Xml(exportTableXlsx(ctx, { scope: 'all' }));
+    expect(allSheet).toContain('<is><t>North</t></is>');
+    expect(allSheet).toContain('<is><t>South</t></is>');
+    expect(allSheet).toContain('<v>350</v>');
+
+    const allPrint = buildTablePrintHtmlForScope(ctx, 'Unfiltered Pivot', 'all');
+    expect(allPrint).toContain('<td>North</td><td>100</td><td></td><td>100</td>');
+    expect(allPrint).toContain('<td>South</td><td></td><td>250</td><td>250</td>');
+
+    // scope: 'filtered' and 'selected' export filtered pivot rows matching filtered columns
+    const filteredCsv = exportTableCsv(ctx, { scope: 'filtered' });
+    expect(filteredCsv.trim().split('\r\n')).toEqual([
+      'Region,Revenue (Sum),Revenue (Sum)',
+      'North,100,100',
+    ]);
+    const selectedPrint = buildTablePrintHtmlForScope(ctx, 'Selected Pivot', 'selected');
+    expect(selectedPrint).toContain('<td>North</td><td>100</td><td>100</td>');
+    expect(selectedPrint).not.toContain('South');
+  });
 });

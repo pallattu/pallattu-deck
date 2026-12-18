@@ -638,6 +638,17 @@ export function getTableExportContext(
     getPivotConfig: () => rt.pivotConfig,
     getFilteredSourceRows: () => rt.filteredSourceRows,
     getSourceColumns: () => rt.columns,
+    computeUnfilteredPivot: () =>
+      isTablePivotActive(rt) && rt.pivotConfig
+        ? computeTablePivot(
+            getOrderedTableLocalRows(rt),
+            rt.columns,
+            rt.pivotConfig,
+            rt.sorts,
+            rt.messages,
+            rt.options.locale
+          )
+        : null,
     getConditionalFormats,
     getRemoteExportState: () => {
       if (!rt.remoteModel) return null;

@@ -3987,4 +3987,109 @@ test.describe('Table review P1 regressions', () => {
     expect(result.lastRowMatchFiltered).toContain('<v>1</v>');
     expect(errors).toEqual([]);
   });
+
+  test('TB35: matches pivot export rows to pivot columns across filtered, selected, and all scopes in CSV, XLSX, and print HTML', async ({
+    page,
+  }) => {
+    const errors: string[] = [];
+    page.on('pageerror', (e) => errors.push(e.message));
+    page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
+
+    await page.goto(DEV_BASE);
+    await page.waitForSelector('.pd-root');
+
+    const result = await page.evaluate(async () => {
+      const { PallattuTable } = await import('/packages/table/src/index.ts');
+      const host = document.createElement('div');
+      host.style.cssText = 'position:fixed;inset:0;height:380px;background:#fff;z-index:10000;';
+      document.body.appendChild(host);
+
+      const readSheet1Xml = (bytes: Uint8Array): string => {
+        const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+        const decoder = new TextDecoder();
+        let pos = 0;
+        while (pos + 30 <= bytes.length) {
+          if (view.getUint32(pos, true) !== 0x04034b50) break;
+          const size = view.getUint32(pos + 22, true);
+          const nameLen = view.getUint16(pos + 26, true);
+          const extraLen = view.getUint16(pos + 28, true);
+          const name = decoder.decode(bytes.subarray(pos + 30, pos + 30 + nameLen));
+          const start = pos + 30 + nameLen + extraLen;
+          if (name === 'xl/worksheets/sheet1.xml') {
+            return decoder.decode(bytes.subarray(start, start + size));
+          }
+          pos = start + size;
+        }
+        return '';
+      };
+
+      const table = new PallattuTable(host, {
+        rows: [
+          { id: '1', region: 'North', quarter: 'Q1', revenue: 100 },
+          { id: '2', region: 'South', quarter: 'Q2', revenue: 250 },
+        ],
+        rowKey: 'id',
+        selectable: true,
+        columns: [
+          { key: 'region', label: 'Region', width: 100 },
+          { key: 'quarter', label: 'Quarter', width: 90 },
+          { key: 'revenue', label: 'Revenue', width: 110, align: 'right' },
+        ],
+        pivot: {
+          enabled: true,
+          rowFields: ['region'],
+          columnFields: ['quarter'],
+          values: [{ field: 'revenue', aggFunc: 'sum' }],
+          showRowTotals: true,
+          showGrandTotals: true,
+        },
+      });
+
+      // Filter down to North / Q1 only and select North pivot row
+      table.setSearchQuery('North');
+      table.selectAllMatching();
+
+      const filteredCsv = table.exportCsv({ scope: 'filtered' });
+      const selectedCsv = table.exportCsv({ scope: 'selected' });
+      const allCsv = table.exportCsv({ scope: 'all' });
+
+      const allSheet = readSheet1Xml(table.exportXlsx({ scope: 'all' }));
+      const filteredSheet = readSheet1Xml(table.exportXlsx({ scope: 'filtered' }));
+
+      const allPrint = table.buildPrintHtml('All Pivot', 'all');
+      const selectedPrint = table.buildPrintHtml('Selected Pivot', 'selected');
+
+      table.destroy();
+      host.remove();
+      return {
+        filteredCsv,
+        selectedCsv,
+        allCsv,
+        allSheet,
+        filteredSheet,
+        allPrint,
+        selectedPrint,
+      };
+    });
+
+    expect(result.filteredCsv.trim().split('\r\n')).toEqual([
+      'Region,Revenue (Sum),Revenue (Sum)',
+      'North,100,100',
+    ]);
+    expect(result.selectedCsv).toBe(result.filteredCsv);
+    expect(result.allCsv).toContain('North,100,,100');
+    expect(result.allCsv).toContain('South,,250,250');
+
+    expect(result.allSheet).toContain('<is><t>Q1</t></is>');
+    expect(result.allSheet).toContain('<is><t>Q2</t></is>');
+    expect(result.allSheet).toContain('<v>350</v>');
+    expect(result.filteredSheet).toContain('<v>100</v>');
+    expect(result.filteredSheet).not.toContain('<is><t>South</t></is>');
+
+    expect(result.allPrint).toContain('<td>North</td><td>100</td><td></td><td>100</td>');
+    expect(result.allPrint).toContain('<td>South</td><td></td><td>250</td><td>250</td>');
+    expect(result.selectedPrint).toContain('<td>North</td><td>100</td><td>100</td>');
+    expect(result.selectedPrint).not.toContain('South');
+    expect(errors).toEqual([]);
+  });
 });

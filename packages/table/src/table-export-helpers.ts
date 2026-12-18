@@ -42,6 +42,7 @@ export interface TableExportContext {
   getPivotConfig?: () => TablePivotConfig | null;
   getFilteredSourceRows?: () => TableRow[];
   getSourceColumns?: () => TableColumn[];
+  computeUnfilteredPivot?: () => TablePivotResult | null;
   getConditionalFormats?: () => TableConditionalFormatRule[];
   getRemoteExportState?: () => TableRemoteExportState | null;
   reportExportWarning?: (message: string) => void;
@@ -158,6 +159,84 @@ function resolveScopedRowsWithRemoteCheck(
   return { rows };
 }
 
+function resolveExportTarget(
+  ctx: TableExportContext,
+  scope: 'filtered' | 'selected' | 'all',
+  remoteOpts?: {
+    allowPartialRemote?: boolean;
+    onPartialRemoteExport?: (info: TablePartialRemoteExportInfo) => void;
+  }
+): {
+  rows: TableRow[];
+  columns: TableColumn[];
+  warningBanner?: string;
+  totalsOverride?: Record<string, number>;
+  totalRowCount?: number;
+} {
+  if (ctx.isPivotActive()) {
+    if (scope === 'all') {
+      const unfiltered = ctx.computeUnfilteredPivot?.() ?? null;
+      if (unfiltered) {
+        return {
+          rows: unfiltered.rows,
+          columns: unfiltered.columns,
+          totalsOverride: unfiltered.grandTotals,
+          totalRowCount: unfiltered.dataRowCount,
+        };
+      }
+      const pivotResult = ctx.getPivotResult?.() ?? null;
+      return {
+        rows: ctx.getProcessedRows(),
+        columns: ctx.getVisibleColumns(),
+        ...(pivotResult
+          ? { totalsOverride: pivotResult.grandTotals, totalRowCount: pivotResult.dataRowCount }
+          : {}),
+      };
+    }
+
+    const columns = ctx.getVisibleColumns();
+    if (scope === 'selected') {
+      const rows = ctx.getSelectedRows();
+      const pivotConfig = ctx.getPivotConfig?.() ?? null;
+      if (pivotConfig) {
+        const sourceRows = ctx.getFilteredSourceRows?.() ?? ctx.getOptions().rows;
+        const sourceCols = ctx.getSourceColumns?.() ?? ctx.getOptions().columns ?? columns;
+        const selectedTotals = computePivotSelectedGrandTotals(
+          sourceRows,
+          sourceCols,
+          pivotConfig,
+          columns,
+          rows,
+          ctx.getMessages()
+        );
+        return {
+          rows,
+          columns,
+          totalsOverride: selectedTotals.grandTotals,
+          totalRowCount: selectedTotals.dataRowCount,
+        };
+      }
+      return { rows, columns };
+    }
+
+    const pivotResult = ctx.getPivotResult?.() ?? null;
+    return {
+      rows: ctx.getProcessedRows(),
+      columns,
+      ...(pivotResult
+        ? { totalsOverride: pivotResult.grandTotals, totalRowCount: pivotResult.dataRowCount }
+        : {}),
+    };
+  }
+
+  const scoped = resolveScopedRowsWithRemoteCheck(ctx, scope, remoteOpts);
+  return {
+    rows: scoped.rows,
+    columns: ctx.getVisibleColumns(),
+    warningBanner: scoped.warningBanner,
+  };
+}
+
 function triggerFileDownload(blob: Blob, filename: string): void {
   if (typeof document === 'undefined' || typeof URL === 'undefined') return;
   const url = URL.createObjectURL(blob);
@@ -173,8 +252,8 @@ export function exportTableCsv(
   ctx: TableExportContext,
   options?: TableCsvExportOptions
 ): string {
-  const { rows } = resolveScopedRowsWithRemoteCheck(ctx, options?.scope ?? 'filtered', options);
-  return toCsv(rows, ctx.getVisibleColumns(), {
+  const target = resolveExportTarget(ctx, options?.scope ?? 'filtered', options);
+  return toCsv(target.rows, target.columns, {
     escapeFormulas: options?.escapeFormulas ?? true,
   });
 }
@@ -197,46 +276,19 @@ export function exportTableXlsx(
   options?: TableXlsxExportOptions
 ): Uint8Array {
   const scope = options?.scope ?? 'filtered';
-  const { rows: baseRows } = resolveScopedRowsWithRemoteCheck(
-    ctx,
-    scope,
-    options
-  );
-  const columns = ctx.getVisibleColumns();
+  const target = resolveExportTarget(ctx, scope, options);
   const pivotActive = ctx.isPivotActive();
   const rows = pivotActive
-    ? baseRows.filter((row) => !row[PIVOT_SUBTOTAL_FIELD])
-    : baseRows;
+    ? target.rows.filter((row) => !row[PIVOT_SUBTOTAL_FIELD])
+    : target.rows;
 
-  let totalsOverride = options?.totalsOverride;
-  let totalRowCount = options?.totalRowCount;
-  if (pivotActive && !totalsOverride) {
-    const pivotResult = ctx.getPivotResult?.() ?? null;
-    const pivotConfig = ctx.getPivotConfig?.() ?? null;
-    if (scope === 'selected' && pivotConfig) {
-      const sourceRows = ctx.getFilteredSourceRows?.() ?? ctx.getOptions().rows;
-      const sourceCols = ctx.getSourceColumns?.() ?? ctx.getOptions().columns ?? columns;
-      const selectedTotals = computePivotSelectedGrandTotals(
-        sourceRows,
-        sourceCols,
-        pivotConfig,
-        columns,
-        rows,
-        ctx.getMessages()
-      );
-      totalsOverride = selectedTotals.grandTotals;
-      totalRowCount = selectedTotals.dataRowCount;
-    } else if (pivotResult) {
-      totalsOverride = pivotResult.grandTotals;
-      totalRowCount = pivotResult.dataRowCount;
-    }
-  }
-
+  const totalsOverride = options?.totalsOverride ?? target.totalsOverride;
+  const totalRowCount = options?.totalRowCount ?? target.totalRowCount;
   const defaultIncludeTotals = pivotActive
     ? ctx.getPivotConfig?.()?.showGrandTotals !== false
     : Boolean(ctx.getOptions().pinnedTotals);
 
-  return toXlsx(rows, columns, {
+  return toXlsx(rows, target.columns, {
     sheetName: options?.sheetName ?? ctx.getMessages().exportTitle,
     includeTotals: options?.includeTotals ?? defaultIncludeTotals,
     totalsOverride,
@@ -276,6 +328,6 @@ export function buildTablePrintHtmlForScope(
   scope: 'filtered' | 'selected' | 'all' = 'filtered',
   options?: TablePrintExportOptions
 ): string {
-  const { rows, warningBanner } = resolveScopedRowsWithRemoteCheck(ctx, scope, options);
-  return buildRawPrintHtml(rows, ctx.getVisibleColumns(), title, warningBanner);
+  const target = resolveExportTarget(ctx, scope, options);
+  return buildRawPrintHtml(target.rows, target.columns, title, target.warningBanner);
 }
