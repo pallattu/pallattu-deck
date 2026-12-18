@@ -2557,4 +2557,84 @@ test.describe('Table review P1 regressions', () => {
     expect(result.editErrors).toHaveLength(2);
     expect(errors).toEqual([]);
   });
+
+  test('TB22: sends the actual edited row proposal to onRowEditCommit for rows without IDs across sorting and filtering', async ({
+    page,
+  }) => {
+    const errors: string[] = [];
+    page.on('console', (msg) => {
+      if (msg.type() === 'error') errors.push(msg.text());
+    });
+    page.on('pageerror', (err) => errors.push(err.message));
+
+    await page.goto(DEV_BASE);
+    await page.waitForSelector('.pd-root');
+
+    const result = await page.evaluate(async () => {
+      const { PallattuTable } = await import('/packages/table/src/index.ts');
+      const host = document.createElement('div');
+      host.id = 'tb22-host';
+      host.style.cssText = 'position:fixed;inset:0;height:360px;background:#fff;z-index:10000;';
+      document.body.appendChild(host);
+
+      const proposals: Array<{ rowKey: string; val: unknown; name: unknown }> = [];
+      const table = new PallattuTable(host, {
+        rows: [
+          { name: 'First', val: 10 },
+          { name: 'Second', val: 20 },
+          { name: 'Third', val: 30 },
+        ],
+        editable: true,
+        editMode: 'row',
+        searchable: true,
+        exportable: false,
+        columns: [
+          { key: 'name', label: 'Name', width: 120, editable: true },
+          { key: 'val', label: 'Val', width: 120, editable: true, editor: 'number' },
+        ],
+        onRowEditCommit: (rowKey, _changes, nextRow) => {
+          proposals.push({ rowKey, val: nextRow.val, name: nextRow.name });
+          return true;
+        },
+      });
+
+      const editValField = (next: string) => {
+        const input = host.querySelector<HTMLInputElement>('[data-pt-row-edit-field="val"]')!;
+        input.value = next;
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+        input.dispatchEvent(new Event('change', { bubbles: true }));
+      };
+
+      // 1. Edit second row (__row_1) from 20 -> 44
+      table.startRowEdit('__row_1', 'val');
+      editValField('44');
+      const ok1 = await table.commitRowEdit();
+      const valAfter1 = table.getRows()[1]?.val;
+
+      // 2. Sort descending by val and filter to 'Second' (display index 0, source index 1), then edit 44 -> 55
+      table.setSorts([{ key: 'val', direction: 'desc' }]);
+      table.setSearchQuery('Second');
+      table.startRowEdit('__row_1', 'val');
+      editValField('55');
+      const ok2 = await table.commitRowEdit();
+      const rowsAfter2 = table.getRows().map((r) => ({ name: r.name, val: r.val }));
+
+      table.destroy();
+      return { proposals, ok1, valAfter1, ok2, rowsAfter2 };
+    });
+
+    expect(result.ok1).toBe(true);
+    expect(result.valAfter1).toBe(44);
+    expect(result.ok2).toBe(true);
+    expect(result.proposals).toEqual([
+      { rowKey: '__row_1', name: 'Second', val: 44 },
+      { rowKey: '__row_1', name: 'Second', val: 55 },
+    ]);
+    expect(result.rowsAfter2).toEqual([
+      { name: 'First', val: 10 },
+      { name: 'Second', val: 55 },
+      { name: 'Third', val: 30 },
+    ]);
+    expect(errors).toEqual([]);
+  });
 });

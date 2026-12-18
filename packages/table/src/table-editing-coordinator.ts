@@ -530,7 +530,13 @@ export async function commitTableRowEdit(rt: TableRuntime, hooks: TableCoordinat
     session.saving = true;
     hooks.syncPanels();
     try {
-      const nextRow = applyChangesToRows([session.originalRow], rt.options, changes, false, colByKey)[0]!;
+      const nextRow = applyChangesToRows(
+        [session.originalRow],
+        { ...rt.options, rowKey: () => session.rowKey },
+        changes,
+        false,
+        colByKey
+      )[0]!;
       const allowed = await rt.options.onRowEditCommit(session.rowKey, changes, nextRow);
       if (!isCurrentSession()) return false;
       if (allowed === false) throw new Error(rt.messages.editRejected);

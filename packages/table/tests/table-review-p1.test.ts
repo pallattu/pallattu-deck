@@ -1487,4 +1487,62 @@ describe('@pallattu/table review P1 helpers', () => {
     expect(rt.editHistory.canUndo).toBe(false);
     expect(rt.options.rows).toEqual([{ id: 'A', val: 10 }]);
   });
+
+  it('TB22: commitTableRowEdit sends the updated nextRow proposal for rows without explicit IDs', async () => {
+    const rows: TableRow[] = [
+      { name: 'First', val: 10 },
+      { name: 'Second', val: 20 },
+      { name: 'Third', val: 30 },
+    ];
+    const columns: TableColumn[] = [
+      { key: 'name', label: 'Name', editable: true },
+      { key: 'val', label: 'Val', editable: true, editor: 'number' },
+    ];
+    const proposals: Array<{ rowKey: string; nextRow: TableRow }> = [];
+    const committedBatches: Array<Array<{ rowKey: string; nextValue: unknown }>> = [];
+    const rt = {
+      destroyed: false,
+      dataEpoch: 1,
+      columns,
+      lastFailedBatch: null,
+      lastFailedBatchEpoch: null,
+      lastEditError: null,
+      messages: resolveTableMessages(),
+      options: {
+        rows,
+        editable: true,
+        editMode: 'row',
+        onRowEditCommit: (rowKey: string, _changes: unknown, nextRow: TableRow) => {
+          proposals.push({ rowKey, nextRow });
+          return true;
+        },
+      },
+      rowEditSession: {
+        rowKey: '__row_1',
+        originalRow: rows[1]!,
+        rowIndex: 1,
+        draftValues: new Map<string, unknown>([
+          ['name', 'Second'],
+          ['val', 44],
+        ]),
+        errors: new Map<string, string>(),
+        saving: false,
+      },
+    } as unknown as TableRuntime;
+
+    const hooks = {
+      syncPanels: () => {},
+      renderVisibleRows: () => {},
+      cancelRowEdit: () => {},
+      renderEditBanner: () => {},
+      commitCellChanges: async (changes: Array<{ rowKey: string; nextValue: unknown }>) => {
+        committedBatches.push(changes.map((c) => ({ rowKey: c.rowKey, nextValue: c.nextValue })));
+        return true;
+      },
+    } as unknown as TableCoordinatorHooks;
+
+    expect(await commitTableRowEdit(rt, hooks)).toBe(true);
+    expect(proposals).toEqual([{ rowKey: '__row_1', nextRow: { name: 'Second', val: 44 } }]);
+    expect(committedBatches).toEqual([[{ rowKey: '__row_1', nextValue: 44 }]]);
+  });
 });
