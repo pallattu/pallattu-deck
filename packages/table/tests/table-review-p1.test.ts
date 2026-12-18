@@ -413,6 +413,7 @@ describe('@pallattu/table review P1 helpers', () => {
       activeDraftSaveId: 4,
       savingDrafts: true,
       lastDraftStatusText: 'Saving...',
+      editHistory: new EditHistoryStack(),
       activeEditorSession: null,
       editingCell: { rowKey: 'R1', columnKey: 'qty' },
       editingInitialChar: '1',
@@ -469,6 +470,7 @@ describe('@pallattu/table review P1 helpers', () => {
         ['R2::val', 2],
       ]),
       cellCommitTracks: new Map(),
+      editHistory: new EditHistoryStack(),
       selectedRowKeys: new Set(),
       excludedRowKeys: new Set(),
       lastSelectedRowKey: null,
@@ -502,5 +504,28 @@ describe('@pallattu/table review P1 helpers', () => {
     expect(rt.draftChanges.has('R1::val')).toBe(true);
     expect(rt.draftChanges.has('R2::val')).toBe(false);
     expect(draftsChangesEvents).toEqual([1]);
+  });
+
+  it('TB08: EditHistoryStack.pruneRowKeys removes deleted keys across past and future batches', () => {
+    const history = new EditHistoryStack();
+    history.push([
+      { rowKey: 'R1', columnKey: 'val', previousValue: 10, nextValue: 15, row: { id: 'R1', val: 10 } },
+      { rowKey: 'R2', columnKey: 'val', previousValue: 20, nextValue: 25, row: { id: 'R2', val: 20 } },
+    ]);
+    history.push([
+      { rowKey: 'R1', columnKey: 'val', previousValue: 15, nextValue: 18, row: { id: 'R1', val: 15 } },
+    ]);
+
+    // Move one batch to redo stack
+    expect(history.undo()?.map((c) => c.rowKey)).toEqual(['R1']);
+    expect(history.canRedo).toBe(true);
+
+    history.pruneRowKeys(new Set(['R1']));
+    expect(history.canRedo).toBe(false);
+    expect(history.canUndo).toBe(true);
+    const remainingUndo = history.undo();
+    expect(remainingUndo).toHaveLength(1);
+    expect(remainingUndo?.[0]?.rowKey).toBe('R2');
+    expect(remainingUndo?.[0]?.nextValue).toBe(20);
   });
 });

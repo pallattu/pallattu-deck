@@ -22,9 +22,32 @@ import type {
   TableAsyncTransactionResult,
   TableCellChange,
   TableCellCoords,
+  TableOptions,
   TableRow,
   TableRowTransaction,
 } from './types.js';
+
+function collectRemovedTransactionKeys(
+  rows: TableRow[],
+  options: TableOptions,
+  removeItems: Array<string | TableRow> | undefined
+): Set<string> {
+  const removedKeys = new Set<string>();
+  if (!removeItems || removeItems.length === 0) return removedKeys;
+  const keyTargets = new Set<string>();
+  const refTargets = new Set<TableRow>();
+  for (const item of removeItems) {
+    if (typeof item === 'string') keyTargets.add(item);
+    else refTargets.add(item);
+  }
+  rows.forEach((row, idx) => {
+    const rk = getTableRowKey(options, row, idx);
+    if (keyTargets.has(rk) || refTargets.has(row)) {
+      removedKeys.add(rk);
+    }
+  });
+  return removedKeys;
+}
 
 export function resetTableEditStateForDatasetReplacement(rt: TableRuntime): boolean {
   rt.fillDragCleanup?.();
@@ -37,6 +60,7 @@ export function resetTableEditStateForDatasetReplacement(rt: TableRuntime): bool
   rt.activeDraftSaveId = null;
   rt.savingDrafts = false;
   rt.lastDraftStatusText = null;
+  rt.editHistory.clear();
   destroyActiveCellEditor(rt);
   rt.editingCell = null;
   rt.editingInitialChar = undefined;
@@ -77,6 +101,7 @@ export function applyLocalRowMutation(
     if (draftsMutated) {
       rt.lastDraftStatusText = null;
     }
+    rt.editHistory.pruneRowKeys(deletedRowKeys);
   }
 
   hooks.resolveColumns();
@@ -98,7 +123,9 @@ export function applyTableTransaction(
   hooks: TableCoordinatorHooks,
   tx: TableRowTransaction
 ): { added: number; updated: number; removed: number } {
+  const removedKeys = collectRemovedTransactionKeys(rt.options.rows, rt.options, tx.remove);
   const result = applyRowTransaction(rt.options.rows, rt.options, tx);
+  if (removedKeys.size > 0) rt.editHistory.pruneRowKeys(removedKeys);
   rt.dataEpoch += 1;
   rt.cellCommitTracks.clear();
   destroyActiveCellEditor(rt);
@@ -121,7 +148,9 @@ export function commitTableAsyncTransactionBatch(
   merged: TableRowTransaction
 ): TableAsyncTransactionResult {
   const prevRows = rt.options.rows;
+  const removedKeys = collectRemovedTransactionKeys(prevRows, rt.options, merged.remove);
   const result = applyRowTransaction(prevRows, rt.options, merged);
+  if (removedKeys.size > 0) rt.editHistory.pruneRowKeys(removedKeys);
   const changedCells = diffUpdatedRows(
     prevRows,
     merged.update ?? [],

@@ -243,6 +243,16 @@ export class EditHistoryStack {
     return batch;
   }
 
+  pruneRowKeys(removedKeys: ReadonlySet<string>): void {
+    if (removedKeys.size === 0) return;
+    const filterStack = (stack: TableCellChange[][]): TableCellChange[][] =>
+      stack
+        .map((batch) => batch.filter((ch) => !removedKeys.has(ch.rowKey)))
+        .filter((batch) => batch.length > 0);
+    this.past = filterStack(this.past);
+    this.future = filterStack(this.future);
+  }
+
   clear(): void {
     this.past = [];
     this.future = [];

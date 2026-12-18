@@ -1087,4 +1087,115 @@ test.describe('Table review P1 regressions', () => {
 
     expect(errors).toEqual([]);
   });
+
+  test('TB08: scopes undo and redo to the active dataset across setRows, update, presentation updates, and row deletion', async ({
+    page,
+  }) => {
+    const errors: string[] = [];
+    page.on('console', (msg) => {
+      if (msg.type() === 'error') errors.push(msg.text());
+    });
+    page.on('pageerror', (err) => errors.push(err.message));
+
+    await page.goto(DEV_BASE);
+    await page.waitForSelector('.pd-root');
+
+    const result = await page.evaluate(async () => {
+      const { PallattuTable } = await import('/packages/table/src/index.ts');
+      const host = document.createElement('div');
+      host.id = 'tb08-host';
+      host.style.cssText = 'position:fixed;inset:0;height:360px;background:#fff;z-index:10000;';
+      document.body.appendChild(host);
+
+      const baseRows = [
+        { id: 'R1', val: 10 },
+        { id: 'R2', val: 20 },
+      ];
+      const baseOpts = {
+        rows: baseRows,
+        rowKey: 'id',
+        editable: true,
+        allowRowDelete: true,
+        searchable: false,
+        exportable: false,
+        columns: [
+          { key: 'id', label: 'ID', width: 80, editable: false },
+          { key: 'val', label: 'Val', width: 120, editable: true, editor: 'number' as const },
+        ],
+      };
+      const table = new PallattuTable(host, baseOpts);
+
+      const editCell = async (rowKey: string, nextVal: string) => {
+        table.startCellEdit(rowKey, 'val');
+        const input = host.querySelector('input[type="number"]') as HTMLInputElement;
+        input.value = nextVal;
+        input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+        await new Promise((r) => setTimeout(r, 10));
+      };
+
+      // 1. Edit 10 -> 15, replace rows via setRows([{ id: 'R1', val: 500 }]) -> undo clears, 500 preserved
+      await editCell('R1', '15');
+      table.setRows([{ id: 'R1', val: 500 }]);
+      const undoAfterSetRows = await table.undoEdit();
+      const valAfterSetRows = table.getRows()[0]!.val;
+      const canUndoAfterSetRows = table.canUndoEdit;
+
+      // 2. Edit 500 -> 515, undo -> 500 (so redo has 515), replace via update({ rows: [{ id: 'R1', val: 700 }] }) -> redo clears
+      await editCell('R1', '515');
+      await table.undoEdit();
+      table.update({ ...baseOpts, rows: [{ id: 'R1', val: 700 }] });
+      const redoAfterUpdateReplace = await table.redoEdit();
+      const valAfterUpdateReplace = table.getRows()[0]!.val;
+      const canRedoAfterUpdateReplace = table.canRedoEdit;
+
+      // 3. Presentation-only update() preserves undo stack
+      await editCell('R1', '725');
+      table.update({ ...baseOpts, rows: table.getRows(), density: 'compact' });
+      const canUndoAfterPres = table.canUndoEdit;
+      const undoAfterPres = await table.undoEdit();
+      const valAfterPresUndo = table.getRows()[0]!.val;
+
+      // 4. Edit R1 and R2, delete R1 -> R1 pruned from history, R2 undo still works
+      table.setRows([
+        { id: 'R1', val: 10 },
+        { id: 'R2', val: 20 },
+      ]);
+      await editCell('R2', '25');
+      await editCell('R1', '15');
+      await table.deleteRows(['R1']);
+      const undoRemaining = await table.undoEdit();
+      const finalRows = table.getRows();
+
+      return {
+        undoAfterSetRows,
+        valAfterSetRows,
+        canUndoAfterSetRows,
+        redoAfterUpdateReplace,
+        valAfterUpdateReplace,
+        canRedoAfterUpdateReplace,
+        canUndoAfterPres,
+        undoAfterPres,
+        valAfterPresUndo,
+        undoRemaining,
+        finalRows,
+      };
+    });
+
+    expect(result.undoAfterSetRows).toBe(false);
+    expect(result.valAfterSetRows).toBe(500);
+    expect(result.canUndoAfterSetRows).toBe(false);
+
+    expect(result.redoAfterUpdateReplace).toBe(false);
+    expect(result.valAfterUpdateReplace).toBe(700);
+    expect(result.canRedoAfterUpdateReplace).toBe(false);
+
+    expect(result.canUndoAfterPres).toBe(true);
+    expect(result.undoAfterPres).toBe(true);
+    expect(result.valAfterPresUndo).toBe(700);
+
+    expect(result.undoRemaining).toBe(true);
+    expect(result.finalRows).toEqual([{ id: 'R2', val: 20 }]);
+
+    expect(errors).toEqual([]);
+  });
 });
