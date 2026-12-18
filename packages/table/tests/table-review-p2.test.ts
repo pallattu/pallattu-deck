@@ -13,6 +13,7 @@ import type { TableRow, TableState } from '../src/types.js';
 import {
   createMemoryTableSyncHub,
   createTableStateSync,
+  extractScopedTableState,
   type TableStateSyncEnvelope,
   type TableStateSyncTarget,
 } from '../src/state-sync.js';
@@ -2026,5 +2027,93 @@ describe('Table review P2 regressions', () => {
 
     sync.destroy();
     hub.destroy?.();
+  });
+
+  it('TB65: extractScopedTableState emits explicit resets and applyTableStatePatch clears grouping, pivot, and calculated columns', () => {
+    const emptySnapshot: TableState = {
+      version: 1,
+      sorts: [],
+      searchQuery: '',
+      columnFilters: {},
+      columnOrder: ['id', 'team', 'amount'],
+      columnWidths: {},
+      hiddenColumns: [],
+      pinnedColumns: {},
+      selectedRowKeys: [],
+      focusedRowKey: null,
+      collapsedGroups: [],
+    };
+    const scoped = extractScopedTableState(emptySnapshot, ['filters', 'selection', 'grouping', 'pivot', 'calculatedColumns']);
+    expect(scoped).toEqual({
+      columnFilters: {},
+      filterExpression: null,
+      selectedRowKeys: [],
+      selectionMode: 'explicit',
+      excludedRowKeys: [],
+      focusedRowKey: null,
+      collapsedGroups: [],
+      expandedGroups: [],
+      groupBy: [],
+      pivot: null,
+      calculatedColumns: [],
+    });
+
+    const baseCols = [
+      { key: 'id', label: 'ID' },
+      { key: 'team', label: 'Team' },
+      { key: 'amount', label: 'Amount' },
+    ];
+    const rt = {
+      options: { rowKey: 'id', selectable: false, rows: [], columns: baseCols },
+      baseColumns: baseCols,
+      columns: [...baseCols, { key: 'doubled', label: 'Doubled' }],
+      calculatedColumns: [{ key: 'doubled', label: 'Doubled', formula: 'amount * 2' }],
+      calculatedColumnErrors: new Map(),
+      messages: resolveTableMessages(),
+      conditionalFormats: [],
+      columnOrder: ['id', 'team', 'amount', 'doubled'],
+      columnWidths: new Map(),
+      hiddenColumns: new Set<string>(),
+      pinnedColumns: new Map(),
+      pinnedRowKeys: new Set<string>(),
+      rowOrder: [],
+      selectedRowKeys: new Set<string>(),
+      selectionMode: 'explicit' as const,
+      excludedRowKeys: new Set<string>(),
+      focusedRowKey: null,
+      activeCell: null,
+      rangeAnchor: null,
+      cellRanges: [],
+      collapsedGroups: new Set<string>(['team=Alpha']),
+      expandedGroups: new Set<string>(),
+      collapsedColumnGroups: new Set<string>(),
+      columnFilterValues: new Map(),
+      sorts: [],
+      searchQuery: '',
+      filterExpression: null,
+      groupBy: ['team'],
+      pivotConfig: { enabled: true, rowFields: ['team'], columnFields: [], values: [{ field: 'amount', aggFunc: 'sum' as const }] },
+      pivotResult: { columns: [], rows: [], grandTotals: {}, dataRowCount: 0 },
+      processedRows: [],
+      remoteModel: null,
+    } as unknown as TableRuntime;
+
+    const hooks = {
+      resolveColumns: () => resolveTableColumnsState(rt),
+      syncColumnOrderWithColumns: () => {
+        rt.columnOrder = mergeColumnOrderKeys(rt.columns, rt.columnOrder);
+      },
+      emitSelectionChange: () => {},
+      emitStateChange: () => {},
+    } as unknown as TableCoordinatorHooks;
+
+    applyTableStatePatch(rt, hooks, scoped, false);
+    expect(rt.groupBy).toBeUndefined();
+    expect(rt.collapsedGroups.size).toBe(0);
+    expect(rt.pivotConfig).toBeNull();
+    expect(rt.pivotResult).toBeNull();
+    expect(rt.calculatedColumns).toEqual([]);
+    expect(rt.columns.map((c) => c.key)).toEqual(['id', 'team', 'amount']);
+    expect(rt.columnOrder).toEqual(['id', 'team', 'amount']);
   });
 });

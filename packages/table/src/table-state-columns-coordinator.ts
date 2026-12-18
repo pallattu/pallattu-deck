@@ -585,7 +585,11 @@ export function applyTableStatePatch(
   if (patch.expandedGroups) rt.expandedGroups = new Set(patch.expandedGroups);
   if (patch.collapsedColumnGroups) rt.collapsedColumnGroups = new Set(patch.collapsedColumnGroups);
   if ('groupBy' in patch) {
-    rt.groupBy = Array.isArray(patch.groupBy) ? [...patch.groupBy] : patch.groupBy;
+    const normalized = Array.isArray(patch.groupBy) ? patch.groupBy.filter(Boolean) : patch.groupBy;
+    rt.groupBy =
+      normalized === null || normalized === undefined || (Array.isArray(normalized) && normalized.length === 0)
+        ? undefined
+        : normalized;
   }
   if ('pivot' in patch) {
     rt.pivotConfig = patch.pivot ? normalizePivotConfig(patch.pivot) : null;

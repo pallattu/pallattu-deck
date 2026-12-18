@@ -2771,4 +2771,115 @@ test.describe('Table review P2 regressions', () => {
     expect(res.afterDebounceFlushed).toEqual({ searchQuery: 'alpha', rows: ['1'] });
     expect(errors).toEqual([]);
   });
+
+  test('TB65: linked tables propagate cleared grouping, cleared pivot, and removed last calculated column', async ({ page }) => {
+    const errors: string[] = [];
+    page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
+    page.on('pageerror', (e) => errors.push(e.message));
+
+    await page.goto(DEV_BASE);
+    await page.waitForSelector('.pd-root');
+
+    const res = await page.evaluate(async () => {
+      const {
+        PallattuTable,
+        createMemoryTableSyncHub,
+        createTableStateSync,
+      } = await import('/packages/table/src/index.ts');
+
+      const hostA = document.createElement('div');
+      hostA.id = 'tb65-a';
+      hostA.style.cssText = 'position:fixed;left:0;top:0;width:620px;height:210px;background:#fff;z-index:9999;';
+      const hostB = document.createElement('div');
+      hostB.id = 'tb65-b';
+      hostB.style.cssText = 'position:fixed;left:0;top:220px;width:620px;height:210px;background:#fff;z-index:9999;';
+      document.body.append(hostA, hostB);
+
+      const rows = [
+        { id: '1', team: 'Alpha', amount: 10 },
+        { id: '2', team: 'Beta', amount: 20 },
+      ];
+      const columns = [
+        { key: 'id', label: 'ID', width: 80 },
+        { key: 'team', label: 'Team', width: 140 },
+        { key: 'amount', label: 'Amount', width: 120 },
+      ];
+
+      const tableA = new PallattuTable(hostA, { rowKey: 'id', searchable: false, exportable: false, rows, columns });
+      const tableB = new PallattuTable(hostB, { rowKey: 'id', searchable: false, exportable: false, rows, columns });
+
+      const hub = createMemoryTableSyncHub();
+      const scopes = ['grouping', 'pivot', 'calculatedColumns'] as const;
+      const syncA = createTableStateSync(tableA, { transport: hub, scopes: [...scopes], originId: 'a' });
+      const syncB = createTableStateSync(tableB, { transport: hub, scopes: [...scopes], originId: 'b' });
+
+      // 1. Enable grouping then clear it -> receiver B ungroups cleanly
+      tableA.setGroupBy(['team']);
+      const groupedB = {
+        groupBy: tableB.getState().groupBy,
+        groupRows: hostB.querySelectorAll('[role="row"][aria-expanded]').length,
+      };
+      tableA.setGroupBy(undefined);
+      const ungroupedB = {
+        groupBy: tableB.getState().groupBy,
+        groupRows: hostB.querySelectorAll('[role="row"][aria-expanded]').length,
+        dataRows: hostB.querySelectorAll('[data-pt-row-key]').length,
+      };
+
+      // 2. Enable pivot then clear it -> receiver B unpivots cleanly
+      tableA.setPivotConfig({
+        enabled: true,
+        rowFields: ['team'],
+        columnFields: [],
+        values: [{ field: 'amount', aggFunc: 'sum' }],
+      });
+      const pivotedB = {
+        isPivot: tableB.isPivotActive(),
+        headers: Array.from(hostB.querySelectorAll('[role="columnheader"][data-pt-header-col-key]'))
+          .map((el) => el.getAttribute('data-pt-header-col-key')),
+      };
+      tableA.setPivotConfig(null);
+      const unpivotedB = {
+        isPivot: tableB.isPivotActive(),
+        pivotState: tableB.getState().pivot,
+        headers: Array.from(hostB.querySelectorAll('[role="columnheader"][data-pt-header-col-key]'))
+          .map((el) => el.getAttribute('data-pt-header-col-key')),
+      };
+
+      // 3. Add a calculated column then remove the last calculated column -> receiver B removes header & definition
+      const calcErrs = tableA.setCalculatedColumns([{ key: 'doubled', label: 'Doubled', formula: 'amount * 2' }]);
+      if (calcErrs.size > 0) throw new Error('unexpected formula error: ' + JSON.stringify([...calcErrs.entries()]));
+      const withCalcB = {
+        calcCount: tableB.getCalculatedColumns().length,
+        headers: Array.from(hostB.querySelectorAll('[role="columnheader"][data-pt-header-col-key]'))
+          .map((el) => el.getAttribute('data-pt-header-col-key')),
+      };
+      tableA.setCalculatedColumns([]);
+      const clearedCalcB = {
+        calcCount: tableB.getCalculatedColumns().length,
+        headers: Array.from(hostB.querySelectorAll('[role="columnheader"][data-pt-header-col-key]'))
+          .map((el) => el.getAttribute('data-pt-header-col-key')),
+      };
+
+      syncA.destroy();
+      syncB.destroy();
+      hub.destroy?.();
+      hostA.remove();
+      hostB.remove();
+
+      return { groupedB, ungroupedB, pivotedB, unpivotedB, withCalcB, clearedCalcB };
+    });
+
+    expect(res.groupedB).toEqual({ groupBy: ['team'], groupRows: 2 });
+    expect(res.ungroupedB).toEqual({ groupBy: undefined, groupRows: 0, dataRows: 2 });
+    expect(res.pivotedB.isPivot).toBe(true);
+    expect(res.unpivotedB).toEqual({
+      isPivot: false,
+      pivotState: undefined,
+      headers: ['id', 'team', 'amount'],
+    });
+    expect(res.withCalcB).toEqual({ calcCount: 1, headers: ['id', 'team', 'amount', 'doubled'] });
+    expect(res.clearedCalcB).toEqual({ calcCount: 0, headers: ['id', 'team', 'amount'] });
+    expect(errors).toEqual([]);
+  });
 });

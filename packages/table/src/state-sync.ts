@@ -76,10 +76,8 @@ export function extractScopedTableState(
     patch.sorts = state.sorts.map((s) => ({ ...s }));
   }
   if (scopeSet.has('filters')) {
-    patch.columnFilters = { ...state.columnFilters };
-    if (state.filterExpression !== undefined) {
-      patch.filterExpression = state.filterExpression;
-    }
+    patch.columnFilters = structuredClone(state.columnFilters);
+    patch.filterExpression = state.filterExpression ? structuredClone(state.filterExpression) : null;
   }
   if (scopeSet.has('search')) {
     patch.searchQuery = state.searchQuery;
@@ -92,20 +90,20 @@ export function extractScopedTableState(
   }
   if (scopeSet.has('selection')) {
     patch.selectedRowKeys = [...state.selectedRowKeys];
-    if (state.selectionMode !== undefined) patch.selectionMode = state.selectionMode;
-    if (state.excludedRowKeys !== undefined) patch.excludedRowKeys = [...state.excludedRowKeys];
+    patch.selectionMode = state.selectionMode ?? 'explicit';
+    patch.excludedRowKeys = state.excludedRowKeys ? [...state.excludedRowKeys] : [];
     patch.focusedRowKey = state.focusedRowKey;
   }
   if (scopeSet.has('grouping')) {
     patch.collapsedGroups = [...state.collapsedGroups];
-    if (state.expandedGroups !== undefined) patch.expandedGroups = [...state.expandedGroups];
-    if (state.groupBy !== undefined) patch.groupBy = state.groupBy;
+    patch.expandedGroups = state.expandedGroups ? [...state.expandedGroups] : [];
+    patch.groupBy = Array.isArray(state.groupBy) ? [...state.groupBy] : state.groupBy ? state.groupBy : [];
   }
-  if (scopeSet.has('pivot') && state.pivot !== undefined) {
-    patch.pivot = state.pivot;
+  if (scopeSet.has('pivot')) {
+    patch.pivot = state.pivot ? structuredClone(state.pivot) : null;
   }
-  if (scopeSet.has('calculatedColumns') && state.calculatedColumns !== undefined) {
-    patch.calculatedColumns = state.calculatedColumns;
+  if (scopeSet.has('calculatedColumns')) {
+    patch.calculatedColumns = state.calculatedColumns ? structuredClone(state.calculatedColumns) : [];
   }
 
   return patch;
