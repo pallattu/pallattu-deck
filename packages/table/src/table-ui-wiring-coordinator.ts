@@ -12,6 +12,7 @@ import {
 } from './table-panel-popups.js';
 import {
   canMoveTableRows,
+  createTableRowLookup,
   findTableDisplayDataRowByKey,
   formatTableCount,
   getTableColumnWidth,
@@ -131,7 +132,7 @@ export function syncTablePanelsUi(rt: TableRuntime, hooks: TableCoordinatorHooks
   const selectionSummary = computeTableSelectionSummary(
     hooks.getSelectedCellRange(),
     summaryCols,
-    (rk) => findTableDisplayDataRowByKey(rt, rk)
+    createTableRowLookup(rt, true)
   );
   syncTableWorkspacePanels({
     options: rt.options,

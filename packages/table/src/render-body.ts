@@ -16,6 +16,10 @@ import { attachRowDragHandle } from './row-drag.js';
 import { renderRowEditInput, type RowEditSession } from './row-editing.js';
 import type { RowHeightLayout } from './row-heights.js';
 import { getTableCellValue, makeTableCellKey, type DisplayRow } from './row-model.js';
+import {
+  findCoveringRowSpanSegment,
+  getCachedColumnRowSpanSegments,
+} from './row-spans.js';
 import { renderCellSparkline } from './sparkline.js';
 import type { ActiveCellEditorSession } from './table-runtime.js';
 import type {
@@ -231,41 +235,20 @@ function renderTableViewportInner(ctx: TableViewportContext): void {
   if (startIndex > 0) {
     const rowSpanCols = ctx.visibleCols.filter((c) => typeof c.rowSpan === 'function');
     for (const col of rowSpanCols) {
-      let r = 0;
-      while (r < startIndex) {
-        const prev = ctx.displayRows[r];
-        if (!prev || prev.kind !== 'data') {
-          r += 1;
-          continue;
+      const segments = getCachedColumnRowSpanSegments(ctx.displayRows, col);
+      const seg = findCoveringRowSpanSegment(segments, startIndex);
+      if (seg) {
+        const visibleSpanEnd = Math.min(endIndex, seg.endDisplayExclusive);
+        const remainingSpan = visibleSpanEnd - startIndex;
+        continuedRowSpanAnchors.set(`${startIndex}::${col.key}`, {
+          anchorRow: seg.anchorRow,
+          anchorDataIndex: seg.anchorDataIndex,
+          anchorDisplayIndex: seg.startDisplayIndex,
+          remainingSpan,
+        });
+        for (let cov = startIndex + 1; cov < visibleSpanEnd; cov++) {
+          coveredRowSpanCells.add(`${cov}::${col.key}`);
         }
-        const req = Math.floor(col.rowSpan!(prev.row, prev.dataIndex));
-        if (req <= 1) {
-          r += 1;
-          continue;
-        }
-        // Clamp effective span at group/detail boundaries across displayRows
-        let effective = 1;
-        while (effective < req && r + effective < total) {
-          const next = ctx.displayRows[r + effective];
-          if (!next || next.kind !== 'data') break;
-          effective += 1;
-        }
-        const spanEndExclusive = r + effective;
-        if (spanEndExclusive > startIndex) {
-          // Anchor at r extends into the rendered window [startIndex, endIndex)
-          const visibleSpanEnd = Math.min(endIndex, spanEndExclusive);
-          const remainingSpan = visibleSpanEnd - startIndex;
-          continuedRowSpanAnchors.set(`${startIndex}::${col.key}`, {
-            anchorRow: prev.row,
-            anchorDataIndex: prev.dataIndex,
-            anchorDisplayIndex: r,
-            remainingSpan,
-          });
-          for (let cov = startIndex + 1; cov < visibleSpanEnd; cov++) {
-            coveredRowSpanCells.add(`${cov}::${col.key}`);
-          }
-        }
-        r += effective;
       }
     }
   }

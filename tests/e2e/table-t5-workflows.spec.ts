@@ -1028,4 +1028,111 @@ test.describe('Pallattu Table T5 workflows', () => {
 
     expect(errors).toEqual([]);
   });
+
+  test('T5.6: scrolls near the end of 50,000 rows with vertical rowSpan recovery and runs range operations cleanly', async ({
+    page,
+  }) => {
+    const errors: string[] = [];
+    page.on('console', (msg) => {
+      if (msg.type() === 'error') errors.push(msg.text());
+    });
+    page.on('pageerror', (err) => errors.push(err.message));
+
+    await page.goto(ADAPTERS_HARNESS_URL);
+
+    const metrics = await page.evaluate(async () => {
+      const { Table } = await import('/packages/table/src/index.ts');
+      const host = document.createElement('div');
+      host.style.cssText = 'height:320px;width:720px;';
+      document.body.appendChild(host);
+
+      const ROW_COUNT = 50_000;
+      const rows = Array.from({ length: ROW_COUNT }, (_, i) => ({
+        id: `R-${i}`,
+        group: `Grp-${Math.floor(i / 4)}`,
+        a: i + 1,
+        b: (i % 100) + 10,
+        c: (i % 50) * 2,
+      }));
+
+      const table = new Table(host, {
+        rows,
+        rowKey: 'id',
+        rowHeight: 32,
+        overscan: 4,
+        editable: true,
+        editMode: 'batch',
+        columns: [
+          { key: 'id', label: 'ID', width: 90 },
+          {
+            key: 'group',
+            label: 'Group',
+            width: 120,
+            rowSpan: (_r, idx) => (idx % 4 === 0 ? 4 : 1),
+          },
+          { key: 'a', label: 'A', width: 100, editable: true, editor: 'number' },
+          { key: 'b', label: 'B', width: 100, editable: true, editor: 'number' },
+          { key: 'c', label: 'C', width: 100, editable: true, editor: 'number' },
+        ],
+      });
+
+      const scroller = host.querySelector<HTMLElement>('.pt-table-scroller')!;
+      // Scroll so viewport starts inside the middle of a 4-row span at row 49,900..49,903
+      const tScroll0 = performance.now();
+      scroller.scrollTop = 49_902 * 32;
+      scroller.dispatchEvent(new Event('scroll'));
+      await new Promise((r) => requestAnimationFrame(() => r(null)));
+      const scrollRenderMs = performance.now() - tScroll0;
+
+      const renderedRows = host.querySelectorAll('[data-pt-row-key]').length;
+      const renderedCells = host.querySelectorAll('[role="gridcell"]').length;
+      const visibleRowKeys = Array.from(host.querySelectorAll<HTMLElement>('[data-pt-row-key]')).map(
+        (el) => el.dataset.ptRowKey
+      );
+      const continuedGroupCells = Array.from(
+        host.querySelectorAll<HTMLElement>('[data-pt-col-key="group"]')
+      ).map((el) => ({
+        hidden: el.getAttribute('aria-hidden'),
+        text: el.textContent?.trim(),
+      }));
+
+      // Large range selection near end (1,500 rows x 3 cols = 4,500 cells)
+      const tRange0 = performance.now();
+      table.setCellRange(
+        { rowKey: 'R-48400', columnKey: 'a' },
+        { rowKey: 'R-49899', columnKey: 'c' }
+      );
+      const summary = table.getSelectionSummary();
+      const tsv = table.copySelectionToTsv(true);
+      await table.fillDown();
+      const rangeOpsMs = performance.now() - tRange0;
+
+      const draftsCount = table.getDraftChanges().length;
+      table.destroy();
+      host.remove();
+
+      return {
+        scrollRenderMs,
+        renderedRows,
+        renderedCells,
+        hasNearEndRow: visibleRowKeys.includes('R-49902'),
+        continuedGroupCells: continuedGroupCells.slice(0, 6),
+        summaryCount: summary.cellCount,
+        tsvLines: tsv.split('\n').length,
+        draftsCount,
+        rangeOpsMs,
+      };
+    });
+
+    expect(errors).toEqual([]);
+    expect(metrics.hasNearEndRow).toBe(true);
+    expect(metrics.renderedRows).toBeLessThan(40);
+    expect(metrics.renderedCells).toBeLessThan(200);
+    // First rendered row around ~49,898 restores Grp-12474/12475 span continuation without blanking visible span text
+    expect(metrics.continuedGroupCells.some((c) => c.text && c.text.startsWith('Grp-1247'))).toBe(true);
+    expect(metrics.summaryCount).toBe(4_500);
+    expect(metrics.tsvLines).toBe(1_501);
+    expect(metrics.draftsCount).toBeGreaterThan(4_000);
+    expect(metrics.rangeOpsMs).toBeLessThan(2_000);
+  });
 });

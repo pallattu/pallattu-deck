@@ -35,6 +35,54 @@ function getEffectiveCellValue(
 
 export type FindDataRowByKey = (rowKey: string) => { row: TableRow; index: number } | null;
 
+function memoizeFindDataRowByKey(lookup: FindDataRowByKey): FindDataRowByKey {
+  const cache = new Map<string, { row: TableRow; index: number } | null>();
+  return (rowKey: string) => {
+    if (cache.has(rowKey)) return cache.get(rowKey)!;
+    const hit = lookup(rowKey);
+    cache.set(rowKey, hit);
+    return hit;
+  };
+}
+
+interface DisplayRowIndexCache {
+  rowKeyOpt: TableOptions['rowKey'];
+  length: number;
+  rowIndexByKey: Map<string, number>;
+}
+
+const displayRowIndexCache = new WeakMap<DisplayRow[], DisplayRowIndexCache>();
+
+function getDisplayRowIndexMap(
+  displayRows: DisplayRow[],
+  options: TableOptions,
+  resolveRowKey?: (row: TableRow, dataIndex: number) => string
+): Map<string, number> {
+  const isSparse = Boolean((displayRows as { isSparseRemote?: boolean }).isSparseRemote);
+  if (!isSparse) {
+    const cached = displayRowIndexCache.get(displayRows);
+    if (cached && cached.rowKeyOpt === options.rowKey && cached.length === displayRows.length) {
+      return cached.rowIndexByKey;
+    }
+  }
+  const getKey = resolveRowKey ?? ((row: TableRow, dataIndex: number) => getTableRowKey(options, row, dataIndex));
+  const rowIndexByKey = new Map<string, number>();
+  for (let i = 0; i < displayRows.length; i++) {
+    const entry = displayRows[i];
+    if (entry && entry.kind === 'data') {
+      rowIndexByKey.set(getKey(entry.row, entry.dataIndex), i);
+    }
+  }
+  if (!isSparse) {
+    displayRowIndexCache.set(displayRows, {
+      rowKeyOpt: options.rowKey,
+      length: displayRows.length,
+      rowIndexByKey,
+    });
+  }
+  return rowIndexByKey;
+}
+
 export function resolveFillHandleCorner(
   ranges: TableCellRange[],
   activeCell: TableCellCoords | null,
@@ -46,28 +94,26 @@ export function resolveFillHandleCorner(
   const lastRange = ranges.length > 0 ? ranges[ranges.length - 1]! : activeCell ? { start: activeCell, end: activeCell } : null;
   if (!lastRange) return null;
 
-  const getKey = resolveRowKey ?? ((row: TableRow, dataIndex: number) => getTableRowKey(options, row, dataIndex));
   const colIndexByKey = new Map(visibleCols.map((c, idx) => [c.key, idx]));
-  const rowIndexByKey = new Map<string, number>();
-  const dataKeys: string[] = [];
-  for (const entry of displayRows) {
-    if (entry.kind === 'data') {
-      const rk = getKey(entry.row, entry.dataIndex);
-      rowIndexByKey.set(rk, dataKeys.length);
-      dataKeys.push(rk);
-    }
-  }
-  const r1 = rowIndexByKey.get(lastRange.start.rowKey) ?? -1;
-  const r2 = rowIndexByKey.get(lastRange.end.rowKey) ?? -1;
   const c1 = colIndexByKey.get(lastRange.start.columnKey) ?? -1;
   const c2 = colIndexByKey.get(lastRange.end.columnKey) ?? -1;
-  if (r1 === -1 || r2 === -1 || c1 === -1 || c2 === -1) {
+  if (c1 === -1 || c2 === -1) {
+    return null;
+  }
+  const maxC = Math.max(c1, c2);
+
+  const getKey = resolveRowKey ?? ((row: TableRow, dataIndex: number) => getTableRowKey(options, row, dataIndex));
+  const rowIndexByKey = getDisplayRowIndexMap(displayRows, options, resolveRowKey);
+  const r1 = rowIndexByKey.get(lastRange.start.rowKey) ?? -1;
+  const r2 = rowIndexByKey.get(lastRange.end.rowKey) ?? -1;
+  if (r1 === -1 || r2 === -1) {
     return null;
   }
   const maxR = Math.max(r1, r2);
-  const maxC = Math.max(c1, c2);
+  const entry = displayRows[maxR];
+  if (!entry || entry.kind !== 'data') return null;
   const cornerCell: TableCellCoords = {
-    rowKey: dataKeys[maxR]!,
+    rowKey: getKey(entry.row, entry.dataIndex),
     columnKey: visibleCols[maxC]!.key,
   };
   return { cornerCell, sourceRange: lastRange };
@@ -92,12 +138,41 @@ export function resolveSelectedCellRange(
 
   const getKey = resolveRowKey ?? ((row: TableRow, dataIndex: number) => getTableRowKey(options, row, dataIndex));
   const colIndexByKey = new Map(visibleCols.map((c, idx) => [c.key, idx]));
-  const rowIndexByKey = new Map<string, number>();
-  for (let i = 0; i < displayRows.length; i++) {
-    const entry = displayRows[i]!;
-    if (entry.kind === 'data') {
-      rowIndexByKey.set(getKey(entry.row, entry.dataIndex), i);
+
+  if (
+    effectiveRanges.length === 1 &&
+    effectiveRanges[0]!.start.rowKey === effectiveRanges[0]!.end.rowKey &&
+    effectiveRanges[0]!.start.columnKey === effectiveRanges[0]!.end.columnKey
+  ) {
+    const single = effectiveRanges[0]!.start;
+    if (!colIndexByKey.has(single.columnKey)) return [];
+  }
+
+  const rowIndexByKey = getDisplayRowIndexMap(displayRows, options, resolveRowKey);
+
+  if (effectiveRanges.length === 1) {
+    const range = effectiveRanges[0]!;
+    const colStart = colIndexByKey.get(range.start.columnKey) ?? -1;
+    const colEnd = colIndexByKey.get(range.end.columnKey) ?? -1;
+    const rowStart = rowIndexByKey.get(range.start.rowKey) ?? -1;
+    const rowEnd = rowIndexByKey.get(range.end.rowKey) ?? -1;
+    if (colStart === -1 || colEnd === -1 || rowStart === -1 || rowEnd === -1) {
+      return [];
     }
+    const rMin = Math.min(rowStart, rowEnd);
+    const rMax = Math.max(rowStart, rowEnd);
+    const cMin = Math.min(colStart, colEnd);
+    const cMax = Math.max(colStart, colEnd);
+    const coords: TableCellCoords[] = [];
+    for (let r = rMin; r <= rMax; r++) {
+      const entry = displayRows[r];
+      if (!entry || entry.kind !== 'data') continue;
+      const rk = getKey(entry.row, entry.dataIndex);
+      for (let c = cMin; c <= cMax; c++) {
+        coords.push({ rowKey: rk, columnKey: visibleCols[c]!.key });
+      }
+    }
+    return coords;
   }
 
   // Union cells across all ranges (overlaps counted once), sorted in display-row then visible-column order
@@ -146,9 +221,10 @@ export function computeTableSelectionSummary(
   findDataRowByKey: FindDataRowByKey
 ): TableSelectionSummary {
   const colByKey = new Map(columns.map((c) => [c.key, c]));
+  const lookupRow = memoizeFindDataRowByKey(findDataRowByKey);
   const values: unknown[] = [];
   for (const c of coords) {
-    const entry = findDataRowByKey(c.rowKey);
+    const entry = lookupRow(c.rowKey);
     if (entry) {
       const col = colByKey.get(c.columnKey);
       values.push(col ? getTableCellValue(entry.row, col) : entry.row[c.columnKey]);
@@ -249,23 +325,30 @@ export function buildSelectionTsv(
 ): string {
   if (coords.length === 0) return '';
   const colByKey = new Map(columns.map((c) => [c.key, c]));
+  const lookupRow = memoizeFindDataRowByKey(findDataRowByKey);
   const byRow = new Map<string, Map<string, unknown>>();
   const rowOrder: string[] = [];
   const colOrder: string[] = [];
+  const colOrderSet = new Set<string>();
   for (const c of coords) {
-    if (!byRow.has(c.rowKey)) {
-      byRow.set(c.rowKey, new Map());
+    let rowMap = byRow.get(c.rowKey);
+    if (!rowMap) {
+      rowMap = new Map();
+      byRow.set(c.rowKey, rowMap);
       rowOrder.push(c.rowKey);
     }
-    if (!colOrder.includes(c.columnKey)) colOrder.push(c.columnKey);
-    const entry = findDataRowByKey(c.rowKey);
+    if (!colOrderSet.has(c.columnKey)) {
+      colOrderSet.add(c.columnKey);
+      colOrder.push(c.columnKey);
+    }
+    const entry = lookupRow(c.rowKey);
     const col = colByKey.get(c.columnKey);
     const val = entry
       ? col
         ? getTableCellValue(entry.row, col)
         : entry.row[c.columnKey]
       : undefined;
-    byRow.get(c.rowKey)!.set(c.columnKey, val);
+    rowMap.set(c.columnKey, val);
   }
   const grid: unknown[][] = rowOrder.map((rk) => colOrder.map((ck) => byRow.get(rk)!.get(ck)));
   if (includeHeaders) {
@@ -425,6 +508,7 @@ export function buildFillDownResult(
   messages: ResolvedTableMessages = defaultTableMessages
 ): { changes: TableCellChange[]; rejected: string[] } {
   if (coords.length < 2) return { changes: [], rejected: [] };
+  const lookupRow = memoizeFindDataRowByKey(findDataRowByKey);
   const byCol = new Map<string, TableCellCoords[]>();
   for (const c of coords) {
     const list = byCol.get(c.columnKey) ?? [];
@@ -438,13 +522,13 @@ export function buildFillDownResult(
     if (colCells.length < 2) continue;
     const col = columns.find((c) => c.key === colKey);
     const sourceRowKey = colCells[0]!.rowKey;
-    const sourceEntry = findDataRowByKey(sourceRowKey);
+    const sourceEntry = lookupRow(sourceRowKey);
     if (!col || !sourceEntry) continue;
     const sourceVal = getEffectiveCellValue(sourceRowKey, col, sourceEntry.row, colKey, draftChanges);
 
     for (let i = 1; i < colCells.length; i++) {
       const target = colCells[i]!;
-      const targetEntry = findDataRowByKey(target.rowKey);
+      const targetEntry = lookupRow(target.rowKey);
       if (!targetEntry || !isColumnEditable(options, col, targetEntry.row)) continue;
       const targetCurVal = getEffectiveCellValue(target.rowKey, col, targetEntry.row, colKey, draftChanges);
       const coerced = coerceFillValueForColumn(sourceVal, col, targetEntry.row, targetCurVal, messages);
@@ -499,6 +583,7 @@ export function buildFillRightResult(
   messages: ResolvedTableMessages = defaultTableMessages
 ): { changes: TableCellChange[]; rejected: string[] } {
   if (coords.length < 2) return { changes: [], rejected: [] };
+  const lookupRow = memoizeFindDataRowByKey(findDataRowByKey);
   const byRow = new Map<string, TableCellCoords[]>();
   for (const c of coords) {
     const list = byRow.get(c.rowKey) ?? [];
@@ -511,7 +596,7 @@ export function buildFillRightResult(
   const rejected: string[] = [];
   for (const [rowKey, rowCells] of byRow.entries()) {
     if (rowCells.length < 2) continue;
-    const rowEntry = findDataRowByKey(rowKey);
+    const rowEntry = lookupRow(rowKey);
     if (!rowEntry) continue;
     const sourceColKey = rowCells[0]!.columnKey;
     const sourceCol = colByKey.get(sourceColKey);

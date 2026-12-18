@@ -12,8 +12,8 @@ import { updateTableSelectionSummaryUi } from './table-controls-bar.js';
 import { collectClearedCellChanges } from './table-editing-helpers.js';
 import { computePaginatedTableFindMatches, computeTableFindMatches, syncTableFindStatusText } from './table-find.js';
 import {
+  createTableRowLookup,
   findTableDataRowByKey,
-  findTableDisplayDataRowByKey,
   formatTableCount,
   getTableDisplayRowKey,
   getTableRemoteLoadedEntries,
@@ -755,7 +755,7 @@ export function getTableSelectedCellRange(rt: TableRuntime): TableCellCoords[] {
 
 export function getTableSelectionSummary(rt: TableRuntime, hooks: TableCoordinatorHooks): TableSelectionSummary {
   const cols = isTablePivotActive(rt) && rt.pivotResult ? rt.pivotResult.columns : rt.columns;
-  return computeTableSelectionSummary(hooks.getSelectedCellRange(), cols, (rk) => findTableDisplayDataRowByKey(rt, rk));
+  return computeTableSelectionSummary(hooks.getSelectedCellRange(), cols, createTableRowLookup(rt, true));
 }
 
 export function getTableSelectedRangeData(
@@ -798,7 +798,7 @@ export function copyTableSelectionToTsv(
   return buildSelectionTsv(
     hooks.getSelectedCellRange(),
     cols,
-    (rk) => findTableDisplayDataRowByKey(rt, rk),
+    createTableRowLookup(rt, true),
     includeHeaders
   );
 }
@@ -942,7 +942,7 @@ export async function fillTableDown(rt: TableRuntime, hooks: TableCoordinatorHoo
     displayRows: rt.displayRows,
     columns: rt.columns,
     options: rt.options,
-    findDataRowByKey: (rk) => findTableDataRowByKey(rt, rk),
+    findDataRowByKey: createTableRowLookup(rt, false),
     draftChanges: rt.draftChanges,
     messages: rt.messages,
   });
@@ -962,7 +962,7 @@ export async function fillTableRight(rt: TableRuntime, hooks: TableCoordinatorHo
     displayRows: rt.displayRows,
     columns: rt.columns,
     options: rt.options,
-    findDataRowByKey: (rk) => findTableDataRowByKey(rt, rk),
+    findDataRowByKey: createTableRowLookup(rt, false),
     draftChanges: rt.draftChanges,
     messages: rt.messages,
   });
@@ -987,7 +987,7 @@ export async function fillTableRange(
     visibleCols: getTableVisibleColumns(rt),
     displayRows: rt.displayRows,
     options: rt.options,
-    findDataRowByKey: (rk) => findTableDataRowByKey(rt, rk),
+    findDataRowByKey: createTableRowLookup(rt, false),
     draftChanges: rt.draftChanges,
   });
   if (changes.length === 0) return false;

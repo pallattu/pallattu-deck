@@ -548,11 +548,82 @@ export function getTableRemoteLoadedEntries(
   return rt.remoteModel.getLoadedRowEntries();
 }
 
+interface CachedRowKeyIndex {
+  rowKeyOpt: TableOptions['rowKey'];
+  length: number;
+  byKey: Map<string, { row: TableRow; index: number }>;
+}
+
+const localRowKeyIndexCache = new WeakMap<TableRow[], CachedRowKeyIndex>();
+
+function getLocalRowKeyIndex(rt: TableRuntime): Map<string, { row: TableRow; index: number }> {
+  const rows = rt.options.rows;
+  const cached = localRowKeyIndexCache.get(rows);
+  if (cached && cached.rowKeyOpt === rt.options.rowKey && cached.length === rows.length) {
+    return cached.byKey;
+  }
+  const byKey = new Map<string, { row: TableRow; index: number }>();
+  for (let i = 0; i < rows.length; i++) {
+    const row = rows[i]!;
+    const key = getTableRowKey(rt.options, row, i);
+    if (!byKey.has(key)) {
+      byKey.set(key, { row, index: i });
+    }
+  }
+  localRowKeyIndexCache.set(rows, {
+    rowKeyOpt: rt.options.rowKey,
+    length: rows.length,
+    byKey,
+  });
+  return byKey;
+}
+
+/** Builds an O(1)-lookup function for batch operations across selected ranges or draft cells. */
+export function createTableRowLookup(
+  rt: TableRuntime,
+  preferDisplay = false
+): (rowKey: string) => { row: TableRow; index: number } | null {
+  if (preferDisplay && isTablePivotActive(rt) && rt.pivotResult) {
+    const byKey = new Map<string, { row: TableRow; index: number }>();
+    const rows = rt.pivotResult.rows;
+    for (let i = 0; i < rows.length; i++) {
+      const row = rows[i]!;
+      const key = getTableDisplayRowKey(rt, row, i);
+      if (!byKey.has(key)) byKey.set(key, { row, index: i });
+    }
+    return (rowKey: string) => byKey.get(rowKey) ?? null;
+  }
+  if (rt.remoteModel) {
+    const byKey = new Map<string, { row: TableRow; index: number }>();
+    for (const entry of getTableRemoteLoadedEntries(rt)) {
+      const key = getTableRowKey(rt.options, entry.row, entry.index);
+      if (!byKey.has(key)) byKey.set(key, entry);
+    }
+    return (rowKey: string) => byKey.get(rowKey) ?? null;
+  }
+  const localMap = getLocalRowKeyIndex(rt);
+  return (rowKey: string) => {
+    const hit = localMap.get(rowKey);
+    if (hit && getTableRowKey(rt.options, hit.row, hit.index) === rowKey) {
+      return hit;
+    }
+    return findTableDataRowByKey(rt, rowKey);
+  };
+}
+
 export function findTableDataRowByKey(rt: TableRuntime, rowKey: string): { row: TableRow; index: number } | null {
   if (!rt.remoteModel) {
+    const localMap = getLocalRowKeyIndex(rt);
+    const hit = localMap.get(rowKey);
+    if (hit && getTableRowKey(rt.options, hit.row, hit.index) === rowKey) {
+      return hit;
+    }
     for (let i = 0; i < rt.options.rows.length; i++) {
       const row = rt.options.rows[i]!;
-      if (getTableRowKey(rt.options, row, i) === rowKey) return { row, index: i };
+      if (getTableRowKey(rt.options, row, i) === rowKey) {
+        localMap.set(rowKey, { row, index: i });
+        return { row, index: i };
+      }
     }
     return null;
   }
