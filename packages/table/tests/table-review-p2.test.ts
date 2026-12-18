@@ -1642,4 +1642,76 @@ describe('Table review P2 regressions', () => {
     expect(rt.pageSize).toBe(3);
     expect(rt.currentPage).toBe(0);
   });
+
+  it('TB60: snapshots and state patches persist and restore expandedGroups for groupDefaultExpanded tables', () => {
+    const columns = [
+      { key: 'id', label: 'ID' },
+      { key: 'region', label: 'Region' },
+      { key: 'team', label: 'Team' },
+    ];
+    const rt = {
+      options: {
+        rowKey: 'id',
+        selectable: false,
+        groupDefaultExpanded: 0,
+        rows: [
+          { id: '1', region: 'North', team: 'Core' },
+          { id: '2', region: 'North', team: 'Platform' },
+        ],
+        columns,
+      },
+      columns,
+      columnFilterValues: new Map(),
+      calculatedColumns: [],
+      conditionalFormats: [],
+      columnOrder: ['id', 'region', 'team'],
+      columnWidths: new Map(),
+      hiddenColumns: new Set<string>(),
+      pinnedColumns: new Map(),
+      pinnedRowKeys: new Set<string>(),
+      rowOrder: [],
+      selectedRowKeys: new Set<string>(),
+      selectionMode: 'explicit' as const,
+      excludedRowKeys: new Set<string>(),
+      focusedRowKey: null,
+      collapsedGroups: new Set<string>(),
+      expandedGroups: new Set<string>(['region=North', 'region=North\0team=Core']),
+      collapsedColumnGroups: new Set<string>(),
+      sorts: [],
+      searchQuery: '',
+      filterExpression: null,
+      groupBy: ['region', 'team'],
+      pivotConfig: null,
+      pivotResult: null,
+      processedRows: [],
+      remoteModel: null,
+    } as unknown as TableRuntime;
+
+    const hooks = {
+      resolveColumns: () => {},
+      syncColumnOrderWithColumns: () => {},
+      emitSelectionChange: () => {},
+      emitStateChange: () => {},
+    } as unknown as TableCoordinatorHooks;
+
+    const expandedSnap = buildTableStateSnapshot(rt);
+    expect(expandedSnap.expandedGroups).toEqual(['region=North', 'region=North\0team=Core']);
+
+    // Clearing all expansions while groupDefaultExpanded=0 still records empty expandedGroups array
+    rt.expandedGroups.clear();
+    const collapsedSnap = buildTableStateSnapshot(rt);
+    expect(collapsedSnap.expandedGroups).toEqual([]);
+
+    // Restoring the saved snapshot reinstates the explicit nested expansion overrides
+    applyTableStatePatch(rt, hooks, expandedSnap, false);
+    expect([...rt.expandedGroups]).toEqual(['region=North', 'region=North\0team=Core']);
+
+    // Restoring collapsed snapshot clears the previous expansions
+    applyTableStatePatch(rt, hooks, collapsedSnap, false);
+    expect([...rt.expandedGroups]).toEqual([]);
+
+    // When groupDefaultExpanded is unset and no expansions exist, expandedGroups is omitted
+    rt.options.groupDefaultExpanded = -1;
+    expect('expandedGroups' in buildTableStateSnapshot(rt)).toBe(false);
+  });
 });

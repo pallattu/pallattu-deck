@@ -2232,4 +2232,153 @@ test.describe('Table review P2 regressions', () => {
     expect(res.afterReEnable.keys).toEqual(['1', '2']);
     expect(errors).toEqual([]);
   });
+
+  test('TB60: groupDefaultExpanded persists expandedGroups across nested groups, named views, and element reconnect', async ({ page }) => {
+    const errors: string[] = [];
+    page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
+    page.on('pageerror', (e) => errors.push(e.message));
+
+    await page.goto(DEV_BASE);
+    await page.waitForSelector('.pd-root');
+
+    const res = await page.evaluate(async () => {
+      const {
+        PallattuTable,
+        mountTableAnalysisControls,
+        registerTableElement,
+      } = await import('/packages/table/src/index.ts');
+      registerTableElement();
+
+      const rows = [
+        { id: '1', region: 'North', team: 'Core', name: 'Ada' },
+        { id: '2', region: 'North', team: 'Platform', name: 'Linus' },
+        { id: '3', region: 'South', team: 'Data', name: 'Grace' },
+      ];
+      const columns = [
+        { key: 'id', label: 'ID', width: 70 },
+        { key: 'region', label: 'Region', width: 120 },
+        { key: 'team', label: 'Team', width: 120 },
+        { key: 'name', label: 'Name', width: 140 },
+      ];
+
+      // 1. Nested groups with groupDefaultExpanded: 0 + named views
+      const host = document.createElement('div');
+      host.id = 'tb60-host';
+      host.style.cssText = 'position:fixed;left:0;top:0;width:620px;height:280px;background:#fff;z-index:9999;';
+      const controlsHost = document.createElement('div');
+      document.body.append(controlsHost, host);
+
+      const table = new PallattuTable(host, {
+        rowKey: 'id',
+        searchable: false,
+        exportable: false,
+        rows,
+        columns,
+        groupBy: ['region', 'team'],
+        groupDefaultExpanded: 0,
+      });
+
+      const readDataKeys = (root: ParentNode) =>
+        Array.from(root.querySelectorAll('[data-pt-row-key]'))
+          .map((el) => el.getAttribute('data-pt-row-key'));
+
+      const readGroupRows = (root: ParentNode) =>
+        Array.from(root.querySelectorAll<HTMLElement>('[role="row"][aria-expanded]'));
+
+      const initialDataKeys = readDataKeys(host);
+
+      // Expand all nested branches, save named view, collapse all, then reopen named view
+      table.expandAllGroups();
+      const afterExpandAllKeys = readDataKeys(host);
+      const expandedSnapshot = table.getState();
+
+      let views = [{ name: 'AllExpanded', state: expandedSnapshot }];
+      const cleanupControls = mountTableAnalysisControls(controlsHost, table, {
+        load: () => views,
+        save: (v) => { views = v; },
+      });
+
+      // Partial single nested branch override saved via named-view controls
+      table.collapseAllGroups();
+      const northGroup = readGroupRows(host).find((el) => el.textContent?.includes('North'));
+      if (!northGroup) throw new Error('missing North group row');
+      northGroup.click();
+      const coreGroup = readGroupRows(host).find((el) => el.textContent?.includes('Core'));
+      if (!coreGroup) throw new Error('missing Core nested group row');
+      coreGroup.click();
+      const partialKeys = readDataKeys(host);
+      const viewNameInput = controlsHost.querySelector<HTMLInputElement>('input');
+      const saveBtn = Array.from(controlsHost.querySelectorAll('button')).find((b) => /save/i.test(b.textContent ?? ''));
+      if (!viewNameInput || !saveBtn) throw new Error('missing view save controls');
+      viewNameInput.value = 'OnlyCore';
+      saveBtn.click();
+
+      table.collapseAllGroups();
+      const afterCollapseAllKeys = readDataKeys(host);
+
+      const select = controlsHost.querySelector('select');
+      const openBtn = Array.from(controlsHost.querySelectorAll('button')).find((b) => /open/i.test(b.textContent ?? ''));
+      if (!select || !openBtn) throw new Error('missing view controls');
+
+      select.value = 'AllExpanded';
+      openBtn.click();
+      const reopenedAllKeys = readDataKeys(host);
+
+      select.value = 'OnlyCore';
+      openBtn.click();
+      const reopenedPartialKeys = readDataKeys(host);
+
+      // 2. Web Component disconnect & reconnect with groupDefaultExpanded: 0
+      const el = document.createElement('pallattu-table') as HTMLElement & {
+        rows: typeof rows;
+        columns: typeof columns;
+        options: Record<string, unknown>;
+        table: { expandAllGroups: () => void } | null;
+      };
+      el.style.cssText = 'position:fixed;left:0;top:290px;width:620px;height:240px;background:#fff;z-index:9999;';
+      el.options = {
+        rowKey: 'id',
+        searchable: false,
+        exportable: false,
+        rows,
+        columns,
+        groupBy: 'region',
+        groupDefaultExpanded: 0,
+      };
+      document.body.appendChild(el);
+      el.table?.expandAllGroups();
+      const beforeDisconnectKeys = readDataKeys(el);
+      el.remove();
+      document.body.appendChild(el);
+      const afterReconnectKeys = readDataKeys(el);
+
+      el.remove();
+      cleanupControls();
+      controlsHost.remove();
+      host.remove();
+
+      return {
+        initialDataKeys,
+        afterExpandAllKeys,
+        expandedCount: expandedSnapshot.expandedGroups?.length ?? 0,
+        partialKeys,
+        afterCollapseAllKeys,
+        reopenedAllKeys,
+        reopenedPartialKeys,
+        beforeDisconnectKeys,
+        afterReconnectKeys,
+      };
+    });
+
+    expect(res.initialDataKeys).toEqual([]);
+    expect(res.afterExpandAllKeys).toEqual(['1', '2', '3']);
+    expect(res.expandedCount).toBeGreaterThanOrEqual(5);
+    expect(res.partialKeys).toEqual(['1']);
+    expect(res.afterCollapseAllKeys).toEqual([]);
+    expect(res.reopenedAllKeys).toEqual(['1', '2', '3']);
+    expect(res.reopenedPartialKeys).toEqual(['1']);
+    expect(res.beforeDisconnectKeys).toEqual(['1', '2', '3']);
+    expect(res.afterReconnectKeys).toEqual(['1', '2', '3']);
+    expect(errors).toEqual([]);
+  });
 });

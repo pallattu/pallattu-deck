@@ -528,6 +528,7 @@ export interface TableState {
   excludedRowKeys?: string[];
   focusedRowKey: string | null;
   collapsedGroups: string[];
+  expandedGroups?: string[];
   collapsedColumnGroups?: string[];
   groupBy?: string | string[];
   pivot?: TablePivotConfig | null;

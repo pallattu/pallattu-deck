@@ -33,6 +33,7 @@ export interface TableSnapshotInput {
   excludedRowKeys: Set<string>;
   focusedRowKey: string | null;
   collapsedGroups: Set<string>;
+  expandedGroups?: ReadonlySet<string>;
   collapsedColumnGroups?: Set<string>;
   groupBy: string | string[] | undefined;
   pivotConfig: TablePivotConfig | null;
@@ -77,6 +78,11 @@ export function buildTableStateSnapshot(input: TableSnapshotInput): TableState {
       : {}),
     focusedRowKey: input.focusedRowKey,
     collapsedGroups: [...input.collapsedGroups],
+    ...(input.expandedGroups &&
+    (input.expandedGroups.size > 0 ||
+      (input.options.groupDefaultExpanded !== undefined && input.options.groupDefaultExpanded !== -1))
+      ? { expandedGroups: [...input.expandedGroups] }
+      : {}),
     ...(input.collapsedColumnGroups && (input.collapsedColumnGroups.size > 0 || input.options.columnGroups?.length)
       ? { collapsedColumnGroups: [...input.collapsedColumnGroups] }
       : {}),

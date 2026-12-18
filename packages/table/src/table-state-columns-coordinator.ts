@@ -128,6 +128,7 @@ export function getTableStateSnapshot(rt: TableRuntime): TableState {
     excludedRowKeys: rt.excludedRowKeys,
     focusedRowKey: rt.focusedRowKey,
     collapsedGroups: rt.collapsedGroups,
+    expandedGroups: rt.expandedGroups,
     collapsedColumnGroups: rt.collapsedColumnGroups,
     groupBy: rt.groupBy,
     pivotConfig: rt.pivotConfig,
@@ -581,6 +582,7 @@ export function applyTableStatePatch(
   enforceTableSelectionRules(rt);
   if (patch.focusedRowKey !== undefined) rt.focusedRowKey = patch.focusedRowKey;
   if (patch.collapsedGroups) rt.collapsedGroups = new Set(patch.collapsedGroups);
+  if (patch.expandedGroups) rt.expandedGroups = new Set(patch.expandedGroups);
   if (patch.collapsedColumnGroups) rt.collapsedColumnGroups = new Set(patch.collapsedColumnGroups);
   if ('groupBy' in patch) {
     rt.groupBy = Array.isArray(patch.groupBy) ? [...patch.groupBy] : patch.groupBy;

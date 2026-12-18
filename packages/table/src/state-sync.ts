@@ -98,6 +98,7 @@ export function extractScopedTableState(
   }
   if (scopeSet.has('grouping')) {
     patch.collapsedGroups = [...state.collapsedGroups];
+    if (state.expandedGroups !== undefined) patch.expandedGroups = [...state.expandedGroups];
     if (state.groupBy !== undefined) patch.groupBy = state.groupBy;
   }
   if (scopeSet.has('pivot') && state.pivot !== undefined) {
