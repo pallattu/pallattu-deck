@@ -89,7 +89,8 @@ describe('extension release packaging and validation', () => {
 
   it('validates Obsidian release artifacts and rejects version mismatch or unresolved imports', () => {
     const valid = validateObsidianReleaseFiles({
-      mainJs: '"use strict"; module.exports = class PallattuPlugin {};',
+      mainJs:
+        '"use strict"; const msg = `Register with: import { registerFlowRenderers } from \'@pallattu/flow\';`; module.exports = class PallattuPlugin { info() { return msg; } };',
       manifestJson: {
         id: 'pallattu-flow',
         name: 'Pallattu Flow',
@@ -103,6 +104,23 @@ describe('extension release packaging and validation', () => {
       versionsJson: { '1.5.0': '1.4.0' },
     });
     expect(valid).toEqual({ valid: true, errors: [] });
+
+    const esmInvalid = validateObsidianReleaseFiles({
+      mainJs: 'import { Flow } from "@pallattu/flow"; module.exports = Flow;',
+      manifestJson: {
+        id: 'pallattu-flow',
+        name: 'Pallattu Flow',
+        version: '1.5.0',
+        minAppVersion: '1.4.0',
+        description: 'Diagrams in Obsidian',
+        author: 'Jacob George',
+      },
+      stylesCss: '.pf-obsidian { display: block; }',
+      packageJson: { version: '1.5.0' },
+      versionsJson: { '1.5.0': '1.4.0' },
+    });
+    expect(esmInvalid.valid).toBe(false);
+    expect(esmInvalid.errors.some((e) => e.includes('unresolved @pallattu/* imports'))).toBe(true);
 
     const invalid = validateObsidianReleaseFiles({
       mainJs: 'const x = require("@pallattu/flow/markdown");',

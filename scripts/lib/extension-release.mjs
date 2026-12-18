@@ -1,4 +1,5 @@
 import zlib from 'node:zlib';
+import ts from 'typescript';
 
 const CRC_TABLE = (() => {
   const table = new Uint32Array(256);
@@ -299,6 +300,35 @@ export function validateBrowserStoreZip(zipBuffer, target) {
   return { valid: errors.length === 0, errors };
 }
 
+export function findUnresolvedPallattuImports(source) {
+  const sf = ts.createSourceFile('bundle.js', source, ts.ScriptTarget.Latest, false, ts.ScriptKind.JS);
+  const unresolved = [];
+  const visit = (node) => {
+    if (
+      (ts.isImportDeclaration(node) || ts.isExportDeclaration(node)) &&
+      node.moduleSpecifier &&
+      ts.isStringLiteral(node.moduleSpecifier) &&
+      node.moduleSpecifier.text.startsWith('@pallattu/')
+    ) {
+      unresolved.push(node.moduleSpecifier.text);
+    } else if (
+      ts.isCallExpression(node) &&
+      node.arguments.length > 0 &&
+      ts.isStringLiteralLike(node.arguments[0])
+    ) {
+      const callee = node.expression;
+      const isRequire = ts.isIdentifier(callee) && callee.text === 'require';
+      const isDynamicImport = callee.kind === ts.SyntaxKind.ImportKeyword;
+      if ((isRequire || isDynamicImport) && node.arguments[0].text.startsWith('@pallattu/')) {
+        unresolved.push(node.arguments[0].text);
+      }
+    }
+    ts.forEachChild(node, visit);
+  };
+  visit(sf);
+  return unresolved;
+}
+
 export function validateObsidianReleaseFiles({
   mainJs,
   manifestJson,
@@ -325,8 +355,9 @@ export function validateObsidianReleaseFiles({
   if (typeof mainJs !== 'string' || mainJs.trim().length === 0) {
     errors.push('Obsidian main.js must be non-empty.');
   } else {
-    if (/require\(["']@pallattu\//.test(mainJs) || /from\s+["']@pallattu\//.test(mainJs)) {
-      errors.push('Obsidian main.js contains unresolved @pallattu/* imports.');
+    const unresolved = findUnresolvedPallattuImports(mainJs);
+    if (unresolved.length > 0) {
+      errors.push(`Obsidian main.js contains unresolved @pallattu/* imports (${unresolved.join(', ')}).`);
     }
     if (!/module\.exports|exports\./.test(mainJs)) {
       errors.push('Obsidian main.js does not appear to export CommonJS plugin bindings.');
