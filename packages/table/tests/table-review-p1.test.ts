@@ -3,6 +3,8 @@ import {
   buildFillDownChanges,
   buildFillRightChanges,
   buildPasteChanges,
+  resolveFillHandleCorner,
+  resolveSelectedCellRange,
 } from '../src/cell-range.js';
 import { buildSmartFillChanges } from '../src/fill-series.js';
 import { EditHistoryStack, applyChangesToRows, isColumnEditable } from '../src/edit-engine.js';
@@ -1544,5 +1546,66 @@ describe('@pallattu/table review P1 helpers', () => {
     expect(await commitTableRowEdit(rt, hooks)).toBe(true);
     expect(proposals).toEqual([{ rowKey: '__row_1', nextRow: { name: 'Second', val: 44 } }]);
     expect(committedBatches).toEqual([[{ rowKey: '__row_1', nextValue: 44 }]]);
+  });
+
+  it('TB23: resolveSelectedCellRange and resolveFillHandleCorner ignore hidden rows and hidden columns', () => {
+    const visibleCols: TableColumn[] = [
+      { key: 'id', label: 'ID' },
+      { key: 'val', label: 'Val' },
+    ];
+    const displayRows: DisplayRow[] = [
+      { kind: 'data', row: { id: 'B', val: 20 }, dataIndex: 1 },
+    ];
+    const opts: TableOptions = {
+      rows: [{ id: 'A', val: 10 }, { id: 'B', val: 20 }],
+      rowKey: 'id',
+    };
+
+    const hiddenRowCoord = { rowKey: 'A', columnKey: 'val' };
+    const hiddenColCoord = { rowKey: 'B', columnKey: 'secret' };
+    const visibleCoord = { rowKey: 'B', columnKey: 'val' };
+
+    expect(
+      resolveSelectedCellRange(
+        [{ start: hiddenRowCoord, end: hiddenRowCoord }],
+        hiddenRowCoord,
+        hiddenRowCoord,
+        visibleCols,
+        displayRows,
+        opts
+      )
+    ).toEqual([]);
+    expect(
+      resolveSelectedCellRange(
+        [{ start: hiddenColCoord, end: hiddenColCoord }],
+        hiddenColCoord,
+        hiddenColCoord,
+        visibleCols,
+        displayRows,
+        opts
+      )
+    ).toEqual([]);
+    expect(
+      resolveFillHandleCorner(
+        [{ start: hiddenRowCoord, end: hiddenRowCoord }],
+        hiddenRowCoord,
+        visibleCols,
+        displayRows,
+        opts
+      )
+    ).toBeNull();
+    expect(
+      resolveSelectedCellRange(
+        [
+          { start: hiddenRowCoord, end: hiddenRowCoord },
+          { start: visibleCoord, end: visibleCoord },
+        ],
+        visibleCoord,
+        visibleCoord,
+        visibleCols,
+        displayRows,
+        opts
+      )
+    ).toEqual([visibleCoord]);
   });
 });

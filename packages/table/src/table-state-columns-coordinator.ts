@@ -6,7 +6,7 @@ import { withTableLocale } from './format.js';
 import { normalizePivotConfig } from './pivot-panel.js';
 import { clampColumnWidth, resolveTableColumns } from './row-model.js';
 import { renderTablePinnedRecords } from './table-overlays.js';
-import { enforceTableSelectionRules } from './table-selection-find-coordinator.js';
+import { enforceTableSelectionRules, reconcileTableCellSelection } from './table-selection-find-coordinator.js';
 import {
   canMoveTableRows,
   findTableDataRowByKey,
@@ -397,6 +397,7 @@ export function setTableColumnVisibility(
   else if (getTableVisibleColumns(rt).length > 1) rt.hiddenColumns.add(key);
   else return;
   recomputeTableFlexWidths(rt);
+  reconcileTableCellSelection(rt, hooks);
   hooks.buildControls();
   hooks.recomputeRows();
   hooks.renderHeader();
@@ -416,6 +417,7 @@ export function setTableColumnPin(
   if (pin === 'left' || pin === 'right') rt.pinnedColumns.set(key, pin);
   else rt.pinnedColumns.delete(key);
   recomputeTableFlexWidths(rt);
+  reconcileTableCellSelection(rt, hooks);
   hooks.buildControls();
   hooks.renderHeader();
   hooks.renderVisibleRows();
@@ -444,6 +446,7 @@ export function setTableColumnGroupCollapsed(
   if (collapsed) rt.collapsedColumnGroups.add(groupId);
   else rt.collapsedColumnGroups.delete(groupId);
   recomputeTableFlexWidths(rt);
+  reconcileTableCellSelection(rt, hooks);
   rt.dom.spacerEl.style.minWidth = Math.max(getTableTotalWidth(rt), rt.dom.scrollerEl.clientWidth) + 'px';
   hooks.buildControls();
   hooks.rebuildRowLayout();

@@ -2637,4 +2637,122 @@ test.describe('Table review P1 regressions', () => {
     ]);
     expect(errors).toEqual([]);
   });
+
+  test('TB23: prevents hidden selections from changing data across filter, pagination, collapsed groups, and hidden columns', async ({
+    page,
+  }) => {
+    const errors: string[] = [];
+    page.on('console', (msg) => {
+      if (msg.type() === 'error') errors.push(msg.text());
+    });
+    page.on('pageerror', (err) => errors.push(err.message));
+
+    await page.goto(DEV_BASE);
+    await page.waitForSelector('.pd-root');
+
+    const result = await page.evaluate(async () => {
+      const { PallattuTable } = await import('/packages/table/src/index.ts');
+      const host = document.createElement('div');
+      host.id = 'tb23-host';
+      host.style.cssText = 'position:fixed;inset:0;height:360px;background:#fff;z-index:10000;';
+      document.body.appendChild(host);
+
+      // 1. Filter hides selected row A
+      const table = new PallattuTable(host, {
+        rows: [
+          { id: 'A', group: 'G1', val: 10, extra: 100 },
+          { id: 'B', group: 'G1', val: 20, extra: 200 },
+          { id: 'C', group: 'G2', val: 30, extra: 300 },
+        ],
+        rowKey: 'id',
+        editable: true,
+        searchable: true,
+        columnFilters: true,
+        pagination: { pageSize: 2, currentPage: 0 },
+        columns: [
+          { key: 'id', label: 'ID', width: 80, editable: false },
+          { key: 'group', label: 'Group', width: 80, editable: false },
+          { key: 'val', label: 'Val', width: 100, editable: true, editor: 'number' },
+          { key: 'extra', label: 'Extra', width: 100, editable: true, editor: 'number' },
+        ],
+      });
+
+      // Select A:val, filter to B -> range reconciles empty; clear/copy/Delete/fill do nothing to A
+      table.setCellRange({ rowKey: 'A', columnKey: 'val' }, { rowKey: 'A', columnKey: 'val' });
+      table.setSearchQuery('B');
+      const rangeAfterFilter = table.getSelectedCellRange();
+      const copyAfterFilter = table.copySelectionToTsv();
+      const clearAfterFilter = await table.clearSelectedCells();
+      const fillAfterFilter = await table.fillDown();
+      table.setSearchQuery('');
+      const aAfterFilter = table.getRows().find((r) => r.id === 'A')?.val;
+
+      // 2. Pagination: select A:val on page 0, move to page 1 (showing C), attempt clear/copy -> A untouched
+      table.setPage(0);
+      table.setCellRange({ rowKey: 'A', columnKey: 'val' }, { rowKey: 'A', columnKey: 'val' });
+      table.setPage(1);
+      const rangeAfterPage = table.getSelectedCellRange();
+      const clearAfterPage = await table.clearSelectedCells();
+      table.setPage(0);
+      const aAfterPage = table.getRows().find((r) => r.id === 'A')?.val;
+
+      // 3. Collapsed group: group by 'group', select A:val, collapse G1, Delete/clear/copy -> A untouched
+      table.setGroupBy('group');
+      table.setCellRange({ rowKey: 'A', columnKey: 'val' }, { rowKey: 'A', columnKey: 'val' });
+      table.collapseAllGroups();
+      const rangeAfterCollapse = table.getSelectedCellRange();
+      const copyAfterCollapse = table.copySelectionToTsv();
+      const clearAfterCollapse = await table.clearSelectedCells();
+      table.expandAllGroups();
+      table.setGroupBy(undefined);
+      const aAfterCollapse = table.getRows().find((r) => r.id === 'A')?.val;
+
+      // 4. Hidden column: select A:extra, hide extra, clear/copy -> extra untouched
+      table.setCellRange({ rowKey: 'A', columnKey: 'extra' }, { rowKey: 'A', columnKey: 'extra' });
+      table.setColumnVisibility('extra', false);
+      const rangeAfterHideCol = table.getSelectedCellRange();
+      const copyAfterHideCol = table.copySelectionToTsv();
+      const clearAfterHideCol = await table.clearSelectedCells();
+      table.setColumnVisibility('extra', true);
+      const extraAfterHideCol = table.getRows().find((r) => r.id === 'A')?.extra;
+
+      table.destroy();
+      return {
+        rangeAfterFilter,
+        copyAfterFilter,
+        clearAfterFilter,
+        fillAfterFilter,
+        aAfterFilter,
+        rangeAfterPage,
+        clearAfterPage,
+        aAfterPage,
+        rangeAfterCollapse,
+        copyAfterCollapse,
+        clearAfterCollapse,
+        aAfterCollapse,
+        rangeAfterHideCol,
+        copyAfterHideCol,
+        clearAfterHideCol,
+        extraAfterHideCol,
+      };
+    });
+
+    expect(result.rangeAfterFilter).toEqual([]);
+    expect(result.copyAfterFilter).toBe('');
+    expect(result.clearAfterFilter).toBe(false);
+    expect(result.fillAfterFilter).toBe(false);
+    expect(result.aAfterFilter).toBe(10);
+    expect(result.rangeAfterPage).toEqual([]);
+    expect(result.clearAfterPage).toBe(false);
+    expect(result.aAfterPage).toBe(10);
+    expect(result.rangeAfterCollapse).toEqual([]);
+    expect(result.copyAfterCollapse).toBe('');
+    expect(result.clearAfterCollapse).toBe(false);
+    expect(result.aAfterCollapse).toBe(10);
+    expect(result.rangeAfterHideCol).toEqual([]);
+    expect(result.copyAfterHideCol).toBe('');
+    expect(result.clearAfterHideCol).toBe(false);
+    expect(result.extraAfterHideCol).toBe(100);
+    expect(errors).toEqual([]);
+  });
 });

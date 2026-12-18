@@ -583,6 +583,42 @@ export function setTableCellRanges(
   hooks.renderVisibleRows();
 }
 
+export function reconcileTableCellSelection(rt: TableRuntime, hooks?: TableCoordinatorHooks): void {
+  const visibleCols = getTableVisibleColumns(rt);
+  const visibleColKeys = new Set(visibleCols.map((c) => c.key));
+  const visibleRowKeys = new Set<string>();
+  for (const entry of rt.displayRows) {
+    if (entry.kind === 'data') {
+      visibleRowKeys.add(getTableRowKey(rt.options, entry.row, entry.dataIndex));
+    }
+  }
+  const isCoordVisible = (c: TableCellCoords | null): boolean =>
+    Boolean(c && visibleRowKeys.has(c.rowKey) && visibleColKeys.has(c.columnKey));
+
+  let changed = false;
+  if (rt.cellRanges.length > 0) {
+    const kept = rt.cellRanges.filter((r) => isCoordVisible(r.start) && isCoordVisible(r.end));
+    if (kept.length !== rt.cellRanges.length) {
+      rt.cellRanges = kept;
+      const last = kept[kept.length - 1];
+      rt.rangeAnchor = last ? { ...last.start } : null;
+      rt.activeCell = last ? { ...last.end } : null;
+      changed = true;
+    }
+  }
+  if (rt.activeCell && !isCoordVisible(rt.activeCell)) {
+    rt.activeCell = null;
+    changed = true;
+  }
+  if (rt.rangeAnchor && !isCoordVisible(rt.rangeAnchor)) {
+    rt.rangeAnchor = null;
+    changed = true;
+  }
+  if (changed) {
+    hooks?.updateSelectionSummary();
+  }
+}
+
 export function getTableSelectedCellRange(rt: TableRuntime): TableCellCoords[] {
   return resolveSelectedCellRange(
     rt.cellRanges,

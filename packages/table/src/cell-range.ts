@@ -58,7 +58,7 @@ export function resolveFillHandleCorner(
   const c1 = colIndexByKey.get(lastRange.start.columnKey) ?? -1;
   const c2 = colIndexByKey.get(lastRange.end.columnKey) ?? -1;
   if (r1 === -1 || r2 === -1 || c1 === -1 || c2 === -1) {
-    return activeCell ? { cornerCell: activeCell, sourceRange: lastRange } : null;
+    return null;
   }
   const maxR = Math.max(r1, r2);
   const maxC = Math.max(c1, c2);
@@ -105,14 +105,6 @@ export function resolveSelectedCellRange(
     const rowStart = rowIndexByKey.get(range.start.rowKey) ?? -1;
     const rowEnd = rowIndexByKey.get(range.end.rowKey) ?? -1;
     if (colStart === -1 || colEnd === -1 || rowStart === -1 || rowEnd === -1) {
-      const key = `${range.end.rowKey}::${range.end.columnKey}`;
-      if (!selectedByRowCol.has(key)) {
-        selectedByRowCol.set(key, {
-          rowIdx: rowEnd === -1 ? Number.MAX_SAFE_INTEGER : rowEnd,
-          colIdx: colEnd === -1 ? Number.MAX_SAFE_INTEGER : colEnd,
-          coords: range.end,
-        });
-      }
       continue;
     }
     const rMin = Math.min(rowStart, rowEnd);

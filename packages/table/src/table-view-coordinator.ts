@@ -13,7 +13,7 @@ import {
 import { renderTablePagination } from './table-controls.js';
 import type { TableExportContext } from './table-export-helpers.js';
 import { renderTableTotalsAndPinnedBottom } from './table-panel-popups.js';
-import { enforceTableSelectionRules, getTableSelectedCount } from './table-selection-find-coordinator.js';
+import { enforceTableSelectionRules, getTableSelectedCount, reconcileTableCellSelection } from './table-selection-find-coordinator.js';
 import {
   formatTableCount,
   getOrderedTableLocalRows,
@@ -126,6 +126,7 @@ export function syncTableRemoteView(rt: TableRuntime, hooks: TableCoordinatorHoo
   rt.displayRows = projected.displayRows;
   rt.processedRows = projected.loadedRows;
   enforceTableSelectionRules(rt);
+  reconcileTableCellSelection(rt, hooks);
   rt.conditionalFormatCtx = rt.conditionalFormats.length
     ? prepareConditionalFormatContext(rt.processedRows, rt.columns, rt.conditionalFormats)
     : null;
@@ -295,6 +296,7 @@ export function rebuildTableDisplayRows(rt: TableRuntime, hooks: TableCoordinato
     }
   );
   hooks.rebuildRowLayout();
+  reconcileTableCellSelection(rt, hooks);
   const colCount =
     getTableVisibleColumns(rt).length + (rt.options.selectable ? 1 : 0) + (getTableShowRowDragHandle(rt) ? 1 : 0);
   rt.dom.scrollerEl.setAttribute('aria-rowcount', String(rt.displayRows.length + 1));
