@@ -208,4 +208,123 @@ test.describe('Table review P2 regressions', () => {
     });
     expect(errors).toEqual([]);
   });
+
+  test('TB40: startCellEdit and startRowEdit validate visible targets and scroll off-screen targets into view', async ({
+    page,
+  }) => {
+    const errors: string[] = [];
+    page.on('console', (msg) => {
+      if (msg.type() === 'error') errors.push(msg.text());
+    });
+    page.on('pageerror', (err) => errors.push(err.message));
+
+    await page.goto(DEV_BASE);
+    await page.waitForSelector('.pd-root');
+
+    await page.evaluate(async () => {
+      const { PallattuTable } = await import('/packages/table/src/index.ts');
+      const host = document.createElement('div');
+      host.id = 'tb40-host';
+      host.style.cssText = 'position:fixed;inset:0;width:460px;height:260px;background:#fff;z-index:10000;';
+      document.body.appendChild(host);
+
+      const cols = Array.from({ length: 12 }, (_, idx) => ({
+        key: `col${idx + 1}`,
+        label: `Col ${idx + 1}`,
+        width: 110,
+        editable: true,
+        ...(idx === 1 ? { hidden: true } : {}),
+      }));
+      const rows = Array.from({ length: 120 }, (_, idx) => {
+        const rec: Record<string, unknown> = { id: `R-${idx + 1}` };
+        for (let c = 1; c <= 12; c++) rec[`col${c}`] = `R${idx + 1}-C${c}`;
+        return rec;
+      });
+
+      const opts = {
+        rows,
+        rowKey: 'id',
+        editable: true,
+        searchable: false,
+        exportable: false,
+        overscan: 2,
+        columns: cols,
+      };
+      const table = new PallattuTable(host, opts);
+      (window as unknown as { __tb40?: unknown; __tb40Opts?: unknown }).__tb40 = table;
+      (window as unknown as { __tb40Opts?: unknown }).__tb40Opts = opts;
+    });
+
+    const resultInvalid = await page.evaluate(() => {
+      const t = (window as unknown as {
+        __tb40: {
+          startCellEdit: (rk: string, ck: string) => boolean;
+          setSearchQuery: (q: string) => void;
+          getRows: () => Array<Record<string, unknown>>;
+        };
+      }).__tb40;
+      const hiddenAttempt = t.startCellEdit('R-1', 'col2');
+      t.setSearchQuery('R10-');
+      const filteredOutAttempt = t.startCellEdit('R-90', 'col10');
+      t.setSearchQuery('');
+      return { hiddenAttempt, filteredOutAttempt };
+    });
+    expect(resultInvalid.hiddenAttempt).toBe(false);
+    expect(resultInvalid.filteredOutAttempt).toBe(false);
+    expect(await page.locator('#tb40-host [data-pt-row-key] input').count()).toBe(0);
+
+    // Programmatic edit on off-screen row R-90 and far column col10
+    const startedOffscreen = await page.evaluate(() => {
+      const t = (window as unknown as { __tb40: { startCellEdit: (rk: string, ck: string) => boolean } }).__tb40;
+      return t.startCellEdit('R-90', 'col10');
+    });
+    expect(startedOffscreen).toBe(true);
+
+    const scroller = page.locator('#tb40-host .pt-table-scroller');
+    const scrollPos = await scroller.evaluate((el) => ({ top: el.scrollTop, left: el.scrollLeft }));
+    expect(scrollPos.top).toBeGreaterThan(0);
+    expect(scrollPos.left).toBeGreaterThan(0);
+
+    const editor = page.locator('#tb40-host input[aria-label="Edit Col 10"]');
+    await expect(editor).toBeVisible();
+    await expect(editor).toBeFocused();
+    await editor.fill('Updated 90');
+    await editor.press('Enter');
+
+    const updatedVal = await page.evaluate(() => {
+      const t = (window as unknown as { __tb40: { getRows: () => Array<Record<string, unknown>> } }).__tb40;
+      return t.getRows().find((r) => r.id === 'R-90')?.col10;
+    });
+    expect(updatedVal).toBe('Updated 90');
+
+    // Row edit mode validation + reveal check
+    const rowEditChecks = await page.evaluate(() => {
+      const win = window as unknown as {
+        __tb40: {
+          update: (opts: Record<string, unknown>) => void;
+          setSearchQuery: (q: string) => void;
+          startRowEdit: (rk: string, ck?: string) => boolean;
+        };
+        __tb40Opts: Record<string, unknown>;
+      };
+      const t = win.__tb40;
+      t.update({ ...win.__tb40Opts, editMode: 'row' });
+      t.setSearchQuery('R1-');
+      const filteredRow = t.startRowEdit('R-85', 'col9');
+      t.setSearchQuery('');
+      const hiddenCol = t.startRowEdit('R-85', 'col2');
+      const validRow = t.startRowEdit('R-85', 'col9');
+      return { filteredRow, hiddenCol, validRow };
+    });
+    expect(rowEditChecks).toEqual({ filteredRow: false, hiddenCol: false, validRow: true });
+    await expect(page.locator('#tb40-host [data-pt-row-edit-bar]')).toBeVisible();
+    await expect(page.locator('#tb40-host [data-pt-row-edit-field="col9"]')).toBeVisible();
+
+    await page.evaluate(() => {
+      document.getElementById('tb40-host')?.remove();
+      delete (window as unknown as { __tb40?: unknown; __tb40Opts?: unknown }).__tb40;
+      delete (window as unknown as { __tb40Opts?: unknown }).__tb40Opts;
+    });
+    expect(errors).toEqual([]);
+  });
 });

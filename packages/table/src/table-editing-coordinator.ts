@@ -22,10 +22,32 @@ import type {
   TableAsyncTransactionResult,
   TableCellChange,
   TableCellCoords,
+  TableColumn,
   TableOptions,
   TableRow,
   TableRowTransaction,
 } from './types.js';
+
+function findVisibleDisplayRowIndex(rt: TableRuntime, rowKey: string): number {
+  return rt.displayRows.findIndex(
+    (entry) => entry.kind === 'data' && getTableDisplayRowKey(rt, entry.row, entry.dataIndex) === rowKey
+  );
+}
+
+function revealEditTarget(
+  rt: TableRuntime,
+  hooks: TableCoordinatorHooks,
+  displayIndex: number,
+  columnKey: string,
+  visibleCols: TableColumn[]
+): void {
+  const prevScrollLeft = rt.dom?.scrollerEl?.scrollLeft ?? 0;
+  hooks.ensureRowVisible(displayIndex);
+  hooks.ensureColumnVisible(columnKey, visibleCols);
+  if (rt.dom?.scrollerEl && rt.dom.scrollerEl.scrollLeft !== prevScrollLeft) {
+    hooks.renderHeader();
+  }
+}
 
 function collectRemovedTransactionKeys(
   rows: TableRow[],
@@ -475,15 +497,29 @@ export function startTableCellEdit(
 ): boolean {
   if (isTablePivotActive(rt) || rt.remoteModel) return false;
   if (rt.options.editMode === 'row') return hooks.startRowEdit(rowKey, columnKey);
-  const col = rt.columns.find((c) => c.key === columnKey);
-  const rowEntry = findTableDataRowByKey(rt, rowKey);
-  if (!col || !rowEntry || !isColumnEditable(rt.options, col, rowEntry.row)) return false;
+  const visibleCols = getTableVisibleColumns(rt);
+  const col = visibleCols.find((c) => c.key === columnKey);
+  const displayIndex = findVisibleDisplayRowIndex(rt, rowKey);
+  const rowEntry = displayIndex >= 0 ? findTableDataRowByKey(rt, rowKey) : null;
+  if (!col || displayIndex < 0 || !rowEntry || !isColumnEditable(rt.options, col, rowEntry.row)) {
+    return false;
+  }
   destroyActiveCellEditor(rt);
+  revealEditTarget(rt, hooks, displayIndex, columnKey, visibleCols);
+  rt.focusedDisplayIndex = displayIndex;
+  rt.focusedRowKey = rowKey;
   rt.activeCell = { rowKey, columnKey };
   rt.rangeAnchor = { rowKey, columnKey };
+  rt.cellRanges = [{ start: { rowKey, columnKey }, end: { rowKey, columnKey } }];
   rt.editingCell = { rowKey, columnKey };
   rt.editingInitialChar = initialChar;
   hooks.renderVisibleRows();
+  if (rt.dom?.viewportEl?.isConnected && !rt.activeEditorSession) {
+    rt.editingCell = null;
+    rt.editingInitialChar = undefined;
+    hooks.renderVisibleRows();
+    return false;
+  }
   return true;
 }
 
@@ -503,18 +539,24 @@ export function startTableRowEdit(
   columnKey?: string
 ): boolean {
   if (isTablePivotActive(rt) || rt.remoteModel) return false;
-  const entry = findTableDataRowByKey(rt, rowKey);
-  if (!entry) return false;
-  if (!rt.columns.some((col) => isColumnEditable(rt.options, col, entry.row))) return false;
+  const displayIndex = findVisibleDisplayRowIndex(rt, rowKey);
+  const entry = displayIndex >= 0 ? findTableDataRowByKey(rt, rowKey) : null;
+  if (!entry || displayIndex < 0) return false;
+  const visibleCols = getTableVisibleColumns(rt);
+  const focusCol = columnKey
+    ? visibleCols.find((col) => col.key === columnKey && isColumnEditable(rt.options, col, entry.row))?.key
+    : visibleCols.find((col) => isColumnEditable(rt.options, col, entry.row))?.key;
+  if (!focusCol) return false;
   destroyActiveCellEditor(rt);
+  revealEditTarget(rt, hooks, displayIndex, focusCol, visibleCols);
+  rt.focusedDisplayIndex = displayIndex;
+  rt.focusedRowKey = rowKey;
   rt.editingCell = null;
   rt.editingInitialChar = undefined;
   rt.rowEditSession = createRowEditSession(rowKey, entry.row, entry.index, rt.columns, rt.options);
-  const focusCol = columnKey ?? getTableVisibleColumns(rt).find((col) => isColumnEditable(rt.options, col, entry.row))?.key;
-  if (focusCol) {
-    rt.activeCell = { rowKey, columnKey: focusCol };
-    rt.rangeAnchor = { rowKey, columnKey: focusCol };
-  }
+  rt.activeCell = { rowKey, columnKey: focusCol };
+  rt.rangeAnchor = { rowKey, columnKey: focusCol };
+  rt.cellRanges = [{ start: { rowKey, columnKey: focusCol }, end: { rowKey, columnKey: focusCol } }];
   hooks.syncPanels();
   hooks.renderVisibleRows();
   return true;

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { PIVOT_KEY_FIELD } from '../src/pivot-engine.js';
+import { startTableCellEdit, startTableRowEdit } from '../src/table-editing-coordinator.js';
 import { handleTableKeyDown, handleTablePaste, type TableKeyboardContext } from '../src/table-keyboard.js';
 import type { TableCoordinatorHooks, TableRuntime } from '../src/table-runtime.js';
 import { focusTableDisplayIndex } from '../src/table-view-coordinator.js';
@@ -172,5 +173,83 @@ describe('Table review P2 regressions', () => {
     // Non-ignored grid element uses getDisplayRowKey on Space selection
     handleTableKeyDown(makeKeyEvent(' ', { tagName: 'DIV' } as unknown as EventTarget), ctx);
     expect(toggledKey).toBe('pv-row');
+  });
+
+  it('TB40: programmatic cell and row editing validate visibility, reveal targets, and roll back unmounted edits', () => {
+    const columns = [
+      { key: 'id', label: 'ID', editable: false },
+      { key: 'secret', label: 'Secret', editable: true },
+      { key: 'name', label: 'Name', editable: true },
+    ];
+    const r1 = { id: 'r-1', secret: 's1', name: 'Row 1' };
+    const rFiltered = { id: 'r-filtered', secret: 's2', name: 'Hidden Row' };
+    const r2 = { id: 'r-2', secret: 's3', name: 'Row 2' };
+
+    const revealed: Array<{ row?: number; col?: string }> = [];
+    let synced = 0;
+    let rendered = 0;
+
+    const rt = {
+      options: { rows: [r1, rFiltered, r2], rowKey: 'id', columns, editable: true },
+      columns,
+      columnOrder: ['id', 'secret', 'name'],
+      hiddenColumns: new Set(['secret']),
+      collapsedColumnGroups: new Set<string>(),
+      pinnedColumns: new Map(),
+      displayRows: [
+        { kind: 'data', row: r1, dataIndex: 0 },
+        { kind: 'data', row: r2, dataIndex: 2 },
+      ],
+      focusedDisplayIndex: -1,
+      focusedRowKey: null,
+      activeCell: null,
+      rangeAnchor: null,
+      cellRanges: [],
+      editingCell: null,
+      editingInitialChar: undefined,
+      activeEditorSession: null,
+      rowEditSession: null,
+      pivotConfig: null,
+      pivotResult: null,
+      remoteModel: null,
+    } as unknown as TableRuntime;
+
+    const hooks = {
+      ensureRowVisible: (idx: number) => revealed.push({ row: idx }),
+      ensureColumnVisible: (key: string) => revealed.push({ col: key }),
+      renderVisibleRows: () => {
+        rendered += 1;
+      },
+      syncPanels: () => {
+        synced += 1;
+      },
+      renderHeader: () => {},
+      startRowEdit: (rk: string, ck?: string) => startTableRowEdit(rt, hooks, rk, ck),
+    } as unknown as TableCoordinatorHooks;
+
+    // Hidden column rejected
+    expect(startTableCellEdit(rt, hooks, 'r-1', 'secret')).toBe(false);
+    expect(rt.editingCell).toBeNull();
+
+    // Filtered-out row rejected
+    expect(startTableCellEdit(rt, hooks, 'r-filtered', 'name')).toBe(false);
+    expect(rt.editingCell).toBeNull();
+
+    // Valid off-screen visible row & column reveals target and starts edit
+    expect(startTableCellEdit(rt, hooks, 'r-2', 'name')).toBe(true);
+    expect(revealed).toEqual([{ row: 1 }, { col: 'name' }]);
+    expect(rt.focusedDisplayIndex).toBe(1);
+    expect(rt.focusedRowKey).toBe('r-2');
+    expect(rt.editingCell).toEqual({ rowKey: 'r-2', columnKey: 'name' });
+    expect(rendered).toBe(1);
+
+    // Row edit mode checks visibility as well
+    revealed.length = 0;
+    expect(startTableRowEdit(rt, hooks, 'r-filtered')).toBe(false);
+    expect(startTableRowEdit(rt, hooks, 'r-2', 'secret')).toBe(false);
+    expect(startTableRowEdit(rt, hooks, 'r-1')).toBe(true);
+    expect(revealed).toEqual([{ row: 0 }, { col: 'name' }]);
+    expect(rt.rowEditSession?.rowKey).toBe('r-1');
+    expect(synced).toBe(1);
   });
 });
