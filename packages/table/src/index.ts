@@ -69,6 +69,10 @@ export {
   type TableRemotePivotTransportLike,
 } from './remote-pivot-helpers.js';
 export {
+  buildRemoteExportRequestPayload,
+  formatRemoteExportScopeSummary,
+} from './remote-export.js';
+export {
   buildRowHeightLayout,
   estimateWrappedRowHeight,
   type RowHeightLayout,
@@ -181,6 +185,14 @@ export type {
   TableRemoteBlockResult,
   TableRemoteDistinctValueItem,
   TableRemoteDistinctValuesRequest,
+  TableRemoteExportFormat,
+  TableRemoteExportHandler,
+  TableRemoteExportJobState,
+  TableRemoteExportPayload,
+  TableRemoteExportProgress,
+  TableRemoteExportRequest,
+  TableRemoteExportResult,
+  TableRemoteExportScope,
   TableRemoteGroupRow,
   TableRemoteMeasureSpec,
   TableRemotePivotMetadata,

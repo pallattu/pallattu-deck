@@ -35,6 +35,9 @@ import type {
   TablePinPosition,
   TablePivotConfig,
   TableRecordConflict,
+  TableRemoteExportFormat,
+  TableRemoteExportJobState,
+  TableRemoteExportScope,
   TableRow,
   TableRowSelectionMode,
   TableSelectionMode,
@@ -164,6 +167,15 @@ export interface TableRuntime {
   bulkPreviewResolver: ((result: { applied: number; rejected: string[] }) => void) | null;
   pendingConflicts: TableRecordConflict[];
   conflictDialog: ConflictDialogHandle | null;
+  remoteExportJob: TableRemoteExportJobState | null;
+  remoteExportAbort: AbortController | null;
+  remoteExportResolver: ((job: TableRemoteExportJobState) => void) | null;
+  lastRemoteExportArgs: {
+    format: TableRemoteExportFormat;
+    scope: TableRemoteExportScope;
+    filename?: string;
+  } | null;
+  remoteExportSeq: number;
   stateListeners: Set<(state: TableState) => void>;
 }
 
@@ -415,6 +427,11 @@ export function createTableRuntimeState(
     bulkPreviewResolver: null,
     pendingConflicts: [],
     conflictDialog: null,
+    remoteExportJob: null,
+    remoteExportAbort: null,
+    remoteExportResolver: null,
+    lastRemoteExportArgs: null,
+    remoteExportSeq: 0,
     stateListeners: new Set(),
   };
 }

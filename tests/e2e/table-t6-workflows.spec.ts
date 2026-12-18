@@ -375,4 +375,192 @@ test.describe('Pallattu Table T6 workflows', () => {
     ]);
     expect(errors).toEqual([]);
   });
+
+  test('T6.3: requests complete remote export without fetching unloaded blocks, tracks progress/cancel/retry, and keeps credentials out of state', async ({
+    page,
+  }) => {
+    const errors: string[] = [];
+    page.on('console', (msg) => {
+      if (msg.type() === 'error') errors.push(msg.text());
+    });
+    page.on('pageerror', (err) => errors.push(err.message));
+
+    await page.goto(ADAPTERS_HARNESS_URL);
+
+    await page.evaluate(async () => {
+      const { Table } = await import('/packages/table/src/index.ts');
+      const host = document.createElement('div');
+      host.id = 't63-host';
+      host.style.cssText = 'height:280px;width:720px;';
+      document.body.appendChild(host);
+
+      const getRowsCalls: Array<{ startRow: number; endRow: number }> = [];
+      const capturedRequests: Array<Record<string, unknown>> = [];
+      const hostCredentials = { apiToken: 'secret-token-should-never-serialize' };
+      let attempt = 0;
+      let releaseFirstExport: (() => void) | null = null;
+
+      const table = new Table(host, {
+        rows: [],
+        rowKey: 'id',
+        selectable: 'multiple',
+        searchable: true,
+        exportable: true,
+        groupBy: ['region'],
+        columns: [
+          { key: 'id', label: 'ID', width: 90, sortable: true },
+          { key: 'region', label: 'Region', width: 120, sortable: true },
+          { key: 'owner', label: 'Owner', width: 150, sortable: true },
+          { key: 'amount', label: 'Amount', width: 120, sortable: true },
+          { key: 'hiddenSecret', label: 'Internal', width: 100 },
+        ],
+        initialState: {
+          hiddenColumns: ['hiddenSecret'],
+          columnOrder: ['amount', 'owner', 'region', 'id'],
+          sorts: [{ key: 'amount', direction: 'desc' }],
+          searchQuery: 'north',
+        },
+        remoteRowSource: {
+          blockSize: 25,
+          maxCachedBlocks: 2,
+          getRows: async (req) => {
+            getRowsCalls.push({ startRow: req.startRow, endRow: req.endRow });
+            const rows = [];
+            for (let i = req.startRow; i < Math.min(req.endRow, 100_000); i++) {
+              rows.push({
+                id: `ROW-${i + 1}`,
+                region: i % 2 === 0 ? 'North' : 'South',
+                owner: `Owner ${i + 1}`,
+                amount: 1000 + i,
+              });
+            }
+            return { rows, totalRows: 100_000 };
+          },
+        },
+        onRequestRemoteExport: async (req) => {
+          attempt += 1;
+          void hostCredentials.apiToken;
+          capturedRequests.push({
+            attempt,
+            format: req.format,
+            scope: req.scope,
+            searchQuery: req.searchQuery,
+            sorts: req.sorts,
+            groupBy: req.groupBy,
+            visibleColumns: req.visibleColumns,
+            selectionMode: req.selection.mode,
+            selectedCount: req.selection.selectedCount,
+            excludedRowKeys: req.excludedRowKeys,
+            totalMatchingRows: req.totalMatchingRows,
+          });
+          req.reportProgress({ percent: 25, exportedRows: 25_000, totalRows: 99_998 });
+          if (attempt === 1) {
+            await new Promise<void>((resolve) => {
+              releaseFirstExport = resolve;
+              req.signal.addEventListener('abort', () => resolve(), { once: true });
+            });
+            if (req.signal.aborted) {
+              // Stale progress report after cancellation must be ignored
+              req.reportProgress({ percent: 90, exportedRows: 90_000, totalRows: 99_998 });
+              return;
+            }
+          }
+          req.reportProgress({ percent: 100, exportedRows: 99_998, totalRows: 99_998 });
+          return { filename: 'remote-all.csv', rowCount: 99_998 };
+        },
+      });
+
+      (window as unknown as {
+        __t63?: {
+          table: typeof table;
+          getRowsCalls: typeof getRowsCalls;
+          capturedRequests: typeof capturedRequests;
+          releaseFirstExport: () => void;
+        };
+      }).__t63 = {
+        table,
+        getRowsCalls,
+        capturedRequests,
+        releaseFirstExport: () => releaseFirstExport?.(),
+      };
+    });
+
+    // Wait for initial block load, then selectAllMatching and exclude 2 loaded rows
+    await page.waitForSelector('#t63-host [data-pt-row-key="ROW-1"]');
+    await page.evaluate(() => {
+      const ctx = (window as unknown as {
+        __t63: { table: { selectAllMatching: () => void } };
+      }).__t63;
+      ctx.table.selectAllMatching();
+    });
+    await page.locator('#t63-host [data-pt-row-key="ROW-1"] input[type="checkbox"]').click();
+    await page.locator('#t63-host [data-pt-row-key="ROW-2"] input[type="checkbox"]').click();
+    const callsBeforeExport = await page.evaluate(() => {
+      const ctx = (window as unknown as {
+        __t63: { getRowsCalls: Array<{ startRow: number; endRow: number }> };
+      }).__t63;
+      return ctx.getRowsCalls.length;
+    });
+
+    // Trigger remote export via toolbar Export button (no new getRows block fetches!)
+    await page.locator('#t63-host [data-pt-export-csv="true"]').click();
+
+    const banner = page.locator('#t63-host [data-pt-remote-export-banner="true"]');
+    await expect(banner).toBeVisible();
+    await expect(banner).toHaveAttribute('data-pt-remote-export-status', 'running');
+    await expect(banner.locator('[data-pt-remote-export-scope="true"]')).toContainText('Selected rows (99,998)');
+    await expect(banner.locator('[data-pt-remote-export-scope="true"]')).toContainText('2 excluded');
+    await expect(banner.locator('[data-pt-remote-export-scope="true"]')).toContainText('4 columns');
+    await expect(banner.locator('[data-pt-remote-export-progress="true"]')).toHaveAttribute('value', '25');
+
+    // Cancel running export -> AbortSignal fires & Retry becomes available; stale 90% progress is ignored
+    await banner.locator('[data-pt-remote-export-cancel="true"]').click();
+    await expect(banner).toHaveAttribute('data-pt-remote-export-status', 'cancelled');
+    await expect(banner.locator('[data-pt-remote-export-retry="true"]')).toBeVisible();
+
+    // Retry export -> completes cleanly
+    await banner.locator('[data-pt-remote-export-retry="true"]').click();
+    await expect(banner).toHaveAttribute('data-pt-remote-export-status', 'completed');
+    await expect(banner.locator('[data-pt-remote-export-message="true"]')).toContainText('99,998');
+
+    const audit = await page.evaluate(() => {
+      const ctx = (window as unknown as {
+        __t63: {
+          table: { getState: () => Record<string, unknown> };
+          getRowsCalls: Array<{ startRow: number; endRow: number }>;
+          capturedRequests: Array<Record<string, unknown>>;
+        };
+      }).__t63;
+      const serializedState = JSON.stringify(ctx.table.getState());
+      return {
+        callsAfterExport: ctx.getRowsCalls.length,
+        capturedRequests: ctx.capturedRequests,
+        serializedState,
+      };
+    });
+
+    expect(audit.callsAfterExport).toBe(callsBeforeExport);
+    expect(audit.capturedRequests).toHaveLength(2);
+    expect(audit.capturedRequests[0]).toMatchObject({
+      attempt: 1,
+      format: 'csv',
+      scope: 'selected',
+      searchQuery: 'north',
+      sorts: [{ key: 'amount', direction: 'desc' }],
+      groupBy: ['region'],
+      visibleColumns: [
+        { key: 'amount', label: 'Amount' },
+        { key: 'owner', label: 'Owner' },
+        { key: 'region', label: 'Region' },
+        { key: 'id', label: 'ID' },
+      ],
+      selectionMode: 'allMatching',
+      selectedCount: 99_998,
+      excludedRowKeys: ['ROW-1', 'ROW-2'],
+      totalMatchingRows: 100_000,
+    });
+    expect(audit.serializedState).not.toContain('secret-token');
+    expect(audit.serializedState).not.toContain('onRequestRemoteExport');
+    expect(errors).toEqual([]);
+  });
 });

@@ -26,6 +26,7 @@ export interface TableDomScaffold {
   sideBarEl: HTMLElement;
   statusBarEl: HTMLElement;
   remoteBannerEl: HTMLElement;
+  remoteExportBannerEl: HTMLElement;
   paginationEl: HTMLElement;
   pinnedRecordsEl: HTMLElement;
   rowActionStatus: HTMLElement;
@@ -42,6 +43,7 @@ const BASE_STYLE_CSS = `
 [data-pt-row-edit-bar] button,
 [data-pt-edit-banner] button,
 [data-pt-remote-banner] button,
+[data-pt-remote-export-banner] button,
 [data-pt-filter-chips] button,
 [data-pt-group-panel] button,
 [data-pt-header-menu] button,
@@ -277,6 +279,13 @@ export function createTableDomScaffold(messages: ResolvedTableMessages): TableDo
   remoteBannerEl.style.border = '1px solid rgba(239, 68, 68, 0.35)';
   remoteBannerEl.style.color = '#b91c1c';
 
+  const remoteExportBannerEl = document.createElement('div');
+  remoteExportBannerEl.setAttribute('data-pt-remote-export-banner', 'true');
+  remoteExportBannerEl.setAttribute('role', 'region');
+  remoteExportBannerEl.setAttribute('aria-label', messages.remoteExportRegion);
+  remoteExportBannerEl.style.cssText =
+    'display:none;align-items:center;justify-content:space-between;flex-wrap:wrap;min-width:0;max-width:100%;box-sizing:border-box;gap:8px;padding:6px 10px;margin-bottom:6px;border-radius:6px;font-size:12px';
+
   const paginationEl = document.createElement('div');
   paginationEl.setAttribute('data-pt-pagination', 'true');
   paginationEl.style.display = 'none';
@@ -317,6 +326,7 @@ export function createTableDomScaffold(messages: ResolvedTableMessages): TableDo
     draftBarEl,
     editBannerEl,
     remoteBannerEl,
+    remoteExportBannerEl,
     pinnedRecordsEl,
     bodyWrapEl,
     paginationEl,
@@ -348,6 +358,7 @@ export function createTableDomScaffold(messages: ResolvedTableMessages): TableDo
     sideBarEl,
     statusBarEl,
     remoteBannerEl,
+    remoteExportBannerEl,
     paginationEl,
     pinnedRecordsEl,
     rowActionStatus,

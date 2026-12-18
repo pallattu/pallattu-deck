@@ -315,6 +315,19 @@ export const defaultTableMessages = {
     savedCount > 0
       ? `Saved ${savedCount} records; ${conflictCount} concurrent conflict${conflictCount === 1 ? '' : 's'} need resolution.`
       : `${conflictCount} concurrent save conflict${conflictCount === 1 ? '' : 's'} detected.`,
+  remoteExportRegion: 'Remote export status',
+  remoteExportRunning: (pctText: string) => (pctText ? `Exporting remote data (${pctText})...` : 'Exporting remote data...'),
+  remoteExportCompleted: (rowsText: string) => (rowsText ? `Remote export complete (${rowsText}).` : 'Remote export complete.'),
+  remoteExportCancelled: 'Remote export cancelled.',
+  remoteExportFailed: (err: string) => `Remote export failed: ${err}`,
+  remoteExportCancel: 'Cancel export',
+  remoteExportRetry: 'Retry export',
+  remoteExportDismiss: 'Dismiss export',
+  remoteExportScopeFiltered: (count: string) => `Filtered rows (${count})`,
+  remoteExportScopeSelected: (count: string) => `Selected rows (${count})`,
+  remoteExportScopeAll: (count: string) => (count ? `All rows (${count})` : 'All rows'),
+  remoteExportExcludedSuffix: (count: string) => `${count} excluded`,
+  remoteExportColumnsCount: (count: string) => `${count} columns`,
 } as const;
 
 export type ResolvedTableMessages = { [Key in keyof typeof defaultTableMessages]: typeof defaultTableMessages[Key] extends string

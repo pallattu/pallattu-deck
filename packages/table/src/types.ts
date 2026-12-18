@@ -75,6 +75,59 @@ export interface TablePartialRemoteExportInfo {
   reason: 'unloaded-blocks' | 'evicted-selection' | 'remote-all-unavailable';
 }
 
+export type TableRemoteExportFormat = 'csv' | 'xlsx' | 'print';
+export type TableRemoteExportScope = 'filtered' | 'selected' | 'all';
+
+export interface TableRemoteExportProgress {
+  percent?: number;
+  exportedRows?: number;
+  totalRows?: number;
+  message?: string;
+}
+
+export interface TableRemoteExportPayload {
+  format: TableRemoteExportFormat;
+  scope: TableRemoteExportScope;
+  filename?: string;
+  searchQuery: string;
+  columnFilters: Record<string, TableColumnFilter>;
+  filterExpression: TableFilterExpression | null;
+  sorts: TableSort[];
+  groupBy: string | string[] | undefined;
+  pivot: TablePivotConfig | null;
+  visibleColumns: Array<{ key: string; label: string }>;
+  selection: TableSelectionDescriptor;
+  excludedRowKeys: string[];
+  totalMatchingRows: number | null;
+}
+
+export interface TableRemoteExportRequest extends TableRemoteExportPayload {
+  signal: AbortSignal;
+  reportProgress: (progress: TableRemoteExportProgress) => void;
+}
+
+export interface TableRemoteExportResult {
+  filename?: string;
+  rowCount?: number;
+  message?: string;
+}
+
+export type TableRemoteExportHandler = (
+  request: TableRemoteExportRequest
+) => TableRemoteExportResult | void | Promise<TableRemoteExportResult | void>;
+
+export interface TableRemoteExportJobState {
+  status: 'running' | 'completed' | 'cancelled' | 'error';
+  format: TableRemoteExportFormat;
+  scope: TableRemoteExportScope;
+  scopeSummary: string;
+  percent: number | null;
+  exportedRows: number | null;
+  totalRows: number | null;
+  message: string | null;
+  filename: string | null;
+}
+
 export interface TablePrintExportOptions {
   allowPartialRemote?: boolean;
   onPartialRemoteExport?: (info: TablePartialRemoteExportInfo) => void;
@@ -569,7 +622,8 @@ export type TableOperationKind =
   | 'cell-edit'
   | 'row-edit'
   | 'draft-save'
-  | 'state-restore';
+  | 'state-restore'
+  | 'remote-export';
 
 export type TableOperationFailureReason =
   | 'cancelled'
@@ -782,6 +836,8 @@ export interface TableOptions {
   pagination?: boolean | TablePaginationOptions;
   /** Independent remote row-source contract for block loading, server sort/filter, cache eviction, and retry. */
   remoteRowSource?: TableRemoteRowSource;
+  /** Optional host export callback invoked for full remote exports without fetching grid blocks. */
+  onRequestRemoteExport?: TableRemoteExportHandler;
   searchable?: boolean;
   /** Formula-driven columns appended after the base columns; also persisted through TableState. */
   calculatedColumns?: TableCalculatedColumn[];

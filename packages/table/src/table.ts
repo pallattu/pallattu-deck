@@ -155,12 +155,14 @@ import {
 } from './table-ui-wiring-coordinator.js';
 import {
   buildTableDisplayRowsForPage,
+  cancelTableRemoteExport,
   collapseAllTableGroups,
   ensureTableColumnVisible,
   ensureTableRowVisible,
   expandAllTableGroups,
   focusTableDisplayIndex,
   getTableExportContext,
+  getTableRemoteExportJobState,
   getTableRemoteQueryParams,
   getTableRemoteStats,
   handleTableScrollEvent,
@@ -169,6 +171,8 @@ import {
   recomputeTableRows,
   renderTablePaginationUi,
   renderTableTotalsRowUi,
+  requestTableRemoteExport,
+  retryTableRemoteExport,
   scrollTableToColumn,
   scrollTableToRow,
   setTableGroupExpanded,
@@ -199,6 +203,9 @@ import type {
   TablePrintExportOptions,
   TableRangeData,
   TableRecordConflict,
+  TableRemoteExportFormat,
+  TableRemoteExportJobState,
+  TableRemoteExportScope,
   TableRow,
   TableRowTransaction,
   TableSelectionDescriptor,
@@ -447,7 +454,13 @@ export class Table {
       openFilterPopover: (ck, el) => openTableFilterPopover(this.rt, this.hooks, ck, el),
       openHeaderMenu: (ck, el, coords) => openTableHeaderMenu(this.rt, this.hooks, ck, el, coords),
       openContextMenu: (ev, row, rk, col) => openTableContextMenu(this.rt, this.hooks, ev, row, rk, col),
-      downloadCsv: () => downloadTableCsv(this.getExportContext()),
+      downloadCsv: () => {
+        if (this.rt.remoteModel && this.rt.options.onRequestRemoteExport) {
+          void this.requestRemoteExport({ format: 'csv' });
+          return;
+        }
+        downloadTableCsv(this.getExportContext());
+      },
       getCalcColumnsHost: () => this,
       createChildTable: (childContainer, opts) => new Table(childContainer, opts),
     };
@@ -463,6 +476,7 @@ export class Table {
     this.rt.remoteCollapsedGroupOverrides.clear();
     this.rt.dom.remoteBannerEl.style.display = 'none';
     this.rt.dom.remoteBannerEl.innerHTML = '';
+    cancelTableRemoteExport(this.rt, this.hooks, true);
     this.rt.selectionMode = 'explicit';
     this.rt.selectedRowKeys.clear();
     this.rt.excludedRowKeys.clear();
@@ -779,12 +793,23 @@ export class Table {
   ): string {
     return buildTablePrintHtmlForScope(this.getExportContext(), title, scope, options);
   }
+  requestRemoteExport(opts?: {
+    format?: TableRemoteExportFormat;
+    scope?: TableRemoteExportScope;
+    filename?: string;
+  }): Promise<TableRemoteExportJobState> {
+    return requestTableRemoteExport(this.rt, this.hooks, opts);
+  }
+  cancelRemoteExport(): void { cancelTableRemoteExport(this.rt, this.hooks); }
+  retryRemoteExport(): Promise<TableRemoteExportJobState> { return retryTableRemoteExport(this.rt, this.hooks); }
+  getRemoteExportJobState(): TableRemoteExportJobState | null { return getTableRemoteExportJobState(this.rt); }
 
   resize(): void { this.hooks.renderVisibleRows(); }
 
   destroy(): void {
     closeTableContextMenu(this.rt);
     closeTablePopups(this.rt);
+    cancelTableRemoteExport(this.rt, this.hooks, true);
     if (this.rt.flashTimer !== null) {
       clearTimeout(this.rt.flashTimer);
       this.rt.flashTimer = null;

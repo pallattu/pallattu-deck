@@ -1,5 +1,10 @@
 import { prepareConditionalFormatContext } from './conditional-format.js';
 import { computeTablePivot } from './pivot-engine.js';
+import {
+  buildRemoteExportRequestPayload,
+  formatRemoteExportScopeSummary,
+} from './remote-export.js';
+import { renderRemoteExportBanner } from './remote-export-banner.js';
 import { computeColumnWindow, type ColumnWindow, type RemoteQueryParams } from './remote-row-model.js';
 import {
   buildRemoteDisplayRows,
@@ -52,7 +57,14 @@ import {
   type TableRuntime,
 } from './table-runtime.js';
 import { computeColumnScrollLeft } from './table-viewport-wiring.js';
-import type { TableColumn, TableConditionalFormatRule, TableRow } from './types.js';
+import type {
+  TableColumn,
+  TableConditionalFormatRule,
+  TableRemoteExportFormat,
+  TableRemoteExportJobState,
+  TableRemoteExportScope,
+  TableRow,
+} from './types.js';
 
 export function getTableRemoteQueryParams(rt: TableRuntime): RemoteQueryParams {
   return buildRemoteQueryParams({
@@ -788,4 +800,269 @@ export function getTableExportContext(
       hooks.renderEditBanner();
     },
   };
+}
+
+export function renderTableRemoteExportBannerUi(rt: TableRuntime, hooks: TableCoordinatorHooks): void {
+  if (!rt.dom?.remoteExportBannerEl) return;
+  renderRemoteExportBanner(
+    rt.dom.remoteExportBannerEl,
+    rt.remoteExportJob,
+    rt.messages,
+    rt.options.locale,
+    {
+      onCancel: () => cancelTableRemoteExport(rt, hooks),
+      onRetry: () => { void retryTableRemoteExport(rt, hooks); },
+      onDismiss: () => dismissTableRemoteExport(rt),
+    }
+  );
+}
+
+export function getTableRemoteExportJobState(rt: TableRuntime): TableRemoteExportJobState | null {
+  return rt.remoteExportJob ? { ...rt.remoteExportJob } : null;
+}
+
+export function dismissTableRemoteExport(rt: TableRuntime): void {
+  if (rt.remoteExportAbort) {
+    rt.remoteExportAbort.abort();
+    rt.remoteExportAbort = null;
+  }
+  rt.remoteExportSeq += 1;
+  rt.remoteExportJob = null;
+  if (rt.dom?.remoteExportBannerEl) {
+    rt.dom.remoteExportBannerEl.style.display = 'none';
+    rt.dom.remoteExportBannerEl.innerHTML = '';
+  }
+}
+
+export function cancelTableRemoteExport(
+  rt: TableRuntime,
+  hooks: TableCoordinatorHooks,
+  silent = false
+): void {
+  const controller = rt.remoteExportAbort;
+  rt.remoteExportAbort = null;
+  rt.remoteExportSeq += 1;
+  const resolve = rt.remoteExportResolver;
+  rt.remoteExportResolver = null;
+  controller?.abort();
+  if (silent) {
+    rt.remoteExportJob = null;
+    renderTableRemoteExportBannerUi(rt, hooks);
+    return;
+  }
+  if (rt.remoteExportJob) {
+    rt.remoteExportJob = {
+      ...rt.remoteExportJob,
+      status: 'cancelled',
+      message: rt.messages.remoteExportCancelled,
+    };
+    renderTableRemoteExportBannerUi(rt, hooks);
+    hooks.announceStatus?.(rt.messages.remoteExportCancelled);
+    resolve?.({ ...rt.remoteExportJob });
+  }
+}
+
+export async function requestTableRemoteExport(
+  rt: TableRuntime,
+  hooks: TableCoordinatorHooks,
+  opts?: {
+    format?: TableRemoteExportFormat;
+    scope?: TableRemoteExportScope;
+    filename?: string;
+  }
+): Promise<TableRemoteExportJobState> {
+  const hasSelection = rt.selectionMode === 'allMatching' || rt.selectedRowKeys.size > 0;
+  const format = opts?.format ?? 'csv';
+  const scope = opts?.scope ?? (hasSelection ? 'selected' : 'filtered');
+  const filename = opts?.filename ?? rt.options.exportFilename;
+  rt.lastRemoteExportArgs = { format, scope, ...(filename ? { filename } : {}) };
+
+  // Build credential-free descriptor synchronously without triggering any block fetches
+  const descriptor = getTableSelectionDescriptor(rt, hooks, false);
+  const payload = buildRemoteExportRequestPayload({
+    format,
+    scope,
+    filename,
+    searchQuery: rt.searchQuery,
+    columnFilters: rt.columnFilterValues,
+    filterExpression: rt.filterExpression,
+    sorts: rt.sorts,
+    groupBy: rt.groupBy,
+    pivot: rt.pivotConfig,
+    visibleColumns: getTableVisibleColumns(rt),
+    selection: descriptor,
+    excludedRowKeys: rt.selectionMode === 'allMatching' ? rt.excludedRowKeys : [],
+    totalMatchingRows: rt.remoteModel ? rt.remoteModel.getTotalRows() : rt.processedRows.length,
+  });
+  const scopeSummary = formatRemoteExportScopeSummary(payload, rt.messages, rt.options.locale);
+
+  if (!rt.options.onRequestRemoteExport) {
+    const errMsg = rt.messages.remoteExportFailed('onRequestRemoteExport handler is not configured.');
+    rt.remoteExportJob = {
+      status: 'error',
+      format,
+      scope,
+      scopeSummary,
+      percent: null,
+      exportedRows: null,
+      totalRows: payload.totalMatchingRows,
+      message: errMsg,
+      filename: filename ?? null,
+    };
+    renderTableRemoteExportBannerUi(rt, hooks);
+    rt.options.onOperationError?.({
+      operation: 'remote-export',
+      reason: 'unknown',
+      message: errMsg,
+      retryable: false,
+    });
+    hooks.announceStatus?.(errMsg);
+    return { ...rt.remoteExportJob };
+  }
+
+  if (rt.remoteExportAbort) {
+    const prevCancel = rt.remoteExportResolver;
+    rt.remoteExportResolver = null;
+    rt.remoteExportAbort.abort();
+    if (rt.remoteExportJob) {
+      prevCancel?.({
+        ...rt.remoteExportJob,
+        status: 'cancelled',
+        message: rt.messages.remoteExportCancelled,
+      });
+    }
+  }
+
+  const seq = ++rt.remoteExportSeq;
+  const controller = new AbortController();
+  rt.remoteExportAbort = controller;
+  rt.remoteExportJob = {
+    status: 'running',
+    format,
+    scope,
+    scopeSummary,
+    percent: 0,
+    exportedRows: 0,
+    totalRows: scope === 'selected' ? descriptor.selectedCount : payload.totalMatchingRows,
+    message: null,
+    filename: filename ?? null,
+  };
+  renderTableRemoteExportBannerUi(rt, hooks);
+
+  const isCurrentJob = () => !rt.destroyed && seq === rt.remoteExportSeq && !controller.signal.aborted;
+
+  return new Promise<TableRemoteExportJobState>((resolve) => {
+    rt.remoteExportResolver = resolve;
+    const finish = (finalJob: TableRemoteExportJobState) => {
+      if (rt.remoteExportResolver === resolve) {
+        rt.remoteExportResolver = null;
+      }
+      resolve({ ...finalJob });
+    };
+
+    Promise.resolve(
+      rt.options.onRequestRemoteExport!({
+        ...payload,
+        signal: controller.signal,
+        reportProgress: (progress) => {
+          if (!isCurrentJob() || !rt.remoteExportJob) return;
+          rt.remoteExportJob = {
+            ...rt.remoteExportJob,
+            percent:
+              typeof progress.percent === 'number' && Number.isFinite(progress.percent)
+                ? progress.percent
+                : rt.remoteExportJob.percent,
+            exportedRows:
+              typeof progress.exportedRows === 'number' ? progress.exportedRows : rt.remoteExportJob.exportedRows,
+            totalRows:
+              typeof progress.totalRows === 'number' ? progress.totalRows : rt.remoteExportJob.totalRows,
+            message: progress.message !== undefined ? progress.message : rt.remoteExportJob.message,
+          };
+          renderTableRemoteExportBannerUi(rt, hooks);
+        },
+      })
+    )
+      .then((res) => {
+        if (!isCurrentJob()) {
+          finish(
+            rt.remoteExportJob ?? {
+              status: 'cancelled',
+              format,
+              scope,
+              scopeSummary,
+              percent: null,
+              exportedRows: null,
+              totalRows: payload.totalMatchingRows,
+              message: rt.messages.remoteExportCancelled,
+              filename: filename ?? null,
+            }
+          );
+          return;
+        }
+        rt.remoteExportAbort = null;
+        const rowsCount =
+          typeof res?.rowCount === 'number'
+            ? res.rowCount
+            : rt.remoteExportJob?.exportedRows ?? rt.remoteExportJob?.totalRows ?? null;
+        const completedMsg =
+          res?.message ??
+          rt.messages.remoteExportCompleted(
+            rowsCount !== null ? rowsCount.toLocaleString(rt.options.locale) : ''
+          );
+        rt.remoteExportJob = {
+          ...rt.remoteExportJob!,
+          status: 'completed',
+          percent: 100,
+          exportedRows: rowsCount,
+          filename: res?.filename ?? rt.remoteExportJob?.filename ?? null,
+          message: completedMsg,
+        };
+        renderTableRemoteExportBannerUi(rt, hooks);
+        hooks.announceStatus?.(completedMsg);
+        finish(rt.remoteExportJob);
+      })
+      .catch((err) => {
+        if (!isCurrentJob()) {
+          finish(
+            rt.remoteExportJob ?? {
+              status: 'cancelled',
+              format,
+              scope,
+              scopeSummary,
+              percent: null,
+              exportedRows: null,
+              totalRows: payload.totalMatchingRows,
+              message: rt.messages.remoteExportCancelled,
+              filename: filename ?? null,
+            }
+          );
+          return;
+        }
+        rt.remoteExportAbort = null;
+        const rawMsg = err instanceof Error ? err.message : String(err);
+        const errText = rt.messages.remoteExportFailed(rawMsg);
+        rt.remoteExportJob = {
+          ...rt.remoteExportJob!,
+          status: 'error',
+          message: errText,
+        };
+        renderTableRemoteExportBannerUi(rt, hooks);
+        rt.options.onOperationError?.({
+          operation: 'remote-export',
+          reason: 'network',
+          message: errText,
+          retryable: true,
+          cause: err,
+        });
+        hooks.announceStatus?.(errText);
+        finish(rt.remoteExportJob);
+      });
+  });
+}
+
+export async function retryTableRemoteExport(
+  rt: TableRuntime,
+  hooks: TableCoordinatorHooks
+): Promise<TableRemoteExportJobState> {
+  return requestTableRemoteExport(rt, hooks, rt.lastRemoteExportArgs ?? undefined);
 }
