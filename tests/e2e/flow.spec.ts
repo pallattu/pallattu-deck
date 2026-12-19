@@ -1070,7 +1070,9 @@ test.describe('Standalone PallattuFlow E2E & WCAG 2.2 AA (@pallattu/flow)', () =
 
     // 11. Unified Flow Accessibility, Modular Imports, and diagram API deep links
     const flowSidebar = page.locator('.sidebar-product-panel[data-sidebar-product="flow"]');
-    await expect(flowSidebar.locator('[data-doc$="-api"]')).toHaveCount(1);
+    const apiLinks = flowSidebar.locator('[data-doc$="-api"]');
+    await expect(apiLinks).toHaveCount(2);
+    await expect(flowSidebar.locator('button[data-doc="flow-mcp-api"]')).toBeVisible();
     await flowSidebar.locator('button[data-doc="flow-accessibility"]').click();
     await expect(page.locator('#docs-content-root h2')).toHaveText('Flow Accessibility (WCAG 2.2 AA)');
     await flowSidebar.locator('button[data-doc="flow-modular-api"]').click();
