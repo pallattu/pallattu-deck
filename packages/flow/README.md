@@ -2,6 +2,10 @@
 
 Zero-dependency TypeScript visual node and flow graph engine and interactive SVG/DOM canvas (`Flow`) with 15 diagram shapes (including `interactionFrame`, `package`, `object`, `sendSignal`, `acceptEvent`, `syncBar`, ER entity cards, and UML class cards), 27 built-in infrastructure, component, and BPMN SVG icon badges (`FlowNodeIcon`), container subtitles & stereotypes, 14 edge markers (including `filledTriangle`, `lollipop`, and `socket`), typed port compatibility, group-aware and swimlane auto-layout, orthogonal and Bezier edge routing, sequence interaction diagrams (lifelines, activations, frames, notes), git branch commit graphs, timeline roadmaps, user journey maps, protocol packet bit-field headers, 2x2 quadrant priority matrices, fullscreen and minimap toolbar controls, alignment guides, undo/redo, SVG/PNG export, schema-validated JSON serialization, and an optional text-to-graph DSL subpath (`@pallattu/flow/dsl`) supporting flowcharts, state machines, ER schemas, class diagrams, architectures, mindmaps, sequence diagrams, swimlanes, org charts, git branch graphs, timelines, user journeys, C4 context/container/component architecture diagrams, Cloud/Kubernetes deployment topologies, packet diagrams, BPMN 2.0 processes, requirement/block traceability diagrams, quadrant matrices, UML use-case views, UML activity workflows, UML component diagrams, UML object snapshots, UML package diagrams, UML timing diagrams, UML communication diagrams, UML interaction overview diagrams, UML composite structure diagrams, and UML profile diagrams (all 14 UML 2.5 diagram types).
 
+## Chat integration
+
+The optional [MCP server](../../extensions/mcp-flow/README.md) accepts DSL and Flow JSON. The [ChatGPT widget](../../extensions/chatgpt-flow/README.md) embeds the canvas. Both run from a repository checkout. Installing this package alone does not start a server or transmit diagrams.
+
 ## Install
 
 ```bash

@@ -968,3 +968,18 @@ test.describe('Docs Portal, Interactive Theme Builder, and Quick Search', () => 
     expect(errors).toEqual([]);
   });
 });
+
+test('quick search opens Flow MCP documentation', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', error => errors.push(error.message));
+  page.on('console', entry => { if (entry.type() === 'error') errors.push(entry.text()); });
+  await page.goto(DEV_BASE);
+  await page.locator('#btn-quick-search').click();
+  await page.locator('#quick-search-input').fill('Flow MCP and ChatGPT');
+  await page.locator('#quick-search-input').press('Enter');
+  await expect(page).toHaveURL(/#docs\/flow-mcp-api/);
+  await expect(page.getByText('Run the integration from a checkout').first()).toBeVisible();
+  await expect(page.locator('body')).toHaveAttribute('data-product', 'flow');
+  await expect(page.locator('#install-pill-cmd')).toHaveText('npm i @pallattu/flow');
+  expect(errors).toEqual([]);
+});

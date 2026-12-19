@@ -1,0 +1,12 @@
+**
+!package.json
+!package-lock.json
+!tsconfig.base.json
+!packages/
+!packages/**
+!extensions/
+!extensions/mcp-flow/**
+!extensions/chatgpt-flow/**
+**/node_modules
+**/dist
+**/.env*

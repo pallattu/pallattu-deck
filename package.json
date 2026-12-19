@@ -11,6 +11,10 @@
   "scripts": {
     "dev": "vite",
     "build": "npm run build -w @pallattu/data && npm run build -w @pallattu/layout && npm run build -w @pallattu/transport && npm run build -w @pallattu/ingest && npm run build -w @pallattu/export && npm run build -w @pallattu/schedule && npm run build -w @pallattu/flow && npm run build -w @pallattu/query && npm run build -w @pallattu/diff && npm run build -w @pallattu/forms && npm run build -w @pallattu/ui && npm run build -w @pallattu/charts && npm run build -w @pallattu/table && npm run build -w @pallattu/deck && npm run build -w @pallattu/react && npm run build -w @pallattu/vue && npm run build -w @pallattu/angular && npm run build -w @pallattu/svelte",
+    "build:flow-plugin": "npm run build -w @pallattu/flow && tsc -p extensions/mcp-flow && tsc -p extensions/chatgpt-flow && node extensions/chatgpt-flow/build.mjs",
+    "start:flow-plugin": "node extensions/mcp-flow/src/server.mjs --widget",
+    "test:flow-plugin": "node --test extensions/mcp-flow/tests/*.test.mjs",
+    "package:flow-plugin": "node extensions/chatgpt-flow/package.mjs",
     "build:demo": "vite build --base=./ --outDir dist-demo",
     "build:extensions": "vite build --config extensions/browser-flow/vite.config.ts && vite build --config extensions/vscode-flow/vite.config.ts && vite build --config extensions/obsidian-flow/vite.config.ts && vite build --config extensions/svg-service/vite.config.ts",
     "typecheck": "npm run typecheck -w @pallattu/data && npm run typecheck -w @pallattu/layout && npm run typecheck -w @pallattu/transport && npm run typecheck -w @pallattu/ingest && npm run typecheck -w @pallattu/export && npm run typecheck -w @pallattu/schedule && npm run typecheck -w @pallattu/flow && npm run typecheck -w @pallattu/query && npm run typecheck -w @pallattu/diff && npm run typecheck -w @pallattu/forms && npm run typecheck -w @pallattu/ui && npm run typecheck -w @pallattu/charts && npm run typecheck -w @pallattu/table && npm run typecheck -w @pallattu/deck && npm run typecheck -w @pallattu/react && npm run typecheck -w @pallattu/vue && npm run typecheck -w @pallattu/angular && npm run typecheck -w @pallattu/svelte",
