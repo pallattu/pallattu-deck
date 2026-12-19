@@ -1603,6 +1603,33 @@ dialog.qs-modal::backdrop {
   outline-offset: 4px;
   border-radius: 6px;
 }
+.qs-meta {
+  padding: 4px 10px 6px;
+  font-size: 11px;
+  color: var(--text-muted, #64748b);
+}
+.qs-show-all {
+  width: 100%;
+  margin-top: 4px;
+  padding: 8px 10px;
+  border: 1px dashed var(--border);
+  border-radius: 7px;
+  background: transparent;
+  color: var(--accent);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.qs-show-all:hover,
+.qs-show-all:focus-visible {
+  background: var(--accent-soft);
+}
+.inline-a11y-scope {
+  margin: 0 0 12px;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--text-muted, #64748b);
+}
 [data-copy-status="error"] {
   border-color: #dc2626 !important;
   color: #dc2626 !important;

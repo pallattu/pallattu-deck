@@ -204,12 +204,23 @@ export function initQuickSearch(options: {
   entries: SearchEntry[];
 }): void {
   const { dialog, input, list, triggerBtn, entries } = options;
+  const DEFAULT_LIMIT = 12;
   let filtered: SearchEntry[] = entries;
   let activeIndex = 0;
+  let displayLimit = DEFAULT_LIMIT;
   let selectedEntry = false;
 
+  function scoreEntry(entry: SearchEntry, q: string): number {
+    const title = entry.title.toLowerCase();
+    if (title === q) return 4;
+    if (title.startsWith(q)) return 3;
+    if (title.includes(q)) return 2;
+    if (entry.keywords.toLowerCase().includes(q)) return 1;
+    return 0;
+  }
+
   function updateActiveDescendant(): void {
-    const visibleCount = Math.min(filtered.length, 12);
+    const visibleCount = Math.min(filtered.length, displayLimit);
     if (visibleCount === 0 || activeIndex < 0 || activeIndex >= visibleCount) {
       input.removeAttribute('aria-activedescendant');
       return;
@@ -233,7 +244,17 @@ export function initQuickSearch(options: {
       return;
     }
 
-    filtered.slice(0, 12).forEach((entry, idx) => {
+    const visibleItems = filtered.slice(0, displayLimit);
+    const meta = document.createElement('div');
+    meta.className = 'qs-meta';
+    meta.setAttribute('aria-live', 'polite');
+    meta.textContent =
+      visibleItems.length < filtered.length
+        ? `Showing ${visibleItems.length} of ${filtered.length} matches`
+        : `${filtered.length} ${filtered.length === 1 ? 'match' : 'matches'}`;
+    list.appendChild(meta);
+
+    visibleItems.forEach((entry, idx) => {
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.id = `qs-option-${idx}`;
@@ -254,11 +275,26 @@ export function initQuickSearch(options: {
       });
       list.appendChild(btn);
     });
+
+    if (filtered.length > visibleItems.length) {
+      const moreBtn = document.createElement('button');
+      moreBtn.type = 'button';
+      moreBtn.className = 'qs-show-all';
+      moreBtn.textContent = `Show all ${filtered.length} matches`;
+      moreBtn.addEventListener('click', () => {
+        displayLimit = filtered.length;
+        renderResults();
+        input.focus();
+      });
+      list.appendChild(moreBtn);
+    }
+
     updateActiveDescendant();
   }
 
   function updateFilter(): void {
     const q = input.value.trim().toLowerCase();
+    displayLimit = DEFAULT_LIMIT;
     if (!q) {
       filtered = entries;
     } else {
@@ -269,11 +305,7 @@ export function initQuickSearch(options: {
             e.subtitle.toLowerCase().includes(q) ||
             e.keywords.toLowerCase().includes(q)
         )
-        .sort((a, b) => {
-          const aTitle = a.title.toLowerCase().includes(q) ? 1 : 0;
-          const bTitle = b.title.toLowerCase().includes(q) ? 1 : 0;
-          return bTitle - aTitle;
-        });
+        .sort((a, b) => scoreEntry(b, q) - scoreEntry(a, q));
     }
     activeIndex = 0;
     renderResults();
@@ -320,7 +352,7 @@ export function initQuickSearch(options: {
       dialog.close();
       return;
     }
-    const visibleCount = Math.min(filtered.length, 12);
+    const visibleCount = Math.min(filtered.length, displayLimit);
     if (visibleCount === 0) return;
     if (ev.key === 'ArrowDown') {
       ev.preventDefault();

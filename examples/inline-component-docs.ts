@@ -610,14 +610,20 @@ export function initInlineComponentDocs(options: {
     const badgeRow = document.createElement('div');
     badgeRow.className = 'inline-a11y-badges';
     badgeRow.innerHTML = [
-      'WCAG 2.2 AA',
-      '>= 4.5:1 Light & Dark',
-      'Keyboard Navigable',
-      'Reduced Motion Safe',
+      'Target: WCAG 2.2 AA',
+      'Contrast: Host-checked themes',
+      'Keyboard: Guided below',
+      'Motion: Respects reduced motion',
     ]
       .map((label) => `<span class="docs-pill">${escapeHtml(label)}</span>`)
       .join('');
     entry.a11yInner.appendChild(badgeRow);
+
+    const scopeNote = document.createElement('p');
+    scopeNote.className = 'inline-a11y-scope';
+    scopeNote.textContent =
+      'These labels describe the release target, not a blanket audit of custom integrations. Hosts own final labels, theme contrast, and assistive-technology checks for their workflows.';
+    entry.a11yInner.appendChild(scopeNote);
 
     const summaryP = document.createElement('p');
     summaryP.className = 'inline-docs-summary';

@@ -171,6 +171,14 @@ test.describe('Docs Portal, Interactive Theme Builder, and Quick Search', () => 
     await expect(qsInput).toHaveAttribute('aria-label', 'Search docs, API options, or demos');
     await expect(qsInput).toHaveAttribute('aria-controls', 'quick-search-list');
     await qsInput.fill('Table');
+    // DOC06: Match count and Show all button expose results beyond 12
+    await expect(page.locator('#quick-search-list .qs-meta')).toContainText('Showing 12 of ');
+    const showAllBtn = page.locator('#quick-search-list .qs-show-all');
+    await expect(showAllBtn).toBeVisible();
+    await showAllBtn.click();
+    expect(await page.locator('#quick-search-list .qs-item').count()).toBeGreaterThan(12);
+    await expect(qsInput).toBeFocused();
+    await qsInput.fill('Table');
     for (let i = 0; i < 10; i++) {
       await qsInput.press('ArrowDown');
     }
@@ -852,6 +860,8 @@ test.describe('Docs Portal, Interactive Theme Builder, and Quick Search', () => 
     expect(page.url()).toContain('#example/standalone-ui-carousel/accessibility');
     await expect(carouselCard.locator('[data-component-tab="accessibility"]')).toHaveAttribute('aria-selected', 'true');
     await expect(carouselCard.locator('.inline-a11y-badges .docs-pill')).toHaveCount(4);
+    await expect(carouselCard.locator('.inline-a11y-badges')).toContainText('Target: WCAG 2.2 AA');
+    await expect(carouselCard.locator('.inline-a11y-scope')).toContainText('release target');
     await expect(carouselCard.locator('.inline-a11y-kbd').first()).toBeVisible();
 
     // Back button returns to gallery with cards back on Demos
