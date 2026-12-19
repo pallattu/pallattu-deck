@@ -4,7 +4,7 @@ Zero-dependency TypeScript visual node and flow graph engine and interactive SVG
 
 ## Chat integration
 
-The optional [MCP server](../../extensions/mcp-flow/README.md) accepts DSL and Flow JSON. The [ChatGPT widget](../../extensions/chatgpt-flow/README.md) embeds the canvas. Both run from a repository checkout. Installing this package alone does not start a server or transmit diagrams.
+The optional [MCP server](../../extensions/mcp-flow/README.md) accepts DSL and Flow JSON. A [Cloudflare Worker](../../extensions/mcp-worker/README.md) serves the same tools at `/flow`. The [ChatGPT widget](../../extensions/chatgpt-flow/README.md) embeds the canvas. Both run from a repository checkout. Installing this package alone does not start a server or transmit diagrams.
 
 ## Install
 

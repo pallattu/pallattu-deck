@@ -2988,14 +2988,14 @@ new Transfer('#transfer-host', {
 
 ## 45. Flow MCP tools
 
-After the [server setup](../extensions/mcp-flow/README.md), run this TypeScript from the server extension with the HTTP server running. Reuse the current source, including any manual edits, on every call.
+After the [server setup](../extensions/mcp-flow/README.md), run this TypeScript from the server extension with the HTTP server running. For a [Workers deployment](../extensions/mcp-worker/README.md), use the same /flow path on the public HTTPS origin. Reuse the current source, including any manual edits, on every call.
 
 ```ts
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js';
 
 const client = new Client({ name: 'flow-example', version: '1' });
-await client.connect(new StreamableHTTPClientTransport(new URL('http://127.0.0.1:8787/mcp')));
+await client.connect(new StreamableHTTPClientTransport(new URL('http://127.0.0.1:8787/flow')));
 try {
   const source = 'flow LR\nA[Client] --> B[Service]';
   const result = await client.callTool({
