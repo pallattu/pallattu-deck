@@ -26,19 +26,19 @@ export interface UiMenuSelectEvent {
   checked?: boolean;
 }
 
-export interface PallattuMenuOptions extends UiMenuSpec {
+export interface MenuOptions extends UiMenuSpec {
   onSelect?: (event: UiMenuSelectEvent) => void;
   onToggle?: (open: boolean) => void;
 }
 
-export interface PallattuMenuHandle {
+export interface MenuHandle {
   open: (focusFirst?: boolean) => void;
   close: (restoreFocus?: boolean) => void;
   isOpen: () => boolean;
   destroy: () => void;
 }
 
-export interface PallattuMenuElementAttributes {
+export interface MenuElementAttributes {
   theme?: UiTheme;
   dir?: UiDirection;
   config?: string;
@@ -220,7 +220,7 @@ export function enhanceMenu(
     onSelect?: (event: UiMenuSelectEvent) => void;
     onToggle?: (open: boolean) => void;
   },
-): PallattuMenuHandle {
+): MenuHandle {
   const wrap = root.matches('[data-pui-menu]')
     ? root
     : root.querySelector<HTMLElement>('[data-pui-menu]');
@@ -460,12 +460,12 @@ export function enhanceMenu(
 /**
  * Interactive popover action menu controller.
  */
-export class PallattuMenu {
+export class Menu {
   private readonly container: HTMLElement;
-  private options: PallattuMenuOptions;
-  private handle: PallattuMenuHandle | null = null;
+  private options: MenuOptions;
+  private handle: MenuHandle | null = null;
 
-  constructor(container: HTMLElement, options: PallattuMenuOptions) {
+  constructor(container: HTMLElement, options: MenuOptions) {
     this.container = container;
     this.options = options;
     this.mount();
@@ -493,7 +493,7 @@ export class PallattuMenu {
     return this.handle?.isOpen() ?? false;
   }
 
-  update(nextOptions: Partial<PallattuMenuOptions>): void {
+  update(nextOptions: Partial<MenuOptions>): void {
     this.options = { ...this.options, ...nextOptions };
     this.mount();
   }
@@ -509,25 +509,25 @@ const BaseElement: typeof HTMLElement =
   typeof HTMLElement !== 'undefined' ? HTMLElement : (class {} as typeof HTMLElement);
 
 /**
- * SSR-safe Custom Element wrapper for PallattuMenu (<pallattu-menu>).
+ * SSR-safe Custom Element wrapper for Menu (<pallattu-menu>).
  */
-export class PallattuMenuElement extends BaseElement {
+export class MenuElement extends BaseElement {
   static observedAttributes = ['theme', 'dir', 'config'];
 
-  private _menu: PallattuMenu | null = null;
-  private _options: Partial<PallattuMenuOptions> | undefined;
+  private _menu: Menu | null = null;
+  private _options: Partial<MenuOptions> | undefined;
   private _theme: UiTheme | undefined;
   private _dir: UiDirection | undefined;
 
-  get menu(): PallattuMenu | null {
+  get menu(): Menu | null {
     return this._menu;
   }
 
-  get options(): Partial<PallattuMenuOptions> | undefined {
+  get options(): Partial<MenuOptions> | undefined {
     return this._options;
   }
 
-  set options(value: Partial<PallattuMenuOptions> | undefined) {
+  set options(value: Partial<MenuOptions> | undefined) {
     this._options = value;
     if (this.isConnected) this.mount();
   }
@@ -549,21 +549,21 @@ export class PallattuMenuElement extends BaseElement {
     } else if (name === 'dir') {
       this._dir = newValue === 'rtl' || newValue === 'ltr' ? newValue : undefined;
     } else if (name === 'config' && newValue) {
-      this._options = parseUiSpec<Partial<PallattuMenuOptions>>(newValue);
+      this._options = parseUiSpec<Partial<MenuOptions>>(newValue);
     }
     if (this.isConnected) {
       this.mount();
     }
   }
 
-  private resolveOptions(): PallattuMenuOptions | null {
-    let base: Partial<PallattuMenuOptions> = this._options ? { ...this._options } : {};
+  private resolveOptions(): MenuOptions | null {
+    let base: Partial<MenuOptions> = this._options ? { ...this._options } : {};
     if (!base.items) {
       const attrConfig = this.getAttribute('config');
       const scriptEl = this.querySelector('script[type="application/json"]');
       const raw = attrConfig ?? scriptEl?.textContent?.trim();
       if (raw) {
-        base = { ...parseUiSpec<Partial<PallattuMenuOptions>>(raw), ...base };
+        base = { ...parseUiSpec<Partial<MenuOptions>>(raw), ...base };
       }
     }
     if (typeof base.triggerLabel !== 'string' || !Array.isArray(base.items) || base.items.length === 0) {
@@ -603,16 +603,29 @@ export class PallattuMenuElement extends BaseElement {
     const resolved = this.resolveOptions();
     if (!resolved) return;
     this._menu?.destroy();
-    this._menu = new PallattuMenu(this, resolved);
+    this._menu = new Menu(this, resolved);
   }
 }
 
 /**
  * Registers the <pallattu-menu> Custom Element when running in a browser environment.
  */
-export function registerPallattuMenuElement(tagName = 'pallattu-menu'): void {
+export function registerMenuElement(tagName = 'pallattu-menu'): void {
   if (typeof customElements === 'undefined') return;
   if (!customElements.get(tagName)) {
-    customElements.define(tagName, PallattuMenuElement);
+    customElements.define(tagName, MenuElement);
   }
 }
+
+/** @deprecated Use `Menu` instead. */
+export { Menu as PallattuMenu };
+/** @deprecated Use `MenuElement` instead. */
+export { MenuElement as PallattuMenuElement };
+/** @deprecated Use `registerMenuElement` instead. */
+export { registerMenuElement as registerPallattuMenuElement };
+/** @deprecated Use `MenuOptions` instead. */
+export type PallattuMenuOptions = MenuOptions;
+/** @deprecated Use `MenuHandle` instead. */
+export type PallattuMenuHandle = MenuHandle;
+/** @deprecated Use `MenuElementAttributes` instead. */
+export type PallattuMenuElementAttributes = MenuElementAttributes;

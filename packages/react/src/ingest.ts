@@ -1,23 +1,23 @@
 import { createElement, forwardRef, useEffect, useRef, type CSSProperties } from 'react';
-import { PallattuIngest, type PallattuIngestOptions } from '@pallattu/ingest';
+import { Ingest as IngestController, type IngestOptions } from '@pallattu/ingest';
 import { useInstanceRef } from './ref-utils.js';
 
-export interface PallattuIngestViewProps extends PallattuIngestOptions {
+export interface IngestProps extends IngestOptions {
   className?: string;
   style?: CSSProperties;
 }
 
-export const PallattuIngestView = forwardRef<PallattuIngest | null, PallattuIngestViewProps>(
-  function PallattuIngestView(props, ref) {
+export const Ingest = forwardRef<IngestController | null, IngestProps>(
+  function Ingest(props, ref) {
     const { className, style, ...options } = props;
     const hostRef = useRef<HTMLDivElement | null>(null);
-    const instanceRef = useRef<PallattuIngest | null>(null);
+    const instanceRef = useRef<IngestController | null>(null);
 
     useEffect(() => {
       const host = hostRef.current;
       if (!host) return;
       if (!instanceRef.current) {
-        instanceRef.current = new PallattuIngest(host, options);
+        instanceRef.current = new IngestController(host, options);
       } else {
         instanceRef.current.update(options);
       }
@@ -39,3 +39,9 @@ export const PallattuIngestView = forwardRef<PallattuIngest | null, PallattuInge
     });
   }
 );
+
+/** @deprecated Use `IngestProps` instead. */
+export type PallattuIngestViewProps = IngestProps;
+
+/** @deprecated Use `Ingest` instead. */
+export const PallattuIngestView = Ingest;

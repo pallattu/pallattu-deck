@@ -1,11 +1,11 @@
 import {
-  PallattuDiff,
+  Diff,
   applyTableDiffDecisions,
   diffJson,
   diffTable,
   diffText,
-  registerPallattuDiffElement,
-  type PallattuDiffElement,
+  registerDiffElement,
+  type DiffElement,
 } from '@pallattu/diff';
 
 let initialized = false;
@@ -54,7 +54,7 @@ export function initStandaloneDiff(): void {
   const statusEl = document.getElementById('diff-demo-status')!;
   const previewEl = document.getElementById('diff-merged-preview')!;
 
-  const updatePreview = (viewer: PallattuDiff): void => {
+  const updatePreview = (viewer: Diff): void => {
     const s = viewer.getState();
     statusEl.textContent = `Accepted: ${s.acceptedCount} | Rejected: ${s.rejectedCount} | Pending: ${s.pendingCount}`;
     if (s.diff.kind === 'table') {
@@ -65,7 +65,7 @@ export function initStandaloneDiff(): void {
     }
   };
 
-  const viewer = new PallattuDiff(mountEl, {
+  const viewer = new Diff(mountEl, {
     diff: tableDiff,
     layout: 'side-by-side',
     showApprovals: true,
@@ -86,7 +86,7 @@ export function initStandaloneDiff(): void {
     updatePreview(viewer);
   });
 
-  registerPallattuDiffElement();
+  registerDiffElement();
   wcHost.innerHTML = `
     <div style="margin-bottom:10px;">
       <span id="diff-wc-status" style="font-size:12px;color:var(--text-muted);">Listening for pdiff-decision, pdiff-layout, and pdiff-filter events.</span>
@@ -94,7 +94,7 @@ export function initStandaloneDiff(): void {
     <pallattu-diff id="demo-pallattu-diff-el" layout="unified" show-approvals="true"></pallattu-diff>
   `;
 
-  const wcEl = document.getElementById('demo-pallattu-diff-el') as PallattuDiffElement | null;
+  const wcEl = document.getElementById('demo-pallattu-diff-el') as DiffElement | null;
   const wcStatus = document.getElementById('diff-wc-status')!;
   if (wcEl) {
     wcEl.diff = jsonDiff;

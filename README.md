@@ -27,23 +27,25 @@ The standalone Table includes pinned records, manual row ordering, column fittin
 | `@pallattu/table` | Standalone virtualized interactive data table (row/column virtualization, pointer drag cell range & smart series fill, single/multi/`isRowSelectable`/group-cascading row selection, proportional `flex` & locked columns, multi-tier collapsible header groups, Set & operator filter popovers with async remote distinct values, header menus, cell/batch/full-row editing & CRUD, pivot mode, drag-to-group panel, dockable side bar, status bar, inline sparklines, streaming transactions & flash, imperative scroll/group APIs, remote row model, CSV/XLSX/Print export) | None (`{}`) |
 | `@pallattu/charts` | Standalone native SVG charts (33 chart families with both full bundle and modular per-family subpath imports like `@pallattu/charts/pie`, `@pallattu/charts/cartesian`, `@pallattu/charts/core`: zoom/pan, range navigator, downsampling, annotations, SVG/PNG export) | None (`{}`) |
 | `@pallattu/deck` | Embeddable dashboard studio composing tables, charts, multi-page reports, templates, semantic joins, scoped cross-filters, custom themes, diagnostics, comments, NL authoring adapter, async sources, and `<pallattu-deck>` Web Component | `@pallattu/*` workspace packages only |
-| `@pallattu/react` | Optional thin React wrappers (`PallattuTableView`, `PallattuChartView`, `PallattuIngestView`, `PallattuScheduleView`, `PallattuFlowView`, `PallattuQueryView`, `PallattuDiffView`, `PallattuFormView`, `@pallattu/react/ui` adapters, `PallattuDeckView`) with forwarded instance refs, Strict Mode cleanup, and SSR support | `@pallattu/*` + `react >= 18` peer |
-| `@pallattu/vue` | Optional thin Vue 3 wrappers (`PallattuTableView`, `PallattuChartView`, `PallattuIngestView`, `PallattuScheduleView`, `PallattuFlowView`, `PallattuQueryView`, `PallattuDiffView`, `PallattuFormView`, `@pallattu/vue/ui` adapters, `PallattuDeckView`) with independent subpath imports, instance access, and SSR support | `@pallattu/*` + `vue >= 3.3` peer |
-| `@pallattu/angular` | Optional thin standalone Angular wrappers (`PallattuTableComponent`, `PallattuChartComponent`, `PallattuIngestComponent`, `PallattuScheduleComponent`, `PallattuFlowComponent`, `PallattuQueryComponent`, `PallattuDiffComponent`, `PallattuFormComponent`, `@pallattu/angular/ui` adapters, `PallattuDeckComponent`) with `NgZone.runOutsideAngular` isolation and independent subpath imports | `@pallattu/*` + `@angular/core >= 17` peer |
-| `@pallattu/svelte` | Optional zero-dependency Svelte actions (`pallattuTable`, `pallattuChart`, `pallattuIngest`, `pallattuExport`, `pallattuSchedule`, `pallattuFlow`, `pallattuQuery`, `pallattuDiff`, `pallattuForm`, `@pallattu/svelte/ui` adapters, `pallattuDeck`) compatible with Svelte 4, Svelte 5, and SvelteKit SSR | `@pallattu/*` + `svelte >= 4` peer |
+| `@pallattu/react` | Optional thin React wrappers (`Table`, `Chart`, `Ingest`, `Schedule`, `Flow`, `Query`, `Diff`, `Form`, `@pallattu/react/ui` adapters, `Deck`) with forwarded instance refs, Strict Mode cleanup, and SSR support | `@pallattu/*` + `react >= 18` peer |
+| `@pallattu/vue` | Optional thin Vue 3 wrappers (`Table`, `Chart`, `Ingest`, `Schedule`, `Flow`, `Query`, `Diff`, `Form`, `@pallattu/vue/ui` adapters, `Deck`) with independent subpath imports, instance access, and SSR support | `@pallattu/*` + `vue >= 3.3` peer |
+| `@pallattu/angular` | Optional thin standalone Angular wrappers (`TableComponent`, `ChartComponent`, `IngestComponent`, `ScheduleComponent`, `FlowComponent`, `QueryComponent`, `DiffComponent`, `FormComponent`, `@pallattu/angular/ui` adapters, `DeckComponent`) with `NgZone.runOutsideAngular` isolation and independent subpath imports | `@pallattu/*` + `@angular/core >= 17` peer |
+| `@pallattu/svelte` | Optional zero-dependency Svelte actions (`table`, `chart`, `ingest`, `exportPanel`, `schedule`, `flow`, `query`, `diff`, `form`, `@pallattu/svelte/ui` adapters, `deck`) compatible with Svelte 4, Svelte 5, and SvelteKit SSR | `@pallattu/*` + `svelte >= 4` peer |
 | `@pallattu/data` | Standalone data engine (schema inference, filtering, grouping, aggregations, sorting, pivoting, calculated expressions, relationships, measures, CSV parser, async adapter) | None (`{}`) |
 | `@pallattu/layout` | Standalone responsive grid layout math (collision resolution, vertical compaction, breakpoints) and Pointer Events drag/resize controller | None (`{}`) |
 | `@pallattu/transport` | Standalone composable `fetch` middleware (TTL/SWR response caching with LRU eviction, deduplication, concurrency limits, retries with `Retry-After`, timeouts), `POST` SSE and NDJSON streaming readers, and structural adapters for remote Table, async Deck, and live Charts | None (`{}`) |
-| `@pallattu/ingest` | Standalone client-side CSV, TSV, and native XLSX ingestion engine (streaming parser, ZIP/OpenXML reader, column auto-mapper & presets, locale-aware validation, failed-row CSV export, chunked upload, `PallattuIngest` wizard UI, and `<pallattu-ingest>`) | None (`{}`) |
-| `@pallattu/export` | Standalone isomorphic PPTX (ECMA-376, with native editable `<c:chart>` charts and `.xlsx` backing data) and PDF (ISO 32000, with vector charts and optional TrueType Unicode font subsetting) export SDK with `/pptx` and `/pdf` subpaths, print-ready HTML composer, structural `@pallattu/deck` snapshot adapter, `PallattuExport` UI, and `<pallattu-export>` Web Component | None (`{}`) |
-| `@pallattu/schedule` | Standalone interactive Gantt chart and resource timeline scheduler (UTC time scales, lane packing, conflict detection, CPM critical path, dependency cascading, virtualized rows, pointer drag/resize, keyboard editing, undo/redo, `PallattuSchedule`, and `<pallattu-schedule>`) | None (`{}`) |
-| `@pallattu/flow` | Standalone visual node and pipeline flow canvas (15 diagram shapes including `interactionFrame`, `package`, `object`, `sendSignal`, `acceptEvent`, `syncBar`, UML class & ER entity cards, 27 native `FlowNodeIcon` badges, subtitles & stereotypes, 14 edge markers including `filledTriangle`, `lollipop` & `socket`, sequence diagrams with lifelines/activations/frames/notes, swimlane process bands, org charts, git branch commit graphs, timeline roadmaps, user journey maps, C4 boundaries & elements, Cloud/K8s deployment topologies, protocol packet bit-field headers, BPMN 2.0 event rings & gateways, hardware/requirement traceability cards, 2x2 quadrant priority matrices, UML use-case views, UML activity workflows, UML component diagrams, UML object snapshots, UML package diagrams, UML timing diagrams, UML communication diagrams, UML interaction overview diagrams, UML composite structure diagrams, UML profile diagrams (all 14 UML 2.5 diagram types), fullscreen and minimap controls, group-aware DAG auto-layout, orthogonal/Bezier port routing, alignment guides, port snap, marquee select, undo/redo, standalone SVG export, `PallattuFlow`, `<pallattu-flow>`, optional `@pallattu/flow/dsl` across 28 diagram syntaxes, and optional `@pallattu/flow/markdown` fenced code-block renderer & `remark`/`markdown-it` plugins) | None (`{}`) |
-| `@pallattu/query` | Standalone visual query and filter rule builder (typed AST validation, in-memory evaluator, parameterized SQL & REST/URL compilers, async option loading, compact rule chips, zero-import Table/Data adapters, `PallattuQuery`, and `<pallattu-query>`) | None (`{}`) |
-| `@pallattu/diff` | Standalone structured diff and approval viewer (Myers text diff, nested JSON path diff, keyed tabular cell deltas, selective patch merge, side-by-side & unified modes, keyboard navigation, undo/redo, `PallattuDiff`, and `<pallattu-diff>`) | None (`{}`) |
-| `@pallattu/forms` | Standalone schema-driven enterprise form and multi-step wizard toolkit (conditional visibility/disabled rules, repeatable field arrays, locale-aware numeric/currency formatting, sync/async & cross-field validation, focusable error summary, draft serialization, `PallattuForm`, and `<pallattu-form>`) | None (`{}`) |
+| `@pallattu/ingest` | Standalone client-side CSV, TSV, and native XLSX ingestion engine (streaming parser, ZIP/OpenXML reader, column auto-mapper & presets, locale-aware validation, failed-row CSV export, chunked upload, `Ingest` wizard UI, and `<pallattu-ingest>`) | None (`{}`) |
+| `@pallattu/export` | Standalone isomorphic PPTX (ECMA-376, with native editable `<c:chart>` charts and `.xlsx` backing data) and PDF (ISO 32000, with vector charts and optional TrueType Unicode font subsetting) export SDK with `/pptx` and `/pdf` subpaths, print-ready HTML composer, structural `@pallattu/deck` snapshot adapter, `Export` UI, and `<pallattu-export>` Web Component | None (`{}`) |
+| `@pallattu/schedule` | Standalone interactive Gantt chart and resource timeline scheduler (UTC time scales, lane packing, conflict detection, CPM critical path, dependency cascading, virtualized rows, pointer drag/resize, keyboard editing, undo/redo, `Schedule`, and `<pallattu-schedule>`) | None (`{}`) |
+| `@pallattu/flow` | Standalone visual node and pipeline flow canvas (15 diagram shapes including `interactionFrame`, `package`, `object`, `sendSignal`, `acceptEvent`, `syncBar`, UML class & ER entity cards, 27 native `FlowNodeIcon` badges, subtitles & stereotypes, 14 edge markers including `filledTriangle`, `lollipop` & `socket`, sequence diagrams with lifelines/activations/frames/notes, swimlane process bands, org charts, git branch commit graphs, timeline roadmaps, user journey maps, C4 boundaries & elements, Cloud/K8s deployment topologies, protocol packet bit-field headers, BPMN 2.0 event rings & gateways, hardware/requirement traceability cards, 2x2 quadrant priority matrices, UML use-case views, UML activity workflows, UML component diagrams, UML object snapshots, UML package diagrams, UML timing diagrams, UML communication diagrams, UML interaction overview diagrams, UML composite structure diagrams, UML profile diagrams (all 14 UML 2.5 diagram types), fullscreen and minimap controls, group-aware DAG auto-layout, orthogonal/Bezier port routing, alignment guides, port snap, marquee select, undo/redo, standalone SVG export, `Flow`, `<pallattu-flow>`, optional `@pallattu/flow/dsl` across 28 diagram syntaxes, and optional `@pallattu/flow/markdown` fenced code-block renderer & `remark`/`markdown-it` plugins) | None (`{}`) |
+| `@pallattu/query` | Standalone visual query and filter rule builder (typed AST validation, in-memory evaluator, parameterized SQL & REST/URL compilers, async option loading, compact rule chips, zero-import Table/Data adapters, `Query`, and `<pallattu-query>`) | None (`{}`) |
+| `@pallattu/diff` | Standalone structured diff and approval viewer (Myers text diff, nested JSON path diff, keyed tabular cell deltas, selective patch merge, side-by-side & unified modes, keyboard navigation, undo/redo, `Diff`, and `<pallattu-diff>`) | None (`{}`) |
+| `@pallattu/forms` | Standalone schema-driven enterprise form and multi-step wizard toolkit (conditional visibility/disabled rules, repeatable field arrays, locale-aware numeric/currency formatting, sync/async & cross-field validation, focusable error summary, draft serialization, `Form`, and `<pallattu-form>`) | None (`{}`) |
 | `@pallattu/ui` | Standalone SSR-first, JSON-driven UI design tokens (`@pallattu/ui/tokens`), progressively enhanced display & form primitives (`@pallattu/ui/primitives`: `Badge`, `Callout`, `StatStrip`, `EmptyState`, `Card`, `CardGrid`, `Action`, `Skeleton`, `Progress`, `Avatar`, `AvatarGroup`, `DescriptionList`, `Switch`, `CodeSnippet`, `Kbd`, `Divider`, `Banner`), navigation & discovery (`@pallattu/ui/tabs`, `/accordion`, `/stepper`, `/navigation` for `Breadcrumbs` & `Pagination`, `/carousel`), top-layer overlays (`@pallattu/ui/dialog`, `/menu`, `/context-menu`, `/toast`, `/popover` for `Popover` & `Tooltip`/`Toggletip`), segmented toggles, toolbars & filter chips (`@pallattu/ui/segmented`, `/toolbar`), workflow boards (`@pallattu/ui/kanban`), calendar/agenda views (`@pallattu/ui/calendar`), workbench & layout shells (`@pallattu/ui/timeline`, `/command`, `/split-pane`, `/app-shell`), and rich standalone inputs (`@pallattu/ui/date-picker`, `/combobox`, `/tree`, `/slider`, `/file-upload`, `/rating`, `/otp`, `/color-picker`, `/transfer`, plus `<pallattu-*>` Custom Elements) with WCAG 2.2 AA light/dark themes | None (`{}`) |
 
 For Java 17+ / Spring Boot backends, see the zero-dependency companion [`pallattu-export-java` (`v0.1.0`)](https://github.com/pallattu/pallattu-export-java) ([Javadocs](https://pallattu.github.io/pallattu-export-java/)) sharing the `ExportDocument` v1 schema.
+
+All `@pallattu/*` packages export clean unprefixed primary symbols (`Table`, `Chart`, `Deck`, `Flow`, `Tabs`, etc.). Previous `Pallattu*` and `pallattu*` names remain exported as `@deprecated` aliases for backwards compatibility, while Custom Element tag names (`<pallattu-*>`) and Angular component selectors (`<pallattu-*-view>`) keep their `pallattu-` HTML prefix.
 
 ## Try in StackBlitz
 
@@ -83,7 +85,7 @@ Copy-pasteable examples verified against `v1.6.0` TypeScript APIs in [docs/recip
 - [Import Change Review & Structured Approval Diffs (`@pallattu/diff`)](docs/recipes.md#17-import-change-review--structured-approval-diffs-pallattudiff)
 - [Multi-Step Onboarding Wizard & Draft Persistence (`@pallattu/forms`)](docs/recipes.md#18-multi-step-onboarding-wizard--draft-persistence-pallattuforms)
 - [Enterprise Grid Ergonomics, Collapsible Header Groups & Async Remote Set Filters (`@pallattu/table`)](docs/recipes.md#19-enterprise-grid-ergonomics-collapsible-header-groups--async-remote-set-filters-pallattutable)
-- [Single-Chart Subpath Bundle (`@pallattu/charts/pie` + `PallattuChartCore`)](docs/recipes.md#20-single-chart-subpath-bundle-pallattuchartspie--pallattuchartcore)
+- [Single-Chart Subpath Bundle (`@pallattu/charts/pie` + `ChartCore`)](docs/recipes.md#20-single-chart-subpath-bundle-pallattuchartspie--chartcore)
 - [Declarative Flow DSL, Diagram Shapes & ER Schemas (`@pallattu/flow/dsl`)](docs/recipes.md#21-declarative-flow-dsl-diagram-shapes--er-schemas-pallattuflowdsl)
 - [Embedding Diagrams in Markdown (`@pallattu/flow/markdown`)](docs/recipes.md#33-embedding-diagrams-in-markdown-pallattuflowmarkdown)
 - [SSR-First App UI Kit, Theme Bridge & Progressive Navigation (`@pallattu/ui`)](docs/recipes.md#43-ssr-first-app-ui-kit-theme-bridge--progressive-navigation-pallattuui)
@@ -109,11 +111,11 @@ In an existing React 18 or newer app, install `@pallattu/react` and the product 
 
 | Product | Install | Import | Working example |
 | --- | --- | --- | --- |
-| Table | `npm install @pallattu/table @pallattu/react` | `PallattuTableView` from `@pallattu/react/table` | [Editable orders table](packages/table/README.md#react-quick-start) |
-| Charts | `npm install @pallattu/charts @pallattu/react` | `BarChartView` from `@pallattu/react/charts/cartesian` (or `PallattuChartView` from `@pallattu/react/charts`) | [Revenue chart with SVG export](packages/charts/README.md#react-quick-start) |
-| Ingest | `npm install @pallattu/ingest @pallattu/react` | `PallattuIngestView` from `@pallattu/react/ingest` | [Import wizard (`PallattuIngestView`)](packages/react/README.md#ingest-only-react-app) |
-| UI Kit | `npm install @pallattu/ui @pallattu/react` | `PallattuTabsView`, `PallattuCalendarView` from `@pallattu/react/ui` | [Status tabs and calendar](packages/react/README.md#ui-kit-only-react-app-pallattureactui) |
-| Studio | `npm install @pallattu/deck @pallattu/react` | `PallattuDeckView` from `@pallattu/react/deck` | [Dashboard with save and reopen](packages/deck/README.md#react-quick-start) |
+| Table | `npm install @pallattu/table @pallattu/react` | `Table` from `@pallattu/react/table` | [Editable orders table](packages/table/README.md#react-quick-start) |
+| Charts | `npm install @pallattu/charts @pallattu/react` | `BarChartView` from `@pallattu/react/charts/cartesian` (or `Chart` from `@pallattu/react/charts`) | [Revenue chart with SVG export](packages/charts/README.md#react-quick-start) |
+| Ingest | `npm install @pallattu/ingest @pallattu/react` | `Ingest` from `@pallattu/react/ingest` | [Import wizard (`Ingest`)](packages/react/README.md#ingest-only-react-app) |
+| UI Kit | `npm install @pallattu/ui @pallattu/react` | `Tabs`, `Calendar` from `@pallattu/react/ui` | [Status tabs and calendar](packages/react/README.md#ui-kit-only-react-app-pallattureactui) |
+| Studio | `npm install @pallattu/deck @pallattu/react` | `Deck` from `@pallattu/react/deck` | [Dashboard with save and reopen](packages/deck/README.md#react-quick-start) |
 
 Render the wrapper as JSX. Give Table and Charts a container height, and import `@pallattu/deck/style.css` once when using Studio. The wrappers create and clean up the product instances. See the [React adapter guide](packages/react/README.md) for props, refs, and server rendering, or install [Vue 3](packages/vue/README.md), [Angular](packages/angular/README.md), or [Svelte](packages/svelte/README.md) adapters with the same subpath structure (including `/schedule`, `/flow`, `/query`, `/diff`, `/forms`, and `/ui`).
 
@@ -121,7 +123,7 @@ Render the wrapper as JSX. Give Table and Charts a container height, and import 
 
 - **Aligned workspace versions:** Keep all `@pallattu/*` packages on matching `1.6.x` versions when upgrading (`@pallattu/react`, `@pallattu/vue`, `@pallattu/angular`, `@pallattu/svelte`, `@pallattu/deck`, and any standalone foundations you install).
 - **New `@pallattu/ui` kit and `/ui` adapters:** Install `@pallattu/ui` standalone or with `@pallattu/react/ui`, `@pallattu/vue/ui`, `@pallattu/angular/ui`, or `@pallattu/svelte/ui`. Use `createThemeCss()` from `@pallattu/ui/tokens` for SSR theme styles, and use `.options` on `<pallattu-*>` Custom Elements (or JSON `<script type="application/json">` slots).
-- **Additive modular `@pallattu/flow` subpaths:** Root `@pallattu/flow` remains unchanged and preloads all specialized diagram renderers. To shrink bundle size on standard node-and-edge diagrams, switch imports to `@pallattu/flow/core` (`createFlow`, `PallattuFlowCore`) or pair it with a single specialized subpath such as `@pallattu/flow/sequence`.
+- **Additive modular `@pallattu/flow` subpaths:** Root `@pallattu/flow` remains unchanged and preloads all specialized diagram renderers. To shrink bundle size on standard node-and-edge diagrams, switch imports to `@pallattu/flow/core` (`createFlow`, `FlowCore`) or pair it with a single specialized subpath such as `@pallattu/flow/sequence`.
 
 ## Quick Start: Studio (`@pallattu/deck`)
 
@@ -133,14 +135,14 @@ Add `<div id="app"></div>` to the page before mounting Studio.
 
 ```ts
 import {
-  PallattuDeck,
+  Deck,
   createDefaultConfig,
   parseDeckConfig,
   serializeDeckConfig,
 } from '@pallattu/deck';
 import '@pallattu/deck/style.css';
 
-const deck = new PallattuDeck({
+const deck = new Deck({
   config: createDefaultConfig({
     id: 'operations-overview',
     title: 'Operations Overview',
@@ -215,9 +217,9 @@ npm install @pallattu/table
 Add `<div id="table" style="height: 320px"></div>` to the page.
 
 ```ts
-import { PallattuTable } from '@pallattu/table';
+import { Table } from '@pallattu/table';
 
-const table = new PallattuTable(document.querySelector('#table')!, {
+const table = new Table(document.querySelector('#table')!, {
   rows: [
     { id: 'ORD-101', region: 'North', revenue: 42000 },
     { id: 'ORD-102', region: 'South', revenue: 28500 },
@@ -246,7 +248,7 @@ npm install @pallattu/charts
 Add `<div id="chart" style="height: 320px"></div>` to the page.
 
 ```ts
-// Import a single chart family from @pallattu/charts/<family>, or PallattuChart from '@pallattu/charts' for all 33 families.
+// Import a single chart family from @pallattu/charts/<family>, or Chart from '@pallattu/charts' for all 33 families.
 import { createBarChart } from '@pallattu/charts/cartesian';
 
 const chart = createBarChart(document.querySelector('#chart')!, {
@@ -268,10 +270,10 @@ Call `chart.destroy()` when removing the chart from the page. See [`packages/cha
 ### Web Component (`<pallattu-deck>`)
 
 ```ts
-import { createDefaultConfig, registerPallattuDeckElement } from '@pallattu/deck';
+import { createDefaultConfig, registerDeckElement } from '@pallattu/deck';
 import '@pallattu/deck/style.css';
 
-registerPallattuDeckElement();
+registerDeckElement();
 
 const el = document.createElement('pallattu-deck');
 el.setAttribute('mode', 'view');
@@ -289,7 +291,7 @@ Modern evergreen browsers supporting ES2022, CSS Grid, CSS Custom Properties, Po
 All packages share the same `--pd-*` CSS custom properties (`--pd-font-family`, `--pd-bg`, `--pd-surface`, `--pd-surface-subtle`, `--pd-border`, `--pd-text`, `--pd-text-muted`, `--pd-accent`, `--pd-accent-hover`, `--pd-accent-text`, `--pd-radius`, `--pd-shadow`, and `--pd-chart-1` through `--pd-chart-8`), and also support programmatic theme tokens and density presets (`'compact' | 'comfortable' | 'spacious'`):
 
 ```ts
-import { PallattuDeck, registerTheme } from '@pallattu/deck';
+import { Deck, registerTheme } from '@pallattu/deck';
 
 registerTheme({
   name: 'acme-brand',
@@ -303,7 +305,7 @@ registerTheme({
   },
 });
 
-const deck = new PallattuDeck({ theme: 'acme-brand' }).mount('#app');
+const deck = new Deck({ theme: 'acme-brand' }).mount('#app');
 // Or override inline tokens at runtime:
 deck.setThemeTokens({ accent: '#c2410c' });
 deck.setDensity('spacious');

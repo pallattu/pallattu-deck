@@ -25,17 +25,17 @@ export interface UiColorChangeEvent {
   contrastDark: number;
 }
 
-export interface PallattuColorPickerOptions extends UiColorPickerSpec {
+export interface ColorPickerOptions extends UiColorPickerSpec {
   onChange?: (event: UiColorChangeEvent) => void;
 }
 
-export interface PallattuColorPickerHandle {
+export interface ColorPickerHandle {
   getValue: () => string;
   setValue: (hex: string) => void;
   destroy: () => void;
 }
 
-export interface PallattuColorPickerElementAttributes {
+export interface ColorPickerElementAttributes {
   label?: string;
   value?: string;
   theme?: UiTheme;
@@ -219,7 +219,7 @@ export function renderColorPickerHtml(spec: UiColorPickerSpec): string {
 export function enhanceColorPicker(
   root: HTMLElement,
   options?: { onChange?: (event: UiColorChangeEvent) => void },
-): PallattuColorPickerHandle {
+): ColorPickerHandle {
   const wrap = root.matches('[data-pui-color]') ? root : root.querySelector<HTMLElement>('[data-pui-color]');
   const hexInput = wrap?.querySelector<HTMLInputElement>('[data-pui-color-hex]') ?? null;
   const nativeInput = wrap?.querySelector<HTMLInputElement>('[data-pui-color-native]') ?? null;
@@ -288,14 +288,14 @@ export function enhanceColorPicker(
 /**
  * Interactive controller wrapping accessible swatch, hex, and contrast-aware color picking.
  */
-export class PallattuColorPicker {
+export class ColorPicker {
   private container: HTMLElement;
-  private options: PallattuColorPickerOptions;
-  private handle: PallattuColorPickerHandle | null = null;
+  private options: ColorPickerOptions;
+  private handle: ColorPickerHandle | null = null;
 
-  constructor(container: HTMLElement | string, options: PallattuColorPickerOptions) {
+  constructor(container: HTMLElement | string, options: ColorPickerOptions) {
     const el = typeof container === 'string' ? document.querySelector<HTMLElement>(container) : container;
-    if (!el) throw new Error('PallattuColorPicker: container element not found.');
+    if (!el) throw new Error('ColorPicker: container element not found.');
     this.container = el;
     this.options = { ...options };
     this.render();
@@ -317,7 +317,7 @@ export class PallattuColorPicker {
     this.handle?.setValue(hex);
   }
 
-  update(nextOptions: Partial<PallattuColorPickerOptions>): void {
+  update(nextOptions: Partial<ColorPickerOptions>): void {
     this.options = { ...this.options, ...nextOptions };
     this.render();
   }
@@ -329,18 +329,18 @@ export class PallattuColorPicker {
   }
 }
 
-export class PallattuColorPickerElement extends (typeof HTMLElement !== 'undefined' ? HTMLElement : class {} as typeof HTMLElement) {
+export class ColorPickerElement extends (typeof HTMLElement !== 'undefined' ? HTMLElement : class {} as typeof HTMLElement) {
   static get observedAttributes(): string[] {
     return ['label', 'value', 'theme', 'dir', 'config'];
   }
-  private _ctrl: PallattuColorPicker | null = null;
-  private _opts: PallattuColorPickerOptions | null = null;
-  set options(next: PallattuColorPickerOptions) {
+  private _ctrl: ColorPicker | null = null;
+  private _opts: ColorPickerOptions | null = null;
+  set options(next: ColorPickerOptions) {
     this._opts = next;
     if (this._ctrl) this._ctrl.update(next);
     else if (this.isConnected) this.mount();
   }
-  get options(): PallattuColorPickerOptions | null {
+  get options(): ColorPickerOptions | null {
     return this._opts;
   }
   connectedCallback(): void {
@@ -356,18 +356,31 @@ export class PallattuColorPickerElement extends (typeof HTMLElement !== 'undefin
   private mount(): void {
     const rawCfg = this.getAttribute('config');
     const cfg = rawCfg ? parseUiSpec<Partial<UiColorPickerSpec>>(rawCfg) : null;
-    const opts: PallattuColorPickerOptions = {
+    const opts: ColorPickerOptions = {
       ...(cfg ?? {}),
       ...(this._opts ?? {}),
       label: this._opts?.label ?? cfg?.label ?? this.getAttribute('label') ?? 'Color',
       ...(this.getAttribute('value') ? { value: this.getAttribute('value')! } : {}),
     };
     if (this._ctrl) this._ctrl.update(opts);
-    else this._ctrl = new PallattuColorPicker(this, opts);
+    else this._ctrl = new ColorPicker(this, opts);
   }
 }
 
-export function registerPallattuColorPickerElement(tagName = 'pallattu-color-picker'): void {
+export function registerColorPickerElement(tagName = 'pallattu-color-picker'): void {
   if (typeof customElements === 'undefined' || customElements.get(tagName)) return;
-  customElements.define(tagName, PallattuColorPickerElement);
+  customElements.define(tagName, ColorPickerElement);
 }
+
+/** @deprecated Use `ColorPicker` instead. */
+export { ColorPicker as PallattuColorPicker };
+/** @deprecated Use `ColorPickerElement` instead. */
+export { ColorPickerElement as PallattuColorPickerElement };
+/** @deprecated Use `registerColorPickerElement` instead. */
+export { registerColorPickerElement as registerPallattuColorPickerElement };
+/** @deprecated Use `ColorPickerOptions` instead. */
+export type PallattuColorPickerOptions = ColorPickerOptions;
+/** @deprecated Use `ColorPickerHandle` instead. */
+export type PallattuColorPickerHandle = ColorPickerHandle;
+/** @deprecated Use `ColorPickerElementAttributes` instead. */
+export type PallattuColorPickerElementAttributes = ColorPickerElementAttributes;

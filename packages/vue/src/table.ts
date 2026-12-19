@@ -9,11 +9,11 @@ import {
   type CSSProperties,
   type PropType,
 } from 'vue';
-import { PallattuTable, type TableOptions } from '@pallattu/table';
+import { Table as TableController, type TableOptions } from '@pallattu/table';
 
 /** Vue 3 component wrapping standalone `@pallattu/table`. */
-export const PallattuTableView = defineComponent({
-  name: 'PallattuTableView',
+export const Table = defineComponent({
+  name: 'Table',
   props: {
     options: {
       type: Object as PropType<TableOptions>,
@@ -30,11 +30,11 @@ export const PallattuTableView = defineComponent({
   },
   setup(props, { expose }) {
     const hostRef = ref<HTMLDivElement | null>(null);
-    const instance = shallowRef<PallattuTable | null>(null);
+    const instance = shallowRef<TableController | null>(null);
 
     onMounted(() => {
       if (typeof document === 'undefined' || !hostRef.value) return;
-      instance.value = new PallattuTable(hostRef.value, props.options);
+      instance.value = new TableController(hostRef.value, props.options);
     });
 
     watch(
@@ -51,7 +51,7 @@ export const PallattuTableView = defineComponent({
     });
 
     expose({
-      getInstance: (): PallattuTable | null => instance.value,
+      getInstance: (): TableController | null => instance.value,
     });
 
     return () =>
@@ -62,3 +62,6 @@ export const PallattuTableView = defineComponent({
       });
   },
 });
+
+/** @deprecated Use `Table` instead. */
+export const PallattuTableView = Table;

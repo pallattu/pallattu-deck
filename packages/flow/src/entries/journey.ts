@@ -1,12 +1,12 @@
-import { PallattuFlowCore, createFlow } from '../flow-core.js';
+import { FlowCore, createFlow } from '../flow-core.js';
 import { journeyFlowRenderer } from '../render-journey.js';
 import type { FlowJourneyDiagram } from '../types.js';
-import type { PallattuFlowOptions } from '../ui-types.js';
+import type { FlowOptions } from '../ui-types.js';
 
-export type JourneyFlowOptions = Omit<PallattuFlowOptions, 'nodes' | 'edges' | 'journey'> & {
+export type JourneyFlowOptions = Omit<FlowOptions, 'nodes' | 'edges' | 'journey'> & {
   journey: FlowJourneyDiagram;
-  nodes?: PallattuFlowOptions['nodes'];
-  edges?: PallattuFlowOptions['edges'];
+  nodes?: FlowOptions['nodes'];
+  edges?: FlowOptions['edges'];
 };
 
 export const journeyFlowRenderers = [journeyFlowRenderer] as const;
@@ -15,7 +15,7 @@ export const journeyFlowRenderers = [journeyFlowRenderer] as const;
 export function createJourneyFlow(
   container: HTMLElement,
   options: JourneyFlowOptions
-): PallattuFlowCore {
+): FlowCore {
   return createFlow(
     container,
     {
@@ -42,4 +42,4 @@ export type {
   FlowJourneySection,
   FlowJourneyTask,
 } from '../types.js';
-export { PallattuFlowCore, createFlow } from '../flow-core.js';
+export { FlowCore, PallattuFlowCore, createFlow } from '../flow-core.js';

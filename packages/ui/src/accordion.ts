@@ -24,11 +24,11 @@ export interface UiAccordionChangeEvent {
   toggledId?: string;
 }
 
-export interface PallattuAccordionOptions extends UiAccordionSpec {
+export interface AccordionOptions extends UiAccordionSpec {
   onChange?: (event: UiAccordionChangeEvent) => void;
 }
 
-export interface PallattuAccordionHandle {
+export interface AccordionHandle {
   openItem: (id: string) => void;
   closeItem: (id: string) => void;
   toggleAll: (expand: boolean) => void;
@@ -36,7 +36,7 @@ export interface PallattuAccordionHandle {
   destroy: () => void;
 }
 
-export interface PallattuAccordionElementAttributes {
+export interface AccordionElementAttributes {
   theme?: UiTheme;
   dir?: UiDirection;
   exclusive?: boolean | string;
@@ -180,7 +180,7 @@ export function renderAccordionHtml(spec: UiAccordionSpec): string {
 export function enhanceAccordion(
   root: HTMLElement,
   options?: { onChange?: (event: UiAccordionChangeEvent) => void },
-): PallattuAccordionHandle {
+): AccordionHandle {
   const container = root.matches('[data-pui-accordion]')
     ? root
     : (root.querySelector<HTMLElement>('[data-pui-accordion]') ?? root);
@@ -285,12 +285,12 @@ export function enhanceAccordion(
 /**
  * Interactive accordion controller built on native <details> elements.
  */
-export class PallattuAccordion {
+export class Accordion {
   private readonly container: HTMLElement;
-  private options: PallattuAccordionOptions;
-  private handle: PallattuAccordionHandle | null = null;
+  private options: AccordionOptions;
+  private handle: AccordionHandle | null = null;
 
-  constructor(container: HTMLElement, options: PallattuAccordionOptions) {
+  constructor(container: HTMLElement, options: AccordionOptions) {
     this.container = container;
     this.options = options;
     this.mount();
@@ -321,7 +321,7 @@ export class PallattuAccordion {
     this.handle?.toggleAll(expand);
   }
 
-  update(nextOptions: Partial<PallattuAccordionOptions>): void {
+  update(nextOptions: Partial<AccordionOptions>): void {
     const currentOpen = new Set(this.getOpenIds());
     const nextItems: UiAccordionItemSpec[] = (nextOptions.items ?? this.options.items).map((item) => ({
       ...item,
@@ -350,28 +350,28 @@ function parseBoolAttr(raw: string | null): boolean | undefined {
 }
 
 /**
- * SSR-safe Custom Element wrapper for PallattuAccordion (<pallattu-accordion>).
+ * SSR-safe Custom Element wrapper for Accordion (<pallattu-accordion>).
  */
-export class PallattuAccordionElement extends BaseElement {
+export class AccordionElement extends BaseElement {
   static observedAttributes = ['theme', 'dir', 'exclusive', 'show-toggle-all', 'config'];
 
-  private _accordion: PallattuAccordion | null = null;
-  private _options: Partial<PallattuAccordionOptions> | undefined;
+  private _accordion: Accordion | null = null;
+  private _options: Partial<AccordionOptions> | undefined;
   private _theme: UiTheme | undefined;
   private _dir: UiDirection | undefined;
   private _exclusive: boolean | undefined;
   private _showToggleAll: boolean | undefined;
   private _snapshotOpenIds: string[] | null = null;
 
-  get accordion(): PallattuAccordion | null {
+  get accordion(): Accordion | null {
     return this._accordion;
   }
 
-  get options(): Partial<PallattuAccordionOptions> | undefined {
+  get options(): Partial<AccordionOptions> | undefined {
     return this._options;
   }
 
-  set options(value: Partial<PallattuAccordionOptions> | undefined) {
+  set options(value: Partial<AccordionOptions> | undefined) {
     this._options = value;
     if (this.isConnected) this.mount();
   }
@@ -398,21 +398,21 @@ export class PallattuAccordionElement extends BaseElement {
     } else if (name === 'show-toggle-all') {
       this._showToggleAll = parseBoolAttr(newValue);
     } else if (name === 'config' && newValue) {
-      this._options = parseUiSpec<Partial<PallattuAccordionOptions>>(newValue);
+      this._options = parseUiSpec<Partial<AccordionOptions>>(newValue);
     }
     if (this.isConnected) {
       this.mount();
     }
   }
 
-  private resolveOptions(): PallattuAccordionOptions | null {
-    let base: Partial<PallattuAccordionOptions> = this._options ? { ...this._options } : {};
+  private resolveOptions(): AccordionOptions | null {
+    let base: Partial<AccordionOptions> = this._options ? { ...this._options } : {};
     if (!base.items) {
       const attrConfig = this.getAttribute('config');
       const scriptEl = this.querySelector('script[type="application/json"]');
       const raw = attrConfig ?? scriptEl?.textContent?.trim();
       if (raw) {
-        base = { ...parseUiSpec<Partial<PallattuAccordionOptions>>(raw), ...base };
+        base = { ...parseUiSpec<Partial<AccordionOptions>>(raw), ...base };
       }
     }
     if (!Array.isArray(base.items) || base.items.length === 0) return null;
@@ -446,7 +446,7 @@ export class PallattuAccordionElement extends BaseElement {
     const resolved = this.resolveOptions();
     if (!resolved) return;
     this._accordion?.destroy();
-    this._accordion = new PallattuAccordion(this, resolved);
+    this._accordion = new Accordion(this, resolved);
     this._snapshotOpenIds = null;
   }
 }
@@ -454,9 +454,22 @@ export class PallattuAccordionElement extends BaseElement {
 /**
  * Registers the <pallattu-accordion> Custom Element when running in a browser environment.
  */
-export function registerPallattuAccordionElement(tagName = 'pallattu-accordion'): void {
+export function registerAccordionElement(tagName = 'pallattu-accordion'): void {
   if (typeof customElements === 'undefined') return;
   if (!customElements.get(tagName)) {
-    customElements.define(tagName, PallattuAccordionElement);
+    customElements.define(tagName, AccordionElement);
   }
 }
+
+/** @deprecated Use `Accordion` instead. */
+export { Accordion as PallattuAccordion };
+/** @deprecated Use `AccordionElement` instead. */
+export { AccordionElement as PallattuAccordionElement };
+/** @deprecated Use `registerAccordionElement` instead. */
+export { registerAccordionElement as registerPallattuAccordionElement };
+/** @deprecated Use `AccordionOptions` instead. */
+export type PallattuAccordionOptions = AccordionOptions;
+/** @deprecated Use `AccordionHandle` instead. */
+export type PallattuAccordionHandle = AccordionHandle;
+/** @deprecated Use `AccordionElementAttributes` instead. */
+export type PallattuAccordionElementAttributes = AccordionElementAttributes;

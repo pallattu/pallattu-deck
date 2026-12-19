@@ -41,12 +41,12 @@ export interface UiTreeToggleEvent {
   expanded: boolean;
 }
 
-export interface PallattuTreeOptions extends UiTreeSpec {
+export interface TreeOptions extends UiTreeSpec {
   onSelect?: (detail: UiTreeSelectEvent) => void;
   onToggle?: (detail: UiTreeToggleEvent) => void;
 }
 
-export interface PallattuTreeElementAttributes {
+export interface TreeElementAttributes {
   theme?: UiTheme;
   dir?: UiDirection;
   'selection-mode'?: 'single' | 'multiple';
@@ -304,9 +304,9 @@ export function renderTreeHtml(
 /**
  * Interactive accessible virtualized TreeView controller with WAI-ARIA keyboard navigation.
  */
-export class PallattuTree {
+export class Tree {
   private container: HTMLElement;
-  private options: PallattuTreeOptions;
+  private options: TreeOptions;
   private expandedIds: Set<string>;
   private selectedIds: Set<string>;
   private focusedId: string | null;
@@ -328,9 +328,9 @@ export class PallattuTree {
     this.refreshRows(false);
   };
 
-  constructor(target: HTMLElement | string, options: PallattuTreeOptions) {
+  constructor(target: HTMLElement | string, options: TreeOptions) {
     const el = typeof target === 'string' ? document.querySelector<HTMLElement>(target) : target;
-    if (!el) throw new Error('PallattuTree target element not found.');
+    if (!el) throw new Error('Tree target element not found.');
     this.container = el;
     this.options = { ...options, nodes: [...options.nodes] };
     this.expandedIds = new Set(options.expandedIds ?? []);
@@ -587,7 +587,7 @@ export class PallattuTree {
     return Array.from(this.expandedIds);
   }
 
-  public update(next: Partial<PallattuTreeOptions>): void {
+  public update(next: Partial<TreeOptions>): void {
     this.options = {
       ...this.options,
       ...next,
@@ -612,20 +612,20 @@ const SsrSafeHTMLElement: typeof HTMLElement =
 /**
  * Custom Element wrapper `<pallattu-tree>` preserving expansion & selection across reconnects.
  */
-export class PallattuTreeElement extends SsrSafeHTMLElement {
+export class TreeElement extends SsrSafeHTMLElement {
   static get observedAttributes(): string[] {
     return ['theme', 'dir', 'selection-mode', 'config'];
   }
 
-  private _options: PallattuTreeOptions = { nodes: [] };
-  private _controller: PallattuTree | null = null;
+  private _options: TreeOptions = { nodes: [] };
+  private _controller: Tree | null = null;
   private _preserved: { expanded: string[]; selected: string[] } | null = null;
 
-  public get options(): PallattuTreeOptions {
+  public get options(): TreeOptions {
     return this._options;
   }
 
-  public set options(value: PallattuTreeOptions) {
+  public set options(value: TreeOptions) {
     this._options = value;
     this._preserved = null;
     if (this.isConnected) {
@@ -660,7 +660,7 @@ export class PallattuTreeElement extends SsrSafeHTMLElement {
     }
   }
 
-  private readSpecFromAttributes(): PallattuTreeOptions {
+  private readSpecFromAttributes(): TreeOptions {
     const rawConfig = this.getAttribute('config');
     let parsed: UiTreeSpec = { nodes: [] };
     if (rawConfig) {
@@ -695,7 +695,7 @@ export class PallattuTreeElement extends SsrSafeHTMLElement {
     }
     const spec = this.readSpecFromAttributes();
     this._preserved = null;
-    this._controller = new PallattuTree(this, {
+    this._controller = new Tree(this, {
       ...spec,
       onSelect: (detail) => {
         spec.onSelect?.(detail);
@@ -712,12 +712,23 @@ export class PallattuTreeElement extends SsrSafeHTMLElement {
 /**
  * Registers `<pallattu-tree>` once in browsers; safe no-op during SSR.
  */
-export function registerPallattuTreeElement(tagName = 'pallattu-tree'): boolean {
+export function registerTreeElement(tagName = 'pallattu-tree'): boolean {
   if (typeof customElements === 'undefined' || typeof HTMLElement === 'undefined') {
     return false;
   }
   if (!customElements.get(tagName)) {
-    customElements.define(tagName, PallattuTreeElement);
+    customElements.define(tagName, TreeElement);
   }
   return true;
 }
+
+/** @deprecated Use `Tree` instead. */
+export { Tree as PallattuTree };
+/** @deprecated Use `TreeElement` instead. */
+export { TreeElement as PallattuTreeElement };
+/** @deprecated Use `registerTreeElement` instead. */
+export { registerTreeElement as registerPallattuTreeElement };
+/** @deprecated Use `TreeOptions` instead. */
+export type PallattuTreeOptions = TreeOptions;
+/** @deprecated Use `TreeElementAttributes` instead. */
+export type PallattuTreeElementAttributes = TreeElementAttributes;

@@ -10,8 +10,8 @@ export const CHARTS_API_PAGES: DocPage[] = [
     keywords: [
       'charts',
       'svg',
-      'PallattuChart',
-      'PallattuChartCore',
+      'Chart',
+      'ChartCore',
       'createDonutChart',
       'registerChartRenderers',
       'subpath',
@@ -60,7 +60,7 @@ export const CHARTS_API_PAGES: DocPage[] = [
         id: 'charts-quickstart',
         heading: 'Mounting a Chart (TypeScript & React)',
         paragraphs: [
-          'Install @pallattu/charts standalone with zero runtime dependencies, or use @pallattu/react/charts to mount charts in React without installing Table or Studio. Importing the specific @pallattu/charts/<family> subpath (such as @pallattu/charts/cartesian or @pallattu/charts/pie) is the recommended default so apps only bundle the chart family they use. Reserve PallattuChart from @pallattu/charts for dynamic multi-chart builders that need all 33 chart families.',
+          'Install @pallattu/charts standalone with zero runtime dependencies, or use @pallattu/react/charts to mount charts in React without installing Table or Studio. Importing the specific @pallattu/charts/<family> subpath (such as @pallattu/charts/cartesian or @pallattu/charts/pie) is the recommended default so apps only bundle the chart family they use. Reserve Chart from @pallattu/charts for dynamic multi-chart builders that need all 33 chart families.',
         ],
         codeTabs: [
           {
@@ -85,9 +85,9 @@ const chart = createBarChart(document.getElementById('chart')!, {
           {
             label: 'TypeScript (All 33 Charts)',
             language: 'ts',
-            content: `import { PallattuChart } from '@pallattu/charts';
+            content: `import { Chart } from '@pallattu/charts';
 
-const chart = new PallattuChart(document.getElementById('chart')!, {
+const chart = new Chart(document.getElementById('chart')!, {
   type: 'bar',
   xField: 'quarter',
   yField: 'revenue',
@@ -106,10 +106,10 @@ const chart = new PallattuChart(document.getElementById('chart')!, {
             language: 'tsx',
             content: `import { useRef } from 'react';
 import { BarChartView } from '@pallattu/react/charts/cartesian';
-import type { PallattuChartCore } from '@pallattu/charts/core';
+import type { ChartCore } from '@pallattu/charts/core';
 
 export function RevenueChart({ data }: { data: Record<string, unknown>[] }) {
-  const chartRef = useRef<PallattuChartCore | null>(null);
+  const chartRef = useRef<ChartCore | null>(null);
 
   return (
     <BarChartView
@@ -138,8 +138,8 @@ export function RevenueChart({ data }: { data: Record<string, unknown>[] }) {
   </script>
 </pallattu-chart>
 <script type="module">
-  import { registerPallattuChartElement } from '@pallattu/charts';
-  registerPallattuChartElement();
+  import { registerChartElement } from '@pallattu/charts';
+  registerChartElement();
 </script>`,
           },
         ],
@@ -205,7 +205,7 @@ export function RevenueChart({ data }: { data: Record<string, unknown>[] }) {
         heading: 'Modular Per-Chart Imports (Tree-Shaking)',
         paragraphs: [
           'Import only the chart family you need from @pallattu/charts/<family> instead of bundling all 33 renderers. Importing @pallattu/charts/pie bundles 84.12 kB raw / 24.09 kB gzip ESM across shared core chunks vs 442.56 kB raw / 140.44 kB gzip for the full @pallattu/charts bundle (~83% smaller), with zero bytes from unrelated renderers or geographic presets.',
-          'See [Modular Imports & Subpaths](#docs/charts-modular-api) for the complete 23-entry-point reference table (root plus 22 subpaths) and PallattuChartCore registry API.',
+          'See [Modular Imports & Subpaths](#docs/charts-modular-api) for the complete 23-entry-point reference table (root plus 22 subpaths) and ChartCore registry API.',
         ],
         code: {
           label: 'Single Chart (@pallattu/charts/pie)',
@@ -231,13 +231,13 @@ const donut = createDonutChart(document.getElementById('donut')!, {
     parentTitle: 'Charts API',
     category: 'API Reference',
     summary:
-      'Import individual chart families from @pallattu/charts/<family> (~24.1 kB gzip for donut/pie) or compose selected families with PallattuChartCore and registerChartRenderers without bundling unused renderers.',
+      'Import individual chart families from @pallattu/charts/<family> (~24.1 kB gzip for donut/pie) or compose selected families with ChartCore and registerChartRenderers without bundling unused renderers.',
     keywords: [
       'modular',
       'subpath',
       'tree-shaking',
       'bundle size',
-      'PallattuChartCore',
+      'ChartCore',
       'createChart',
       'createDonutChart',
       'createPieChart',
@@ -257,7 +257,7 @@ const donut = createDonutChart(document.getElementById('donut')!, {
         heading: 'Single-Family Factories & Core Composition',
         paragraphs: [
           'Every chart family exposes a tree-shakeable subpath entry point containing its typed helper (such as createDonutChart or createGaugeChart) and its ChartRendererEntry array. Rollup extracts shared core modules automatically so importing two subpaths does not duplicate core code.',
-          'Root @pallattu/charts (PallattuChart) continues to preload all 33 families, <canvas> mode, and facets with full backwards compatibility.',
+          'Root @pallattu/charts (Chart) continues to preload all 33 families, <canvas> mode, and facets with full backwards compatibility.',
         ],
         codeTabs: [
           {
@@ -300,7 +300,7 @@ export function SegmentShare({ data }: { data: Record<string, unknown>[] }) {
           {
             label: 'React (Core + Renderers)',
             language: 'tsx',
-            content: `import { PallattuChartCoreView } from '@pallattu/react/charts/core';
+            content: `import { ChartCore } from '@pallattu/react/charts/core';
 import { pieChartRenderers } from '@pallattu/charts/pie';
 import { gaugeChartRenderers } from '@pallattu/charts/gauge';
 
@@ -309,7 +309,7 @@ const sharedRenderers = [...pieChartRenderers, ...gaugeChartRenderers];
 export function MetricGauge({ value }: { value: number }) {
   return (
     <div style={{ height: 260 }}>
-      <PallattuChartCoreView
+      <ChartCore
         type="gauge"
         renderers={sharedRenderers}
         gauge={{ value, max: 100, target: 80 }}
@@ -322,12 +322,12 @@ export function MetricGauge({ value }: { value: number }) {
           {
             label: 'Core + Selected Renderers',
             language: 'ts',
-            content: `import { PallattuChartCore } from '@pallattu/charts/core';
+            content: `import { ChartCore } from '@pallattu/charts/core';
 import { pieChartRenderers } from '@pallattu/charts/pie';
 import { gaugeChartRenderers } from '@pallattu/charts/gauge';
 
 // Pass only the renderers needed by this chart instance
-const chart = new PallattuChartCore(
+const chart = new ChartCore(
   document.getElementById('gauge')!,
   { type: 'gauge', gauge: { value: 84, max: 100, target: 80 }, data: [] },
   { renderers: [...pieChartRenderers, ...gaugeChartRenderers] }
@@ -336,7 +336,7 @@ const chart = new PallattuChartCore(
           {
             label: 'Global Registry',
             language: 'ts',
-            content: `import { PallattuChartCore, registerChartRenderers, registerChartInterceptor } from '@pallattu/charts/core';
+            content: `import { ChartCore, registerChartRenderers, registerChartInterceptor } from '@pallattu/charts/core';
 import { cartesianChartRenderers } from '@pallattu/charts/cartesian';
 import { facetsChartInterceptor } from '@pallattu/charts/facets';
 
@@ -344,7 +344,7 @@ import { facetsChartInterceptor } from '@pallattu/charts/facets';
 registerChartRenderers(cartesianChartRenderers);
 registerChartInterceptor(facetsChartInterceptor);
 
-const chart = new PallattuChartCore(document.getElementById('bar')!, {
+const chart = new ChartCore(document.getElementById('bar')!, {
   type: 'bar',
   xField: 'quarter',
   yField: 'revenue',
@@ -359,8 +359,8 @@ const chart = new PallattuChartCore(document.getElementById('bar')!, {
         table: {
           headers: ['Subpath', 'Chart Types / Capabilities', 'Main Exports'],
           rows: [
-            ['@pallattu/charts', 'All 33 chart families + facets + canvas + <pallattu-chart>', 'PallattuChart, PallattuChartCore, createChart, PallattuChartElement, registerPallattuChartElement'],
-            ['@pallattu/charts/core', 'Registry-based core controller, scales, sync, state, export', 'PallattuChartCore, createChart, registerChartRenderers, registerChartInterceptor, isChartTypeRegistered, getRegisteredChartTypes, CHART_PALETTES'],
+            ['@pallattu/charts', 'All 33 chart families + facets + canvas + <pallattu-chart>', 'Chart, ChartCore, createChart, ChartElement, registerChartElement'],
+            ['@pallattu/charts/core', 'Registry-based core controller, scales, sync, state, export', 'ChartCore, createChart, registerChartRenderers, registerChartInterceptor, isChartTypeRegistered, getRegisteredChartTypes, CHART_PALETTES'],
             ['@pallattu/charts/pie', 'pie, donut', 'createPieChart, createDonutChart, pieChartRenderers'],
             ['@pallattu/charts/kpi', 'kpi', 'createKpiCard, kpiChartRenderers'],
             ['@pallattu/charts/cartesian', 'bar, stackedBar, normalizedStackedBar, line, area, stackedArea, normalizedStackedArea, combo', 'createBarChart, createLineChart, createAreaChart, createComboChart, cartesianChartRenderers, curve & downsample helpers'],
@@ -389,8 +389,8 @@ const chart = new PallattuChartCore(document.getElementById('bar')!, {
         id: 'modular-registry-api',
         heading: 'Core Registry & Interceptor API',
         apiRows: [
-          { name: 'PallattuChartCore / createChart', type: '@pallattu/charts/core', description: 'Modular chart controller accepting config?: { renderers, interceptors }. Renders an accessible status fallback (data-pc-unregistered-type) when an unregistered ChartType is requested.' },
-          { name: 'registerChartRenderers(entries)', type: '@pallattu/charts/core', description: 'Registers ChartRendererEntry objects globally for shared PallattuChartCore instances.' },
+          { name: 'ChartCore / createChart', type: '@pallattu/charts/core', description: 'Modular chart controller accepting config?: { renderers, interceptors }. Renders an accessible status fallback (data-pc-unregistered-type) when an unregistered ChartType is requested.' },
+          { name: 'registerChartRenderers(entries)', type: '@pallattu/charts/core', description: 'Registers ChartRendererEntry objects globally for shared ChartCore instances.' },
           { name: 'registerChartInterceptor(interceptor)', type: '@pallattu/charts/core', description: 'Registers priority-ordered render interceptors such as facetsChartInterceptor or canvasPlotInterceptor.' },
           { name: 'isChartTypeRegistered / getRegisteredChartTypes', type: '@pallattu/charts/core', description: 'Inspects which ChartType renderers are currently registered in the global registry.' },
         ],
@@ -399,7 +399,7 @@ const chart = new PallattuChartCore(document.getElementById('bar')!, {
         id: 'modular-react-subpaths',
         heading: 'Modular React Chart Subpaths (@pallattu/react/charts/*)',
         paragraphs: [
-          'In React, import per-family components from @pallattu/react/charts/<family> (such as BarChartView from @pallattu/react/charts/cartesian or DonutChartView from @pallattu/react/charts/pie), or use PallattuChartCoreView from @pallattu/react/charts/core to compose selected renderer arrays without bundling all 33 chart families.',
+          'In React, import per-family components from @pallattu/react/charts/<family> (such as BarChartView from @pallattu/react/charts/cartesian or DonutChartView from @pallattu/react/charts/pie), or use ChartCore from @pallattu/react/charts/core to compose selected renderer arrays without bundling all 33 chart families.',
         ],
       },
     ],
@@ -720,10 +720,10 @@ const chart = createLineChart(container, {
         code: {
           label: 'TypeScript',
           language: 'ts',
-          content: `import { createChartTableSyncAdapter, type PallattuChartCore } from '@pallattu/charts/core';
+          content: `import { createChartTableSyncAdapter, type ChartCore } from '@pallattu/charts/core';
 import { createLineChart } from '@pallattu/charts/cartesian';
 
-let chart!: PallattuChartCore;
+let chart!: ChartCore;
 const sync = createChartTableSyncAdapter({
   applyTableFilter(field, value) {
     table.setColumnFilter(field, value == null ? null : { type: 'set', values: [String(value)] });

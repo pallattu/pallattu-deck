@@ -5,10 +5,10 @@ import { createElement, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { createApp, defineComponent, h, ref as vueRef } from 'vue';
 import type { Table as TableInstance, TableCellChange, TableColumn, TableOptions, TableRow } from '@pallattu/table';
-import { PallattuTableView as ReactTable } from '@pallattu/react/table';
-import { PallattuTableView as VueTable } from '@pallattu/vue/table';
-import { PallattuTableComponent as AngularTableComponent } from '@pallattu/angular/table';
-import { pallattuTable as svelteTableAction } from '@pallattu/svelte';
+import { Table as ReactTable } from '@pallattu/react/table';
+import { Table as VueTable } from '@pallattu/vue/table';
+import { TableComponent as AngularTableComponent } from '@pallattu/angular/table';
+import { table as svelteTableAction } from '@pallattu/svelte';
 
 export interface AdapterFixtureResult {
   adapter: string;

@@ -14,7 +14,7 @@ import {
   type SimpleChanges,
 } from '@angular/core';
 import {
-  PallattuDeck,
+  Deck,
   type DatasetDefinition,
   type DeckConfig,
   type DeckDensity,
@@ -32,7 +32,7 @@ import {
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: '<div #host style="width:100%"></div>',
 })
-export class PallattuDeckComponent implements AfterViewInit, OnChanges, OnDestroy {
+export class DeckComponent implements AfterViewInit, OnChanges, OnDestroy {
   @Input() options?: DeckOptions;
   @Input() config?: DeckConfig | string;
   @Input() datasets?: DatasetDefinition[];
@@ -49,7 +49,7 @@ export class PallattuDeckComponent implements AfterViewInit, OnChanges, OnDestro
 
   @ViewChild('host', { static: true }) hostRef?: ElementRef<HTMLDivElement>;
 
-  private instance: PallattuDeck | null = null;
+  private instance: Deck | null = null;
 
   constructor(@Optional() private readonly ngZone?: NgZone) {}
 
@@ -63,7 +63,7 @@ export class PallattuDeckComponent implements AfterViewInit, OnChanges, OnDestro
       this.ngZone ? this.ngZone.runOutsideAngular(fn) : fn();
 
     runOutside(() => {
-      const deck = new PallattuDeck({
+      const deck = new Deck({
         ...base,
         ...(this.config !== undefined ? { config: this.config } : {}),
         ...(this.datasets !== undefined ? { datasets: this.datasets } : {}),
@@ -120,7 +120,10 @@ export class PallattuDeckComponent implements AfterViewInit, OnChanges, OnDestro
     this.instance = null;
   }
 
-  getInstance(): PallattuDeck | null {
+  getInstance(): Deck | null {
     return this.instance;
   }
 }
+
+/** @deprecated Use `DeckComponent` instead. */
+export { DeckComponent as PallattuDeckComponent };

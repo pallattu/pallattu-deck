@@ -1,6 +1,6 @@
 # @pallattu/flow
 
-Zero-dependency TypeScript visual node and flow graph engine and interactive SVG/DOM canvas (`PallattuFlow`) with 15 diagram shapes (including `interactionFrame`, `package`, `object`, `sendSignal`, `acceptEvent`, `syncBar`, ER entity cards, and UML class cards), 27 built-in infrastructure, component, and BPMN SVG icon badges (`FlowNodeIcon`), container subtitles & stereotypes, 14 edge markers (including `filledTriangle`, `lollipop`, and `socket`), typed port compatibility, group-aware and swimlane auto-layout, orthogonal and Bezier edge routing, sequence interaction diagrams (lifelines, activations, frames, notes), git branch commit graphs, timeline roadmaps, user journey maps, protocol packet bit-field headers, 2x2 quadrant priority matrices, fullscreen and minimap toolbar controls, alignment guides, undo/redo, SVG/PNG export, schema-validated JSON serialization, and an optional text-to-graph DSL subpath (`@pallattu/flow/dsl`) supporting flowcharts, state machines, ER schemas, class diagrams, architectures, mindmaps, sequence diagrams, swimlanes, org charts, git branch graphs, timelines, user journeys, C4 context/container/component architecture diagrams, Cloud/Kubernetes deployment topologies, packet diagrams, BPMN 2.0 processes, requirement/block traceability diagrams, quadrant matrices, UML use-case views, UML activity workflows, UML component diagrams, UML object snapshots, UML package diagrams, UML timing diagrams, UML communication diagrams, UML interaction overview diagrams, UML composite structure diagrams, and UML profile diagrams (all 14 UML 2.5 diagram types).
+Zero-dependency TypeScript visual node and flow graph engine and interactive SVG/DOM canvas (`Flow`) with 15 diagram shapes (including `interactionFrame`, `package`, `object`, `sendSignal`, `acceptEvent`, `syncBar`, ER entity cards, and UML class cards), 27 built-in infrastructure, component, and BPMN SVG icon badges (`FlowNodeIcon`), container subtitles & stereotypes, 14 edge markers (including `filledTriangle`, `lollipop`, and `socket`), typed port compatibility, group-aware and swimlane auto-layout, orthogonal and Bezier edge routing, sequence interaction diagrams (lifelines, activations, frames, notes), git branch commit graphs, timeline roadmaps, user journey maps, protocol packet bit-field headers, 2x2 quadrant priority matrices, fullscreen and minimap toolbar controls, alignment guides, undo/redo, SVG/PNG export, schema-validated JSON serialization, and an optional text-to-graph DSL subpath (`@pallattu/flow/dsl`) supporting flowcharts, state machines, ER schemas, class diagrams, architectures, mindmaps, sequence diagrams, swimlanes, org charts, git branch graphs, timelines, user journeys, C4 context/container/component architecture diagrams, Cloud/Kubernetes deployment topologies, packet diagrams, BPMN 2.0 processes, requirement/block traceability diagrams, quadrant matrices, UML use-case views, UML activity workflows, UML component diagrams, UML object snapshots, UML package diagrams, UML timing diagrams, UML communication diagrams, UML interaction overview diagrams, UML composite structure diagrams, and UML profile diagrams (all 14 UML 2.5 diagram types).
 
 ## Install
 
@@ -12,12 +12,12 @@ Runs in modern browsers, Node, Bun, and edge runtimes with `"dependencies": {}` 
 
 [Try the standalone `@pallattu/flow` Visual Editor starter in StackBlitz](https://stackblitz.com/github/pallattu/pallattu-deck/tree/main/starters/flow).
 
-## Interactive Canvas Quick Start (`PallattuFlow`)
+## Interactive Canvas Quick Start (`Flow`)
 
 ```ts
-import { PallattuFlow } from '@pallattu/flow';
+import { Flow } from '@pallattu/flow';
 
-const flow = new PallattuFlow(document.getElementById('flow')!, {
+const flow = new Flow(document.getElementById('flow')!, {
   direction: 'LR',
   theme: 'light',
   snapToGrid: true,
@@ -99,7 +99,7 @@ const restored = parseFlowConfig(serializeFlowConfig({ ...config, nodes: laidOut
 Import the optional `@pallattu/flow/dsl` subpath for two-way text parsing and serialization (excluded from the root `@pallattu/flow` bundle so JSON-only consumers pay zero extra bytes):
 
 ```ts
-import { PallattuFlow } from '@pallattu/flow';
+import { Flow } from '@pallattu/flow';
 import { parseFlowDsl, serializeFlowDsl } from '@pallattu/flow/dsl';
 
 const parsed = parseFlowDsl(`
@@ -116,7 +116,7 @@ const parsed = parseFlowDsl(`
   customers ||--o{ orders : places
 `);
 
-const flow = new PallattuFlow(document.getElementById('flow')!, {
+const flow = new Flow(document.getElementById('flow')!, {
   nodes: parsed.config.nodes,
   edges: parsed.config.edges,
   groups: parsed.config.groups,
@@ -137,8 +137,8 @@ Import the optional `@pallattu/flow/markdown` subpath to render fenced `pallattu
 
 ```ts
 import {
-  markdownItPallattuFlow,
-  remarkPallattuFlow,
+  markdownItFlow,
+  remarkFlow,
   renderFlowBlockToSvg,
   renderFlowBlocks,
 } from '@pallattu/flow/markdown';
@@ -148,7 +148,7 @@ const svg = renderFlowBlockToSvg('flow LR\ningest([Ingest]) --> store[(Warehouse
   theme: 'light',
 });
 
-// 2. Client-side DOM hydration (static SVG or interactive PallattuFlow canvas)
+// 2. Client-side DOM hydration (static SVG or interactive Flow canvas)
 const result = renderFlowBlocks(document.querySelector('#markdown-article'), {
   mode: 'interactive',
   theme: 'auto',
@@ -157,8 +157,8 @@ const result = renderFlowBlocks(document.querySelector('#markdown-article'), {
 // Later on teardown: result.destroy();
 
 // 3. Static docs plugins (zero runtime dependencies on remark or markdown-it)
-// remarkProcessor.use(remarkPallattuFlow, { theme: 'light' });
-// markdownIt.use(markdownItPallattuFlow, { mode: 'svg', theme: 'light' });
+// remarkProcessor.use(remarkFlow, { theme: 'light' });
+// markdownIt.use(markdownItFlow, { mode: 'svg', theme: 'light' });
 ```
 
 For live local Markdown preview and syntax highlighting inside VS Code, see [`extensions/vscode-flow/`](../../extensions/vscode-flow/README.md). For Obsidian notes, see [`extensions/obsidian-flow/`](../../extensions/obsidian-flow/README.md). For self-hosted stateless SVG endpoints and hosted Git repository browser rendering without committing assets, see [`extensions/svg-service/`](../../extensions/svg-service/README.md) and [`extensions/browser-flow/`](../../extensions/browser-flow/README.md).
@@ -171,7 +171,7 @@ Import `@pallattu/flow/core` when you do not need specialized SVG layout modules
 
 ```ts
 // 1. Minimal standard flow/UML/architecture build (excludes specialized diagram renderers)
-import { PallattuFlowCore, buildFlowSvgMarkup, createFlow } from '@pallattu/flow/core';
+import { FlowCore, buildFlowSvgMarkup, createFlow } from '@pallattu/flow/core';
 
 const flow = createFlow(document.getElementById('flow')!, {
   direction: 'LR',
@@ -190,17 +190,17 @@ import {
   buildSequenceSvgMarkup,
 } from '@pallattu/flow/sequence';
 
-// Or register selected renderers into PallattuFlowCore / core buildFlowSvgMarkup()
+// Or register selected renderers into FlowCore / core buildFlowSvgMarkup()
 import { registerFlowRenderers } from '@pallattu/flow/core';
 registerFlowRenderers([sequenceFlowRenderer]);
 ```
 
-Available modular subpaths: `@pallattu/flow/core`, `@pallattu/flow/editor`, `@pallattu/flow/sequence`, `@pallattu/flow/gitgraph`, `@pallattu/flow/timeline`, `@pallattu/flow/journey`, `@pallattu/flow/packet`, `@pallattu/flow/quadrant`, `@pallattu/flow/timing`. Full `import { PallattuFlow, buildFlowSvgMarkup } from '@pallattu/flow'` preloads all built-in renderers for convenience.
+Available modular subpaths: `@pallattu/flow/core`, `@pallattu/flow/editor`, `@pallattu/flow/sequence`, `@pallattu/flow/gitgraph`, `@pallattu/flow/timeline`, `@pallattu/flow/journey`, `@pallattu/flow/packet`, `@pallattu/flow/quadrant`, `@pallattu/flow/timing`. Full `import { Flow, buildFlowSvgMarkup } from '@pallattu/flow'` preloads all built-in renderers for convenience.
 
 ### Entry Point & Host Replacement Contracts
 
-- **Root (`@pallattu/flow`) vs Core (`@pallattu/flow/core`) vs Family Subpaths (`@pallattu/flow/<family>`):** Importing `@pallattu/flow/core` or a single family subpath (`sequence`, `gitgraph`, `timeline`, `journey`, `packet`, `quadrant`, `timing`) creates instances scoped with only those explicit renderers and zero global registry side effects. Use `registerFlowRenderers([...])` only when dynamically extending `PallattuFlowCore` or core `buildFlowSvgMarkup()`.
-- **Editor (`@pallattu/flow/editor`) vs Root `PallattuFlowEditor`:** Importing `PallattuFlowEditor` from `@pallattu/flow/editor` pre-wires the built-in `DEFAULT_FLOW_DSL_ADAPTER` and all specialized diagram renderers. Importing `PallattuFlowEditor` from `@pallattu/flow` omits the DSL parser from the root bundle, so you supply `dslAdapter` explicitly when enabling the DSL pane.
+- **Root (`@pallattu/flow`) vs Core (`@pallattu/flow/core`) vs Family Subpaths (`@pallattu/flow/<family>`):** Importing `@pallattu/flow/core` or a single family subpath (`sequence`, `gitgraph`, `timeline`, `journey`, `packet`, `quadrant`, `timing`) creates instances scoped with only those explicit renderers and zero global registry side effects. Use `registerFlowRenderers([...])` only when dynamically extending `FlowCore` or core `buildFlowSvgMarkup()`.
+- **Editor (`@pallattu/flow/editor`) vs Root `FlowEditor`:** Importing `FlowEditor` from `@pallattu/flow/editor` pre-wires the built-in `DEFAULT_FLOW_DSL_ADAPTER` and all specialized diagram renderers. Importing `FlowEditor` from `@pallattu/flow` omits the DSL parser from the root bundle, so you supply `dslAdapter` explicitly when enabling the DSL pane.
 - **Controlled `update(nextOptions)` Replacement Rules:** Keeping the same `nodes`, `edges`, and `groups` array references (and equal specialized payload reference) while updating presentation options (`theme`, `dir`, `direction`, `messages`, callbacks, `viewport`) preserves in-progress edits, selection, and undo/redo history. Passing new `nodes`, `edges`, or `groups` array references or a changed specialized diagram payload replaces graph state and clears edit history. When switching back from a specialized diagram (such as `sequence`) to ordinary `nodes`/`edges`, omitting or clearing the specialized payload tears down the specialized SVG layer automatically.
 - **Persistence, Locks & Errors:** `serializeFlowConfig(config, { onUnsupported })` defaults to `onUnsupported: 'error'` and rejects functions, `Date` instances, symbols, non-plain objects, circular references, and non-finite numbers (pass `'strip'` to drop unsupported keys explicitly). Nodes with `locked: true` reject move, property edit, delete, and auto-layout mutations while remaining readable and selectable. Missing specialized renderers and invalid JSON attributes trigger `onError` and `<pallattu-flow>` `pf-error` events with actionable diagnostics.
 
@@ -209,9 +209,9 @@ Available modular subpaths: `@pallattu/flow/core`, `@pallattu/flow/editor`, `@pa
 Embed the full visual diagram studio without Deck or Studio CSS using `@pallattu/flow/editor`:
 
 ```ts
-import { PallattuFlowEditor } from '@pallattu/flow/editor';
+import { FlowEditor } from '@pallattu/flow/editor';
 
-const editor = new PallattuFlowEditor(document.getElementById('flow-editor')!, {
+const editor = new FlowEditor(document.getElementById('flow-editor')!, {
   theme: 'light',
   direction: 'LR',
   initialDsl: 'flow LR\napi(API Gateway)::gateway --> db[(Orders DB)]::db',
@@ -241,14 +241,14 @@ const editor = new PallattuFlowEditor(document.getElementById('flow-editor')!, {
   </script>
 </pallattu-flow>
 <script type="module">
-  import { registerPallattuFlowElement } from '@pallattu/flow';
-  registerPallattuFlowElement();
+  import { registerFlowElement } from '@pallattu/flow';
+  registerFlowElement();
 </script>
 ```
 
 Optional thin adapters are also available from `@pallattu/react/flow`, `@pallattu/vue/flow`, `@pallattu/angular/flow`, and `@pallattu/svelte/flow`.
 
-## Options & Controller Methods (`PallattuFlowOptions`)
+## Options & Controller Methods (`FlowOptions`)
 
 | Option / Attribute | Default | Description |
 | --- | --- | --- |
@@ -265,7 +265,7 @@ Key controller methods: `update()`, `getState()`, `setViewport()`, `zoomBy()`, `
 
 ## Key Exports
 
-- **Interactive Canvas & Web Component (`flow.ts`, `flow-core.ts`, `flow-registry.ts`, `web-component.ts`, `history.ts`, `render-canvas.ts`, `export-svg.ts`)**: `PallattuFlow`, `PallattuFlowCore`, `createFlow`, `registerFlowRenderers`, `unregisterFlowRenderers`, `getRegisteredFlowRenderer`, `isFlowDiagramRegistered`, `getRegisteredFlowDiagrams`, `ALL_FLOW_SPECIAL_RENDERERS` (`toggleMinimap`, `setMinimapVisible`, `isMinimapVisible`, `toggleFullscreen`, `setFullscreen`, `isFullscreen`), `PallattuFlowElement` (`show-minimap`, `show-fullscreen`), `registerPallattuFlowElement`, `FlowHistoryStack`, `computeAlignmentGuides`, `buildFlowSvgMarkup`, `exportFlowPngDataUrl`, `ensureFlowStyles`, `defaultFlowMessages`.
+- **Interactive Canvas & Web Component (`flow.ts`, `flow-core.ts`, `flow-registry.ts`, `web-component.ts`, `history.ts`, `render-canvas.ts`, `export-svg.ts`)**: `Flow`, `FlowCore`, `createFlow`, `registerFlowRenderers`, `unregisterFlowRenderers`, `getRegisteredFlowRenderer`, `isFlowDiagramRegistered`, `getRegisteredFlowDiagrams`, `ALL_FLOW_SPECIAL_RENDERERS` (`toggleMinimap`, `setMinimapVisible`, `isMinimapVisible`, `toggleFullscreen`, `setFullscreen`, `isFullscreen`), `FlowElement` (`show-minimap`, `show-fullscreen`), `registerFlowElement`, `FlowHistoryStack`, `computeAlignmentGuides`, `buildFlowSvgMarkup`, `exportFlowPngDataUrl`, `ensureFlowStyles`, `defaultFlowMessages`.
 - **Modular Subpaths (`@pallattu/flow/core`, `/sequence`, `/gitgraph`, `/timeline`, `/journey`, `/packet`, `/quadrant`, `/timing`)**: `createSequenceFlow`, `sequenceFlowRenderer`, `createGitGraphFlow`, `gitGraphFlowRenderer`, `createTimelineFlow`, `timelineFlowRenderer`, `createJourneyFlow`, `journeyFlowRenderer`, `createPacketFlow`, `packetFlowRenderer`, `createQuadrantFlow`, `quadrantFlowRenderer`, `createTimingFlow`, `timingFlowRenderer`.
 - **Sequence Diagrams (`sequence.ts`)**: `layoutSequenceDiagram`, `buildSequenceSvgMarkup`, `FlowSequenceDiagram`, `FlowSequenceParticipant`, `FlowSequenceMessage`, `FlowSequenceFrame`, `FlowSequenceNote`.
 - **Git Branch Graphs (`gitgraph.ts`)**: `layoutGitGraph`, `buildGitGraphSvgMarkup`, `FlowGitGraph`, `FlowGitBranch`, `FlowGitCommit`, `FlowGitCommitType`.
@@ -280,7 +280,7 @@ Key controller methods: `update()`, `getState()`, `setViewport()`, `zoomBy()`, `
 - **Structured Diagram Helpers (`structured-ops.ts`)**: `addEntityField`, `updateEntityField`, `removeEntityField`, `reorderEntityField`, `addClassMember`, `updateClassMember`, `removeClassMember`, `reorderClassMember`, `addSequenceParticipant`, `updateSequenceParticipant`, `removeSequenceParticipant`, `reorderSequenceParticipant`, `addSequenceMessage`, `updateSequenceMessage`, `removeSequenceMessage`, `reorderSequenceMessage`.
 - **Serialization (`serialize.ts`)**: `FLOW_SCHEMA_VERSION`, `FlowConfigError`, `cloneFlowConfig`, `serializeFlowConfig`, `parseFlowConfig`.
 - **Optional Text DSL Subpath (`@pallattu/flow/dsl`)**: `parseFlowDsl`, `serializeFlowDsl`, `FlowDslError`, `FlowDiagramKind`, `ParseFlowDslOptions`, `ParseFlowDslResult`, `SerializeFlowDslOptions`.
-- **Optional Markdown Subpath (`@pallattu/flow/markdown`)**: `DEFAULT_FLOW_FENCE_LANGUAGES`, `DEFAULT_FLOW_BLOCK_SELECTOR`, `FLOW_BLOCK_RENDERED_ATTR`, `isFlowFenceLanguage`, `parseFlowFenceMeta`, `parseFlowBlock`, `renderFlowBlockToSvg`, `renderFlowBlockToHtml`, `renderFlowBlockErrorHtml`, `renderFlowBlocks`, `remarkPallattuFlow`, `markdownItPallattuFlow`, `escapeHtml`.
+- **Optional Markdown Subpath (`@pallattu/flow/markdown`)**: `DEFAULT_FLOW_FENCE_LANGUAGES`, `DEFAULT_FLOW_BLOCK_SELECTOR`, `FLOW_BLOCK_RENDERED_ATTR`, `isFlowFenceLanguage`, `parseFlowFenceMeta`, `parseFlowBlock`, `renderFlowBlockToSvg`, `renderFlowBlockToHtml`, `renderFlowBlockErrorHtml`, `renderFlowBlocks`, `remarkFlow`, `markdownItFlow`, `escapeHtml`.
 
 ## Host Integration Boundary
 

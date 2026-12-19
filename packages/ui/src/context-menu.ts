@@ -28,19 +28,19 @@ export interface UiContextMenuSelectEvent {
   source: 'cursor' | 'button' | 'keyboard';
 }
 
-export interface PallattuContextMenuOptions extends UiContextMenuSpec {
+export interface ContextMenuOptions extends UiContextMenuSpec {
   onSelect?: (event: UiContextMenuSelectEvent) => void;
   onToggle?: (open: boolean) => void;
 }
 
-export interface PallattuContextMenuHandle {
+export interface ContextMenuHandle {
   openAt: (x: number, y: number) => void;
   close: (restoreFocus?: boolean) => void;
   isOpen: () => boolean;
   destroy: () => void;
 }
 
-export interface PallattuContextMenuElementAttributes {
+export interface ContextMenuElementAttributes {
   'target-title'?: string;
   'target-description'?: string;
   theme?: UiTheme;
@@ -184,7 +184,7 @@ export function enhanceContextMenu(
     onSelect?: (event: UiContextMenuSelectEvent) => void;
     onToggle?: (open: boolean) => void;
   },
-): PallattuContextMenuHandle {
+): ContextMenuHandle {
   const card = root.matches('[data-pui-ctx]') ? root : root.querySelector<HTMLElement>('[data-pui-ctx]');
   const anchorEl = card?.querySelector<HTMLElement>('[data-pui-ctx-anchor]') ?? null;
   const triggerBtn = card?.querySelector<HTMLButtonElement>('[data-pui-ctx-trigger]') ?? null;
@@ -392,14 +392,14 @@ export function enhanceContextMenu(
 /**
  * Interactive controller for a Context Menu supporting right-click and visible button triggers.
  */
-export class PallattuContextMenu {
+export class ContextMenu {
   private container: HTMLElement;
-  private options: PallattuContextMenuOptions;
-  private handle: PallattuContextMenuHandle | null = null;
+  private options: ContextMenuOptions;
+  private handle: ContextMenuHandle | null = null;
 
-  constructor(container: HTMLElement | string, options: PallattuContextMenuOptions) {
+  constructor(container: HTMLElement | string, options: ContextMenuOptions) {
     const el = typeof container === 'string' ? document.querySelector<HTMLElement>(container) : container;
-    if (!el) throw new Error('PallattuContextMenu: container element not found.');
+    if (!el) throw new Error('ContextMenu: container element not found.');
     this.container = el;
     this.options = { ...options };
     this.render();
@@ -427,7 +427,7 @@ export class PallattuContextMenu {
     return this.handle ? this.handle.isOpen() : false;
   }
 
-  update(nextOptions: Partial<PallattuContextMenuOptions>): void {
+  update(nextOptions: Partial<ContextMenuOptions>): void {
     this.options = { ...this.options, ...nextOptions };
     this.render();
   }
@@ -439,18 +439,18 @@ export class PallattuContextMenu {
   }
 }
 
-export class PallattuContextMenuElement extends (typeof HTMLElement !== 'undefined' ? HTMLElement : class {} as typeof HTMLElement) {
+export class ContextMenuElement extends (typeof HTMLElement !== 'undefined' ? HTMLElement : class {} as typeof HTMLElement) {
   static get observedAttributes(): string[] {
     return ['target-title', 'target-description', 'theme', 'dir', 'config'];
   }
-  private _ctrl: PallattuContextMenu | null = null;
-  private _opts: PallattuContextMenuOptions | null = null;
-  set options(next: PallattuContextMenuOptions) {
+  private _ctrl: ContextMenu | null = null;
+  private _opts: ContextMenuOptions | null = null;
+  set options(next: ContextMenuOptions) {
     this._opts = next;
     if (this._ctrl) this._ctrl.update(next);
     else if (this.isConnected) this.mount();
   }
-  get options(): PallattuContextMenuOptions | null {
+  get options(): ContextMenuOptions | null {
     return this._opts;
   }
   connectedCallback(): void {
@@ -466,7 +466,7 @@ export class PallattuContextMenuElement extends (typeof HTMLElement !== 'undefin
   private mount(): void {
     const rawCfg = this.getAttribute('config');
     const cfg = rawCfg ? parseUiSpec<Partial<UiContextMenuSpec>>(rawCfg) : null;
-    const opts: PallattuContextMenuOptions = {
+    const opts: ContextMenuOptions = {
       ...(cfg ?? {}),
       ...(this._opts ?? {}),
       targetTitle: this._opts?.targetTitle ?? cfg?.targetTitle ?? this.getAttribute('target-title') ?? 'Item',
@@ -474,11 +474,24 @@ export class PallattuContextMenuElement extends (typeof HTMLElement !== 'undefin
       items: this._opts?.items ?? cfg?.items ?? [],
     };
     if (this._ctrl) this._ctrl.update(opts);
-    else this._ctrl = new PallattuContextMenu(this, opts);
+    else this._ctrl = new ContextMenu(this, opts);
   }
 }
 
-export function registerPallattuContextMenuElement(tagName = 'pallattu-context-menu'): void {
+export function registerContextMenuElement(tagName = 'pallattu-context-menu'): void {
   if (typeof customElements === 'undefined' || customElements.get(tagName)) return;
-  customElements.define(tagName, PallattuContextMenuElement);
+  customElements.define(tagName, ContextMenuElement);
 }
+
+/** @deprecated Use `ContextMenu` instead. */
+export { ContextMenu as PallattuContextMenu };
+/** @deprecated Use `ContextMenuElement` instead. */
+export { ContextMenuElement as PallattuContextMenuElement };
+/** @deprecated Use `registerContextMenuElement` instead. */
+export { registerContextMenuElement as registerPallattuContextMenuElement };
+/** @deprecated Use `ContextMenuOptions` instead. */
+export type PallattuContextMenuOptions = ContextMenuOptions;
+/** @deprecated Use `ContextMenuHandle` instead. */
+export type PallattuContextMenuHandle = ContextMenuHandle;
+/** @deprecated Use `ContextMenuElementAttributes` instead. */
+export type PallattuContextMenuElementAttributes = ContextMenuElementAttributes;

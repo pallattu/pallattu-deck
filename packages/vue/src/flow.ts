@@ -9,9 +9,9 @@ import {
   type CSSProperties,
   type PropType,
 } from 'vue';
-import { PallattuFlow, type PallattuFlowOptions } from '@pallattu/flow';
+import { Flow as FlowController, type FlowOptions } from '@pallattu/flow';
 
-function normalizeFlowUpdateOptions(options: PallattuFlowOptions): Partial<PallattuFlowOptions> {
+function normalizeFlowUpdateOptions(options: FlowOptions): Partial<FlowOptions> {
   return {
     ...options,
     sequence: options.sequence,
@@ -33,11 +33,11 @@ function normalizeFlowUpdateOptions(options: PallattuFlowOptions): Partial<Palla
 }
 
 /** Vue 3 component wrapping standalone `@pallattu/flow`. */
-export const PallattuFlowView = defineComponent({
-  name: 'PallattuFlowView',
+export const Flow = defineComponent({
+  name: 'Flow',
   props: {
     options: {
-      type: Object as PropType<PallattuFlowOptions>,
+      type: Object as PropType<FlowOptions>,
       required: true,
     },
     className: {
@@ -51,11 +51,11 @@ export const PallattuFlowView = defineComponent({
   },
   setup(props, { expose }) {
     const hostRef = ref<HTMLDivElement | null>(null);
-    const instance = shallowRef<PallattuFlow | null>(null);
+    const instance = shallowRef<FlowController | null>(null);
 
     onMounted(() => {
       if (typeof document === 'undefined' || !hostRef.value) return;
-      instance.value = new PallattuFlow(hostRef.value, props.options);
+      instance.value = new FlowController(hostRef.value, props.options);
     });
 
     watch(
@@ -72,7 +72,7 @@ export const PallattuFlowView = defineComponent({
     });
 
     expose({
-      getInstance: (): PallattuFlow | null => instance.value,
+      getInstance: (): FlowController | null => instance.value,
     });
 
     return () =>
@@ -83,3 +83,6 @@ export const PallattuFlowView = defineComponent({
       });
   },
 });
+
+/** @deprecated Use `Flow` instead. */
+export const PallattuFlowView = Flow;

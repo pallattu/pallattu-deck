@@ -5,13 +5,26 @@ import { createElement } from 'react';
 import { renderToString } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import {
+  Chart,
+  Deck,
+  Flow,
+  Form,
+  Ingest,
+  Query,
+  Schedule,
+  Diff,
+  Table,
   PallattuChartView,
   PallattuDeckView,
+  PallattuDiffView,
+  PallattuFlowView,
+  PallattuFormView,
   PallattuIngestView,
+  PallattuQueryView,
   PallattuScheduleView,
   PallattuTableView,
 } from '../src/index.js';
-import { PallattuChartCoreView } from '../src/charts/core.js';
+import { ChartCore, PallattuChartCoreView } from '../src/charts/core.js';
 import { BarChartView } from '../src/charts/cartesian.js';
 import { DonutChartView } from '../src/charts/pie.js';
 import { FunnelChartView } from '../src/charts/funnel.js';
@@ -19,6 +32,10 @@ import { GeoMapChartView } from '../src/charts/geo.js';
 import { KpiCardView } from '../src/charts/kpi.js';
 import { SankeyChartView } from '../src/charts/sankey.js';
 import {
+  Badge,
+  Switch,
+  Tabs,
+  Toast,
   PallattuAvatarGroupView,
   PallattuAvatarView,
   PallattuBadgeView,
@@ -34,6 +51,7 @@ import {
   PallattuProgressView,
   PallattuSkeletonView,
   PallattuStatStripView,
+  PallattuSwitchView,
   PallattuTabsView,
   PallattuToastView,
   PallattuTreeView,
@@ -154,5 +172,22 @@ describe('@pallattu/react SSR rendering', () => {
     for (const [cls, el] of samples) {
       expect(renderToString(el)).toContain(cls);
     }
+  });
+
+  it('exports clean unprefixed React components strictly equal to deprecated Pallattu*View aliases', () => {
+    expect(Table).toBe(PallattuTableView);
+    expect(Chart).toBe(PallattuChartView);
+    expect(ChartCore).toBe(PallattuChartCoreView);
+    expect(Deck).toBe(PallattuDeckView);
+    expect(Flow).toBe(PallattuFlowView);
+    expect(Ingest).toBe(PallattuIngestView);
+    expect(Schedule).toBe(PallattuScheduleView);
+    expect(Query).toBe(PallattuQueryView);
+    expect(Diff).toBe(PallattuDiffView);
+    expect(Form).toBe(PallattuFormView);
+    expect(Badge).toBe(PallattuBadgeView);
+    expect(Switch).toBe(PallattuSwitchView);
+    expect(Tabs).toBe(PallattuTabsView);
+    expect(Toast).toBe(PallattuToastView);
   });
 });

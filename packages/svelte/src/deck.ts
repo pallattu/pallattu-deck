@@ -1,5 +1,5 @@
 import {
-  PallattuDeck,
+  Deck,
   type DeckConfig,
   type DeckMode,
   type DeckOptions,
@@ -7,8 +7,8 @@ import {
 } from '@pallattu/deck';
 import { isBrowserDom, type InstanceCallback, type SvelteActionReturn } from './types.js';
 
-/** Parameters accepted by the `pallattuDeck` Svelte action. */
-export interface PallattuDeckActionParams extends DeckOptions, InstanceCallback<PallattuDeck> {
+/** Parameters accepted by the `deck` Svelte action. */
+export interface DeckActionParams extends DeckOptions, InstanceCallback<Deck> {
   onChange?: (config: DeckConfig) => void;
   onModeChange?: (mode: DeckMode) => void;
   onFilterChange?: (filters: FilterRule[]) => void;
@@ -18,23 +18,23 @@ export interface PallattuDeckActionParams extends DeckOptions, InstanceCallback<
  * Svelte action mounting `@pallattu/deck` Studio onto a container element.
  * SSR-safe: returns no-op lifecycle hooks when `document` is unavailable.
  */
-export function pallattuDeck(
+export function deck(
   node: HTMLElement,
-  params: PallattuDeckActionParams = {}
-): SvelteActionReturn<PallattuDeckActionParams> {
+  params: DeckActionParams = {}
+): SvelteActionReturn<DeckActionParams> {
   if (!isBrowserDom()) {
     return {};
   }
 
   let { onInstance, onChange, onModeChange, onFilterChange, ...prev } = params;
-  const deck = new PallattuDeck(prev);
+  const instance = new Deck(prev);
 
-  deck.on('change', ({ config }) => onChange?.(config));
-  deck.on('modeChange', ({ mode }) => onModeChange?.(mode));
-  deck.on('filterChange', ({ filters }) => onFilterChange?.(filters));
+  instance.on('change', ({ config }) => onChange?.(config));
+  instance.on('modeChange', ({ mode }) => onModeChange?.(mode));
+  instance.on('filterChange', ({ filters }) => onFilterChange?.(filters));
 
-  deck.mount(node);
-  onInstance?.(deck);
+  instance.mount(node);
+  onInstance?.(instance);
 
   return {
     update(next = {}) {
@@ -52,33 +52,39 @@ export function pallattuDeck(
 
       if (nextOnInstance && nextOnInstance !== onInstance) {
         onInstance = nextOnInstance;
-        onInstance(deck);
+        onInstance(instance);
       }
       if (rest.mode && rest.mode !== prev.mode) {
-        deck.setMode(rest.mode);
+        instance.setMode(rest.mode);
       }
       if (rest.theme && rest.theme !== prev.theme) {
-        deck.setTheme(rest.theme);
+        instance.setTheme(rest.theme);
       }
       if (rest.themeTokens !== prev.themeTokens) {
-        deck.setThemeTokens(rest.themeTokens);
+        instance.setThemeTokens(rest.themeTokens);
       }
       if (rest.density && rest.density !== prev.density) {
-        deck.setDensity(rest.density);
+        instance.setDensity(rest.density);
       }
       if (typeof rest.showToolbar === 'boolean' && rest.showToolbar !== prev.showToolbar) {
-        deck.setShowToolbar(rest.showToolbar);
+        instance.setShowToolbar(rest.showToolbar);
       }
       if (rest.datasets && rest.datasets !== prev.datasets) {
         for (const ds of rest.datasets) {
-          deck.registerDataset(ds);
+          instance.registerDataset(ds);
         }
       }
       prev = rest;
     },
     destroy() {
-      deck.destroy();
+      instance.destroy();
       onInstance?.(null);
     },
   };
 }
+
+/** @deprecated Use `DeckActionParams` instead. */
+export type PallattuDeckActionParams = DeckActionParams;
+
+/** @deprecated Use `deck` instead. */
+export const pallattuDeck = deck;

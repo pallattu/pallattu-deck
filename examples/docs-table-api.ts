@@ -11,7 +11,7 @@ export const TABLE_API_PAGES: DocPage[] = [
     keywords: [
       'table',
       'grid',
-      'PallattuTable',
+      'Table',
       'TableOptions',
       'TableState',
       'virtualization',
@@ -51,7 +51,7 @@ export const TABLE_API_PAGES: DocPage[] = [
         id: 'table-pivot-mode',
         heading: 'Interactive pivot mode vs data pivot helper',
         paragraphs: [
-          'Enable pivotable: true on a local PallattuTable (or pass an initial pivot config and call setPivotConfig) to open the inline Pivot panel from the toolbar. Users can assign row dimensions, column dimensions, and value measures (sum, avg, min, max, count, countDistinct), swap rows and columns, toggle row/grand totals, sort pivoted columns, and save/reopen pivot configurations inside TableState and named views.',
+          'Enable pivotable: true on a local Table (or pass an initial pivot config and call setPivotConfig) to open the inline Pivot panel from the toolbar. Users can assign row dimensions, column dimensions, and value measures (sum, avg, min, max, count, countDistinct), swap rows and columns, toggle row/grand totals, sort pivoted columns, and save/reopen pivot configurations inside TableState and named views.',
           'Every pivot cell, parent subtotal, and grand total is aggregated directly from the filtered local source rows (never by averaging already-aggregated cells). By contrast, @pallattu/data exports pivotRows(), a pure series-shaping helper used by Charts and Studio to turn long rows into wide chart series before rendering.',
         ],
       },
@@ -80,9 +80,9 @@ export const TABLE_API_PAGES: DocPage[] = [
           {
             label: 'TypeScript',
             language: 'ts',
-            content: `import { PallattuTable } from '@pallattu/table';
+            content: `import { Table } from '@pallattu/table';
 
-const table = new PallattuTable(document.getElementById('grid')!, {
+const table = new Table(document.getElementById('grid')!, {
   rows,
   columns: [
     { key: 'account', label: 'Account', pinned: 'left', width: 200 },
@@ -100,14 +100,14 @@ const table = new PallattuTable(document.getElementById('grid')!, {
             label: 'React',
             language: 'tsx',
             content: `import { useRef } from 'react';
-import { PallattuTableView } from '@pallattu/react/table';
-import type { PallattuTable } from '@pallattu/table';
+import { Table } from '@pallattu/react/table';
+import type { Table } from '@pallattu/table';
 
 export function AccountsGrid({ rows }: { rows: Record<string, unknown>[] }) {
-  const tableRef = useRef<PallattuTable | null>(null);
+  const tableRef = useRef<Table | null>(null);
 
   return (
-    <PallattuTableView
+    <Table
       ref={tableRef}
       rows={rows}
       searchable
@@ -135,8 +135,8 @@ export function AccountsGrid({ rows }: { rows: Record<string, unknown>[] }) {
   </script>
 </pallattu-table>
 <script type="module">
-  import { registerPallattuTableElement } from '@pallattu/table';
-  registerPallattuTableElement();
+  import { registerTableElement } from '@pallattu/table';
+  registerTableElement();
 </script>`,
           },
         ],
@@ -315,7 +315,7 @@ table.applyTransaction({
           {
             label: 'Remote Row Source',
             language: 'ts',
-            content: `const table = new PallattuTable(container, {
+            content: `const table = new Table(container, {
   rows: [],
   columns,
   remoteRowSource: {
@@ -341,7 +341,7 @@ table.applyTransaction({
           { name: 'groupBy', type: 'string | string[]', description: 'Single field or ordered field array for collapsible multi-level row grouping with aggregates.' },
           { name: 'treeData', type: '{ idField?: string; parentField?: string; getDataPath?: (row: TableRow) => string[] }', description: 'Renders hierarchical tree rows via idField/parentField links or string path arrays returned by getDataPath(), with indentation and expand/collapse toggles.' },
           { name: 'detailRenderer', type: '(row, rowKey) => HTMLElement | { element, destroy }', description: 'Expandable master/detail panel per row with automatic cleanup on collapse or destroy.' },
-          { name: 'detailTable', type: 'TableDetailTableOptions', description: 'Declarative nested master/detail PallattuTable sub-grid ({ rowsField?, getRows?, columns?, height?, tableOptions?, onChildCellEdit? }) with automatic expand/collapse toggles and cleanup.' },
+          { name: 'detailTable', type: 'TableDetailTableOptions', description: 'Declarative nested master/detail Table sub-grid ({ rowsField?, getRows?, columns?, height?, tableOptions?, onChildCellEdit? }) with automatic expand/collapse toggles and cleanup.' },
           { name: 'pinnedTotals', type: 'boolean', description: 'Displays a sticky summary footer row aggregating filtered rows using column aggFunc.' },
           { name: 'pinnedBottomRows', type: 'TableRow[]', description: 'Sticky reference or benchmark rows pinned at the bottom of the table above any totals footer.' },
           { name: 'rowDragReorder', type: 'boolean', description: 'Adds a pointer and keyboard-accessible drag handle column for reordering rows directly.' },
@@ -420,7 +420,7 @@ table.applyTransaction({
         code: {
           label: 'TypeScript',
           language: 'ts',
-          content: `const table = new PallattuTable(container, {
+          content: `const table = new Table(container, {
   rows,
   editable: true,
   mutateRows: false, // copy-on-write default
@@ -455,7 +455,7 @@ table.applyTransaction({
         code: {
           label: 'TypeScript',
           language: 'ts',
-          content: `const table = new PallattuTable(container, {
+          content: `const table = new Table(container, {
   rows,
   rowKey: 'id',
   editable: true,
@@ -486,7 +486,7 @@ table.applyTransaction({
         code: {
           label: 'TypeScript',
           language: 'ts',
-          content: `const table = new PallattuTable(container, {
+          content: `const table = new Table(container, {
   rows,
   rowKey: 'id',
   selectable: true,
@@ -605,7 +605,7 @@ table.applyTransaction({
         code: {
           label: 'TypeScript',
           language: 'ts',
-          content: `const table = new PallattuTable(container, {
+          content: `const table = new Table(container, {
   rows,
   columnFilters: true,
   filterPopovers: true,
@@ -630,7 +630,7 @@ table.clearAllFilters();`,
         code: {
           label: 'TypeScript',
           language: 'ts',
-          content: `const table = new PallattuTable(container, {
+          content: `const table = new Table(container, {
   rows,
   headerMenus: true,
   columnDragReorder: true,

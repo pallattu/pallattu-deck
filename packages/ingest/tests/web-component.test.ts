@@ -9,8 +9,8 @@ const wizardInstances: Array<{
   restoreSnapshot: ReturnType<typeof vi.fn>;
 }> = [];
 
-vi.mock('../src/wizard.js', () => ({
-  PallattuIngest: class MockPallattuIngest {
+vi.mock('../src/wizard.js', () => {
+  class MockIngest {
     container: unknown;
     options: Record<string, unknown>;
     update = vi.fn((next: Record<string, unknown>) => {
@@ -35,8 +35,12 @@ vi.mock('../src/wizard.js', () => ({
       this.options = options;
       wizardInstances.push(this);
     }
-  },
-}));
+  }
+  return {
+    Ingest: MockIngest,
+    PallattuIngest: MockIngest,
+  };
+});
 
 import { PallattuIngestElement, registerPallattuIngestElement } from '../src/web-component.js';
 import { defaultIngestMessages } from '../src/ui-types.js';

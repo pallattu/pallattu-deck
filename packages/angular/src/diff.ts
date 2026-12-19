@@ -10,7 +10,7 @@ import {
   type OnChanges,
   type OnDestroy,
 } from '@angular/core';
-import { PallattuDiff, type PallattuDiffOptions } from '@pallattu/diff';
+import { Diff, type DiffOptions } from '@pallattu/diff';
 
 /** Standalone Angular component wrapping `@pallattu/diff`. */
 @Component({
@@ -19,11 +19,11 @@ import { PallattuDiff, type PallattuDiffOptions } from '@pallattu/diff';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: '<div #host style="width:100%"></div>',
 })
-export class PallattuDiffComponent implements AfterViewInit, OnChanges, OnDestroy {
-  @Input() options?: PallattuDiffOptions;
+export class DiffComponent implements AfterViewInit, OnChanges, OnDestroy {
+  @Input() options?: DiffOptions;
   @ViewChild('host', { static: true }) hostRef?: ElementRef<HTMLDivElement>;
 
-  private instance: PallattuDiff | null = null;
+  private instance: Diff | null = null;
 
   constructor(@Optional() private readonly ngZone?: NgZone) {}
 
@@ -46,7 +46,7 @@ export class PallattuDiffComponent implements AfterViewInit, OnChanges, OnDestro
     this.instance = null;
   }
 
-  getInstance(): PallattuDiff | null {
+  getInstance(): Diff | null {
     return this.instance;
   }
 
@@ -62,10 +62,13 @@ export class PallattuDiffComponent implements AfterViewInit, OnChanges, OnDestro
     const opts = this.options;
     this.runOutside(() => {
       if (!this.instance) {
-        this.instance = new PallattuDiff(host, opts);
+        this.instance = new Diff(host, opts);
       } else {
         this.instance.update(opts);
       }
     });
   }
 }
+
+/** @deprecated Use `DiffComponent` instead. */
+export { DiffComponent as PallattuDiffComponent };

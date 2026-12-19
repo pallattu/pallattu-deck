@@ -20,13 +20,13 @@ export type {
   UiValidationResult,
 } from './types.js';
 
-export interface PallattuAppShellOptions extends UiAppShellSpec {
+export interface AppShellOptions extends UiAppShellSpec {
   onNavSelect?: (item: UiNavItemSpec, groupId: string) => void;
   onCollapseChange?: (collapsed: boolean) => void;
   onMobileDrawerChange?: (open: boolean) => void;
 }
 
-export interface PallattuAppShellElementAttributes {
+export interface AppShellElementAttributes {
   'brand-title'?: string;
   collapsed?: boolean | string;
   'active-nav-id'?: string;
@@ -200,11 +200,11 @@ export function renderAppShellHtml(spec: UiAppShellSpec): string {
   );
 }
 
-export class PallattuAppShell {
+export class AppShell {
   private container: HTMLElement;
-  private options: PallattuAppShellOptions;
+  private options: AppShellOptions;
 
-  constructor(container: HTMLElement, options: PallattuAppShellOptions) {
+  constructor(container: HTMLElement, options: AppShellOptions) {
     this.container = container;
     this.options = {
       ...options,
@@ -311,7 +311,7 @@ export class PallattuAppShell {
     }
   }
 
-  update(nextOptions: Partial<PallattuAppShellOptions>): void {
+  update(nextOptions: Partial<AppShellOptions>): void {
     this.options = {
       ...this.options,
       ...nextOptions,
@@ -329,18 +329,18 @@ export class PallattuAppShell {
   }
 }
 
-export class PallattuAppShellElement extends (typeof HTMLElement !== 'undefined' ? HTMLElement : class {} as typeof HTMLElement) {
+export class AppShellElement extends (typeof HTMLElement !== 'undefined' ? HTMLElement : class {} as typeof HTMLElement) {
   static get observedAttributes(): string[] {
     return ['brand-title', 'collapsed', 'active-nav-id', 'theme', 'dir', 'config'];
   }
-  private _ctrl: PallattuAppShell | null = null;
-  private _opts: PallattuAppShellOptions | null = null;
-  set options(next: PallattuAppShellOptions) {
+  private _ctrl: AppShell | null = null;
+  private _opts: AppShellOptions | null = null;
+  set options(next: AppShellOptions) {
     this._opts = next;
     if (this._ctrl) this._ctrl.update(next);
     else if (this.isConnected) this.mount();
   }
-  get options(): PallattuAppShellOptions | null {
+  get options(): AppShellOptions | null {
     return this._opts;
   }
   connectedCallback(): void {
@@ -359,7 +359,7 @@ export class PallattuAppShellElement extends (typeof HTMLElement !== 'undefined'
   private mount(): void {
     const rawCfg = this.getAttribute('config');
     const cfg = rawCfg ? parseUiSpec<Partial<UiAppShellSpec>>(rawCfg) : null;
-    const opts: PallattuAppShellOptions = {
+    const opts: AppShellOptions = {
       ...(cfg ?? {}),
       ...(this._opts ?? {}),
       brandTitle: this._opts?.brandTitle ?? cfg?.brandTitle ?? this.getAttribute('brand-title') ?? 'Workspace',
@@ -368,11 +368,22 @@ export class PallattuAppShellElement extends (typeof HTMLElement !== 'undefined'
       ...(this.getAttribute('active-nav-id') ? { activeNavId: this.getAttribute('active-nav-id')! } : {}),
     };
     if (this._ctrl) this._ctrl.update(opts);
-    else this._ctrl = new PallattuAppShell(this, opts);
+    else this._ctrl = new AppShell(this, opts);
   }
 }
 
-export function registerPallattuAppShellElement(tagName = 'pallattu-app-shell'): void {
+export function registerAppShellElement(tagName = 'pallattu-app-shell'): void {
   if (typeof customElements === 'undefined' || customElements.get(tagName)) return;
-  customElements.define(tagName, PallattuAppShellElement);
+  customElements.define(tagName, AppShellElement);
 }
+
+/** @deprecated Use `AppShell` instead. */
+export { AppShell as PallattuAppShell };
+/** @deprecated Use `AppShellElement` instead. */
+export { AppShellElement as PallattuAppShellElement };
+/** @deprecated Use `registerAppShellElement` instead. */
+export { registerAppShellElement as registerPallattuAppShellElement };
+/** @deprecated Use `AppShellOptions` instead. */
+export type PallattuAppShellOptions = AppShellOptions;
+/** @deprecated Use `AppShellElementAttributes` instead. */
+export type PallattuAppShellElementAttributes = AppShellElementAttributes;

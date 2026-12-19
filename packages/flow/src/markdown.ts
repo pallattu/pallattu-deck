@@ -19,12 +19,16 @@ export {
 } from './markdown-core.js';
 
 export {
+  markdownItFlow,
+  remarkFlow,
   markdownItPallattuFlow,
   remarkPallattuFlow,
   type MarkdownItFenceRule,
+  type MarkdownItFlowOptions,
   type MarkdownItLike,
   type MarkdownItPallattuFlowOptions,
   type MarkdownItTokenLike,
+  type RemarkFlowOptions,
   type RemarkMdastNode,
   type RemarkPallattuFlowOptions,
 } from './markdown-plugins.js';

@@ -1,23 +1,23 @@
 import { createElement, forwardRef, useEffect, useRef, type CSSProperties } from 'react';
-import { PallattuQuery, type PallattuQueryOptions } from '@pallattu/query';
+import { Query as QueryController, type QueryOptions } from '@pallattu/query';
 import { useInstanceRef } from './ref-utils.js';
 
-export interface PallattuQueryViewProps extends PallattuQueryOptions {
+export interface QueryProps extends QueryOptions {
   className?: string;
   style?: CSSProperties;
 }
 
-export const PallattuQueryView = forwardRef<PallattuQuery | null, PallattuQueryViewProps>(
-  function PallattuQueryView(props, ref) {
+export const Query = forwardRef<QueryController | null, QueryProps>(
+  function Query(props, ref) {
     const { className, style, ...options } = props;
     const hostRef = useRef<HTMLDivElement | null>(null);
-    const instanceRef = useRef<PallattuQuery | null>(null);
+    const instanceRef = useRef<QueryController | null>(null);
 
     useEffect(() => {
       const host = hostRef.current;
       if (!host) return;
       if (!instanceRef.current) {
-        instanceRef.current = new PallattuQuery(host, options);
+        instanceRef.current = new QueryController(host, options);
       } else {
         instanceRef.current.update(options);
       }
@@ -39,3 +39,9 @@ export const PallattuQueryView = forwardRef<PallattuQuery | null, PallattuQueryV
     });
   }
 );
+
+/** @deprecated Use `QueryProps` instead. */
+export type PallattuQueryViewProps = QueryProps;
+
+/** @deprecated Use `Query` instead. */
+export const PallattuQueryView = Query;

@@ -137,7 +137,7 @@ export interface IngestWizardSnapshot {
   commitResult: IngestCommitResult | null;
 }
 
-export interface PallattuIngestOptions {
+export interface IngestOptions {
   schema: IngestSchema;
   theme?: 'light' | 'dark' | (string & {});
   dir?: IngestDirection;
@@ -161,3 +161,6 @@ export interface PallattuIngestOptions {
   onError?: (error: Error) => void;
   onPresetSave?: (preset: ColumnMappingPreset, json: string) => void;
 }
+
+/** @deprecated Use `IngestOptions` instead. */
+export type PallattuIngestOptions = IngestOptions;

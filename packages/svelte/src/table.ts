@@ -1,23 +1,23 @@
-import { PallattuTable, type TableOptions } from '@pallattu/table';
+import { Table, type TableOptions } from '@pallattu/table';
 import { isBrowserDom, type InstanceCallback, type SvelteActionReturn } from './types.js';
 
-/** Parameters accepted by the `pallattuTable` Svelte action. */
-export type PallattuTableActionParams = TableOptions & InstanceCallback<PallattuTable>;
+/** Parameters accepted by the `table` Svelte action. */
+export type TableActionParams = TableOptions & InstanceCallback<Table>;
 
 /**
  * Svelte action mounting a standalone `@pallattu/table` instance onto a container element.
  * SSR-safe: returns no-op lifecycle hooks when `document` is unavailable.
  */
-export function pallattuTable(
+export function table(
   node: HTMLElement,
-  params: PallattuTableActionParams
-): SvelteActionReturn<PallattuTableActionParams> {
+  params: TableActionParams
+): SvelteActionReturn<TableActionParams> {
   if (!isBrowserDom()) {
     return {};
   }
 
   let { onInstance, ...initialOptions } = params;
-  const instance = new PallattuTable(node, initialOptions);
+  const instance = new Table(node, initialOptions);
   onInstance?.(instance);
 
   return {
@@ -35,3 +35,9 @@ export function pallattuTable(
     },
   };
 }
+
+/** @deprecated Use `TableActionParams` instead. */
+export type PallattuTableActionParams = TableActionParams;
+
+/** @deprecated Use `table` instead. */
+export const pallattuTable = table;

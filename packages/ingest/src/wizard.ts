@@ -17,7 +17,7 @@ import {
   type IngestMessages,
   type IngestWizardSnapshot,
   type IngestWizardStep,
-  type PallattuIngestOptions,
+  type IngestOptions,
 } from './ui-types.js';
 import {
   applyIngestBulkFix,
@@ -35,10 +35,10 @@ import {
 } from './wizard-steps.js';
 import { listXlsxSheets } from './xlsx-reader.js';
 
-export class PallattuIngest {
+export class Ingest {
   private readonly container: HTMLElement;
   private readonly doc: Document;
-  private options: PallattuIngestOptions;
+  private options: IngestOptions;
   private rootEl: HTMLElement;
   private stepperEl: HTMLOListElement;
   private bodyEl: HTMLElement;
@@ -62,9 +62,9 @@ export class PallattuIngest {
   private opGeneration = 0;
   private destroyed = false;
 
-  constructor(container: HTMLElement, options: PallattuIngestOptions) {
+  constructor(container: HTMLElement, options: IngestOptions) {
     if (!container) {
-      throw new Error('PallattuIngest requires a valid container element.');
+      throw new Error('Ingest requires a valid container element.');
     }
     this.container = container;
     this.doc = container.ownerDocument;
@@ -91,7 +91,7 @@ export class PallattuIngest {
     this.render();
   }
 
-  update(options: Partial<PallattuIngestOptions>): void {
+  update(options: Partial<IngestOptions>): void {
     if (this.destroyed) return;
     const schemaChanged = Boolean(options.schema && options.schema !== this.options.schema);
     this.options = { ...this.options, ...options };
@@ -571,3 +571,6 @@ export class PallattuIngest {
     this.announce(map[step]);
   }
 }
+
+/** @deprecated Use `Ingest` instead. */
+export { Ingest as PallattuIngest };

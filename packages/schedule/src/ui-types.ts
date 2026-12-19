@@ -81,7 +81,7 @@ export const defaultScheduleMessages: ScheduleMessages = {
   selectedTask: 'Selected {title}',
 };
 
-export interface PallattuScheduleOptions {
+export interface ScheduleOptions {
   resources: ScheduleResource[];
   tasks: ScheduleTask[];
   dependencies?: ScheduleDependency[];
@@ -105,3 +105,6 @@ export interface PallattuScheduleOptions {
   onTaskChange?: (event: ScheduleTaskChangeEvent) => void;
   onZoomChange?: (zoom: ScheduleZoomLevel) => void;
 }
+
+/** @deprecated Use `ScheduleOptions` instead. */
+export type PallattuScheduleOptions = ScheduleOptions;

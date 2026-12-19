@@ -110,7 +110,7 @@ function buildBrowserHarness(consumersDir) {
   <pre id="metrics"></pre>
   <div id="mount"></div>
   <script type="module">
-    import { PallattuTable } from '@pallattu/table';
+    import { Table } from '@pallattu/table';
 
     const rows = Array.from({ length: 1000 }, (_, i) => ({
       id: 'ROW-' + (i + 1),
@@ -125,7 +125,7 @@ function buildBrowserHarness(consumersDir) {
 
     function createTable() {
       const t0 = performance.now();
-      const tbl = new PallattuTable(mountEl, {
+      const tbl = new Table(mountEl, {
         rows,
         searchable: true,
         columnFilters: true,
@@ -202,7 +202,7 @@ function buildBrowserHarness(consumersDir) {
   <pre id="metrics"></pre>
   <div id="mount"></div>
   <script type="module">
-    import { PallattuChart } from '@pallattu/charts';
+    import { Chart } from '@pallattu/charts';
 
     const data = [
       { month: 'Jan', platform: 42000, analytics: 28500, services: 19200 },
@@ -216,7 +216,7 @@ function buildBrowserHarness(consumersDir) {
 
     function createChart() {
       const t0 = performance.now();
-      const chart = new PallattuChart(mountEl, {
+      const chart = new Chart(mountEl, {
         type: 'horizontalBar',
         data,
         xField: 'month',
@@ -298,7 +298,7 @@ function buildBrowserHarness(consumersDir) {
   <pre id="metrics"></pre>
   <script type="module">
     import { createDonutChart } from '@pallattu/charts/pie';
-    import { PallattuChartCore } from '@pallattu/charts/core';
+    import { ChartCore } from '@pallattu/charts/core';
     import { gaugeChartRenderers } from '@pallattu/charts/gauge';
 
     let selectedSlice = null;
@@ -318,7 +318,7 @@ function buildBrowserHarness(consumersDir) {
       },
     });
 
-    const gauge = new PallattuChartCore(
+    const gauge = new ChartCore(
       document.getElementById('mount-gauge'),
       {
         type: 'gauge',
@@ -328,7 +328,7 @@ function buildBrowserHarness(consumersDir) {
       { renderers: gaugeChartRenderers }
     );
 
-    const unregistered = new PallattuChartCore(document.getElementById('mount-unregistered'), {
+    const unregistered = new ChartCore(document.getElementById('mount-unregistered'), {
       type: 'sankey',
       data: [{ source: 'A', target: 'B', value: 10 }],
     });
@@ -391,14 +391,14 @@ function buildBrowserHarness(consumersDir) {
   </div>
   <script type="module">
     import {
-      PallattuDeck,
+      Deck,
       createDefaultConfig,
       parseDeckConfig,
-      registerPallattuDeckElement,
+      registerDeckElement,
       serializeDeckConfig,
     } from '@pallattu/deck';
 
-    registerPallattuDeckElement();
+    registerDeckElement();
 
     const initialRows = [
       { id: '1', region: 'North', revenue: 40000, units: 10 },
@@ -462,7 +462,7 @@ function buildBrowserHarness(consumersDir) {
     let remounts = 0;
 
     const t0 = performance.now();
-    const deck = new PallattuDeck({
+    const deck = new Deck({
       config: initialConfig,
       datasets: [{ id: 'sales', rows: initialRows }],
       widgets: [customWidget],
@@ -580,8 +580,8 @@ function buildBrowserHarness(consumersDir) {
   </div>
   <pre id="wc-metrics"></pre>
   <script type="module">
-    import { PallattuSchedule, registerPallattuScheduleElement } from '@pallattu/schedule';
-    registerPallattuScheduleElement();
+    import { Schedule, registerScheduleElement } from '@pallattu/schedule';
+    registerScheduleElement();
 
     const baseResources = [
       { id: 'r1', label: 'Platform Team', group: 'Engineering' },
@@ -610,7 +610,7 @@ function buildBrowserHarness(consumersDir) {
 
     function createSchedule(resources = baseResources, tasks = baseTasks, deps = baseDeps) {
       const t0 = performance.now();
-      const instance = new PallattuSchedule(mountEl, {
+      const instance = new Schedule(mountEl, {
         resources,
         tasks,
         dependencies: deps,
@@ -780,8 +780,8 @@ function buildBrowserHarness(consumersDir) {
   </div>
   <pre id="wc-metrics"></pre>
   <script type="module">
-    import { PallattuFlow, registerPallattuFlowElement } from '@pallattu/flow';
-    registerPallattuFlowElement();
+    import { Flow, registerFlowElement } from '@pallattu/flow';
+    registerFlowElement();
 
     const baseGroups = [{ id: 'g1', label: 'Ingestion & Compute' }];
     const baseNodes = [
@@ -850,7 +850,7 @@ function buildBrowserHarness(consumersDir) {
 
     function createFlow() {
       const t0 = performance.now();
-      const instance = new PallattuFlow(mountEl, {
+      const instance = new Flow(mountEl, {
         nodes: baseNodes,
         edges: baseEdges,
         groups: baseGroups,
@@ -1001,8 +1001,8 @@ function buildBrowserHarness(consumersDir) {
   </div>
   <pre id="wc-metrics"></pre>
   <script type="module">
-    import { PallattuQuery, QUERY_SCHEMA_VERSION, registerPallattuQueryElement } from '@pallattu/query';
-    registerPallattuQueryElement();
+    import { Query, QUERY_SCHEMA_VERSION, registerQueryElement } from '@pallattu/query';
+    registerQueryElement();
 
     const schema = [
       { name: 'status', label: 'Status', type: 'enum', column: 'orders.status' },
@@ -1038,7 +1038,7 @@ function buildBrowserHarness(consumersDir) {
 
     function createQuery() {
       const t0 = performance.now();
-      const instance = new PallattuQuery(mountEl, {
+      const instance = new Query(mountEl, {
         schema,
         ast: initialAst,
         loadFieldOptions: async (field) => {
@@ -1180,8 +1180,8 @@ function buildBrowserHarness(consumersDir) {
   </div>
   <pre id="wc-metrics"></pre>
   <script type="module">
-    import { PallattuDiff, applyTableDiffDecisions, diffJson, diffTable, diffText, registerPallattuDiffElement } from '@pallattu/diff';
-    registerPallattuDiffElement();
+    import { Diff, applyTableDiffDecisions, diffJson, diffTable, diffText, registerDiffElement } from '@pallattu/diff';
+    registerDiffElement();
 
     const oldRows = [
       { id: 1, sku: 'A-1', price: 25, stock: 10 },
@@ -1204,7 +1204,7 @@ function buildBrowserHarness(consumersDir) {
 
     function createViewer(initialDiff = tableDiff) {
       const t0 = performance.now();
-      const instance = new PallattuDiff(mountEl, {
+      const instance = new Diff(mountEl, {
         diff: initialDiff,
         layout: 'side-by-side',
         showApprovals: true,
@@ -1332,8 +1332,8 @@ function buildBrowserHarness(consumersDir) {
   </div>
   <pre id="wc-metrics"></pre>
   <script type="module">
-    import { FORMS_SCHEMA_VERSION, PallattuForm, registerPallattuFormElement } from '@pallattu/forms';
-    registerPallattuFormElement();
+    import { FORMS_SCHEMA_VERSION, Form, registerFormElement } from '@pallattu/forms';
+    registerFormElement();
 
     const schema = {
       schemaVersion: FORMS_SCHEMA_VERSION,
@@ -1435,7 +1435,7 @@ function buildBrowserHarness(consumersDir) {
     let form = null;
     function mountForm(initialValues) {
       form?.destroy();
-      form = new PallattuForm(mount, {
+      form = new Form(mount, {
         schema,
         initialValues,
         theme,
@@ -1873,13 +1873,13 @@ if (typeof createTransport !== 'function' || typeof fetchJson !== 'function') {
   mergeServerRejections,
   IngestError,
   isIngestError,
-  PallattuIngest,
-  PallattuIngestElement,
-  registerPallattuIngestElement,
+  Ingest,
+  IngestElement,
+  registerIngestElement,
   defaultIngestMessages,
   type DelimitedParseOptions,
   type IngestSchema,
-  type PallattuIngestOptions,
+  type IngestOptions,
   type ParsedIngestTable,
   type XlsxParseOptions,
 } from '@pallattu/ingest';
@@ -1905,9 +1905,9 @@ const check = [
   mergeServerRejections,
   IngestError,
   isIngestError,
-  PallattuIngest,
-  PallattuIngestElement,
-  registerPallattuIngestElement,
+  Ingest,
+  IngestElement,
+  registerIngestElement,
   defaultIngestMessages,
   table,
   delim,
@@ -1915,7 +1915,7 @@ const check = [
   mapping,
 ];
 void check;
-const checkTypes = (d: DelimitedParseOptions, x: XlsxParseOptions, o: PallattuIngestOptions | null) => [d, x, o];
+const checkTypes = (d: DelimitedParseOptions, x: XlsxParseOptions, o: IngestOptions | null) => [d, x, o];
 void checkTypes;
 `
   );
@@ -1930,13 +1930,13 @@ void checkTypes;
   exportFailedRowsCsv,
   runBatchCommit,
   mergeServerRejections,
-  PallattuIngest,
-  PallattuIngestElement,
-  registerPallattuIngestElement,
+  Ingest,
+  IngestElement,
+  registerIngestElement,
   defaultIngestMessages,
 } from '@pallattu/ingest';
-registerPallattuIngestElement();
-if (typeof PallattuIngest !== 'function' || typeof PallattuIngestElement !== 'function' || !defaultIngestMessages.chooseFile) {
+registerIngestElement();
+if (typeof Ingest !== 'function' || typeof IngestElement !== 'function' || !defaultIngestMessages.chooseFile) {
   throw new Error('ESM @pallattu/ingest UI exports missing or unsafe in Node SSR');
 }
 const t1 = parseDelimitedText('Order #;Total ($)\\nORD-1;$1,250.50\\n;bad');
@@ -1973,9 +1973,9 @@ if (t2.rows[0].record.v !== '9') {
   );
   writeFileSync(
     join(ingestDir, 'consumer-cjs.cjs'),
-    `const { parseDelimitedText, detectDelimiter, PallattuIngest, registerPallattuIngestElement } = require('@pallattu/ingest');
-registerPallattuIngestElement();
-if (typeof parseDelimitedText !== 'function' || detectDelimiter('a;b\\n1;2') !== ';' || typeof PallattuIngest !== 'function') {
+    `const { parseDelimitedText, detectDelimiter, Ingest, registerIngestElement } = require('@pallattu/ingest');
+registerIngestElement();
+if (typeof parseDelimitedText !== 'function' || detectDelimiter('a;b\\n1;2') !== ';' || typeof Ingest !== 'function') {
   throw new Error('CJS/UMD missing @pallattu/ingest exports');
 }
 `
@@ -2015,15 +2015,15 @@ if (typeof parseDelimitedText !== 'function' || detectDelimiter('a;b\\n1;2') !==
   cloneExportDocument,
   encodeBytesToBase64,
   buildExportDocumentFromDeckSnapshot,
-  PallattuExport,
-  PallattuExportElement,
-  registerPallattuExportElement,
+  Export,
+  ExportElement,
+  registerExportElement,
   defaultExportMessages,
   renderExportTemplate,
   interpolateTemplateString,
   resolveTemplatePath,
   type DeckExportSnapshot,
-  type PallattuExportOptions,
+  type ExportOptions,
   type ExportDocument,
   type ExportDocumentTemplate,
   type ExportBlock,
@@ -2112,9 +2112,9 @@ const check = [
   cloneExportDocument(doc).title,
   encodeBytesToBase64(new Uint8Array([1, 2, 3])),
   buildExportDocumentFromDeckSnapshot,
-  PallattuExport,
-  PallattuExportElement,
-  registerPallattuExportElement,
+  Export,
+  ExportElement,
+  registerExportElement,
   defaultExportMessages,
   renderExportTemplate,
   interpolateTemplateString,
@@ -2131,7 +2131,7 @@ const checkTypes = (
   p: PptxExportOptions,
   d: PdfExportOptions,
   s: DeckExportSnapshot,
-  o: PallattuExportOptions,
+  o: ExportOptions,
   tpl: ExportDocumentTemplate | null,
   fillOpts: PptxTemplateFillOptions | null,
   tplInfo: PptxTemplateInfo | null
@@ -2150,9 +2150,9 @@ void checkTypes;
   PPTX_CAPABILITIES as ROOT_PPTX,
   PDF_CAPABILITIES as ROOT_PDF,
   buildExportDocumentFromDeckSnapshot,
-  PallattuExport,
-  PallattuExportElement,
-  registerPallattuExportElement,
+  Export,
+  ExportElement,
+  registerExportElement,
   defaultExportMessages,
   renderExportTemplate,
 } from '@pallattu/export';
@@ -2199,12 +2199,12 @@ const html = buildExportPrintHtml(doc);
 if (!html.includes('@page') || !html.includes('print-color-adjust: exact')) {
   throw new Error('ESM buildExportPrintHtml missing @page or print-color-adjust');
 }
-registerPallattuExportElement();
+registerExportElement();
 const adapted = buildExportDocumentFromDeckSnapshot({
   title: 'Adapted ESM',
   widgets: [{ id: 'k1', title: 'Rev', type: 'kpi', kpi: { value: '$100' } }],
 });
-if (typeof PallattuExport !== 'function' || typeof PallattuExportElement !== 'function' || !defaultExportMessages.exportButton || adapted.sections[0]?.blocks[0]?.type !== 'kpiRow') {
+if (typeof Export !== 'function' || typeof ExportElement !== 'function' || !defaultExportMessages.exportButton || adapted.sections[0]?.blocks[0]?.type !== 'kpiRow') {
   throw new Error('ESM @pallattu/export UI/adapter verification failed');
 }
 
@@ -2231,15 +2231,15 @@ if (renderedTpl.title !== 'Hello Packed' || tplInfo.slideCount < 2 || tplFilled.
   serializeExportDocument,
   parseExportDocument,
   buildExportDocumentFromDeckSnapshot,
-  PallattuExport,
-  registerPallattuExportElement,
+  Export,
+  registerExportElement,
   renderExportTemplate,
 } = require('@pallattu/export');
 const { PPTX_CAPABILITIES, exportPptx, fillPptxTemplate, inspectPptxTemplate } = require('@pallattu/export/pptx');
 const { PDF_CAPABILITIES, buildExportPrintHtml, exportPdf } = require('@pallattu/export/pdf');
 const exportedSchema = require('@pallattu/export/schema.json');
 
-registerPallattuExportElement();
+registerExportElement();
 const doc = createExportDocument({
   title: 'CJS Export Test',
   sections: [{ title: 'Overview', blocks: [{ type: 'heading', level: 1, text: 'Title' }] }],
@@ -2255,7 +2255,7 @@ const html = buildExportPrintHtml(doc);
 if (
   !validateExportDocument(doc).valid ||
   !res.valid ||
-  typeof PallattuExport !== 'function' ||
+  typeof Export !== 'function' ||
   adapted.sections[0]?.blocks[0]?.type !== 'kpiRow' ||
   PPTX_CAPABILITIES.format !== 'pptx' ||
   PDF_CAPABILITIES.format !== 'pdf' ||
@@ -2296,8 +2296,8 @@ if (
   writeFileSync(
     join(scheduleDir, 'consumer.ts'),
     `import {
-  PallattuSchedule,
-  PallattuScheduleElement,
+  Schedule,
+  ScheduleElement,
   SCHEDULE_SCHEMA_VERSION,
   ScheduleHistoryStack,
   ZOOM_PRESETS,
@@ -2312,11 +2312,11 @@ if (
   ensureScheduleStyles,
   generateTimeTicks,
   parseScheduleConfig,
-  registerPallattuScheduleElement,
+  registerScheduleElement,
   serializeScheduleConfig,
   validateScheduleData,
-  type PallattuScheduleElementAttributes,
-  type PallattuScheduleOptions,
+  type ScheduleElementAttributes,
+  type ScheduleOptions,
   type ScheduleConfig,
   type ScheduleLayoutResult,
 } from '@pallattu/schedule';
@@ -2347,14 +2347,14 @@ const conflicts = detectResourceConflicts(config.tasks);
 const cascaded = cascadeTaskMove(config.tasks, config.dependencies ?? [], 't1', Date.UTC(2026, 2, 3), Date.UTC(2026, 2, 5));
 const restored = parseScheduleConfig(serializeScheduleConfig(cloneScheduleConfig(config)));
 const history = new ScheduleHistoryStack(config.tasks);
-const checkOpts = (o: PallattuScheduleOptions | null, a: PallattuScheduleElementAttributes | null) => [o, a];
+const checkOpts = (o: ScheduleOptions | null, a: ScheduleElementAttributes | null) => [o, a];
 void [
-  PallattuSchedule,
-  PallattuScheduleElement,
+  Schedule,
+  ScheduleElement,
   ZOOM_PRESETS,
   defaultScheduleMessages,
   ensureScheduleStyles,
-  registerPallattuScheduleElement,
+  registerScheduleElement,
   validation,
   ticks,
   nonWorking,
@@ -2371,8 +2371,8 @@ void [
   writeFileSync(
     join(scheduleDir, 'consumer-esm.mjs'),
     `import {
-  PallattuSchedule,
-  PallattuScheduleElement,
+  Schedule,
+  ScheduleElement,
   ScheduleHistoryStack,
   cascadeTaskMove,
   computeCriticalPath,
@@ -2382,12 +2382,12 @@ void [
   ensureScheduleStyles,
   generateTimeTicks,
   parseScheduleConfig,
-  registerPallattuScheduleElement,
+  registerScheduleElement,
   serializeScheduleConfig,
 } from '@pallattu/schedule';
 ensureScheduleStyles();
-registerPallattuScheduleElement();
-if (typeof PallattuSchedule !== 'function' || typeof PallattuScheduleElement !== 'function' || typeof ScheduleHistoryStack !== 'function' || defaultScheduleMessages.day !== 'Day') {
+registerScheduleElement();
+if (typeof Schedule !== 'function' || typeof ScheduleElement !== 'function' || typeof ScheduleHistoryStack !== 'function' || defaultScheduleMessages.day !== 'Day') {
   throw new Error('ESM @pallattu/schedule UI exports missing or unsafe in Node SSR');
 }
 const config = {
@@ -2414,13 +2414,13 @@ if (restored.tasks.length !== 2) throw new Error('ESM serializeScheduleConfig fa
   );
   writeFileSync(
     join(scheduleDir, 'consumer-cjs.cjs'),
-    `const { PallattuSchedule, PallattuScheduleElement, registerPallattuScheduleElement, computeCriticalPath, computeScheduleLayout, serializeScheduleConfig } = require('@pallattu/schedule');
-registerPallattuScheduleElement();
+    `const { Schedule, ScheduleElement, registerScheduleElement, computeCriticalPath, computeScheduleLayout, serializeScheduleConfig } = require('@pallattu/schedule');
+registerScheduleElement();
 const tasks = [{ id: 't1', resourceId: 'r1', title: 'A', start: 0, end: 86400000 }];
 const layout = computeScheduleLayout({ resources: [{ id: 'r1', label: 'R1' }], tasks });
 const cpm = computeCriticalPath(tasks, []);
 const json = serializeScheduleConfig({ schemaVersion: 1, resources: [{ id: 'r1', label: 'R1' }], tasks });
-if (typeof PallattuSchedule !== 'function' || typeof PallattuScheduleElement !== 'function' || layout.bars.length !== 1 || cpm.criticalTaskIds[0] !== 't1' || !json.includes('t1')) {
+if (typeof Schedule !== 'function' || typeof ScheduleElement !== 'function' || layout.bars.length !== 1 || cpm.criticalTaskIds[0] !== 't1' || !json.includes('t1')) {
   throw new Error('CJS/UMD @pallattu/schedule verification failed');
 }
 `
@@ -2448,8 +2448,8 @@ if (typeof PallattuSchedule !== 'function' || typeof PallattuScheduleElement !==
     `import {
   FLOW_SCHEMA_VERSION,
   FlowHistoryStack,
-  PallattuFlow,
-  PallattuFlowElement,
+  Flow,
+  FlowElement,
   autoLayoutFlowGraph,
   buildFlowSvgMarkup,
   buildGitGraphSvgMarkup,
@@ -2466,7 +2466,7 @@ if (typeof PallattuSchedule !== 'function' || typeof PallattuScheduleElement !==
   layoutSequenceDiagram,
   layoutTimelineDiagram,
   parseFlowConfig,
-  registerPallattuFlowElement,
+  registerFlowElement,
   routeAllFlowEdges,
   serializeFlowConfig,
   validateFlowGraph,
@@ -2479,7 +2479,7 @@ if (typeof PallattuSchedule !== 'function' || typeof PallattuScheduleElement !==
   type FlowTimelineDiagram,
 } from '@pallattu/flow';
 import {
-  PallattuFlowCore,
+  FlowCore,
   buildFlowSvgMarkup as buildCoreFlowSvgMarkup,
   createFlow,
   getRegisteredFlowDiagrams,
@@ -2487,7 +2487,7 @@ import {
   unregisterFlowRenderers,
 } from '@pallattu/flow/core';
 import {
-  PallattuFlowEditor,
+  FlowEditor,
   createFlowEditor,
 } from '@pallattu/flow/editor';
 import {
@@ -2526,9 +2526,9 @@ import {
   type FlowDiagramKind,
 } from '@pallattu/flow/dsl';
 import {
-  markdownItPallattuFlow,
+  markdownItFlow,
   parseFlowBlock,
-  remarkPallattuFlow,
+  remarkFlow,
   renderFlowBlockToHtml,
   renderFlowBlockToSvg,
   renderFlowBlocks,
@@ -2560,9 +2560,9 @@ const mdSvg = renderFlowBlockToSvg('flow LR\\na([Start]) --> b[Done]', { theme: 
 const mdHtml = renderFlowBlockToHtml('{"schemaVersion":1,"nodes":[{"id":"a","label":"A","x":0,"y":0}],"edges":[]}', { mode: 'web-component' });
 const mdSsr = renderFlowBlocks(null);
 const mdTree: RemarkMdastNode = { type: 'root', children: [{ type: 'code', lang: 'pallattu-flow', value: 'flow LR\\na --> b' }] };
-remarkPallattuFlow()(mdTree);
+remarkFlow()(mdTree);
 const mdIt = { renderer: { rules: {} as Record<string, (t: readonly { info?: string; content: string }[], i: number, o: Record<string, unknown>, e: unknown, s: { renderToken: () => string }) => string> } };
-markdownItPallattuFlow(mdIt);
+markdownItFlow(mdIt);
 void [FlowDslError, dslParsed, dslText, seqLayoutMode, seqLayout, seqSvg, gitGeo, gitSvg, tlGeo, tlSvg, jrGeo, jrSvg, mdParsed, mdSvg, mdHtml, mdSsr, mdTree, mdIt];
 
 const config: FlowGraphConfig = {
@@ -2585,10 +2585,10 @@ const restored = parseFlowConfig(serializeFlowConfig(cloneFlowConfig({ ...config
 const history = new FlowHistoryStack(10);
 const guides = computeAlignmentGuides(new Set(['n2']), layout.nodes, 6);
 const svgMarkup = buildFlowSvgMarkup({ nodes: layout.nodes, edges: config.edges });
-const _FlowCtor: typeof PallattuFlow = PallattuFlow;
-const _FlowElCtor: typeof PallattuFlowElement = PallattuFlowElement;
-registerPallattuFlowElement();
-const _EditorCtor: typeof PallattuFlowEditor = PallattuFlowEditor;
+const _FlowCtor: typeof Flow = Flow;
+const _FlowElCtor: typeof FlowElement = FlowElement;
+registerFlowElement();
+const _EditorCtor: typeof FlowEditor = FlowEditor;
 const _createEditorFn: typeof createFlowEditor = createFlowEditor;
 const _subRenderers = [
   sequenceFlowRenderer,
@@ -2608,7 +2608,7 @@ const _subFactories = [
   createQuadrantFlow,
   createTimingFlow,
 ];
-void [validation, compat, routed, bounds, cycles, restored, history, guides, svgMarkup, _FlowCtor, _FlowElCtor, _EditorCtor, _createEditorFn, _subRenderers, _subFactories, getRegisteredFlowDiagrams, PallattuFlowCore, buildCoreFlowSvgMarkup, createFlow, registerFlowRenderers, unregisterFlowRenderers, buildSubSequenceSvgMarkup];
+void [validation, compat, routed, bounds, cycles, restored, history, guides, svgMarkup, _FlowCtor, _FlowElCtor, _EditorCtor, _createEditorFn, _subRenderers, _subFactories, getRegisteredFlowDiagrams, FlowCore, buildCoreFlowSvgMarkup, createFlow, registerFlowRenderers, unregisterFlowRenderers, buildSubSequenceSvgMarkup];
 `
   );
   run(TSC_BIN, ['-p', join(flowDir, 'tsconfig.json')], flowDir);
@@ -2637,8 +2637,8 @@ void [validation, compat, routed, bounds, cycles, restored, history, guides, svg
 } from '@pallattu/flow';
 import { parseFlowDsl, serializeFlowDsl } from '@pallattu/flow/dsl';
 import {
-  markdownItPallattuFlow,
-  remarkPallattuFlow,
+  markdownItFlow,
+  remarkFlow,
   renderFlowBlockToSvg,
 } from '@pallattu/flow/markdown';
 const config = {
@@ -2754,9 +2754,9 @@ const mdEsmJsonSvg = renderFlowBlockToSvg(JSON.stringify({
   edges: [{ id: 'e1', sourceNodeId: 'n1', targetNodeId: 'n2' }],
 }));
 const mdEsmTree = { type: 'root', children: [{ type: 'code', lang: 'pflow', value: 'flow LR\\nx --> y' }] };
-remarkPallattuFlow()(mdEsmTree);
+remarkFlow()(mdEsmTree);
 const mdEsmIt = { renderer: { rules: {} } };
-markdownItPallattuFlow(mdEsmIt);
+markdownItFlow(mdEsmIt);
 const mdEsmItOut = mdEsmIt.renderer.rules.fence([{ info: 'pallattu-flow', content: 'flow LR\\np --> q' }], 0, {}, {}, { renderToken: () => '' });
 if (
   !mdEsmDslSvg.includes('Out') ||
@@ -2771,7 +2771,7 @@ if (
   writeFileSync(
     join(flowDir, 'consumer-subpaths.mjs'),
     `import {
-  PallattuFlowCore,
+  FlowCore,
   buildFlowSvgMarkup as buildCoreFlowSvgMarkup,
   createFlow,
   registerFlowRenderers,
@@ -2802,7 +2802,7 @@ const regSeqSvg = buildCoreFlowSvgMarkup({
 });
 unregisterFlowRenderers(['sequence']);
 if (
-  typeof PallattuFlowCore !== 'function' ||
+  typeof FlowCore !== 'function' ||
   typeof createFlow !== 'function' ||
   typeof createSequenceFlow !== 'function' ||
   !basicSvg.includes('CoreB') ||
@@ -2816,11 +2816,11 @@ if (
   writeFileSync(
     join(flowDir, 'consumer-cjs.cjs'),
     `const { autoLayoutFlowGraph, routeAllFlowEdges, serializeFlowConfig } = require('@pallattu/flow');
-const { PallattuFlowCore, buildFlowSvgMarkup: buildCoreFlowSvgMarkup } = require('@pallattu/flow/core');
+const { FlowCore, buildFlowSvgMarkup: buildCoreFlowSvgMarkup } = require('@pallattu/flow/core');
 const { createSequenceFlow, sequenceFlowRenderer } = require('@pallattu/flow/sequence');
-const { PallattuFlowEditor: EditorCjs, createFlowEditor: createEditorCjs, DEFAULT_FLOW_PALETTE_ITEMS } = require('@pallattu/flow/editor');
+const { FlowEditor: EditorCjs, createFlowEditor: createEditorCjs, DEFAULT_FLOW_PALETTE_ITEMS } = require('@pallattu/flow/editor');
 const { parseFlowDsl, serializeFlowDsl } = require('@pallattu/flow/dsl');
-const { markdownItPallattuFlow, renderFlowBlockToSvg } = require('@pallattu/flow/markdown');
+const { markdownItFlow, renderFlowBlockToSvg } = require('@pallattu/flow/markdown');
 const nodes = [{ id: 'a', label: 'A', x: 0, y: 0 }, { id: 'b', label: 'B', x: 0, y: 0 }];
 const edges = [{ id: 'e1', sourceNodeId: 'a', targetNodeId: 'b' }];
 const laidOut = autoLayoutFlowGraph(nodes, edges);
@@ -2831,9 +2831,9 @@ const dslRes = parseFlowDsl('er LR\\nentity users {\\n  PK id uuid\\n}');
 const dslStr = serializeFlowDsl(dslRes.config);
 const mdCjsSvg = renderFlowBlockToSvg('flow LR\\nsrc --> dst');
 const mdCjsIt = { renderer: { rules: {} } };
-markdownItPallattuFlow(mdCjsIt);
+markdownItFlow(mdCjsIt);
 const mdCjsItOut = mdCjsIt.renderer.rules.fence([{ info: 'pflow', content: 'flow LR\\nu --> v' }], 0, {}, {}, { renderToken: () => '' });
-if (typeof PallattuFlowCore !== 'function' || typeof createSequenceFlow !== 'function' || typeof EditorCjs !== 'function' || typeof createEditorCjs !== 'function' || !Array.isArray(DEFAULT_FLOW_PALETTE_ITEMS) || DEFAULT_FLOW_PALETTE_ITEMS.length === 0 || sequenceFlowRenderer.kind !== 'sequence' || !coreSvg.includes('B') || laidOut.nodes.length !== 2 || routed.length !== 1 || !json.includes('e1') || !dslStr.includes('entity users') || !mdCjsSvg.includes('dst') || !mdCjsItOut.includes('<svg')) {
+if (typeof FlowCore !== 'function' || typeof createSequenceFlow !== 'function' || typeof EditorCjs !== 'function' || typeof createEditorCjs !== 'function' || !Array.isArray(DEFAULT_FLOW_PALETTE_ITEMS) || DEFAULT_FLOW_PALETTE_ITEMS.length === 0 || sequenceFlowRenderer.kind !== 'sequence' || !coreSvg.includes('B') || laidOut.nodes.length !== 2 || routed.length !== 1 || !json.includes('e1') || !dslStr.includes('entity users') || !mdCjsSvg.includes('dst') || !mdCjsItOut.includes('<svg')) {
   throw new Error('CJS/UMD @pallattu/flow verification failed');
 }
 `
@@ -2849,16 +2849,16 @@ if (typeof PallattuFlowCore !== 'function' || typeof createSequenceFlow !== 'fun
   writeFileSync(
     join(flowDir, 'consumer.ts'),
     `import {
-  PallattuFlowEditor,
+  FlowEditor,
   createFlowEditor,
-  PallattuFlowEditorElement,
-  registerPallattuFlowEditorElement,
+  FlowEditorElement,
+  registerFlowEditorElement,
   DEFAULT_FLOW_PALETTE_ITEMS,
   FLOW_CARDINALITY_PRESETS,
-  type PallattuFlowEditorOptions,
+  type FlowEditorOptions,
 } from '@pallattu/flow/editor';
 
-const opts: PallattuFlowEditorOptions = {
+const opts: FlowEditorOptions = {
   nodes: [],
   edges: [],
   initialDsl: 'flow LR\\na[Start] --> b[End]',
@@ -2867,10 +2867,10 @@ const opts: PallattuFlowEditorOptions = {
   showDsl: true,
 };
 void [
-  PallattuFlowEditor,
+  FlowEditor,
   createFlowEditor,
-  PallattuFlowEditorElement,
-  registerPallattuFlowEditorElement,
+  FlowEditorElement,
+  registerFlowEditorElement,
   DEFAULT_FLOW_PALETTE_ITEMS,
   FLOW_CARDINALITY_PRESETS,
   opts,
@@ -2881,22 +2881,22 @@ void [
   writeFileSync(
     join(flowDir, 'consumer-editor-ssr.mjs'),
     `import {
-  PallattuFlowEditor,
+  FlowEditor,
   createFlowEditor,
-  PallattuFlowEditorElement,
-  registerPallattuFlowEditorElement,
+  FlowEditorElement,
+  registerFlowEditorElement,
   DEFAULT_FLOW_PALETTE_ITEMS,
   FLOW_CARDINALITY_PRESETS,
   createNodeFromPaletteItem,
   mergeParsedDslWithVisualState,
 } from '@pallattu/flow/editor';
-registerPallattuFlowEditorElement();
+registerFlowEditorElement();
 const item = DEFAULT_FLOW_PALETTE_ITEMS[0];
 const node = createNodeFromPaletteItem(item, [], { x: 40, y: 80 });
 if (
-  typeof PallattuFlowEditor !== 'function' ||
+  typeof FlowEditor !== 'function' ||
   typeof createFlowEditor !== 'function' ||
-  typeof PallattuFlowEditorElement !== 'function' ||
+  typeof FlowEditorElement !== 'function' ||
   FLOW_CARDINALITY_PRESETS.length === 0 ||
   !node.id
 ) {
@@ -2980,8 +2980,8 @@ void mergeParsedDslWithVisualState;
   writeFileSync(
     join(queryDir, 'consumer.ts'),
     `import {
-  PallattuQuery,
-  PallattuQueryElement,
+  Query,
+  QueryElement,
   QUERY_SCHEMA_VERSION,
   QueryHistoryStack,
   compileToRestFilter,
@@ -2993,12 +2993,12 @@ void mergeParsedDslWithVisualState;
   formatQuerySummary,
   parseQueryAst,
   parseUrlParamsToQuery,
-  registerPallattuQueryElement,
+  registerQueryElement,
   serializeQueryAst,
   toDataFilterRules,
   toTableColumnFilters,
   validateQueryAst,
-  type PallattuQueryOptions,
+  type QueryOptions,
   type QueryAst,
   type QueryFieldSchema,
 } from '@pallattu/query';
@@ -3030,11 +3030,11 @@ const restored = parseQueryAst(serializeQueryAst(ast, schema), schema);
 const dataRules = toDataFilterRules(ast);
 const tableFilters = toTableColumnFilters(ast, schema);
 const pred = createRowFilterPredicate(ast, schema);
-const _QueryCtor: typeof PallattuQuery = PallattuQuery;
-const _QueryElCtor: typeof PallattuQueryElement = PallattuQueryElement;
-registerPallattuQueryElement();
+const _QueryCtor: typeof Query = Query;
+const _QueryElCtor: typeof QueryElement = QueryElement;
+registerQueryElement();
 const _hist = new QueryHistoryStack(10);
-const _optsCheck: PallattuQueryOptions = { schema, ast };
+const _optsCheck: QueryOptions = { schema, ast };
 void [validation, matched, sql, parsedQs, rest, summary, restored, dataRules, tableFilters, pred, _QueryCtor, _QueryElCtor, _hist, _optsCheck, defaultQueryMessages];
 `
   );
@@ -3087,8 +3087,8 @@ if (rows.length !== 1 || sql.params[0] !== 'open') {
     `import {
   DIFF_SCHEMA_VERSION,
   DiffHistoryStack,
-  PallattuDiff,
-  PallattuDiffElement,
+  Diff,
+  DiffElement,
   applyJsonDiffDecisions,
   applyTableDiffDecisions,
   applyTextDiffDecisions,
@@ -3099,10 +3099,10 @@ if (rows.length !== 1 || sql.params[0] !== 'open') {
   getDiffChangeIds,
   getVisibleDiffChangeIds,
   parseDiffResult,
-  registerPallattuDiffElement,
+  registerDiffElement,
   serializeDiffResult,
   type JsonDiffResult,
-  type PallattuDiffOptions,
+  type DiffOptions,
   type TableDiffResult,
   type TextDiffResult,
 } from '@pallattu/diff';
@@ -3114,11 +3114,11 @@ const jm = applyJsonDiffDecisions({ a: 1 }, jd, { [jd.entries[0]!.id]: 'accepted
 const tabd: TableDiffResult = diffTable([{ id: 1, v: 'x' }], [{ id: 1, v: 'y' }], { keyField: 'id' });
 const tabm = applyTableDiffDecisions([{ id: 1, v: 'x' }], tabd, { [tabd.rows[0]!.id]: 'accepted' });
 const restored = parseDiffResult(serializeDiffResult(jd));
-const _DiffCtor: typeof PallattuDiff = PallattuDiff;
-const _DiffElCtor: typeof PallattuDiffElement = PallattuDiffElement;
-registerPallattuDiffElement();
+const _DiffCtor: typeof Diff = Diff;
+const _DiffElCtor: typeof DiffElement = DiffElement;
+registerDiffElement();
 const _hist = new DiffHistoryStack(10);
-const _opts: PallattuDiffOptions = { diff: jd };
+const _opts: DiffOptions = { diff: jd };
 const _vis = getVisibleDiffChangeIds(tabd, 'all');
 void [DIFF_SCHEMA_VERSION, tm, jm, tabm, restored, _DiffCtor, _DiffElCtor, _hist, _opts, _vis, defaultDiffMessages, getDiffChangeIds(jd)];
 `
@@ -3166,8 +3166,8 @@ if (diffText('a', 'b').summary.added !== 1 || diffJson({ x: 1 }, { x: 2 }).summa
     join(formsDir, 'consumer.ts'),
     `import {
   FORMS_SCHEMA_VERSION,
-  PallattuForm,
-  PallattuFormElement,
+  Form,
+  FormElement,
   addArrayItem,
   createInitialValues,
   defaultFormMessages,
@@ -3177,13 +3177,13 @@ if (diffText('a', 'b').summary.added !== 1 || diffJson({ x: 1 }, { x: 2 }).summa
   isFormDirty,
   parseFormDraft,
   parseLocalizedNumber,
-  registerPallattuFormElement,
+  registerFormElement,
   resolveFieldStates,
   serializeFormDraft,
   validateFormSync,
   type FormSchema,
-  type PallattuFormElementAttributes,
-  type PallattuFormOptions,
+  type FormElementAttributes,
+  type FormOptions,
 } from '@pallattu/forms';
 
 const schema: FormSchema = {
@@ -3204,16 +3204,16 @@ const valRes = validateFormSync(schema, next);
 const num = parseLocalizedNumber('1,234.50', 'en-US');
 const cur = formatLocalizedCurrency(num, 'USD', 'en-US');
 const restored = parseFormDraft(serializeFormDraft({ schemaVersion: 1, stepIndex: 0, values: next, updatedAt: Date.now() }));
-const uiOpts: PallattuFormOptions = { schema, messages: defaultFormMessages };
-const wcAttrs: PallattuFormElementAttributes = { theme: 'light', dir: 'ltr', locale: 'en-US' };
-void [PallattuForm, PallattuFormElement, registerPallattuFormElement, wcAttrs, uiOpts, dirty, dirtyFlag, states, cond, valRes, cur, restored];
+const uiOpts: FormOptions = { schema, messages: defaultFormMessages };
+const wcAttrs: FormElementAttributes = { theme: 'light', dir: 'ltr', locale: 'en-US' };
+void [Form, FormElement, registerFormElement, wcAttrs, uiOpts, dirty, dirtyFlag, states, cond, valRes, cur, restored];
 `
   );
   run(TSC_BIN, ['-p', join(formsDir, 'tsconfig.json')], formsDir);
   writeFileSync(
     join(formsDir, 'consumer-esm.mjs'),
-    `import { FORMS_SCHEMA_VERSION, createInitialValues, validateFormSync, serializeFormDraft, parseFormDraft, registerPallattuFormElement } from '@pallattu/forms';
-registerPallattuFormElement();
+    `import { FORMS_SCHEMA_VERSION, createInitialValues, validateFormSync, serializeFormDraft, parseFormDraft, registerFormElement } from '@pallattu/forms';
+registerFormElement();
 const schema = { schemaVersion: FORMS_SCHEMA_VERSION, fields: [{ name: 'name', label: 'Name', type: 'text', required: true }] };
 const init = createInitialValues(schema);
 if (validateFormSync(schema, init).valid) throw new Error('ESM required check failed');
@@ -3298,72 +3298,72 @@ import {
   type UiCardSpec,
 } from '@pallattu/ui/primitives';
 import {
-  PallattuTabs,
-  PallattuTabsElement,
+  Tabs,
+  TabsElement,
   enhanceTabs,
-  registerPallattuTabsElement,
+  registerTabsElement,
   renderTabsHtml,
   validateTabsSpec,
   type UiTabsSpec,
 } from '@pallattu/ui/tabs';
 import {
-  PallattuAccordion,
-  PallattuAccordionElement,
+  Accordion,
+  AccordionElement,
   enhanceAccordion,
-  registerPallattuAccordionElement,
+  registerAccordionElement,
   renderAccordionHtml,
   validateAccordionSpec,
   type UiAccordionSpec,
 } from '@pallattu/ui/accordion';
 import {
-  PallattuStepper,
-  PallattuStepperElement,
+  Stepper,
+  StepperElement,
   enhanceStepper,
-  registerPallattuStepperElement,
+  registerStepperElement,
   renderStepperHtml,
   validateStepperSpec,
   type UiStepperSpec,
 } from '@pallattu/ui/stepper';
 import {
-  PallattuDialog,
-  PallattuDialogElement,
+  Dialog,
+  DialogElement,
   enhanceDialog,
-  registerPallattuDialogElement,
+  registerDialogElement,
   renderDialogHtml,
   validateDialogSpec,
   type UiDialogSpec,
 } from '@pallattu/ui/dialog';
 import {
-  PallattuMenu,
-  PallattuMenuElement,
+  Menu,
+  MenuElement,
   enhanceMenu,
-  registerPallattuMenuElement,
+  registerMenuElement,
   renderMenuHtml,
   validateMenuSpec,
   type UiMenuSpec,
 } from '@pallattu/ui/menu';
 import {
-  PallattuToastRegion,
-  PallattuToastElement,
-  registerPallattuToastElement,
+  ToastRegion,
+  ToastElement,
+  registerToastElement,
   renderToastRegionHtml,
   validateToastSpec,
   type UiToastSpec,
 } from '@pallattu/ui/toast';
 import {
-  PallattuKanban,
-  PallattuKanbanElement,
+  Kanban,
+  KanbanElement,
   createKanbanState,
   moveKanbanCard,
-  registerPallattuKanbanElement,
+  registerKanbanElement,
   renderKanbanHtml,
   validateKanbanSpec,
   type UiKanbanSpec,
 } from '@pallattu/ui/kanban';
 import {
-  PallattuCalendar,
-  PallattuCalendarElement,
-  registerPallattuCalendarElement,
+  Calendar,
+  CalendarElement,
+  registerCalendarElement,
   buildMonthGrid,
   renderCalendarHtml,
   rescheduleCalendarEvent,
@@ -3371,66 +3371,66 @@ import {
   type UiCalendarSpec,
 } from '@pallattu/ui/calendar';
 import {
-  PallattuTimeline,
-  PallattuTimelineElement,
-  registerPallattuTimelineElement,
+  Timeline,
+  TimelineElement,
+  registerTimelineElement,
   filterTimelineItems,
   renderTimelineHtml,
   validateTimelineSpec,
   type UiTimelineSpec,
 } from '@pallattu/ui/timeline';
 import {
-  PallattuCommand,
-  PallattuCommandElement,
-  registerPallattuCommandElement,
+  Command,
+  CommandElement,
+  registerCommandElement,
   filterCommandItems,
   renderCommandHtml,
   validateCommandSpec,
   type UiCommandSpec,
 } from '@pallattu/ui/command';
 import {
-  PallattuSplitPane,
-  PallattuSplitPaneElement,
-  registerPallattuSplitPaneElement,
+  SplitPane,
+  SplitPaneElement,
+  registerSplitPaneElement,
   clampSplitRatio,
   renderSplitPaneHtml,
   validateSplitPaneSpec,
   type UiSplitPaneSpec,
 } from '@pallattu/ui/split-pane';
 import {
-  PallattuDatePicker,
-  PallattuDatePickerElement,
-  registerPallattuDatePickerElement,
+  DatePicker,
+  DatePickerElement,
+  registerDatePickerElement,
   renderDatePickerHtml,
   resolveDatePreset,
   validateDatePickerSpec,
   type UiDatePickerSpec,
 } from '@pallattu/ui/date-picker';
 import {
-  PallattuCombobox,
-  PallattuComboboxElement,
-  registerPallattuComboboxElement,
+  Combobox,
+  ComboboxElement,
+  registerComboboxElement,
   computeVirtualWindow,
   renderComboboxHtml,
   validateComboboxSpec,
   type UiComboboxSpec,
 } from '@pallattu/ui/combobox';
 import {
-  PallattuTree,
-  PallattuTreeElement,
-  registerPallattuTreeElement,
+  Tree,
+  TreeElement,
+  registerTreeElement,
   flattenVisibleTree,
   renderTreeHtml,
   validateTreeSpec,
   type UiTreeSpec,
 } from '@pallattu/ui/tree';
 import {
-  PallattuPopover,
-  PallattuPopoverElement,
-  PallattuTooltip,
-  PallattuTooltipElement,
-  registerPallattuPopoverElement,
-  registerPallattuTooltipElement,
+  Popover,
+  PopoverElement,
+  Tooltip,
+  TooltipElement,
+  registerPopoverElement,
+  registerTooltipElement,
   renderPopoverHtml,
   renderTooltipHtml,
   validatePopoverSpec,
@@ -3439,12 +3439,12 @@ import {
   type UiTooltipSpec,
 } from '@pallattu/ui/popover';
 import {
-  PallattuSegmented,
-  PallattuSegmentedElement,
-  PallattuChipGroup,
-  PallattuChipGroupElement,
-  registerPallattuSegmentedElement,
-  registerPallattuChipGroupElement,
+  Segmented,
+  SegmentedElement,
+  ChipGroup,
+  ChipGroupElement,
+  registerSegmentedElement,
+  registerChipGroupElement,
   renderSegmentedHtml,
   renderChipGroupHtml,
   validateSegmentedSpec,
@@ -3453,12 +3453,12 @@ import {
   type UiChipGroupSpec,
 } from '@pallattu/ui/segmented';
 import {
-  PallattuBreadcrumbs,
-  PallattuBreadcrumbsElement,
-  PallattuPagination,
-  PallattuPaginationElement,
-  registerPallattuBreadcrumbsElement,
-  registerPallattuPaginationElement,
+  Breadcrumbs,
+  BreadcrumbsElement,
+  Pagination,
+  PaginationElement,
+  registerBreadcrumbsElement,
+  registerPaginationElement,
   computeTotalPages,
   renderBreadcrumbsHtml,
   renderPaginationHtml,
@@ -3468,85 +3468,85 @@ import {
   type UiPaginationSpec,
 } from '@pallattu/ui/navigation';
 import {
-  PallattuSlider,
-  PallattuSliderElement,
-  registerPallattuSliderElement,
+  Slider,
+  SliderElement,
+  registerSliderElement,
   renderSliderHtml,
   validateSliderSpec,
   type UiSliderSpec,
 } from '@pallattu/ui/slider';
 import {
-  PallattuFileUpload,
-  PallattuFileUploadElement,
-  registerPallattuFileUploadElement,
+  FileUpload,
+  FileUploadElement,
+  registerFileUploadElement,
   matchesAcceptPattern,
   renderFileUploadHtml,
   validateFileUploadSpec,
   type UiFileUploadSpec,
 } from '@pallattu/ui/file-upload';
 import {
-  PallattuAppShell,
-  PallattuAppShellElement,
-  registerPallattuAppShellElement,
+  AppShell,
+  AppShellElement,
+  registerAppShellElement,
   renderAppShellHtml,
   validateAppShellSpec,
   type UiAppShellSpec,
 } from '@pallattu/ui/app-shell';
 import {
-  PallattuCarousel,
-  PallattuCarouselElement,
-  registerPallattuCarouselElement,
+  Carousel,
+  CarouselElement,
+  registerCarouselElement,
   renderCarouselHtml,
   resolveCarouselStepIndex,
   validateCarouselSpec,
   type UiCarouselSpec,
 } from '@pallattu/ui/carousel';
 import {
-  PallattuToolbar,
-  PallattuToolbarElement,
-  registerPallattuToolbarElement,
+  Toolbar,
+  ToolbarElement,
+  registerToolbarElement,
   renderToolbarHtml,
   validateToolbarSpec,
   type UiToolbarSpec,
 } from '@pallattu/ui/toolbar';
 import {
-  PallattuContextMenu,
-  PallattuContextMenuElement,
-  registerPallattuContextMenuElement,
+  ContextMenu,
+  ContextMenuElement,
+  registerContextMenuElement,
   renderContextMenuHtml,
   validateContextMenuSpec,
   type UiContextMenuSpec,
 } from '@pallattu/ui/context-menu';
 import {
-  PallattuRating,
-  PallattuRatingElement,
-  registerPallattuRatingElement,
+  Rating,
+  RatingElement,
+  registerRatingElement,
   renderRatingHtml,
   validateRatingSpec,
   type UiRatingSpec,
 } from '@pallattu/ui/rating';
 import {
-  PallattuOtpInput,
-  PallattuOtpInputElement,
-  registerPallattuOtpInputElement,
+  OtpInput,
+  OtpInputElement,
+  registerOtpInputElement,
   normalizeOtpValue,
   renderOtpInputHtml,
   validateOtpInputSpec,
   type UiOtpInputSpec,
 } from '@pallattu/ui/otp';
 import {
-  PallattuColorPicker,
-  PallattuColorPickerElement,
-  registerPallattuColorPickerElement,
+  ColorPicker,
+  ColorPickerElement,
+  registerColorPickerElement,
   computeColorContrastRatio,
   renderColorPickerHtml,
   validateColorPickerSpec,
   type UiColorPickerSpec,
 } from '@pallattu/ui/color-picker';
 import {
-  PallattuTransfer,
-  PallattuTransferElement,
-  registerPallattuTransferElement,
+  Transfer,
+  TransferElement,
+  registerTransferElement,
   moveTransferItems,
   renderTransferHtml,
   validateTransferSpec,
@@ -3681,67 +3681,67 @@ const xferSpec: UiTransferSpec = { items: [{ id: 'a', label: 'A' }, { id: 'b', l
 const xferVal = validateTransferSpec(xferSpec);
 const xferMoved = moveTransferItems(xferSpec.items, ['a'], ['b'], 'to-selected');
 const xferHtml = renderTransferHtml(xferSpec);
-registerPallattuTabsElement();
-registerPallattuAccordionElement();
-registerPallattuStepperElement();
-registerPallattuDialogElement();
-registerPallattuMenuElement();
-registerPallattuToastElement();
-registerPallattuKanbanElement();
-registerPallattuCalendarElement();
-registerPallattuTimelineElement();
-registerPallattuCommandElement();
-registerPallattuSplitPaneElement();
-registerPallattuDatePickerElement();
-registerPallattuComboboxElement();
-registerPallattuTreeElement();
-registerPallattuPopoverElement();
-registerPallattuTooltipElement();
-registerPallattuSegmentedElement();
-registerPallattuChipGroupElement();
-registerPallattuBreadcrumbsElement();
-registerPallattuPaginationElement();
-registerPallattuSliderElement();
-registerPallattuFileUploadElement();
-registerPallattuAppShellElement();
-registerPallattuCarouselElement();
-registerPallattuToolbarElement();
-registerPallattuContextMenuElement();
-registerPallattuRatingElement();
-registerPallattuOtpInputElement();
-registerPallattuColorPickerElement();
-registerPallattuTransferElement();
+registerTabsElement();
+registerAccordionElement();
+registerStepperElement();
+registerDialogElement();
+registerMenuElement();
+registerToastElement();
+registerKanbanElement();
+registerCalendarElement();
+registerTimelineElement();
+registerCommandElement();
+registerSplitPaneElement();
+registerDatePickerElement();
+registerComboboxElement();
+registerTreeElement();
+registerPopoverElement();
+registerTooltipElement();
+registerSegmentedElement();
+registerChipGroupElement();
+registerBreadcrumbsElement();
+registerPaginationElement();
+registerSliderElement();
+registerFileUploadElement();
+registerAppShellElement();
+registerCarouselElement();
+registerToolbarElement();
+registerContextMenuElement();
+registerRatingElement();
+registerOtpInputElement();
+registerColorPickerElement();
+registerTransferElement();
 void [
   UI_SCHEMA_VERSION, UI_TOKENS_LIGHT, UI_TOKENS_DARK, css, badge, callout, stats, empty, validation, gridHtml, cardHtml, roundTrip,
-  PallattuTabs, PallattuTabsElement, enhanceTabs, tabsHtml, tabsVal,
-  PallattuAccordion, PallattuAccordionElement, enhanceAccordion, accHtml, accVal,
-  PallattuStepper, PallattuStepperElement, enhanceStepper, stepHtml, stepVal,
-  PallattuDialog, PallattuDialogElement, enhanceDialog, dlgHtml, dlgVal,
-  PallattuMenu, PallattuMenuElement, enhanceMenu, menuHtml, menuVal,
-  PallattuToastRegion, PallattuToastElement, toastRegionHtml, toastVal,
-  PallattuKanban, PallattuKanbanElement, kbVal, kbState, kbHtml,
-  PallattuCalendar, PallattuCalendarElement, calVal, calGrid, calMoved, calHtml,
-  PallattuTimeline, PallattuTimelineElement, tlVal, tlFiltered, tlHtml,
-  PallattuCommand, PallattuCommandElement, cmdVal, cmdFiltered, cmdHtml,
-  PallattuSplitPane, PallattuSplitPaneElement, splitVal, splitClamped, splitHtml,
-  PallattuDatePicker, PallattuDatePickerElement, dpVal, dpPreset, dpHtml,
-  PallattuCombobox, PallattuComboboxElement, cbVal, cbWin, cbHtml,
-  PallattuTree, PallattuTreeElement, trVal, trFlat, trHtml,
+  Tabs, TabsElement, enhanceTabs, tabsHtml, tabsVal,
+  Accordion, AccordionElement, enhanceAccordion, accHtml, accVal,
+  Stepper, StepperElement, enhanceStepper, stepHtml, stepVal,
+  Dialog, DialogElement, enhanceDialog, dlgHtml, dlgVal,
+  Menu, MenuElement, enhanceMenu, menuHtml, menuVal,
+  ToastRegion, ToastElement, toastRegionHtml, toastVal,
+  Kanban, KanbanElement, kbVal, kbState, kbHtml,
+  Calendar, CalendarElement, calVal, calGrid, calMoved, calHtml,
+  Timeline, TimelineElement, tlVal, tlFiltered, tlHtml,
+  Command, CommandElement, cmdVal, cmdFiltered, cmdHtml,
+  SplitPane, SplitPaneElement, splitVal, splitClamped, splitHtml,
+  DatePicker, DatePickerElement, dpVal, dpPreset, dpHtml,
+  Combobox, ComboboxElement, cbVal, cbWin, cbHtml,
+  Tree, TreeElement, trVal, trFlat, trHtml,
   skelHtml, progHtml, avHtml, avgHtml, dlHtml, swHtml, snipHtml,
   kbdHtml, divHtml, banHtml,
-  PallattuPopover, PallattuPopoverElement, PallattuTooltip, PallattuTooltipElement, popVal, popHtml, tipVal, tipHtml,
-  PallattuSegmented, PallattuSegmentedElement, PallattuChipGroup, PallattuChipGroupElement, segVal, segHtml, chipVal, chipHtml,
-  PallattuBreadcrumbs, PallattuBreadcrumbsElement, PallattuPagination, PallattuPaginationElement, bcVal, bcHtml, pgVal, pgPages, pgHtml,
-  PallattuSlider, PallattuSliderElement, slVal, slHtml,
-  PallattuFileUpload, PallattuFileUploadElement, fuVal, fuMatch, fuHtml,
-  PallattuAppShell, PallattuAppShellElement, shVal, shHtml,
-  PallattuCarousel, PallattuCarouselElement, carVal, carIdx, carHtml,
-  PallattuToolbar, PallattuToolbarElement, tbVal, tbHtml,
-  PallattuContextMenu, PallattuContextMenuElement, ctxVal, ctxHtml,
-  PallattuRating, PallattuRatingElement, ratVal, ratHtml,
-  PallattuOtpInput, PallattuOtpInputElement, otpVal, otpNorm, otpHtml,
-  PallattuColorPicker, PallattuColorPickerElement, colVal, colRatio, colHtml,
-  PallattuTransfer, PallattuTransferElement, xferVal, xferMoved, xferHtml,
+  Popover, PopoverElement, Tooltip, TooltipElement, popVal, popHtml, tipVal, tipHtml,
+  Segmented, SegmentedElement, ChipGroup, ChipGroupElement, segVal, segHtml, chipVal, chipHtml,
+  Breadcrumbs, BreadcrumbsElement, Pagination, PaginationElement, bcVal, bcHtml, pgVal, pgPages, pgHtml,
+  Slider, SliderElement, slVal, slHtml,
+  FileUpload, FileUploadElement, fuVal, fuMatch, fuHtml,
+  AppShell, AppShellElement, shVal, shHtml,
+  Carousel, CarouselElement, carVal, carIdx, carHtml,
+  Toolbar, ToolbarElement, tbVal, tbHtml,
+  ContextMenu, ContextMenuElement, ctxVal, ctxHtml,
+  Rating, RatingElement, ratVal, ratHtml,
+  OtpInput, OtpInputElement, otpVal, otpNorm, otpHtml,
+  ColorPicker, ColorPickerElement, colVal, colRatio, colHtml,
+  Transfer, TransferElement, xferVal, xferMoved, xferHtml,
 ];
 `
   );
@@ -3751,65 +3751,65 @@ void [
     `import { UI_SCHEMA_VERSION, parseUiSpec, serializeUiSpec } from '@pallattu/ui';
 import { createThemeCss, mapHostPaletteToTokens, injectUiStyles } from '@pallattu/ui/tokens';
 import { renderBadgeHtml, renderCalloutHtml, renderStatStripHtml, renderCardGridHtml, validateCardGridSpec, renderSkeletonHtml, renderProgressHtml, renderAvatarHtml, renderAvatarGroupHtml, renderDescriptionListHtml, renderSwitchHtml, renderCodeSnippetHtml, renderKbdHtml, renderDividerHtml, renderBannerHtml } from '@pallattu/ui/primitives';
-import { renderTabsHtml, validateTabsSpec, registerPallattuTabsElement } from '@pallattu/ui/tabs';
-import { renderAccordionHtml, validateAccordionSpec, registerPallattuAccordionElement } from '@pallattu/ui/accordion';
-import { renderStepperHtml, validateStepperSpec, registerPallattuStepperElement } from '@pallattu/ui/stepper';
-import { renderDialogHtml, validateDialogSpec, registerPallattuDialogElement } from '@pallattu/ui/dialog';
-import { renderMenuHtml, validateMenuSpec, registerPallattuMenuElement } from '@pallattu/ui/menu';
-import { renderToastRegionHtml, validateToastSpec, registerPallattuToastElement } from '@pallattu/ui/toast';
-import { renderKanbanHtml, validateKanbanSpec, registerPallattuKanbanElement } from '@pallattu/ui/kanban';
-import { renderCalendarHtml, validateCalendarSpec, registerPallattuCalendarElement } from '@pallattu/ui/calendar';
-import { renderTimelineHtml, validateTimelineSpec, registerPallattuTimelineElement } from '@pallattu/ui/timeline';
-import { renderCommandHtml, validateCommandSpec, registerPallattuCommandElement } from '@pallattu/ui/command';
-import { renderSplitPaneHtml, validateSplitPaneSpec, registerPallattuSplitPaneElement } from '@pallattu/ui/split-pane';
-import { renderDatePickerHtml, validateDatePickerSpec, registerPallattuDatePickerElement } from '@pallattu/ui/date-picker';
-import { renderComboboxHtml, validateComboboxSpec, registerPallattuComboboxElement } from '@pallattu/ui/combobox';
-import { renderTreeHtml, validateTreeSpec, registerPallattuTreeElement } from '@pallattu/ui/tree';
-import { renderPopoverHtml, renderTooltipHtml, validatePopoverSpec, validateTooltipSpec, registerPallattuPopoverElement, registerPallattuTooltipElement } from '@pallattu/ui/popover';
-import { renderSegmentedHtml, renderChipGroupHtml, validateSegmentedSpec, validateChipGroupSpec, registerPallattuSegmentedElement, registerPallattuChipGroupElement } from '@pallattu/ui/segmented';
-import { renderBreadcrumbsHtml, renderPaginationHtml, validateBreadcrumbsSpec, validatePaginationSpec, registerPallattuBreadcrumbsElement, registerPallattuPaginationElement } from '@pallattu/ui/navigation';
-import { renderSliderHtml, validateSliderSpec, registerPallattuSliderElement } from '@pallattu/ui/slider';
-import { renderFileUploadHtml, validateFileUploadSpec, registerPallattuFileUploadElement } from '@pallattu/ui/file-upload';
-import { renderAppShellHtml, validateAppShellSpec, registerPallattuAppShellElement } from '@pallattu/ui/app-shell';
-import { renderCarouselHtml, validateCarouselSpec, registerPallattuCarouselElement } from '@pallattu/ui/carousel';
-import { renderToolbarHtml, validateToolbarSpec, registerPallattuToolbarElement } from '@pallattu/ui/toolbar';
-import { renderContextMenuHtml, validateContextMenuSpec, registerPallattuContextMenuElement } from '@pallattu/ui/context-menu';
-import { renderRatingHtml, validateRatingSpec, registerPallattuRatingElement } from '@pallattu/ui/rating';
-import { renderOtpInputHtml, validateOtpInputSpec, registerPallattuOtpInputElement } from '@pallattu/ui/otp';
-import { renderColorPickerHtml, validateColorPickerSpec, registerPallattuColorPickerElement } from '@pallattu/ui/color-picker';
-import { renderTransferHtml, validateTransferSpec, registerPallattuTransferElement } from '@pallattu/ui/transfer';
+import { renderTabsHtml, validateTabsSpec, registerTabsElement } from '@pallattu/ui/tabs';
+import { renderAccordionHtml, validateAccordionSpec, registerAccordionElement } from '@pallattu/ui/accordion';
+import { renderStepperHtml, validateStepperSpec, registerStepperElement } from '@pallattu/ui/stepper';
+import { renderDialogHtml, validateDialogSpec, registerDialogElement } from '@pallattu/ui/dialog';
+import { renderMenuHtml, validateMenuSpec, registerMenuElement } from '@pallattu/ui/menu';
+import { renderToastRegionHtml, validateToastSpec, registerToastElement } from '@pallattu/ui/toast';
+import { renderKanbanHtml, validateKanbanSpec, registerKanbanElement } from '@pallattu/ui/kanban';
+import { renderCalendarHtml, validateCalendarSpec, registerCalendarElement } from '@pallattu/ui/calendar';
+import { renderTimelineHtml, validateTimelineSpec, registerTimelineElement } from '@pallattu/ui/timeline';
+import { renderCommandHtml, validateCommandSpec, registerCommandElement } from '@pallattu/ui/command';
+import { renderSplitPaneHtml, validateSplitPaneSpec, registerSplitPaneElement } from '@pallattu/ui/split-pane';
+import { renderDatePickerHtml, validateDatePickerSpec, registerDatePickerElement } from '@pallattu/ui/date-picker';
+import { renderComboboxHtml, validateComboboxSpec, registerComboboxElement } from '@pallattu/ui/combobox';
+import { renderTreeHtml, validateTreeSpec, registerTreeElement } from '@pallattu/ui/tree';
+import { renderPopoverHtml, renderTooltipHtml, validatePopoverSpec, validateTooltipSpec, registerPopoverElement, registerTooltipElement } from '@pallattu/ui/popover';
+import { renderSegmentedHtml, renderChipGroupHtml, validateSegmentedSpec, validateChipGroupSpec, registerSegmentedElement, registerChipGroupElement } from '@pallattu/ui/segmented';
+import { renderBreadcrumbsHtml, renderPaginationHtml, validateBreadcrumbsSpec, validatePaginationSpec, registerBreadcrumbsElement, registerPaginationElement } from '@pallattu/ui/navigation';
+import { renderSliderHtml, validateSliderSpec, registerSliderElement } from '@pallattu/ui/slider';
+import { renderFileUploadHtml, validateFileUploadSpec, registerFileUploadElement } from '@pallattu/ui/file-upload';
+import { renderAppShellHtml, validateAppShellSpec, registerAppShellElement } from '@pallattu/ui/app-shell';
+import { renderCarouselHtml, validateCarouselSpec, registerCarouselElement } from '@pallattu/ui/carousel';
+import { renderToolbarHtml, validateToolbarSpec, registerToolbarElement } from '@pallattu/ui/toolbar';
+import { renderContextMenuHtml, validateContextMenuSpec, registerContextMenuElement } from '@pallattu/ui/context-menu';
+import { renderRatingHtml, validateRatingSpec, registerRatingElement } from '@pallattu/ui/rating';
+import { renderOtpInputHtml, validateOtpInputSpec, registerOtpInputElement } from '@pallattu/ui/otp';
+import { renderColorPickerHtml, validateColorPickerSpec, registerColorPickerElement } from '@pallattu/ui/color-picker';
+import { renderTransferHtml, validateTransferSpec, registerTransferElement } from '@pallattu/ui/transfer';
 if (UI_SCHEMA_VERSION !== 1) throw new Error('ESM UI_SCHEMA_VERSION mismatch');
 if (injectUiStyles() !== null) throw new Error('injectUiStyles should return null in Node SSR');
-registerPallattuTabsElement();
-registerPallattuAccordionElement();
-registerPallattuStepperElement();
-registerPallattuDialogElement();
-registerPallattuMenuElement();
-registerPallattuToastElement();
-registerPallattuKanbanElement();
-registerPallattuCalendarElement();
-registerPallattuTimelineElement();
-registerPallattuCommandElement();
-registerPallattuSplitPaneElement();
-registerPallattuDatePickerElement();
-registerPallattuComboboxElement();
-registerPallattuTreeElement();
-registerPallattuPopoverElement();
-registerPallattuTooltipElement();
-registerPallattuSegmentedElement();
-registerPallattuChipGroupElement();
-registerPallattuBreadcrumbsElement();
-registerPallattuPaginationElement();
-registerPallattuSliderElement();
-registerPallattuFileUploadElement();
-registerPallattuAppShellElement();
-registerPallattuCarouselElement();
-registerPallattuToolbarElement();
-registerPallattuContextMenuElement();
-registerPallattuRatingElement();
-registerPallattuOtpInputElement();
-registerPallattuColorPickerElement();
-registerPallattuTransferElement();
+registerTabsElement();
+registerAccordionElement();
+registerStepperElement();
+registerDialogElement();
+registerMenuElement();
+registerToastElement();
+registerKanbanElement();
+registerCalendarElement();
+registerTimelineElement();
+registerCommandElement();
+registerSplitPaneElement();
+registerDatePickerElement();
+registerComboboxElement();
+registerTreeElement();
+registerPopoverElement();
+registerTooltipElement();
+registerSegmentedElement();
+registerChipGroupElement();
+registerBreadcrumbsElement();
+registerPaginationElement();
+registerSliderElement();
+registerFileUploadElement();
+registerAppShellElement();
+registerCarouselElement();
+registerToolbarElement();
+registerContextMenuElement();
+registerRatingElement();
+registerOtpInputElement();
+registerColorPickerElement();
+registerTransferElement();
 const css = createThemeCss({ light: mapHostPaletteToTokens({ accent: '#5234bc' }), includePrimitivesCss: true });
 if (!css.includes('--pd-accent: #5234bc;') || !css.includes('.pui-card-grid') || !css.includes('.pui-tabs') || !css.includes('.pui-dialog') || !css.includes('.pui-kanban') || !css.includes('.pui-calendar') || !css.includes('.pui-timeline') || !css.includes('.pui-command-dialog') || !css.includes('.pui-split') || !css.includes('.pui-dp') || !css.includes('.pui-cb') || !css.includes('.pui-tree') || !css.includes('.pui-popover') || !css.includes('.pui-segmented') || !css.includes('.pui-pagination') || !css.includes('.pui-slider') || !css.includes('.pui-upload') || !css.includes('.pui-shell') || !css.includes('.pui-carousel') || !css.includes('.pui-toolbar') || !css.includes('.pui-ctx-card') || !css.includes('.pui-rating') || !css.includes('.pui-otp-form') || !css.includes('.pui-color') || !css.includes('.pui-transfer')) throw new Error('ESM theme CSS failed');
 const gridSpec = { cards: [{ title: 'Row 1', href: '/r/1', badge: { label: 'OK', tone: 'success' } }] };
@@ -3967,12 +3967,12 @@ if (!renderTransferHtml({ items: [] }).includes('data-pui-transfer')) throw new 
   writeFileSync(
     join(tableDir, 'consumer.ts'),
     `import {
-  PallattuTable,
-  PallattuTableElement,
-  registerPallattuTableElement,
+  Table,
+  TableElement,
+  registerTableElement,
   toCsv,
   formatTableCellValue,
-  type PallattuTableElementAttributes,
+  type TableElementAttributes,
   type TableOptions,
 } from '@pallattu/table';
 import {
@@ -3988,20 +3988,20 @@ const multiBytes: Uint8Array = toMultiSheetXlsx([
   { name: 'Orders', rows: [{ a: 1 }], columns: [{ key: 'a', label: 'A' }] },
 ]);
 const formatted: string = formatTableCellValue(42, 'currency');
-const checkTag = (doc: Document): PallattuTableElement => {
+const checkTag = (doc: Document): TableElement => {
   const el = doc.createElement('pallattu-table');
   el.rows = [{ a: 1 }];
   return el;
 };
 const checkType = (
   opts: TableOptions,
-  attrs: PallattuTableElementAttributes,
+  attrs: TableElementAttributes,
   xlsxOpts: TableXlsxExportOptions,
   sheetInput: TableXlsxSheetInput
 ) => [
-  PallattuTable,
-  PallattuTableElement,
-  registerPallattuTableElement,
+  Table,
+  TableElement,
+  registerTableElement,
   buildXlsxConditionalFormatting,
   checkTag,
   csv,
@@ -4019,9 +4019,9 @@ void checkType;
   run(TSC_BIN, ['-p', join(tableDir, 'tsconfig.json')], tableDir);
   writeFileSync(
     join(tableDir, 'consumer-esm.mjs'),
-    `import { PallattuTable, toCsv } from '@pallattu/table';
+    `import { Table, toCsv } from '@pallattu/table';
 import { toMultiSheetXlsx, toXlsx } from '@pallattu/table/xlsx';
-if (typeof PallattuTable !== 'function') throw new Error('ESM missing PallattuTable');
+if (typeof Table !== 'function') throw new Error('ESM missing Table');
 if (!toCsv([{ a: 1 }], [{ key: 'a', label: 'A' }]).includes('A')) throw new Error('ESM toCsv failed');
 const xlsx = toXlsx([{ a: 1 }], [{ key: 'a', label: 'A' }]);
 if (xlsx[0] !== 0x50 || xlsx[1] !== 0x4b) throw new Error('Subpath table/xlsx invalid zip');
@@ -4031,8 +4031,8 @@ if (multi[0] !== 0x50 || multi[1] !== 0x4b) throw new Error('Subpath table/xlsx 
   );
   writeFileSync(
     join(tableDir, 'consumer-cjs.cjs'),
-    `const { PallattuTable } = require('@pallattu/table');
-if (typeof PallattuTable !== 'function') throw new Error('CJS/UMD missing PallattuTable');
+    `const { Table } = require('@pallattu/table');
+if (typeof Table !== 'function') throw new Error('CJS/UMD missing Table');
 `
   );
   run(process.execPath, ['consumer-esm.mjs'], tableDir);
@@ -4055,14 +4055,14 @@ if (typeof PallattuTable !== 'function') throw new Error('CJS/UMD missing Pallat
   writeFileSync(
     join(chartsDir, 'consumer.ts'),
     `import {
-  PallattuChart,
-  PallattuChartElement,
-  registerPallattuChartElement,
+  Chart,
+  ChartElement,
+  registerChartElement,
   CHART_PALETTES,
   computeLinearScale,
   formatChartValue,
   type ChartOptions,
-  type PallattuChartElementAttributes,
+  type ChartElementAttributes,
 } from '@pallattu/charts';
 import { BUILTIN_US_STATES, BUILTIN_WORLD_COUNTRIES } from '@pallattu/charts/geo-presets';
 import {
@@ -4071,7 +4071,7 @@ import {
   shouldUseCanvasRenderer,
 } from '@pallattu/charts/canvas';
 import {
-  PallattuChartCore,
+  ChartCore,
   registerChartRenderers,
   isChartTypeRegistered,
   formatChartValue as formatCoreChartValue,
@@ -4083,16 +4083,16 @@ import { facetsChartInterceptor } from '@pallattu/charts/facets';
 const scale = computeLinearScale(0, 100, 4);
 const val: string = formatChartValue(1500, 'currency');
 const canvasEnabled: boolean = shouldUseCanvasRenderer('scatter', 10000, 'auto');
-const checkTag = (doc: Document): PallattuChartElement => {
+const checkTag = (doc: Document): ChartElement => {
   const el = doc.createElement('pallattu-chart');
   el.data = [{ x: 'Q1', y: 10 }];
   return el;
 };
-const checkType = (opts: ChartOptions, attrs: PallattuChartElementAttributes) => [
-  PallattuChart,
-  PallattuChartCore,
-  PallattuChartElement,
-  registerPallattuChartElement,
+const checkType = (opts: ChartOptions, attrs: ChartElementAttributes) => [
+  Chart,
+  ChartCore,
+  ChartElement,
+  registerChartElement,
   registerChartRenderers,
   isChartTypeRegistered,
   formatCoreChartValue,
@@ -4120,25 +4120,25 @@ void checkType;
   writeFileSync(
     join(chartsDir, 'consumer-esm.mjs'),
     `import {
-  PallattuChart,
-  PallattuChartCore,
+  Chart,
+  ChartCore,
   computeLinearScale,
   registerChartRenderers as registerRootRenderers,
   unregisterChartRenderers as unregisterRootRenderers,
 } from '@pallattu/charts';
 import {
-  PallattuChartCore as CoreOnly,
+  ChartCore as CoreOnly,
   registerChartRenderers,
   isChartTypeRegistered,
   getRegisteredChartTypes,
   unregisterChartRenderers,
 } from '@pallattu/charts/core';
-import { createDonutChart, pieChartRenderers, PallattuChartCore as PieCore } from '@pallattu/charts/pie';
-import { gaugeChartRenderers, PallattuChartCore as GaugeCore } from '@pallattu/charts/gauge';
+import { createDonutChart, pieChartRenderers, ChartCore as PieCore } from '@pallattu/charts/pie';
+import { gaugeChartRenderers, ChartCore as GaugeCore } from '@pallattu/charts/gauge';
 import { BUILTIN_US_STATES, BUILTIN_WORLD_COUNTRIES } from '@pallattu/charts/geo-presets';
 import { shouldUseCanvasRenderer, buildSpatialIndex, canvasPlotInterceptor } from '@pallattu/charts/canvas';
-if (typeof PallattuChart !== 'function' || typeof PallattuChartCore !== 'function') throw new Error('ESM missing PallattuChart/PallattuChartCore');
-if (typeof CoreOnly !== 'function' || PallattuChartCore !== CoreOnly || PieCore !== CoreOnly || GaugeCore !== CoreOnly) throw new Error('ESM root/core/subpath PallattuChartCore mismatch');
+if (typeof Chart !== 'function' || typeof ChartCore !== 'function') throw new Error('ESM missing Chart/ChartCore');
+if (typeof CoreOnly !== 'function' || ChartCore !== CoreOnly || PieCore !== CoreOnly || GaugeCore !== CoreOnly) throw new Error('ESM root/core/subpath ChartCore mismatch');
 if (typeof createDonutChart !== 'function' || pieChartRenderers.length !== 2) throw new Error('ESM @pallattu/charts/pie invalid');
 if (gaugeChartRenderers.length !== 1 || gaugeChartRenderers[0].type !== 'gauge') throw new Error('ESM @pallattu/charts/gauge invalid');
 unregisterRootRenderers();
@@ -4157,19 +4157,19 @@ if (typeof shouldUseCanvasRenderer !== 'function' || typeof buildSpatialIndex !=
   writeFileSync(
     join(chartsDir, 'consumer-cjs.cjs'),
     `const {
-  PallattuChart,
-  PallattuChartCore: RootCore,
+  Chart,
+  ChartCore: RootCore,
   registerChartRenderers: registerRootRenderers,
   unregisterChartRenderers: unregisterRootRenderers,
 } = require('@pallattu/charts');
 const {
-  PallattuChartCore,
+  ChartCore,
   isChartTypeRegistered,
   getRegisteredChartTypes,
 } = require('@pallattu/charts/core');
 const { createDonutChart, pieChartRenderers } = require('@pallattu/charts/pie');
-if (typeof PallattuChart !== 'function') throw new Error('CJS missing PallattuChart');
-if (typeof PallattuChartCore !== 'function' || RootCore !== PallattuChartCore) throw new Error('CJS root/core PallattuChartCore mismatch');
+if (typeof Chart !== 'function') throw new Error('CJS missing Chart');
+if (typeof ChartCore !== 'function' || RootCore !== ChartCore) throw new Error('CJS root/core ChartCore mismatch');
 unregisterRootRenderers();
 registerRootRenderers(pieChartRenderers);
 if (!isChartTypeRegistered('pie') || !getRegisteredChartTypes().includes('pie')) throw new Error('CJS root/core shared registry mismatch');
@@ -4261,8 +4261,8 @@ if (typeof createDonutChart !== 'function' || pieChartRenderers.length !== 2) th
     join(studioDir, 'consumer.ts'),
     `import {
   DECK_PATCH_JSON_SCHEMA,
-  PallattuDeck,
-  PallattuDeckElement,
+  Deck,
+  DeckElement,
   applyDeckPatch,
   createDefaultConfig,
   decodeConfigFromHash,
@@ -4270,7 +4270,7 @@ if (typeof createDonutChart !== 'function' || pieChartRenderers.length !== 2) th
   exportDeckToXlsx,
   parseDeckConfig,
   previewDeckPatch,
-  registerPallattuDeckElement,
+  registerDeckElement,
   serializeDeckConfig,
   type DeckConfig,
   type WidgetDefinition,
@@ -4287,8 +4287,8 @@ const checkType = () => [
   DECK_PATCH_JSON_SCHEMA,
   applyDeckPatch,
   previewRes,
-  PallattuDeck,
-  PallattuDeckElement,
+  Deck,
+  DeckElement,
   cfg,
   custom,
   xlsxBook,
@@ -4296,7 +4296,7 @@ const checkType = () => [
   parseDeckConfig,
   encodeConfigToHash,
   decodeConfigFromHash,
-  registerPallattuDeckElement,
+  registerDeckElement,
 ];
 void checkType;
 `
@@ -4308,16 +4308,16 @@ void checkType;
 
   writeFileSync(
     join(studioDir, 'consumer-cjs.cjs'),
-    `const { PallattuDeck } = require('@pallattu/deck');
-if (typeof PallattuDeck !== 'function') throw new Error('CJS/UMD missing PallattuDeck');
+    `const { Deck } = require('@pallattu/deck');
+if (typeof Deck !== 'function') throw new Error('CJS/UMD missing Deck');
 `
   );
   writeFileSync(
     join(studioDir, 'consumer-esm.mjs'),
     `import {
   DECK_PATCH_JSON_SCHEMA,
-  PallattuDeck,
-  PallattuDeckElement,
+  Deck,
+  DeckElement,
   createDefaultConfig,
   exportDeckToXlsx,
   parseDeckConfig,
@@ -4334,12 +4334,12 @@ if (!patchRes.valid || DECK_PATCH_JSON_SCHEMA.properties.version.const !== 1) {
   throw new Error('previewDeckPatch failed in ESM consumer');
 }
 
-if (typeof PallattuDeck !== 'function') throw new Error('ESM missing PallattuDeck');
-if (typeof PallattuDeckElement !== 'function') throw new Error('ESM missing PallattuDeckElement');
+if (typeof Deck !== 'function') throw new Error('ESM missing Deck');
+if (typeof DeckElement !== 'function') throw new Error('ESM missing DeckElement');
 
 let addCount = 0;
 let saveCount = 0;
-const deck = new PallattuDeck({
+const deck = new Deck({
   config: createDefaultConfig({ id: 'packed-test', title: 'Packed Studio' }),
   datasets: [{ id: 'sales', rows: [{ region: 'North', revenue: 100 }] }],
   onSave: () => { saveCount += 1; },
@@ -4412,8 +4412,8 @@ if (deck.query({ datasetId: 'sales' }).totalRows !== 2) throw new Error('Dataset
     join(reactTableDir, 'consumer.mjs'),
     `import { createElement } from 'react';
 import { renderToString } from 'react-dom/server';
-import { PallattuTableView } from '@pallattu/react/table';
-const html = renderToString(createElement(PallattuTableView, { rows: [{ id: '1' }], className: 'isolated-react-table' }));
+import { Table } from '@pallattu/react/table';
+const html = renderToString(createElement(Table, { rows: [{ id: '1' }], className: 'isolated-react-table' }));
 if (!html.includes('isolated-react-table')) throw new Error('Isolated @pallattu/react/table SSR failed');
 `
   );
@@ -4443,12 +4443,12 @@ if (!html.includes('isolated-react-table')) throw new Error('Isolated @pallattu/
     `import { readFileSync } from 'node:fs';
 import { createElement } from 'react';
 import { renderToString } from 'react-dom/server';
-import { PallattuChartView } from '@pallattu/react/charts';
-import { PallattuChartCoreView } from '@pallattu/react/charts/core';
+import { Chart } from '@pallattu/react/charts';
+import { ChartCore } from '@pallattu/react/charts/core';
 import { DonutChartView } from '@pallattu/react/charts/pie';
-const html = renderToString(createElement(PallattuChartView, { type: 'bar', xField: 'x', yField: 'y', data: [{ x: 'A', y: 1 }], className: 'isolated-react-chart' }));
+const html = renderToString(createElement(Chart, { type: 'bar', xField: 'x', yField: 'y', data: [{ x: 'A', y: 1 }], className: 'isolated-react-chart' }));
 if (!html.includes('isolated-react-chart')) throw new Error('Isolated @pallattu/react/charts SSR failed');
-const coreHtml = renderToString(createElement(PallattuChartCoreView, { type: 'gauge', gauge: { value: 84, max: 100 }, data: [], className: 'isolated-react-chart-core' }));
+const coreHtml = renderToString(createElement(ChartCore, { type: 'gauge', gauge: { value: 84, max: 100 }, data: [], className: 'isolated-react-chart-core' }));
 if (!coreHtml.includes('isolated-react-chart-core')) throw new Error('Isolated @pallattu/react/charts/core SSR failed');
 const pieHtml = renderToString(createElement(DonutChartView, { xField: 'segment', yField: 'revenue', data: [{ segment: 'A', revenue: 10 }], className: 'isolated-react-chart-pie' }));
 if (!pieHtml.includes('isolated-react-chart-pie')) throw new Error('Isolated @pallattu/react/charts/pie SSR failed');
@@ -4481,8 +4481,8 @@ if (/from\\s+["']@pallattu\\/charts["']/.test(pieBundle)) throw new Error('Packe
     join(reactIngestDir, 'consumer.mjs'),
     `import { createElement } from 'react';
 import { renderToString } from 'react-dom/server';
-import { PallattuIngestView } from '@pallattu/react/ingest';
-const html = renderToString(createElement(PallattuIngestView, { schema: { fields: [{ key: 'id', type: 'string', required: true }] }, className: 'isolated-react-ingest' }));
+import { Ingest } from '@pallattu/react/ingest';
+const html = renderToString(createElement(Ingest, { schema: { fields: [{ key: 'id', type: 'string', required: true }] }, className: 'isolated-react-ingest' }));
 if (!html.includes('isolated-react-ingest')) throw new Error('Isolated @pallattu/react/ingest SSR failed');
 `
   );
@@ -4511,8 +4511,8 @@ if (!html.includes('isolated-react-ingest')) throw new Error('Isolated @pallattu
     join(reactScheduleDir, 'consumer.mjs'),
     `import { createElement } from 'react';
 import { renderToString } from 'react-dom/server';
-import { PallattuScheduleView } from '@pallattu/react/schedule';
-const html = renderToString(createElement(PallattuScheduleView, { resources: [{ id: 'r1', label: 'Team' }], tasks: [], className: 'isolated-react-schedule' }));
+import { Schedule } from '@pallattu/react/schedule';
+const html = renderToString(createElement(Schedule, { resources: [{ id: 'r1', label: 'Team' }], tasks: [], className: 'isolated-react-schedule' }));
 if (!html.includes('isolated-react-schedule')) throw new Error('Isolated @pallattu/react/schedule SSR failed');
 `
   );
@@ -4541,8 +4541,8 @@ if (!html.includes('isolated-react-schedule')) throw new Error('Isolated @pallat
     join(reactFlowDir, 'consumer.mjs'),
     `import { createElement } from 'react';
 import { renderToString } from 'react-dom/server';
-import { PallattuFlowView } from '@pallattu/react/flow';
-const html = renderToString(createElement(PallattuFlowView, { nodes: [{ id: 'n1', label: 'A', x: 0, y: 0 }], edges: [], className: 'isolated-react-flow' }));
+import { Flow } from '@pallattu/react/flow';
+const html = renderToString(createElement(Flow, { nodes: [{ id: 'n1', label: 'A', x: 0, y: 0 }], edges: [], className: 'isolated-react-flow' }));
 if (!html.includes('isolated-react-flow')) throw new Error('Isolated @pallattu/react/flow SSR failed');
 `
   );
@@ -4571,8 +4571,8 @@ if (!html.includes('isolated-react-flow')) throw new Error('Isolated @pallattu/r
     join(reactQueryDir, 'consumer.mjs'),
     `import { createElement } from 'react';
 import { renderToString } from 'react-dom/server';
-import { PallattuQueryView } from '@pallattu/react/query';
-const html = renderToString(createElement(PallattuQueryView, { schema: [{ name: 'amount', label: 'Amount', type: 'number' }], className: 'isolated-react-query' }));
+import { Query } from '@pallattu/react/query';
+const html = renderToString(createElement(Query, { schema: [{ name: 'amount', label: 'Amount', type: 'number' }], className: 'isolated-react-query' }));
 if (!html.includes('isolated-react-query')) throw new Error('Isolated @pallattu/react/query SSR failed');
 `
   );
@@ -4601,9 +4601,9 @@ if (!html.includes('isolated-react-query')) throw new Error('Isolated @pallattu/
     join(reactDiffDir, 'consumer.mjs'),
     `import { createElement } from 'react';
 import { renderToString } from 'react-dom/server';
-import { PallattuDiffView } from '@pallattu/react/diff';
+import { Diff } from '@pallattu/react/diff';
 import { diffJson } from '@pallattu/diff';
-const html = renderToString(createElement(PallattuDiffView, { diff: diffJson({ a: 1 }, { a: 2 }), className: 'isolated-react-diff' }));
+const html = renderToString(createElement(Diff, { diff: diffJson({ a: 1 }, { a: 2 }), className: 'isolated-react-diff' }));
 if (!html.includes('isolated-react-diff')) throw new Error('Isolated @pallattu/react/diff SSR failed');
 `
   );
@@ -4632,9 +4632,9 @@ if (!html.includes('isolated-react-diff')) throw new Error('Isolated @pallattu/r
     join(reactFormsDir, 'consumer.mjs'),
     `import { createElement } from 'react';
 import { renderToString } from 'react-dom/server';
-import { PallattuFormView } from '@pallattu/react/forms';
+import { Form } from '@pallattu/react/forms';
 import { FORMS_SCHEMA_VERSION } from '@pallattu/forms';
-const html = renderToString(createElement(PallattuFormView, { schema: { schemaVersion: FORMS_SCHEMA_VERSION, fields: [] }, className: 'isolated-react-forms' }));
+const html = renderToString(createElement(Form, { schema: { schemaVersion: FORMS_SCHEMA_VERSION, fields: [] }, className: 'isolated-react-forms' }));
 if (!html.includes('isolated-react-forms')) throw new Error('Isolated @pallattu/react/forms SSR failed');
 `
   );
@@ -4664,53 +4664,53 @@ if (!html.includes('isolated-react-forms')) throw new Error('Isolated @pallattu/
     join(reactUiDir, 'consumer.ts'),
     `import { createElement } from 'react';
 import {
-  PallattuTabsView,
-  PallattuCalendarView,
-  PallattuKanbanView,
-  PallattuDatePickerView,
-  PallattuTreeView,
-  PallattuSliderView,
-  PallattuPaginationView,
-  PallattuAppShellView,
-  PallattuCarouselView,
-  PallattuTransferView,
-  type PallattuTabsViewProps,
-  type PallattuCalendarViewProps,
-  type PallattuKanbanViewProps,
-  type PallattuDatePickerViewProps,
-  type PallattuTreeViewProps,
-  type PallattuSliderViewProps,
-  type PallattuPaginationViewProps,
-  type PallattuAppShellViewProps,
-  type PallattuCarouselViewProps,
-  type PallattuTransferViewProps,
+  Tabs,
+  Calendar,
+  Kanban,
+  DatePicker,
+  Tree,
+  Slider,
+  Pagination,
+  AppShell,
+  Carousel,
+  Transfer,
+  type TabsProps,
+  type CalendarProps,
+  type KanbanProps,
+  type DatePickerProps,
+  type TreeProps,
+  type SliderProps,
+  type PaginationProps,
+  type AppShellProps,
+  type CarouselProps,
+  type TransferProps,
 } from '@pallattu/react/ui';
 
-const tabsProps: PallattuTabsViewProps = { items: [{ id: 'a', label: 'A', content: 'Alpha' }] };
-const calProps: PallattuCalendarViewProps = { view: 'month', events: [] };
-const kanbanProps: PallattuKanbanViewProps = {
+const tabsProps: TabsProps = { items: [{ id: 'a', label: 'A', content: 'Alpha' }] };
+const calProps: CalendarProps = { view: 'month', events: [] };
+const kanbanProps: KanbanProps = {
   columns: [{ id: 'todo', title: 'To Do' }],
   cards: [{ id: '1', columnId: 'todo', title: 'Verify tokens' }],
 };
-const dpProps: PallattuDatePickerViewProps = { mode: 'range' };
-const treeProps: PallattuTreeViewProps = { nodes: [] };
-const sliderProps: PallattuSliderViewProps = { label: 'Limit', value: 25 };
-const pageProps: PallattuPaginationViewProps = { page: 1, totalPages: 5 };
-const shellProps: PallattuAppShellViewProps = { brandTitle: 'Ops', navGroups: [] };
-const carouselProps: PallattuCarouselViewProps = { slides: [] };
-const transferProps: PallattuTransferViewProps = { items: [] };
+const dpProps: DatePickerProps = { mode: 'range' };
+const treeProps: TreeProps = { nodes: [] };
+const sliderProps: SliderProps = { label: 'Limit', value: 25 };
+const pageProps: PaginationProps = { page: 1, totalPages: 5 };
+const shellProps: AppShellProps = { brandTitle: 'Ops', navGroups: [] };
+const carouselProps: CarouselProps = { slides: [] };
+const transferProps: TransferProps = { items: [] };
 
 void [
-  createElement(PallattuTabsView, tabsProps),
-  createElement(PallattuCalendarView, calProps),
-  createElement(PallattuKanbanView, kanbanProps),
-  createElement(PallattuDatePickerView, dpProps),
-  createElement(PallattuTreeView, treeProps),
-  createElement(PallattuSliderView, sliderProps),
-  createElement(PallattuPaginationView, pageProps),
-  createElement(PallattuAppShellView, shellProps),
-  createElement(PallattuCarouselView, carouselProps),
-  createElement(PallattuTransferView, transferProps),
+  createElement(Tabs, tabsProps),
+  createElement(Calendar, calProps),
+  createElement(Kanban, kanbanProps),
+  createElement(DatePicker, dpProps),
+  createElement(Tree, treeProps),
+  createElement(Slider, sliderProps),
+  createElement(Pagination, pageProps),
+  createElement(AppShell, shellProps),
+  createElement(Carousel, carouselProps),
+  createElement(Transfer, transferProps),
 ];
 `
   );
@@ -4719,13 +4719,13 @@ void [
     join(reactUiDir, 'consumer.mjs'),
     `import { createElement } from 'react';
 import { renderToString } from 'react-dom/server';
-import { PallattuTabsView, PallattuCalendarView, PallattuTreeView, PallattuSliderView, PallattuAppShellView } from '@pallattu/react/ui';
+import { Tabs, Calendar, Tree, Slider, AppShell } from '@pallattu/react/ui';
 const html =
-  renderToString(createElement(PallattuTabsView, { items: [{ id: 'a', label: 'A', content: 'Alpha' }], className: 'iso-react-tabs' })) +
-  renderToString(createElement(PallattuCalendarView, { events: [], className: 'iso-react-cal' })) +
-  renderToString(createElement(PallattuTreeView, { nodes: [], className: 'iso-react-tree' })) +
-  renderToString(createElement(PallattuSliderView, { label: 'S', className: 'iso-react-slider' })) +
-  renderToString(createElement(PallattuAppShellView, { brandTitle: 'App', navGroups: [], className: 'iso-react-shell' }));
+  renderToString(createElement(Tabs, { items: [{ id: 'a', label: 'A', content: 'Alpha' }], className: 'iso-react-tabs' })) +
+  renderToString(createElement(Calendar, { events: [], className: 'iso-react-cal' })) +
+  renderToString(createElement(Tree, { nodes: [], className: 'iso-react-tree' })) +
+  renderToString(createElement(Slider, { label: 'S', className: 'iso-react-slider' })) +
+  renderToString(createElement(AppShell, { brandTitle: 'App', navGroups: [], className: 'iso-react-shell' }));
 if (!html.includes('iso-react-tabs') || !html.includes('iso-react-cal') || !html.includes('iso-react-tree') || !html.includes('iso-react-slider') || !html.includes('iso-react-shell')) {
   throw new Error('Isolated @pallattu/react/ui SSR failed');
 }
@@ -4768,11 +4768,11 @@ if (!html.includes('iso-react-tabs') || !html.includes('iso-react-cal') || !html
     join(reactDir, 'consumer-esm.mjs'),
     `import { createElement } from 'react';
 import { renderToString } from 'react-dom/server';
-import { PallattuDeckView } from '@pallattu/react/deck';
-import { PallattuTableView, PallattuChartView, PallattuIngestView, PallattuScheduleView, PallattuFlowView, PallattuQueryView, PallattuDiffView, PallattuFormView } from '@pallattu/react';
-const html = renderToString(createElement(PallattuDeckView, { mode: 'view', theme: 'light', className: 'packed-react-deck' }));
+import { Deck } from '@pallattu/react/deck';
+import { Table, Chart, Ingest, Schedule, Flow, Query, Diff, Form } from '@pallattu/react';
+const html = renderToString(createElement(Deck, { mode: 'view', theme: 'light', className: 'packed-react-deck' }));
 if (!html.includes('packed-react-deck')) throw new Error('Packed @pallattu/react/deck SSR failed');
-if (typeof PallattuTableView !== 'object' || typeof PallattuChartView !== 'object' || typeof PallattuIngestView !== 'object' || typeof PallattuScheduleView !== 'object' || typeof PallattuFlowView !== 'object' || typeof PallattuQueryView !== 'object' || typeof PallattuDiffView !== 'object' || typeof PallattuFormView !== 'object') {
+if (typeof Table !== 'object' || typeof Chart !== 'object' || typeof Ingest !== 'object' || typeof Schedule !== 'object' || typeof Flow !== 'object' || typeof Query !== 'object' || typeof Diff !== 'object' || typeof Form !== 'object') {
   throw new Error('Root @pallattu/react exports missing');
 }
 `
@@ -4814,8 +4814,8 @@ if (typeof PallattuTableView !== 'object' || typeof PallattuChartView !== 'objec
     join(vueTableDir, 'consumer.mjs'),
     `import { createSSRApp, h } from 'vue';
 import { renderToString } from 'vue/server-renderer';
-import { PallattuTableView } from '@pallattu/vue/table';
-const html = await renderToString(createSSRApp({ render: () => h(PallattuTableView, { options: { rows: [{ id: '1' }] }, className: 'isolated-vue-table' }) }));
+import { Table } from '@pallattu/vue/table';
+const html = await renderToString(createSSRApp({ render: () => h(Table, { options: { rows: [{ id: '1' }] }, className: 'isolated-vue-table' }) }));
 if (!html.includes('isolated-vue-table')) throw new Error('Isolated @pallattu/vue/table SSR failed');
 `
   );
@@ -4843,8 +4843,8 @@ if (!html.includes('isolated-vue-table')) throw new Error('Isolated @pallattu/vu
     join(vueChartsDir, 'consumer.mjs'),
     `import { createSSRApp, h } from 'vue';
 import { renderToString } from 'vue/server-renderer';
-import { PallattuChartView } from '@pallattu/vue/charts';
-const html = await renderToString(createSSRApp({ render: () => h(PallattuChartView, { options: { type: 'bar', xField: 'x', yField: 'y', data: [{ x: 'A', y: 1 }] }, className: 'isolated-vue-chart' }) }));
+import { Chart } from '@pallattu/vue/charts';
+const html = await renderToString(createSSRApp({ render: () => h(Chart, { options: { type: 'bar', xField: 'x', yField: 'y', data: [{ x: 'A', y: 1 }] }, className: 'isolated-vue-chart' }) }));
 if (!html.includes('isolated-vue-chart')) throw new Error('Isolated @pallattu/vue/charts SSR failed');
 `
   );
@@ -4872,8 +4872,8 @@ if (!html.includes('isolated-vue-chart')) throw new Error('Isolated @pallattu/vu
     join(vueIngestDir, 'consumer.mjs'),
     `import { createSSRApp, h } from 'vue';
 import { renderToString } from 'vue/server-renderer';
-import { PallattuIngestView } from '@pallattu/vue/ingest';
-const html = await renderToString(createSSRApp({ render: () => h(PallattuIngestView, { options: { schema: { fields: [{ key: 'id', type: 'string', required: true }] } }, className: 'isolated-vue-ingest' }) }));
+import { Ingest } from '@pallattu/vue/ingest';
+const html = await renderToString(createSSRApp({ render: () => h(Ingest, { options: { schema: { fields: [{ key: 'id', type: 'string', required: true }] } }, className: 'isolated-vue-ingest' }) }));
 if (!html.includes('isolated-vue-ingest')) throw new Error('Isolated @pallattu/vue/ingest SSR failed');
 `
   );
@@ -4901,8 +4901,8 @@ if (!html.includes('isolated-vue-ingest')) throw new Error('Isolated @pallattu/v
     join(vueScheduleDir, 'consumer.mjs'),
     `import { createSSRApp, h } from 'vue';
 import { renderToString } from 'vue/server-renderer';
-import { PallattuScheduleView } from '@pallattu/vue/schedule';
-const html = await renderToString(createSSRApp({ render: () => h(PallattuScheduleView, { options: { resources: [{ id: 'r1', label: 'Team' }], tasks: [] }, className: 'isolated-vue-schedule' }) }));
+import { Schedule } from '@pallattu/vue/schedule';
+const html = await renderToString(createSSRApp({ render: () => h(Schedule, { options: { resources: [{ id: 'r1', label: 'Team' }], tasks: [] }, className: 'isolated-vue-schedule' }) }));
 if (!html.includes('isolated-vue-schedule')) throw new Error('Isolated @pallattu/vue/schedule SSR failed');
 `
   );
@@ -4930,8 +4930,8 @@ if (!html.includes('isolated-vue-schedule')) throw new Error('Isolated @pallattu
     join(vueFlowDir, 'consumer.mjs'),
     `import { createSSRApp, h } from 'vue';
 import { renderToString } from 'vue/server-renderer';
-import { PallattuFlowView } from '@pallattu/vue/flow';
-const html = await renderToString(createSSRApp({ render: () => h(PallattuFlowView, { options: { nodes: [{ id: 'n1', label: 'A', x: 0, y: 0 }], edges: [] }, className: 'isolated-vue-flow' }) }));
+import { Flow } from '@pallattu/vue/flow';
+const html = await renderToString(createSSRApp({ render: () => h(Flow, { options: { nodes: [{ id: 'n1', label: 'A', x: 0, y: 0 }], edges: [] }, className: 'isolated-vue-flow' }) }));
 if (!html.includes('isolated-vue-flow')) throw new Error('Isolated @pallattu/vue/flow SSR failed');
 `
   );
@@ -4959,8 +4959,8 @@ if (!html.includes('isolated-vue-flow')) throw new Error('Isolated @pallattu/vue
     join(vueQueryDir, 'consumer.mjs'),
     `import { createSSRApp, h } from 'vue';
 import { renderToString } from 'vue/server-renderer';
-import { PallattuQueryView } from '@pallattu/vue/query';
-const html = await renderToString(createSSRApp({ render: () => h(PallattuQueryView, { options: { schema: [{ name: 'amount', label: 'Amount', type: 'number' }] }, className: 'isolated-vue-query' }) }));
+import { Query } from '@pallattu/vue/query';
+const html = await renderToString(createSSRApp({ render: () => h(Query, { options: { schema: [{ name: 'amount', label: 'Amount', type: 'number' }] }, className: 'isolated-vue-query' }) }));
 if (!html.includes('isolated-vue-query')) throw new Error('Isolated @pallattu/vue/query SSR failed');
 `
   );
@@ -4988,9 +4988,9 @@ if (!html.includes('isolated-vue-query')) throw new Error('Isolated @pallattu/vu
     join(vueDiffDir, 'consumer.mjs'),
     `import { createSSRApp, h } from 'vue';
 import { renderToString } from 'vue/server-renderer';
-import { PallattuDiffView } from '@pallattu/vue/diff';
+import { Diff } from '@pallattu/vue/diff';
 import { diffJson } from '@pallattu/diff';
-const html = await renderToString(createSSRApp({ render: () => h(PallattuDiffView, { options: { diff: diffJson({ a: 1 }, { a: 2 }) }, className: 'isolated-vue-diff' }) }));
+const html = await renderToString(createSSRApp({ render: () => h(Diff, { options: { diff: diffJson({ a: 1 }, { a: 2 }) }, className: 'isolated-vue-diff' }) }));
 if (!html.includes('isolated-vue-diff')) throw new Error('Isolated @pallattu/vue/diff SSR failed');
 `
   );
@@ -5018,9 +5018,9 @@ if (!html.includes('isolated-vue-diff')) throw new Error('Isolated @pallattu/vue
     join(vueFormsDir, 'consumer.mjs'),
     `import { createSSRApp, h } from 'vue';
 import { renderToString } from 'vue/server-renderer';
-import { PallattuFormView } from '@pallattu/vue/forms';
+import { Form } from '@pallattu/vue/forms';
 import { FORMS_SCHEMA_VERSION } from '@pallattu/forms';
-const html = await renderToString(createSSRApp({ render: () => h(PallattuFormView, { options: { schema: { schemaVersion: FORMS_SCHEMA_VERSION, fields: [] } }, className: 'isolated-vue-forms' }) }));
+const html = await renderToString(createSSRApp({ render: () => h(Form, { options: { schema: { schemaVersion: FORMS_SCHEMA_VERSION, fields: [] } }, className: 'isolated-vue-forms' }) }));
 if (!html.includes('isolated-vue-forms')) throw new Error('Isolated @pallattu/vue/forms SSR failed');
 `
   );
@@ -5048,18 +5048,18 @@ if (!html.includes('isolated-vue-forms')) throw new Error('Isolated @pallattu/vu
   writeFileSync(
     join(vueUiDir, 'consumer.ts'),
     `import {
-  PallattuTabsView,
-  PallattuCalendarView,
-  PallattuKanbanView,
-  PallattuTreeView,
-  PallattuSliderView,
-  PallattuPaginationView,
-  PallattuAppShellView,
-  PallattuCarouselView,
-  PallattuTransferView,
+  Tabs,
+  Calendar,
+  Kanban,
+  Tree,
+  Slider,
+  Pagination,
+  AppShell,
+  Carousel,
+  Transfer,
 } from '@pallattu/vue/ui';
 
-void [PallattuTabsView, PallattuCalendarView, PallattuKanbanView, PallattuTreeView, PallattuSliderView, PallattuPaginationView, PallattuAppShellView, PallattuCarouselView, PallattuTransferView];
+void [Tabs, Calendar, Kanban, Tree, Slider, Pagination, AppShell, Carousel, Transfer];
 `
   );
   run(TSC_BIN, ['-p', join(vueUiDir, 'tsconfig.json')], vueUiDir);
@@ -5067,13 +5067,13 @@ void [PallattuTabsView, PallattuCalendarView, PallattuKanbanView, PallattuTreeVi
     join(vueUiDir, 'consumer.mjs'),
     `import { createSSRApp, h } from 'vue';
 import { renderToString } from 'vue/server-renderer';
-import { PallattuTabsView, PallattuCalendarView, PallattuTreeView, PallattuSliderView, PallattuAppShellView } from '@pallattu/vue/ui';
+import { Tabs, Calendar, Tree, Slider, AppShell } from '@pallattu/vue/ui';
 const html =
-  (await renderToString(createSSRApp({ render: () => h(PallattuTabsView, { options: { items: [] }, className: 'iso-vue-tabs' }) }))) +
-  (await renderToString(createSSRApp({ render: () => h(PallattuCalendarView, { options: { events: [] }, className: 'iso-vue-cal' }) }))) +
-  (await renderToString(createSSRApp({ render: () => h(PallattuTreeView, { options: { nodes: [] }, className: 'iso-vue-tree' }) }))) +
-  (await renderToString(createSSRApp({ render: () => h(PallattuSliderView, { options: { label: 'S' }, className: 'iso-vue-slider' }) }))) +
-  (await renderToString(createSSRApp({ render: () => h(PallattuAppShellView, { options: { brandTitle: 'App', navGroups: [] }, className: 'iso-vue-shell' }) })));
+  (await renderToString(createSSRApp({ render: () => h(Tabs, { options: { items: [] }, className: 'iso-vue-tabs' }) }))) +
+  (await renderToString(createSSRApp({ render: () => h(Calendar, { options: { events: [] }, className: 'iso-vue-cal' }) }))) +
+  (await renderToString(createSSRApp({ render: () => h(Tree, { options: { nodes: [] }, className: 'iso-vue-tree' }) }))) +
+  (await renderToString(createSSRApp({ render: () => h(Slider, { options: { label: 'S' }, className: 'iso-vue-slider' }) }))) +
+  (await renderToString(createSSRApp({ render: () => h(AppShell, { options: { brandTitle: 'App', navGroups: [] }, className: 'iso-vue-shell' }) })));
 if (!html.includes('iso-vue-tabs') || !html.includes('iso-vue-cal') || !html.includes('iso-vue-tree') || !html.includes('iso-vue-slider') || !html.includes('iso-vue-shell')) {
   throw new Error('Isolated @pallattu/vue/ui SSR failed');
 }
@@ -5115,11 +5115,12 @@ if (!html.includes('iso-vue-tabs') || !html.includes('iso-vue-cal') || !html.inc
     join(vueStudioDir, 'consumer.mjs'),
     `import { createSSRApp, h } from 'vue';
 import { renderToString } from 'vue/server-renderer';
-import { PallattuDeckView } from '@pallattu/vue/deck';
-import { PallattuTableView, PallattuChartView, PallattuIngestView, PallattuScheduleView, PallattuFlowView, PallattuQueryView, PallattuDiffView, PallattuFormView } from '@pallattu/vue';
-const html = await renderToString(createSSRApp({ render: () => h(PallattuDeckView, { mode: 'view', theme: 'light', className: 'packed-vue-deck' }) }));
+import { Deck, PallattuDeckView } from '@pallattu/vue/deck';
+import { Table, PallattuTableView, Chart, Ingest, Schedule, Flow, Query, Diff, Form } from '@pallattu/vue';
+const html = await renderToString(createSSRApp({ render: () => h(Deck, { mode: 'view', theme: 'light', className: 'packed-vue-deck' }) }));
 if (!html.includes('packed-vue-deck')) throw new Error('Packed @pallattu/vue/deck SSR failed');
-if (!PallattuTableView || !PallattuChartView || !PallattuIngestView || !PallattuScheduleView || !PallattuFlowView || !PallattuQueryView || !PallattuDiffView || !PallattuFormView) throw new Error('Root @pallattu/vue exports missing');
+if (Deck !== PallattuDeckView || Table !== PallattuTableView) throw new Error('Legacy @pallattu/vue aliases do not match primary exports');
+if (!Table || !Chart || !Ingest || !Schedule || !Flow || !Query || !Diff || !Form) throw new Error('Root @pallattu/vue exports missing');
 `
   );
   run(process.execPath, ['consumer.mjs'], vueStudioDir);
@@ -5157,8 +5158,8 @@ if (!PallattuTableView || !PallattuChartView || !PallattuIngestView || !Pallattu
   writeConsumerTsConfig(ngTableDir);
   writeFileSync(
     join(ngTableDir, 'consumer.ts'),
-    `import { PallattuTableComponent } from '@pallattu/angular/table';
-const check = PallattuTableComponent;
+    `import { TableComponent } from '@pallattu/angular/table';
+const check = TableComponent;
 void check;
 `
   );
@@ -5166,8 +5167,8 @@ void check;
   writeFileSync(
     join(ngTableDir, 'consumer.mjs'),
     `import '@angular/compiler';
-import { PallattuTableComponent } from '@pallattu/angular/table';
-if (!PallattuTableComponent || !('ɵcmp' in PallattuTableComponent)) {
+import { TableComponent } from '@pallattu/angular/table';
+if (!TableComponent || !('ɵcmp' in TableComponent)) {
   throw new Error('Isolated @pallattu/angular/table missing Ivy ɵcmp definition');
 }
 `
@@ -5195,8 +5196,8 @@ if (!PallattuTableComponent || !('ɵcmp' in PallattuTableComponent)) {
   writeConsumerTsConfig(ngChartsDir);
   writeFileSync(
     join(ngChartsDir, 'consumer.ts'),
-    `import { PallattuChartComponent } from '@pallattu/angular/charts';
-const check = PallattuChartComponent;
+    `import { ChartComponent } from '@pallattu/angular/charts';
+const check = ChartComponent;
 void check;
 `
   );
@@ -5204,8 +5205,8 @@ void check;
   writeFileSync(
     join(ngChartsDir, 'consumer.mjs'),
     `import '@angular/compiler';
-import { PallattuChartComponent } from '@pallattu/angular/charts';
-if (!PallattuChartComponent || !('ɵcmp' in PallattuChartComponent)) {
+import { ChartComponent } from '@pallattu/angular/charts';
+if (!ChartComponent || !('ɵcmp' in ChartComponent)) {
   throw new Error('Isolated @pallattu/angular/charts missing Ivy ɵcmp definition');
 }
 `
@@ -5233,8 +5234,8 @@ if (!PallattuChartComponent || !('ɵcmp' in PallattuChartComponent)) {
   writeConsumerTsConfig(ngIngestDir);
   writeFileSync(
     join(ngIngestDir, 'consumer.ts'),
-    `import { PallattuIngestComponent } from '@pallattu/angular/ingest';
-const check = PallattuIngestComponent;
+    `import { IngestComponent } from '@pallattu/angular/ingest';
+const check = IngestComponent;
 void check;
 `
   );
@@ -5242,8 +5243,8 @@ void check;
   writeFileSync(
     join(ngIngestDir, 'consumer.mjs'),
     `import '@angular/compiler';
-import { PallattuIngestComponent } from '@pallattu/angular/ingest';
-if (!PallattuIngestComponent || !('ɵcmp' in PallattuIngestComponent)) {
+import { IngestComponent } from '@pallattu/angular/ingest';
+if (!IngestComponent || !('ɵcmp' in IngestComponent)) {
   throw new Error('Isolated @pallattu/angular/ingest missing Ivy ɵcmp definition');
 }
 `
@@ -5271,8 +5272,8 @@ if (!PallattuIngestComponent || !('ɵcmp' in PallattuIngestComponent)) {
   writeConsumerTsConfig(ngScheduleDir);
   writeFileSync(
     join(ngScheduleDir, 'consumer.ts'),
-    `import { PallattuScheduleComponent } from '@pallattu/angular/schedule';
-const check = PallattuScheduleComponent;
+    `import { ScheduleComponent } from '@pallattu/angular/schedule';
+const check = ScheduleComponent;
 void check;
 `
   );
@@ -5280,8 +5281,8 @@ void check;
   writeFileSync(
     join(ngScheduleDir, 'consumer.mjs'),
     `import '@angular/compiler';
-import { PallattuScheduleComponent } from '@pallattu/angular/schedule';
-if (!PallattuScheduleComponent || !('ɵcmp' in PallattuScheduleComponent)) {
+import { ScheduleComponent } from '@pallattu/angular/schedule';
+if (!ScheduleComponent || !('ɵcmp' in ScheduleComponent)) {
   throw new Error('Isolated @pallattu/angular/schedule missing Ivy ɵcmp definition');
 }
 `
@@ -5309,8 +5310,8 @@ if (!PallattuScheduleComponent || !('ɵcmp' in PallattuScheduleComponent)) {
   writeConsumerTsConfig(ngFlowDir);
   writeFileSync(
     join(ngFlowDir, 'consumer.ts'),
-    `import { PallattuFlowComponent } from '@pallattu/angular/flow';
-const check = PallattuFlowComponent;
+    `import { FlowComponent } from '@pallattu/angular/flow';
+const check = FlowComponent;
 void check;
 `
   );
@@ -5318,8 +5319,8 @@ void check;
   writeFileSync(
     join(ngFlowDir, 'consumer.mjs'),
     `import '@angular/compiler';
-import { PallattuFlowComponent } from '@pallattu/angular/flow';
-if (!PallattuFlowComponent || !('ɵcmp' in PallattuFlowComponent)) {
+import { FlowComponent } from '@pallattu/angular/flow';
+if (!FlowComponent || !('ɵcmp' in FlowComponent)) {
   throw new Error('Isolated @pallattu/angular/flow missing Ivy ɵcmp definition');
 }
 `
@@ -5347,8 +5348,8 @@ if (!PallattuFlowComponent || !('ɵcmp' in PallattuFlowComponent)) {
   writeConsumerTsConfig(ngQueryDir);
   writeFileSync(
     join(ngQueryDir, 'consumer.ts'),
-    `import { PallattuQueryComponent } from '@pallattu/angular/query';
-const check = PallattuQueryComponent;
+    `import { QueryComponent } from '@pallattu/angular/query';
+const check = QueryComponent;
 void check;
 `
   );
@@ -5356,8 +5357,8 @@ void check;
   writeFileSync(
     join(ngQueryDir, 'consumer.mjs'),
     `import '@angular/compiler';
-import { PallattuQueryComponent } from '@pallattu/angular/query';
-if (!PallattuQueryComponent || !('ɵcmp' in PallattuQueryComponent)) {
+import { QueryComponent } from '@pallattu/angular/query';
+if (!QueryComponent || !('ɵcmp' in QueryComponent)) {
   throw new Error('Isolated @pallattu/angular/query missing Ivy ɵcmp definition');
 }
 `
@@ -5385,8 +5386,8 @@ if (!PallattuQueryComponent || !('ɵcmp' in PallattuQueryComponent)) {
   writeConsumerTsConfig(ngDiffDir);
   writeFileSync(
     join(ngDiffDir, 'consumer.ts'),
-    `import { PallattuDiffComponent } from '@pallattu/angular/diff';
-const check = PallattuDiffComponent;
+    `import { DiffComponent } from '@pallattu/angular/diff';
+const check = DiffComponent;
 void check;
 `
   );
@@ -5394,8 +5395,8 @@ void check;
   writeFileSync(
     join(ngDiffDir, 'consumer.mjs'),
     `import '@angular/compiler';
-import { PallattuDiffComponent } from '@pallattu/angular/diff';
-if (!PallattuDiffComponent || !('ɵcmp' in PallattuDiffComponent)) {
+import { DiffComponent } from '@pallattu/angular/diff';
+if (!DiffComponent || !('ɵcmp' in DiffComponent)) {
   throw new Error('Isolated @pallattu/angular/diff missing Ivy ɵcmp definition');
 }
 `
@@ -5423,8 +5424,8 @@ if (!PallattuDiffComponent || !('ɵcmp' in PallattuDiffComponent)) {
   writeConsumerTsConfig(ngFormsDir);
   writeFileSync(
     join(ngFormsDir, 'consumer.ts'),
-    `import { PallattuFormComponent } from '@pallattu/angular/forms';
-const check = PallattuFormComponent;
+    `import { FormComponent } from '@pallattu/angular/forms';
+const check = FormComponent;
 void check;
 `
   );
@@ -5432,8 +5433,8 @@ void check;
   writeFileSync(
     join(ngFormsDir, 'consumer.mjs'),
     `import '@angular/compiler';
-import { PallattuFormComponent } from '@pallattu/angular/forms';
-if (!PallattuFormComponent || !('ɵcmp' in PallattuFormComponent)) {
+import { FormComponent } from '@pallattu/angular/forms';
+if (!FormComponent || !('ɵcmp' in FormComponent)) {
   throw new Error('Isolated @pallattu/angular/forms missing Ivy ɵcmp definition');
 }
 `
@@ -5461,16 +5462,16 @@ if (!PallattuFormComponent || !('ɵcmp' in PallattuFormComponent)) {
   writeConsumerTsConfig(ngUiDir);
   writeFileSync(
     join(ngUiDir, 'consumer.ts'),
-    `import { PallattuTabsComponent, PallattuCalendarComponent, PallattuTreeComponent, PallattuSliderComponent, PallattuAppShellComponent, PallattuCarouselComponent, PallattuTransferComponent } from '@pallattu/angular/ui';
-void [PallattuTabsComponent, PallattuCalendarComponent, PallattuTreeComponent, PallattuSliderComponent, PallattuAppShellComponent, PallattuCarouselComponent, PallattuTransferComponent];
+    `import { TabsComponent, CalendarComponent, TreeComponent, SliderComponent, AppShellComponent, CarouselComponent, TransferComponent } from '@pallattu/angular/ui';
+void [TabsComponent, CalendarComponent, TreeComponent, SliderComponent, AppShellComponent, CarouselComponent, TransferComponent];
 `
   );
   run(TSC_BIN, ['-p', join(ngUiDir, 'tsconfig.json')], ngUiDir);
   writeFileSync(
     join(ngUiDir, 'consumer.mjs'),
     `import '@angular/compiler';
-import { PallattuTabsComponent, PallattuCalendarComponent, PallattuTreeComponent, PallattuSliderComponent, PallattuAppShellComponent, PallattuCarouselComponent, PallattuTransferComponent } from '@pallattu/angular/ui';
-for (const Cmp of [PallattuTabsComponent, PallattuCalendarComponent, PallattuTreeComponent, PallattuSliderComponent, PallattuAppShellComponent, PallattuCarouselComponent, PallattuTransferComponent]) {
+import { TabsComponent, CalendarComponent, TreeComponent, SliderComponent, AppShellComponent, CarouselComponent, TransferComponent } from '@pallattu/angular/ui';
+for (const Cmp of [TabsComponent, CalendarComponent, TreeComponent, SliderComponent, AppShellComponent, CarouselComponent, TransferComponent]) {
   if (!Cmp || !('ɵcmp' in Cmp)) {
     throw new Error('Isolated @pallattu/angular/ui missing Ivy ɵcmp definition');
   }
@@ -5512,18 +5513,21 @@ for (const Cmp of [PallattuTabsComponent, PallattuCalendarComponent, PallattuTre
   writeConsumerTsConfig(ngStudioDir);
   writeFileSync(
     join(ngStudioDir, 'consumer.ts'),
-    `import { PallattuDeckComponent } from '@pallattu/angular/deck';
-import { PallattuTableComponent, PallattuChartComponent, PallattuIngestComponent, PallattuScheduleComponent, PallattuFlowComponent, PallattuQueryComponent, PallattuDiffComponent, PallattuFormComponent } from '@pallattu/angular';
-void [PallattuDeckComponent, PallattuTableComponent, PallattuChartComponent, PallattuIngestComponent, PallattuScheduleComponent, PallattuFlowComponent, PallattuQueryComponent, PallattuDiffComponent, PallattuFormComponent];
+    `import { DeckComponent } from '@pallattu/angular/deck';
+import { TableComponent, ChartComponent, IngestComponent, ScheduleComponent, FlowComponent, QueryComponent, DiffComponent, FormComponent } from '@pallattu/angular';
+void [DeckComponent, TableComponent, ChartComponent, IngestComponent, ScheduleComponent, FlowComponent, QueryComponent, DiffComponent, FormComponent];
 `
   );
   run(TSC_BIN, ['-p', join(ngStudioDir, 'tsconfig.json')], ngStudioDir);
   writeFileSync(
     join(ngStudioDir, 'consumer.mjs'),
     `import '@angular/compiler';
-import { PallattuDeckComponent } from '@pallattu/angular/deck';
-import { PallattuTableComponent, PallattuChartComponent, PallattuIngestComponent, PallattuScheduleComponent, PallattuFlowComponent, PallattuQueryComponent, PallattuDiffComponent, PallattuFormComponent } from '@pallattu/angular';
-for (const cmp of [PallattuDeckComponent, PallattuTableComponent, PallattuChartComponent, PallattuIngestComponent, PallattuScheduleComponent, PallattuFlowComponent, PallattuQueryComponent, PallattuDiffComponent, PallattuFormComponent]) {
+import { DeckComponent, PallattuDeckComponent } from '@pallattu/angular/deck';
+import { TableComponent, PallattuTableComponent, ChartComponent, IngestComponent, ScheduleComponent, FlowComponent, QueryComponent, DiffComponent, FormComponent } from '@pallattu/angular';
+if (DeckComponent !== PallattuDeckComponent || TableComponent !== PallattuTableComponent) {
+  throw new Error('Legacy @pallattu/angular aliases do not match primary exports');
+}
+for (const cmp of [DeckComponent, TableComponent, ChartComponent, IngestComponent, ScheduleComponent, FlowComponent, QueryComponent, DiffComponent, FormComponent]) {
   if (!cmp || !('ɵcmp' in cmp) || !('ɵfac' in cmp)) {
     throw new Error('Packed @pallattu/angular component missing Ivy metadata');
   }
@@ -5539,95 +5543,95 @@ for (const cmp of [PallattuDeckComponent, PallattuTableComponent, PallattuChartC
       name: 'svelte-table-only',
       pkg: '@pallattu/table',
       subpath: '@pallattu/svelte/table',
-      fn: 'pallattuTable',
+      fn: 'table',
       forbidden: ['deck', 'charts', 'data', 'layout', 'ingest', 'export'],
-      typeSample: `const res = pallattuTable(null as unknown as HTMLElement, { rows: [{ id: '1' }] });`,
-      runtimeCall: `pallattuTable({}, { rows: [{ id: '1' }] })`,
+      typeSample: `const res = table(null as unknown as HTMLElement, { rows: [{ id: '1' }] });`,
+      runtimeCall: `table({}, { rows: [{ id: '1' }] })`,
     },
     {
       name: 'svelte-charts-only',
       pkg: '@pallattu/charts',
       subpath: '@pallattu/svelte/charts',
-      fn: 'pallattuChart',
+      fn: 'chart',
       forbidden: ['deck', 'table', 'data', 'layout', 'ingest', 'export'],
-      typeSample: `const res = pallattuChart(null as unknown as HTMLElement, { type: 'bar', xField: 'x', yField: 'y', data: [{ x: 'A', y: 1 }] });`,
-      runtimeCall: `pallattuChart({}, { type: 'bar', xField: 'x', yField: 'y', data: [{ x: 'A', y: 1 }] })`,
+      typeSample: `const res = chart(null as unknown as HTMLElement, { type: 'bar', xField: 'x', yField: 'y', data: [{ x: 'A', y: 1 }] });`,
+      runtimeCall: `chart({}, { type: 'bar', xField: 'x', yField: 'y', data: [{ x: 'A', y: 1 }] })`,
     },
     {
       name: 'svelte-ingest-only',
       pkg: '@pallattu/ingest',
       subpath: '@pallattu/svelte/ingest',
-      fn: 'pallattuIngest',
+      fn: 'ingest',
       forbidden: ['deck', 'table', 'charts', 'data', 'layout', 'transport', 'export'],
-      typeSample: `const res = pallattuIngest(null as unknown as HTMLElement, { schema: { fields: [{ key: 'id', type: 'string', required: true }] } });`,
-      runtimeCall: `pallattuIngest({}, { schema: { fields: [{ key: 'id', type: 'string', required: true }] } })`,
+      typeSample: `const res = ingest(null as unknown as HTMLElement, { schema: { fields: [{ key: 'id', type: 'string', required: true }] } });`,
+      runtimeCall: `ingest({}, { schema: { fields: [{ key: 'id', type: 'string', required: true }] } })`,
     },
     {
       name: 'svelte-export-only',
       pkg: '@pallattu/export',
       subpath: '@pallattu/svelte/export',
-      fn: 'pallattuExport',
+      fn: 'exportPanel',
       forbidden: ['deck', 'table', 'charts', 'data', 'layout', 'transport', 'ingest'],
-      typeSample: `const res = pallattuExport(null as unknown as HTMLElement, { defaultFormat: 'pdf' });`,
-      runtimeCall: `pallattuExport({}, { defaultFormat: 'pdf' })`,
+      typeSample: `const res = exportPanel(null as unknown as HTMLElement, { defaultFormat: 'pdf' });`,
+      runtimeCall: `exportPanel({}, { defaultFormat: 'pdf' })`,
     },
     {
       name: 'svelte-schedule-only',
       pkg: '@pallattu/schedule',
       subpath: '@pallattu/svelte/schedule',
-      fn: 'pallattuSchedule',
+      fn: 'schedule',
       forbidden: ['deck', 'table', 'charts', 'data', 'layout', 'transport', 'ingest', 'export', 'flow'],
-      typeSample: `const res = pallattuSchedule(null as unknown as HTMLElement, { resources: [], tasks: [] });`,
-      runtimeCall: `pallattuSchedule({}, { resources: [], tasks: [] })`,
+      typeSample: `const res = schedule(null as unknown as HTMLElement, { resources: [], tasks: [] });`,
+      runtimeCall: `schedule({}, { resources: [], tasks: [] })`,
     },
     {
       name: 'svelte-flow-only',
       pkg: '@pallattu/flow',
       subpath: '@pallattu/svelte/flow',
-      fn: 'pallattuFlow',
+      fn: 'flow',
       forbidden: ['deck', 'table', 'charts', 'data', 'layout', 'transport', 'ingest', 'export', 'schedule', 'query'],
-      typeSample: `const res = pallattuFlow(null as unknown as HTMLElement, { nodes: [], edges: [] });`,
-      runtimeCall: `pallattuFlow({}, { nodes: [], edges: [] })`,
+      typeSample: `const res = flow(null as unknown as HTMLElement, { nodes: [], edges: [] });`,
+      runtimeCall: `flow({}, { nodes: [], edges: [] })`,
     },
     {
       name: 'svelte-query-only',
       pkg: '@pallattu/query',
       subpath: '@pallattu/svelte/query',
-      fn: 'pallattuQuery',
+      fn: 'query',
       forbidden: ['deck', 'table', 'charts', 'data', 'layout', 'transport', 'ingest', 'export', 'schedule', 'flow', 'diff'],
-      typeSample: `const res = pallattuQuery(null as unknown as HTMLElement, { schema: [] });`,
-      runtimeCall: `pallattuQuery({}, { schema: [] })`,
+      typeSample: `const res = query(null as unknown as HTMLElement, { schema: [] });`,
+      runtimeCall: `query({}, { schema: [] })`,
     },
     {
       name: 'svelte-diff-only',
       pkg: '@pallattu/diff',
       subpath: '@pallattu/svelte/diff',
-      fn: 'pallattuDiff',
+      fn: 'diff',
       forbidden: ['deck', 'table', 'charts', 'data', 'layout', 'transport', 'ingest', 'export', 'schedule', 'flow', 'query'],
-      typeSample: `const res = pallattuDiff(null as unknown as HTMLElement, { diff: { schemaVersion: 1, kind: 'text', oldText: '', newText: '', hunks: [], summary: { added: 0, removed: 0, modified: 0, unchanged: 0, totalChanges: 0 } } });`,
-      runtimeCall: `pallattuDiff({}, { diff: { schemaVersion: 1, kind: 'text', oldText: '', newText: '', hunks: [], summary: { added: 0, removed: 0, modified: 0, unchanged: 0, totalChanges: 0 } } })`,
+      typeSample: `const res = diff(null as unknown as HTMLElement, { diff: { schemaVersion: 1, kind: 'text', oldText: '', newText: '', hunks: [], summary: { added: 0, removed: 0, modified: 0, unchanged: 0, totalChanges: 0 } } });`,
+      runtimeCall: `diff({}, { diff: { schemaVersion: 1, kind: 'text', oldText: '', newText: '', hunks: [], summary: { added: 0, removed: 0, modified: 0, unchanged: 0, totalChanges: 0 } } })`,
     },
     {
       name: 'svelte-forms-only',
       pkg: '@pallattu/forms',
       subpath: '@pallattu/svelte/forms',
-      fn: 'pallattuForm',
+      fn: 'form',
       forbidden: ['deck', 'table', 'charts', 'data', 'layout', 'transport', 'ingest', 'export', 'schedule', 'flow', 'query', 'diff'],
-      typeSample: `const res = pallattuForm(null as unknown as HTMLElement, { schema: { schemaVersion: 1, fields: [] } });`,
-      runtimeCall: `pallattuForm({}, { schema: { schemaVersion: 1, fields: [] } })`,
+      typeSample: `const res = form(null as unknown as HTMLElement, { schema: { schemaVersion: 1, fields: [] } });`,
+      runtimeCall: `form({}, { schema: { schemaVersion: 1, fields: [] } })`,
     },
     {
       name: 'svelte-ui-only',
       pkg: '@pallattu/ui',
       subpath: '@pallattu/svelte/ui',
-      fn: 'pallattuTabs, pallattuCalendar, pallattuKanban',
+      fn: 'tabs, calendar, kanban',
       forbidden: ['deck', 'table', 'charts', 'data', 'layout', 'transport', 'ingest', 'export', 'schedule', 'flow', 'query', 'diff', 'forms'],
       typeSample: `const res = [
-  pallattuTabs(null as unknown as HTMLElement, { items: [] }),
-  pallattuCalendar(null as unknown as HTMLElement, { view: 'month', events: [] }),
-  pallattuKanban(null as unknown as HTMLElement, { columns: [{ id: 'todo', title: 'To Do' }], cards: [] }),
+  tabs(null as unknown as HTMLElement, { items: [] }),
+  calendar(null as unknown as HTMLElement, { view: 'month', events: [] }),
+  kanban(null as unknown as HTMLElement, { columns: [{ id: 'todo', title: 'To Do' }], cards: [] }),
 ];`,
-      runtimeCall: `pallattuTabs({}, { items: [] })`,
+      runtimeCall: `tabs({}, { items: [] })`,
     },
   ];
 
@@ -5703,22 +5707,26 @@ if (!hook || typeof hook !== 'object') {
   writeConsumerTsConfig(svelteStudioDir);
   writeFileSync(
     join(svelteStudioDir, 'consumer.ts'),
-    `import { pallattuDeck } from '@pallattu/svelte/deck';
-import { pallattuTable, pallattuChart, pallattuIngest, pallattuExport, pallattuSchedule, pallattuFlow, pallattuQuery, pallattuDiff, pallattuForm } from '@pallattu/svelte';
-void [pallattuDeck, pallattuTable, pallattuChart, pallattuIngest, pallattuExport, pallattuSchedule, pallattuFlow, pallattuQuery, pallattuDiff, pallattuForm];
+    `import { deck } from '@pallattu/svelte/deck';
+import { table, chart, ingest, exportPanel, schedule, flow, query, diff, form } from '@pallattu/svelte';
+void [deck, table, chart, ingest, exportPanel, schedule, flow, query, diff, form];
 `
   );
   run(TSC_BIN, ['-p', join(svelteStudioDir, 'tsconfig.json')], svelteStudioDir);
   writeFileSync(
     join(svelteStudioDir, 'consumer.mjs'),
-    `import { pallattuDeck } from '@pallattu/svelte/deck';
-import { pallattuTable, pallattuChart, pallattuIngest, pallattuExport, pallattuSchedule, pallattuFlow, pallattuQuery, pallattuDiff } from '@pallattu/svelte';
-for (const fn of [pallattuDeck, pallattuTable, pallattuChart, pallattuIngest, pallattuExport, pallattuSchedule, pallattuFlow, pallattuQuery, pallattuDiff]) {
+    `import { deck, pallattuDeck } from '@pallattu/svelte/deck';
+import { table, pallattuTable, chart, ingest, exportPanel, pallattuExport, schedule, flow, query, diff } from '@pallattu/svelte';
+import { Deck, PallattuDeck } from '@pallattu/deck';
+if (deck !== pallattuDeck || table !== pallattuTable || exportPanel !== pallattuExport || Deck !== PallattuDeck) {
+  throw new Error('Legacy aliases do not match primary exports');
+}
+for (const fn of [deck, table, chart, ingest, exportPanel, schedule, flow, query, diff]) {
   if (typeof fn !== 'function') {
     throw new Error('Packed @pallattu/svelte export missing action function');
   }
 }
-const hook = pallattuDeck({}, { mode: 'view' });
+const hook = deck({}, { mode: 'view' });
 if (!hook || typeof hook !== 'object') {
   throw new Error('Packed @pallattu/svelte/deck SSR check failed');
 }

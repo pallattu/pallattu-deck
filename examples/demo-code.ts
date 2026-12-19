@@ -6,7 +6,7 @@ export interface DemoCodeSnippet {
 export const DEMO_CODE_SNIPPETS: Record<string, DemoCodeSnippet> = {
   'deck-mount': {
     ts: `import '@pallattu/deck/style.css';
-import { PallattuDeck, createConfigFromTemplate } from '@pallattu/deck';
+import { Deck, createConfigFromTemplate } from '@pallattu/deck';
 
 const config = createConfigFromTemplate('analytics-grid', {
   datasetId: 'sales',
@@ -14,7 +14,7 @@ const config = createConfigFromTemplate('analytics-grid', {
   measureField: 'revenue',
 });
 
-const deck = new PallattuDeck({
+const deck = new Deck({
   config,
   datasets: [{ id: 'sales', rows }],
   mode: 'view',
@@ -24,7 +24,7 @@ const deck = new PallattuDeck({
 }).mount('#deck-mount');`,
     react: `// npm install @pallattu/deck @pallattu/react react react-dom
 import '@pallattu/deck/style.css';
-import { PallattuDeckView } from '@pallattu/react/deck';
+import { Deck } from '@pallattu/react/deck';
 import { createConfigFromTemplate } from '@pallattu/deck';
 
 const config = createConfigFromTemplate('analytics-grid', {
@@ -35,7 +35,7 @@ const config = createConfigFromTemplate('analytics-grid', {
 
 export function SalesStudio({ rows }: { rows: Record<string, unknown>[] }) {
   return (
-    <PallattuDeckView
+    <Deck
       config={config}
       datasets={[{ id: 'sales', rows }]}
       mode="view"
@@ -46,7 +46,7 @@ export function SalesStudio({ rows }: { rows: Record<string, unknown>[] }) {
 }`,
   },
   'standalone-explorer': {
-    ts: `// Tree-shakeable subpath import; PallattuChart from '@pallattu/charts' also supported.
+    ts: `// Tree-shakeable subpath import; Chart from '@pallattu/charts' also supported.
 import { createComboChart } from '@pallattu/charts/cartesian';
 
 const chart = createComboChart(document.getElementById('standalone-explorer')!, {
@@ -67,7 +67,7 @@ const chart = createComboChart(document.getElementById('standalone-explorer')!, 
   ],
   data,
 });`,
-    react: `// Recommended: import only the chart family you need (or PallattuChartView from '@pallattu/react/charts' for all 33)
+    react: `// Recommended: import only the chart family you need (or Chart from '@pallattu/react/charts' for all 33)
 import { ComboChartView } from '@pallattu/react/charts/cartesian';
 
 export function RevenueExplorer({ data }: { data: Record<string, unknown>[] }) {
@@ -91,7 +91,7 @@ export function RevenueExplorer({ data }: { data: Record<string, unknown>[] }) {
 }`,
   },
   'standalone-dense': {
-    ts: `// Tree-shakeable subpath import; PallattuChart from '@pallattu/charts' also supported.
+    ts: `// Tree-shakeable subpath import; Chart from '@pallattu/charts' also supported.
 import { createLineChart } from '@pallattu/charts/cartesian';
 
 const chart = createLineChart(document.getElementById('standalone-dense')!, {
@@ -117,7 +117,7 @@ export function DenseTelemetry({ data }: { data: Record<string, unknown>[] }) {
 }`,
   },
   'standalone-waterfall': {
-    ts: `// Tree-shakeable subpath import; PallattuChart from '@pallattu/charts' also supported.
+    ts: `// Tree-shakeable subpath import; Chart from '@pallattu/charts' also supported.
 import { createWaterfallChart } from '@pallattu/charts/analytical';
 
 createWaterfallChart(document.getElementById('standalone-waterfall')!, {
@@ -151,7 +151,7 @@ export function ArrBridge({ data }: { data: Record<string, unknown>[] }) {
 }`,
   },
   'standalone-boxplot': {
-    ts: `// Tree-shakeable subpath import; PallattuChart from '@pallattu/charts' also supported.
+    ts: `// Tree-shakeable subpath import; Chart from '@pallattu/charts' also supported.
 import { createBoxPlotChart } from '@pallattu/charts/analytical';
 
 createBoxPlotChart(document.getElementById('standalone-boxplot')!, {
@@ -171,7 +171,7 @@ export function ServiceLatencyBoxPlot({ data }: { data: Record<string, unknown>[
 }`,
   },
   'standalone-heatmap': {
-    ts: `// Tree-shakeable subpath import; PallattuChart from '@pallattu/charts' also supported.
+    ts: `// Tree-shakeable subpath import; Chart from '@pallattu/charts' also supported.
 import { createHeatmapChart } from '@pallattu/charts/analytical';
 
 createHeatmapChart(document.getElementById('standalone-heatmap')!, {
@@ -197,7 +197,7 @@ export function SessionHeatmap({ data }: { data: Record<string, unknown>[] }) {
 }`,
   },
   'standalone-histogram': {
-    ts: `// Tree-shakeable subpath import; PallattuChart from '@pallattu/charts' also supported.
+    ts: `// Tree-shakeable subpath import; Chart from '@pallattu/charts' also supported.
 import { createHistogramChart } from '@pallattu/charts/analytical';
 
 createHistogramChart(document.getElementById('standalone-histogram')!, {
@@ -217,7 +217,7 @@ export function LatencyHistogram({ data }: { data: Record<string, unknown>[] }) 
 }`,
   },
   'standalone-stacked': {
-    ts: `// Tree-shakeable subpath import; PallattuChart from '@pallattu/charts' also supported.
+    ts: `// Tree-shakeable subpath import; Chart from '@pallattu/charts' also supported.
 import { createBarChart } from '@pallattu/charts/cartesian';
 
 createBarChart(document.getElementById('standalone-stacked')!, {
@@ -253,7 +253,7 @@ export function QuarterlyMix({ data }: { data: Record<string, unknown>[] }) {
 }`,
   },
   'standalone-horizontal': {
-    ts: `// Tree-shakeable subpath import; PallattuChart from '@pallattu/charts' also supported.
+    ts: `// Tree-shakeable subpath import; Chart from '@pallattu/charts' also supported.
 import { createHorizontalBarChart } from '@pallattu/charts/horizontal-bar';
 
 createHorizontalBarChart(document.getElementById('standalone-horizontal')!, {
@@ -280,7 +280,7 @@ export function RepLeaderboard({ data }: { data: Record<string, unknown>[] }) {
   },
   'standalone-horizontal-stacked': {
     ts: `// Subpath import bundles only core + horizontal bar (~27 kB vs 140 kB gzip full bundle).
-// Or use PallattuChart from '@pallattu/charts' for all 33 families.
+// Or use Chart from '@pallattu/charts' for all 33 families.
 import { createHorizontalBarChart } from '@pallattu/charts/horizontal-bar';
 
 createHorizontalBarChart(document.getElementById('standalone-horizontal-stacked')!, {
@@ -318,7 +318,7 @@ export function HorizontalStackedRevenue({ data }: { data: Record<string, unknow
 }`,
   },
   'standalone-diverging-bar': {
-    ts: `// Tree-shakeable subpath import; PallattuChart from '@pallattu/charts' also supported.
+    ts: `// Tree-shakeable subpath import; Chart from '@pallattu/charts' also supported.
 import { createDivergingBarChart } from '@pallattu/charts/horizontal-bar';
 
 createDivergingBarChart(document.getElementById('standalone-diverging-bar')!, {
@@ -366,7 +366,7 @@ export function SentimentTornado({ data }: { data: Record<string, unknown>[] }) 
 }`,
   },
   'standalone-scatter': {
-    ts: `// Tree-shakeable subpath import; PallattuChart from '@pallattu/charts' also supported.
+    ts: `// Tree-shakeable subpath import; Chart from '@pallattu/charts' also supported.
 import { createScatterChart } from '@pallattu/charts/scatter';
 
 createScatterChart(document.getElementById('standalone-scatter')!, {
@@ -395,7 +395,7 @@ export function UnitsVsRevenue({ data }: { data: Record<string, unknown>[] }) {
   },
   'standalone-donut': {
     ts: `// Single-family subpath import (24.09 kB gzip vs 140.44 kB full bundle).
-// Or import { PallattuChart } from '@pallattu/charts' for all 33 families.
+// Or import { Chart } from '@pallattu/charts' for all 33 families.
 import { createDonutChart } from '@pallattu/charts/pie';
 
 createDonutChart(document.getElementById('standalone-donut')!, {
@@ -421,7 +421,7 @@ export function CategoryShare({ data }: { data: Record<string, unknown>[] }) {
 }`,
   },
   'standalone-bubble': {
-    ts: `// Tree-shakeable subpath import; PallattuChart from '@pallattu/charts' also supported.
+    ts: `// Tree-shakeable subpath import; Chart from '@pallattu/charts' also supported.
 import { createBubbleChart } from '@pallattu/charts/analytical';
 
 createBubbleChart(document.getElementById('standalone-bubble')!, {
@@ -451,7 +451,7 @@ export function SegmentBubbles({ data }: { data: Record<string, unknown>[] }) {
 }`,
   },
   'standalone-normalized': {
-    ts: `// Tree-shakeable subpath import; PallattuChart from '@pallattu/charts' also supported.
+    ts: `// Tree-shakeable subpath import; Chart from '@pallattu/charts' also supported.
 import { createBarChart } from '@pallattu/charts/cartesian';
 
 createBarChart(document.getElementById('standalone-normalized')!, {
@@ -489,7 +489,7 @@ export function NormalizedMix({ data }: { data: Record<string, unknown>[] }) {
 }`,
   },
   'standalone-bar': {
-    ts: `// Tree-shakeable subpath import; PallattuChart from '@pallattu/charts' also supported.
+    ts: `// Tree-shakeable subpath import; Chart from '@pallattu/charts' also supported.
 import { createBarChart } from '@pallattu/charts/cartesian';
 
 createBarChart(document.getElementById('standalone-bar')!, {
@@ -511,7 +511,7 @@ export function QuarterlyBar({ data }: { data: Record<string, unknown>[] }) {
 }`,
   },
   'standalone-series-styling': {
-    ts: `// Tree-shakeable subpath import; PallattuChart from '@pallattu/charts' also supported.
+    ts: `// Tree-shakeable subpath import; Chart from '@pallattu/charts' also supported.
 import { createLineChart } from '@pallattu/charts/cartesian';
 
 createLineChart(document.getElementById('standalone-series-styling')!, {
@@ -551,7 +551,7 @@ export function ActualsVsForecast({ data }: { data: Record<string, unknown>[] })
 }`,
   },
   'standalone-small-multiples': {
-    ts: `// Compose only cartesian + facets interceptors; PallattuChart from '@pallattu/charts' also supported.
+    ts: `// Compose only cartesian + facets interceptors; Chart from '@pallattu/charts' also supported.
 import { createChart, cartesianChartRenderers } from '@pallattu/charts/cartesian';
 import { facetsChartInterceptor } from '@pallattu/charts/facets';
 
@@ -616,7 +616,7 @@ export function RegionalSmallMultiples({ data }: { data: Record<string, unknown>
 }`,
   },
   'standalone-intervals': {
-    ts: `// Tree-shakeable subpath import; PallattuChart from '@pallattu/charts' also supported.
+    ts: `// Tree-shakeable subpath import; Chart from '@pallattu/charts' also supported.
 import { createComboChart } from '@pallattu/charts/cartesian';
 
 createComboChart(document.getElementById('standalone-intervals')!, {
@@ -677,7 +677,7 @@ export function ForecastUncertainty({ data }: { data: Record<string, unknown>[] 
 }`,
   },
   'standalone-point-selection': {
-    ts: `// Tree-shakeable subpath import; PallattuChart from '@pallattu/charts' also supported.
+    ts: `// Tree-shakeable subpath import; Chart from '@pallattu/charts' also supported.
 import { createScatterChart } from '@pallattu/charts/scatter';
 
 const chart = createScatterChart(document.getElementById('standalone-point-selection')!, {
@@ -709,7 +709,7 @@ export function DealClusterExplorer({ data }: { data: Record<string, unknown>[] 
 }`,
   },
   'standalone-incremental': {
-    ts: `// Tree-shakeable subpath import; PallattuChart from '@pallattu/charts' also supported.
+    ts: `// Tree-shakeable subpath import; Chart from '@pallattu/charts' also supported.
 import { createLineChart } from '@pallattu/charts/cartesian';
 
 const chart = createLineChart(document.getElementById('standalone-incremental')!, {
@@ -732,10 +732,10 @@ chart.patchLatestPoint({ latencyMs: 63, p95Ms: 92 }, { matchX: nextIso });`,
     react: `// npm install @pallattu/charts @pallattu/react react react-dom
 import { useRef } from 'react';
 import { LineChartView } from '@pallattu/react/charts/cartesian';
-import type { PallattuChartCore } from '@pallattu/charts/core';
+import type { ChartCore } from '@pallattu/charts/core';
 
 export function LiveTelemetry({ initialTelemetry }: { initialTelemetry: Record<string, unknown>[] }) {
-  const chartRef = useRef<PallattuChartCore | null>(null);
+  const chartRef = useRef<ChartCore | null>(null);
 
   return (
     <div>
@@ -762,7 +762,7 @@ export function LiveTelemetry({ initialTelemetry }: { initialTelemetry: Record<s
 }`,
   },
   'standalone-funnel': {
-    ts: `// Tree-shakeable subpath import; PallattuChart from '@pallattu/charts' also supported.
+    ts: `// Tree-shakeable subpath import; Chart from '@pallattu/charts' also supported.
 import { createFunnelChart } from '@pallattu/charts/funnel';
 
 createFunnelChart(document.getElementById('standalone-funnel')!, {
@@ -802,7 +802,7 @@ export function ConversionFunnel({ data }: { data: Record<string, unknown>[] }) 
 }`,
   },
   'standalone-treemap': {
-    ts: `// Tree-shakeable subpath import; PallattuChart from '@pallattu/charts' also supported.
+    ts: `// Tree-shakeable subpath import; Chart from '@pallattu/charts' also supported.
 import { createTreemapChart } from '@pallattu/charts/treemap';
 
 createTreemapChart(document.getElementById('standalone-treemap')!, {
@@ -842,7 +842,7 @@ export function ProductPortfolioTreemap({ data }: { data: Record<string, unknown
 }`,
   },
   'standalone-stacked-area': {
-    ts: `// Tree-shakeable subpath import; PallattuChart from '@pallattu/charts' also supported.
+    ts: `// Tree-shakeable subpath import; Chart from '@pallattu/charts' also supported.
 import { createAreaChart } from '@pallattu/charts/cartesian';
 
 createAreaChart(document.getElementById('standalone-stacked-area')!, {
@@ -885,7 +885,7 @@ export function ProductRevenueShare({ data }: { data: Record<string, unknown>[] 
 }`,
   },
   'standalone-bullet': {
-    ts: `// Tree-shakeable subpath import; PallattuChart from '@pallattu/charts' also supported.
+    ts: `// Tree-shakeable subpath import; Chart from '@pallattu/charts' also supported.
 import { createBulletChart } from '@pallattu/charts/bullet';
 
 createBulletChart(document.getElementById('standalone-bullet')!, {
@@ -943,7 +943,7 @@ export function RegionalBulletChart({ data }: { data: Record<string, unknown>[] 
 }`,
   },
   'standalone-gantt': {
-    ts: `// Tree-shakeable subpath import; PallattuChart from '@pallattu/charts' also supported.
+    ts: `// Tree-shakeable subpath import; Chart from '@pallattu/charts' also supported.
 import { createGanttChart } from '@pallattu/charts/gantt';
 
 createGanttChart(document.getElementById('standalone-gantt')!, {
@@ -978,7 +978,7 @@ export function DeliveryGanttChart({ data }: { data: Record<string, unknown>[] }
 }`,
   },
   'standalone-gauge': {
-    ts: `// Tree-shakeable subpath import; PallattuChart from '@pallattu/charts' also supported.
+    ts: `// Tree-shakeable subpath import; Chart from '@pallattu/charts' also supported.
 import { createGaugeChart } from '@pallattu/charts/gauge';
 
 createGaugeChart(document.getElementById('standalone-gauge')!, {
@@ -1025,7 +1025,7 @@ export function SlaGauge({ value }: { value: number }) {
 }`,
   },
   'standalone-radar': {
-    ts: `// Tree-shakeable subpath import; PallattuChart from '@pallattu/charts' also supported.
+    ts: `// Tree-shakeable subpath import; Chart from '@pallattu/charts' also supported.
 import { createRadarChart } from '@pallattu/charts/radar';
 
 createRadarChart(document.getElementById('standalone-radar')!, {
@@ -1065,7 +1065,7 @@ export function CapabilityRadar({ data }: { data: Record<string, unknown>[] }) {
 }`,
   },
   'standalone-dumbbell': {
-    ts: `// Tree-shakeable subpath import; PallattuChart from '@pallattu/charts' also supported.
+    ts: `// Tree-shakeable subpath import; Chart from '@pallattu/charts' also supported.
 import { createDumbbellChart } from '@pallattu/charts/dumbbell';
 
 createDumbbellChart(document.getElementById('standalone-dumbbell')!, {
@@ -1103,7 +1103,7 @@ export function AdoptionDumbbell({ data }: { data: Record<string, unknown>[] }) 
 }`,
   },
   'standalone-calendar-heatmap': {
-    ts: `// Tree-shakeable subpath import; PallattuChart from '@pallattu/charts' also supported.
+    ts: `// Tree-shakeable subpath import; Chart from '@pallattu/charts' also supported.
 import { createCalendarHeatmapChart } from '@pallattu/charts/calendar';
 
 createCalendarHeatmapChart(document.getElementById('standalone-calendar-heatmap')!, {
@@ -1134,7 +1134,7 @@ export function DailyActivityCalendar({ data }: { data: Record<string, unknown>[
 }`,
   },
   'standalone-candlestick': {
-    ts: `// Tree-shakeable subpath import; PallattuChart from '@pallattu/charts' also supported.
+    ts: `// Tree-shakeable subpath import; Chart from '@pallattu/charts' also supported.
 import { createCandlestickChart } from '@pallattu/charts/candlestick';
 
 createCandlestickChart(document.getElementById('standalone-candlestick')!, {
@@ -1167,7 +1167,7 @@ export function PriceCandlestick({ data }: { data: Record<string, unknown>[] }) 
 }`,
   },
   'standalone-sunburst': {
-    ts: `// Tree-shakeable subpath import; PallattuChart from '@pallattu/charts' also supported.
+    ts: `// Tree-shakeable subpath import; Chart from '@pallattu/charts' also supported.
 import { createSunburstChart } from '@pallattu/charts/sunburst';
 
 createSunburstChart(document.getElementById('standalone-sunburst')!, {
@@ -1196,7 +1196,7 @@ export function RevenueSunburst({ data }: { data: Record<string, unknown>[] }) {
 }`,
   },
   'standalone-sankey': {
-    ts: `// Tree-shakeable subpath import; PallattuChart from '@pallattu/charts' also supported.
+    ts: `// Tree-shakeable subpath import; Chart from '@pallattu/charts' also supported.
 import { createSankeyChart } from '@pallattu/charts/sankey';
 
 createSankeyChart(document.getElementById('standalone-sankey')!, {
@@ -1235,7 +1235,7 @@ export function ConversionSankeyChart({ data }: { data: Record<string, unknown>[
 }`,
   },
   'standalone-geo-map': {
-    ts: `// Tree-shakeable subpath import; PallattuChart from '@pallattu/charts' also supported.
+    ts: `// Tree-shakeable subpath import; Chart from '@pallattu/charts' also supported.
 import { createGeoMapChart } from '@pallattu/charts/geo';
 
 createGeoMapChart(document.getElementById('standalone-geo-map')!, {
@@ -1276,7 +1276,7 @@ export function RegionalRevenueMap({ data }: { data: Record<string, unknown>[] }
 }`,
   },
   'standalone-area': {
-    ts: `// Tree-shakeable subpath import; PallattuChart from '@pallattu/charts' also supported.
+    ts: `// Tree-shakeable subpath import; Chart from '@pallattu/charts' also supported.
 import { createAreaChart } from '@pallattu/charts/cartesian';
 
 createAreaChart(document.getElementById('standalone-area')!, {
@@ -1299,7 +1299,7 @@ export function ActiveUsersArea({ data }: { data: Record<string, unknown>[] }) {
   },
   'standalone-pie': {
     ts: `// Single-family subpath import (24.09 kB gzip vs 140.44 kB full bundle).
-// Or import { PallattuChart } from '@pallattu/charts' for all 33 families.
+// Or import { Chart } from '@pallattu/charts' for all 33 families.
 import { createPieChart } from '@pallattu/charts/pie';
 
 createPieChart(document.getElementById('standalone-pie')!, {
@@ -1320,7 +1320,7 @@ export function ChannelPie({ data }: { data: Record<string, unknown>[] }) {
 }`,
   },
   'standalone-kpi': {
-    ts: `// Single-family subpath import; PallattuChart from '@pallattu/charts' also supported.
+    ts: `// Single-family subpath import; Chart from '@pallattu/charts' also supported.
 import { createKpiCard } from '@pallattu/charts/kpi';
 
 createKpiCard(document.getElementById('standalone-kpi')!, {
@@ -1348,9 +1348,9 @@ export function ArrKpi({ arr }: { arr: number }) {
 }`,
   },
   'standalone-table': {
-    ts: `import { PallattuTable } from '@pallattu/table';
+    ts: `import { Table } from '@pallattu/table';
 
-const table = new PallattuTable(document.getElementById('standalone-table')!, {
+const table = new Table(document.getElementById('standalone-table')!, {
   rows: fiftyThousandRows,
   rowKey: 'id',
   searchable: true,
@@ -1365,12 +1365,12 @@ const table = new PallattuTable(document.getElementById('standalone-table')!, {
   ],
 });`,
     react: `// npm install @pallattu/table @pallattu/react react react-dom
-import { PallattuTableView } from '@pallattu/react/table';
+import { Table } from '@pallattu/react/table';
 
 export function OrdersGrid({ rows }: { rows: Record<string, unknown>[] }) {
   return (
     <div style={{ height: 480 }}>
-      <PallattuTableView
+      <Table
         rows={rows}
         rowKey="id"
         searchable
@@ -1389,9 +1389,9 @@ export function OrdersGrid({ rows }: { rows: Record<string, unknown>[] }) {
 }`,
   },
   'standalone-tree-table': {
-    ts: `import { PallattuTable } from '@pallattu/table';
+    ts: `import { Table } from '@pallattu/table';
 
-new PallattuTable(document.getElementById('standalone-tree-table')!, {
+new Table(document.getElementById('standalone-tree-table')!, {
   rows: orgRows,
   rowKey: 'id',
   treeData: { idField: 'id', parentField: 'parentId' },
@@ -1403,12 +1403,12 @@ new PallattuTable(document.getElementById('standalone-tree-table')!, {
   },
 });`,
     react: `// npm install @pallattu/table @pallattu/react react react-dom
-import { PallattuTableView } from '@pallattu/react/table';
+import { Table } from '@pallattu/react/table';
 
 export function OrgTreeTable({ rows }: { rows: Record<string, unknown>[] }) {
   return (
     <div style={{ height: 320 }}>
-      <PallattuTableView
+      <Table
         rows={rows}
         rowKey="id"
         treeData={{ idField: 'id', parentField: 'parentId' }}
@@ -1419,29 +1419,29 @@ export function OrgTreeTable({ rows }: { rows: Record<string, unknown>[] }) {
 }`,
   },
   'standalone-wide-table': {
-    ts: `import { PallattuTable } from '@pallattu/table';
+    ts: `import { Table } from '@pallattu/table';
 
-new PallattuTable(document.getElementById('standalone-wide-table')!, {
+new Table(document.getElementById('standalone-wide-table')!, {
   rows: wideRows,
   columns: oneHundredTwentyColumns, // virtualizes horizontal columns automatically
   virtualizeColumns: true,
   columnOverscan: 3,
 });`,
     react: `// npm install @pallattu/table @pallattu/react react react-dom
-import { PallattuTableView } from '@pallattu/react/table';
+import { Table } from '@pallattu/react/table';
 
 export function WideMetricsTable({ rows, columns }: { rows: Record<string, unknown>[]; columns: any[] }) {
   return (
     <div style={{ height: 300 }}>
-      <PallattuTableView rows={rows} columns={columns} virtualizeColumns columnOverscan={3} />
+      <Table rows={rows} columns={columns} virtualizeColumns columnOverscan={3} />
     </div>
   );
 }`,
   },
   'standalone-grouped-table': {
-    ts: `import { PallattuTable } from '@pallattu/table';
+    ts: `import { Table } from '@pallattu/table';
 
-new PallattuTable(document.getElementById('standalone-grouped-table')!, {
+new Table(document.getElementById('standalone-grouped-table')!, {
   rows: salesRows,
   groupBy: ['region', 'category'],
   pinnedTotals: true,
@@ -1453,12 +1453,12 @@ new PallattuTable(document.getElementById('standalone-grouped-table')!, {
   ],
 });`,
     react: `// npm install @pallattu/table @pallattu/react react react-dom
-import { PallattuTableView } from '@pallattu/react/table';
+import { Table } from '@pallattu/react/table';
 
 export function GroupedRevenueTable({ rows }: { rows: Record<string, unknown>[] }) {
   return (
     <div style={{ height: 320 }}>
-      <PallattuTableView
+      <Table
         rows={rows}
         groupBy={['region', 'category']}
         pinnedTotals
@@ -1474,9 +1474,9 @@ export function GroupedRevenueTable({ rows }: { rows: Record<string, unknown>[] 
 }`,
   },
   'standalone-stream-table': {
-    ts: `import { PallattuTable } from '@pallattu/table';
+    ts: `import { Table } from '@pallattu/table';
 
-const table = new PallattuTable(document.getElementById('standalone-stream-table')!, {
+const table = new Table(document.getElementById('standalone-stream-table')!, {
   rows: initialQuotes,
   rowKey: 'symbol',
   density: 'comfortable',
@@ -1490,24 +1490,24 @@ setInterval(() => {
 }, 300);`,
     react: `// npm install @pallattu/table @pallattu/react react react-dom
 import { useEffect, useRef } from 'react';
-import { PallattuTableView } from '@pallattu/react/table';
-import type { PallattuTable } from '@pallattu/table';
+import { Table } from '@pallattu/react/table';
+import type { Table } from '@pallattu/table';
 
 export function LiveTickerGrid({ rows }: { rows: Record<string, unknown>[] }) {
-  const ref = useRef<PallattuTable | null>(null);
+  const ref = useRef<Table | null>(null);
   useEffect(() => {
     const id = setInterval(() => {
       ref.current?.applyTransaction({ update: [{ symbol: 'PLTU', price: +(142 + Math.random() * 5).toFixed(2) }] });
     }, 300);
     return () => clearInterval(id);
   }, []);
-  return <div style={{ height: 300 }}><PallattuTableView ref={ref} rows={rows} rowKey="symbol" density="compact" /></div>;
+  return <div style={{ height: 300 }}><Table ref={ref} rows={rows} rowKey="symbol" density="compact" /></div>;
 }`,
   },
   'standalone-remote-table': {
-    ts: `import { PallattuTable } from '@pallattu/table';
+    ts: `import { Table } from '@pallattu/table';
 
-new PallattuTable(document.getElementById('standalone-remote-table')!, {
+new Table(document.getElementById('standalone-remote-table')!, {
   rows: [],
   rowKey: 'id',
   remoteRowSource: {
@@ -1520,20 +1520,20 @@ new PallattuTable(document.getElementById('standalone-remote-table')!, {
   },
 });`,
     react: `// npm install @pallattu/table @pallattu/react react react-dom
-import { PallattuTableView } from '@pallattu/react/table';
+import { Table } from '@pallattu/react/table';
 
 export function RemoteOrdersGrid({ remoteRowSource }: { remoteRowSource: any }) {
   return (
     <div style={{ height: 300 }}>
-      <PallattuTableView rows={[]} rowKey="id" remoteRowSource={remoteRowSource} />
+      <Table rows={[]} rowKey="id" remoteRowSource={remoteRowSource} />
     </div>
   );
 }`,
   },
   'standalone-custom-table': {
-    ts: `import { PallattuTable } from '@pallattu/table';
+    ts: `import { Table } from '@pallattu/table';
 
-new PallattuTable(document.getElementById('standalone-custom-table')!, {
+new Table(document.getElementById('standalone-custom-table')!, {
   rows: projectRows,
   rowKey: 'id',
   editable: true,
@@ -1563,19 +1563,19 @@ new PallattuTable(document.getElementById('standalone-custom-table')!, {
   ],
 });`,
     react: `// npm install @pallattu/table @pallattu/react react react-dom
-import { PallattuTableView } from '@pallattu/react/table';
+import { Table } from '@pallattu/react/table';
 
 export function ProjectsGrid({ rows, columns }: { rows: Record<string, unknown>[]; columns: any[] }) {
   return (
     <div style={{ height: 300 }}>
-      <PallattuTableView rows={rows} rowKey="id" editable columns={columns} />
+      <Table rows={rows} rowKey="id" editable columns={columns} />
     </div>
   );
 }`,
   },
   'standalone-derived-table': {
     ts: `// npm install @pallattu/table
-import { PallattuTable } from '@pallattu/table';
+import { Table } from '@pallattu/table';
 
 const marginGetter = (row: Record<string, unknown>) => {
   const rev = Number(row.revenue);
@@ -1583,7 +1583,7 @@ const marginGetter = (row: Record<string, unknown>) => {
   return Number.isFinite(rev) && rev > 0 ? (rev - cost) / rev : null;
 };
 
-new PallattuTable(document.getElementById('standalone-derived-table')!, {
+new Table(document.getElementById('standalone-derived-table')!, {
   rows,
   rowKey: 'id',
   columnFilters: true,
@@ -1606,22 +1606,22 @@ new PallattuTable(document.getElementById('standalone-derived-table')!, {
   ],
 });`,
     react: `// npm install @pallattu/table @pallattu/react react react-dom
-import { PallattuTableView } from '@pallattu/react/table';
+import { Table } from '@pallattu/react/table';
 import type { TableColumn } from '@pallattu/table';
 
 export function DerivedMarginGrid({ rows, columns }: { rows: Record<string, unknown>[]; columns: TableColumn[] }) {
   return (
     <div style={{ height: 300 }}>
-      <PallattuTableView rows={rows} rowKey="id" columnFilters pinnedTotals columns={columns} />
+      <Table rows={rows} rowKey="id" columnFilters pinnedTotals columns={columns} />
     </div>
   );
 }`,
   },
   'standalone-filters-headers-table': {
     ts: `// npm install @pallattu/table
-import { PallattuTable } from '@pallattu/table';
+import { Table } from '@pallattu/table';
 
-const table = new PallattuTable(document.getElementById('standalone-filters-headers-table')!, {
+const table = new Table(document.getElementById('standalone-filters-headers-table')!, {
   rows,
   rowKey: 'id',
   searchable: true,
@@ -1647,13 +1647,13 @@ table.downloadXlsx('filtered-accounts.xlsx', {
   columnWidths: true,
 });`,
     react: `// npm install @pallattu/table @pallattu/react react react-dom
-import { PallattuTableView } from '@pallattu/react/table';
+import { Table } from '@pallattu/react/table';
 import type { TableColumn } from '@pallattu/table';
 
 export function FilterableAccountsGrid({ rows, columns }: { rows: Record<string, unknown>[]; columns: TableColumn[] }) {
   return (
     <div style={{ height: 320 }}>
-      <PallattuTableView
+      <Table
         rows={rows}
         rowKey="id"
         searchable
@@ -1670,9 +1670,9 @@ export function FilterableAccountsGrid({ rows, columns }: { rows: Record<string,
   },
   'standalone-rich-editors-table': {
     ts: `// npm install @pallattu/table
-import { PallattuTable } from '@pallattu/table';
+import { Table } from '@pallattu/table';
 
-const table = new PallattuTable(document.getElementById('standalone-rich-editors-table')!, {
+const table = new Table(document.getElementById('standalone-rich-editors-table')!, {
   rows,
   rowKey: 'id',
   editable: true,
@@ -1697,13 +1697,13 @@ const table = new PallattuTable(document.getElementById('standalone-rich-editors
   ],
 });`,
     react: `// npm install @pallattu/table @pallattu/react react react-dom
-import { PallattuTableView } from '@pallattu/react/table';
+import { Table } from '@pallattu/react/table';
 import type { TableColumn } from '@pallattu/table';
 
 export function RichEditorsGrid({ rows, columns }: { rows: Record<string, unknown>[]; columns: TableColumn[] }) {
   return (
     <div style={{ height: 320 }}>
-      <PallattuTableView
+      <Table
         rows={rows}
         rowKey="id"
         editable
@@ -1718,9 +1718,9 @@ export function RichEditorsGrid({ rows, columns }: { rows: Record<string, unknow
   },
   'standalone-row-crud-table': {
     ts: `// npm install @pallattu/table
-import { PallattuTable } from '@pallattu/table';
+import { Table } from '@pallattu/table';
 
-const table = new PallattuTable(document.getElementById('standalone-row-crud-table')!, {
+const table = new Table(document.getElementById('standalone-row-crud-table')!, {
   rows,
   rowKey: 'id',
   selectable: true,
@@ -1738,13 +1738,13 @@ const table = new PallattuTable(document.getElementById('standalone-row-crud-tab
   columns,
 });`,
     react: `// npm install @pallattu/table @pallattu/react react react-dom
-import { PallattuTableView } from '@pallattu/react/table';
+import { Table } from '@pallattu/react/table';
 import type { TableColumn } from '@pallattu/table';
 
 export function RowCrudGrid({ rows, columns }: { rows: Record<string, unknown>[]; columns: TableColumn[] }) {
   return (
     <div style={{ height: 320 }}>
-      <PallattuTableView
+      <Table
         rows={rows}
         rowKey="id"
         selectable
@@ -1761,9 +1761,9 @@ export function RowCrudGrid({ rows, columns }: { rows: Record<string, unknown>[]
   },
   'standalone-workspace-table': {
     ts: `// npm install @pallattu/table
-import { PallattuTable } from '@pallattu/table';
+import { Table } from '@pallattu/table';
 
-const table = new PallattuTable(document.getElementById('standalone-workspace-table')!, {
+const table = new Table(document.getElementById('standalone-workspace-table')!, {
   rows,
   rowKey: 'id',
   selectable: true,
@@ -1788,13 +1788,13 @@ const table = new PallattuTable(document.getElementById('standalone-workspace-ta
 
 void table.applyTransactionAsync({ update: [{ id: 'W-101', mrr: 15250 }] });`,
     react: `// npm install @pallattu/table @pallattu/react react react-dom
-import { PallattuTableView } from '@pallattu/react/table';
+import { Table } from '@pallattu/react/table';
 import type { TableColumn } from '@pallattu/table';
 
 export function WorkspacePanelsGrid({ rows, columns }: { rows: Record<string, unknown>[]; columns: TableColumn[] }) {
   return (
     <div style={{ height: 400 }}>
-      <PallattuTableView
+      <Table
         rows={rows}
         rowKey="id"
         selectable
@@ -1813,9 +1813,9 @@ export function WorkspacePanelsGrid({ rows, columns }: { rows: Record<string, un
   },
   'standalone-spanning-table': {
     ts: `// npm install @pallattu/table
-import { PallattuTable } from '@pallattu/table';
+import { Table } from '@pallattu/table';
 
-const table = new PallattuTable(document.getElementById('standalone-spanning-table')!, {
+const table = new Table(document.getElementById('standalone-spanning-table')!, {
   rows,
   rowKey: 'id',
   autoRowHeight: true,
@@ -1833,13 +1833,13 @@ const table = new PallattuTable(document.getElementById('standalone-spanning-tab
   },
 });`,
     react: `// npm install @pallattu/table @pallattu/react react react-dom
-import { PallattuTableView } from '@pallattu/react/table';
+import { Table } from '@pallattu/react/table';
 import type { TableColumn } from '@pallattu/table';
 
 export function SpanningGrid({ rows, columns }: { rows: Record<string, unknown>[]; columns: TableColumn[] }) {
   return (
     <div style={{ height: 320 }}>
-      <PallattuTableView rows={rows} rowKey="id" autoRowHeight detailRowHeight={92} columns={columns} />
+      <Table rows={rows} rowKey="id" autoRowHeight detailRowHeight={92} columns={columns} />
     </div>
   );
 }`,
@@ -1932,7 +1932,7 @@ for await (const row of streamNdjson(apiFetch, '/exports/orders.ndjson')) {
   },
   'standalone-ingest-wizard': {
     ts: `// npm install @pallattu/ingest
-import { PallattuIngest, type IngestSchema } from '@pallattu/ingest';
+import { Ingest, type IngestSchema } from '@pallattu/ingest';
 
 const schema: IngestSchema = {
   fields: [
@@ -1942,7 +1942,7 @@ const schema: IngestSchema = {
   ],
 };
 
-const wizard = new PallattuIngest(document.getElementById('ingest-host')!, {
+const wizard = new Ingest(document.getElementById('ingest-host')!, {
   schema,
   batchSize: 200,
   onCommit: async ({ rows, signal }) => {
@@ -1957,8 +1957,8 @@ const wizard = new PallattuIngest(document.getElementById('ingest-host')!, {
 });`,
     react: `// npm install @pallattu/ingest @pallattu/react react react-dom
 import { useRef } from 'react';
-import { PallattuIngestView } from '@pallattu/react/ingest';
-import type { IngestSchema, PallattuIngest } from '@pallattu/ingest';
+import { Ingest } from '@pallattu/react/ingest';
+import type { IngestSchema, Ingest } from '@pallattu/ingest';
 
 const schema: IngestSchema = {
   fields: [
@@ -1969,9 +1969,9 @@ const schema: IngestSchema = {
 };
 
 export function OrdersImporter() {
-  const ref = useRef<PallattuIngest | null>(null);
+  const ref = useRef<Ingest | null>(null);
   return (
-    <PallattuIngestView
+    <Ingest
       ref={ref}
       schema={schema}
       batchSize={200}
@@ -2007,9 +2007,9 @@ if (validation.invalidCount > 0) {
   },
   'standalone-ingest-wc': {
     ts: `// Declarative HTML + <pallattu-ingest> Web Component
-import { registerPallattuIngestElement } from '@pallattu/ingest';
+import { registerIngestElement } from '@pallattu/ingest';
 
-registerPallattuIngestElement();
+registerIngestElement();
 
 const el = document.querySelector('pallattu-ingest')!;
 el.addEventListener('pi-complete', (ev) => {
@@ -2018,7 +2018,7 @@ el.addEventListener('pi-complete', (ev) => {
   },
   'export-panel-mount': {
     ts: `// npm install @pallattu/export
-import { PallattuExport, createExportDocument } from '@pallattu/export';
+import { Export, createExportDocument } from '@pallattu/export';
 
 const doc = createExportDocument({
   title: 'Quarterly Revenue & Margin Pack',
@@ -2026,7 +2026,7 @@ const doc = createExportDocument({
   sections: [{ title: 'Summary', blocks: [{ type: 'kpiRow', items: [{ label: 'Revenue', value: '$4.2M', delta: '+14%', tone: 'positive' }] }] }],
 });
 
-new PallattuExport(document.getElementById('export-panel-mount')!, {
+new Export(document.getElementById('export-panel-mount')!, {
   document: doc,
   defaultFormat: 'pptx',
   onPrintPreview: (html) => {
@@ -2048,13 +2048,13 @@ const doc = buildExportDocumentFromDeckSnapshot({
 const pptx = exportPptx(doc);`,
   },
   'export-wc-mount': {
-    ts: `import { registerPallattuExportElement } from '@pallattu/export';
+    ts: `import { registerExportElement } from '@pallattu/export';
 
-registerPallattuExportElement();
+registerExportElement();
 // <pallattu-export format="pdf"><script type="application/json">{ ... }</script></pallattu-export>`,
   },
   'standalone-canvas-plot': {
-    ts: `// Compose only scatter + canvas plot interceptor; PallattuChart from '@pallattu/charts' also supported.
+    ts: `// Compose only scatter + canvas plot interceptor; Chart from '@pallattu/charts' also supported.
 import { createChart, scatterChartRenderers } from '@pallattu/charts/scatter';
 import { canvasPlotInterceptor } from '@pallattu/charts/canvas';
 
@@ -2087,9 +2087,9 @@ export function HighDensityPlot({ data }: { data: Record<string, unknown>[] }) {
   },
   'standalone-conditional-format-table': {
     ts: `// npm install @pallattu/table
-import { PallattuTable } from '@pallattu/table';
+import { Table } from '@pallattu/table';
 
-const table = new PallattuTable(document.getElementById('standalone-conditional-format-table')!, {
+const table = new Table(document.getElementById('standalone-conditional-format-table')!, {
   rows,
   rowKey: 'id',
   conditionalFormats: [

@@ -18,17 +18,17 @@ import {
   type FormMessages,
   type FormTextDirection,
   type FormTheme,
-  type PallattuFormOptions,
-  type PallattuFormState,
+  type FormOptions,
+  type FormState,
 } from './ui-types.js';
 import { validateFormAsync, validateFormSync } from './validate.js';
 
 let formInstanceSeq = 1;
 
-export class PallattuForm {
+export class Form {
   private readonly container: HTMLElement;
   private readonly instanceId = `pfm-${formInstanceSeq++}`;
-  private options: PallattuFormOptions;
+  private options: FormOptions;
   private baselineValues: Record<string, unknown>;
   private values: Record<string, unknown>;
   private stepIndex: number;
@@ -46,9 +46,9 @@ export class PallattuForm {
   private readonly onChangeBound: (e: Event) => void;
   private readonly onSubmitBound: (e: Event) => void;
 
-  constructor(container: HTMLElement, options: PallattuFormOptions) {
+  constructor(container: HTMLElement, options: FormOptions) {
     if (typeof document === 'undefined') {
-      throw new Error('PallattuForm requires a browser DOM environment.');
+      throw new Error('Form requires a browser DOM environment.');
     }
     this.container = container;
     this.options = { ...options };
@@ -265,7 +265,7 @@ export class PallattuForm {
     return all.find((f) => f.name === name);
   }
 
-  update(nextOptions: Partial<PallattuFormOptions>): void {
+  update(nextOptions: Partial<FormOptions>): void {
     if (this.destroyed) return;
     const prevSchema = this.options.schema;
     if (
@@ -517,7 +517,7 @@ export class PallattuForm {
     this.update({ dir });
   }
 
-  getState(): PallattuFormState {
+  getState(): FormState {
     const dirtyFields = getDirtyFields(this.baselineValues, this.values);
     return {
       values: cloneFormValue(this.values),
@@ -571,3 +571,6 @@ export class PallattuForm {
     this.container.replaceChildren();
   }
 }
+
+/** @deprecated Use `Form` instead. */
+export { Form as PallattuForm };

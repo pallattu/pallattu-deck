@@ -9,14 +9,14 @@ import {
   type CSSProperties,
   type PropType,
 } from 'vue';
-import { PallattuForm, type PallattuFormOptions } from '@pallattu/forms';
+import { Form as FormController, type FormOptions } from '@pallattu/forms';
 
 /** Vue 3 component wrapping standalone `@pallattu/forms`. */
-export const PallattuFormView = defineComponent({
-  name: 'PallattuFormView',
+export const Form = defineComponent({
+  name: 'Form',
   props: {
     options: {
-      type: Object as PropType<PallattuFormOptions>,
+      type: Object as PropType<FormOptions>,
       required: true,
     },
     className: {
@@ -30,11 +30,11 @@ export const PallattuFormView = defineComponent({
   },
   setup(props, { expose }) {
     const hostRef = ref<HTMLDivElement | null>(null);
-    const instance = shallowRef<PallattuForm | null>(null);
+    const instance = shallowRef<FormController | null>(null);
 
     onMounted(() => {
       if (typeof document === 'undefined' || !hostRef.value) return;
-      instance.value = new PallattuForm(hostRef.value, props.options);
+      instance.value = new FormController(hostRef.value, props.options);
     });
 
     watch(
@@ -51,7 +51,7 @@ export const PallattuFormView = defineComponent({
     });
 
     expose({
-      getInstance: (): PallattuForm | null => instance.value,
+      getInstance: (): FormController | null => instance.value,
     });
 
     return () =>
@@ -62,3 +62,6 @@ export const PallattuFormView = defineComponent({
       });
   },
 });
+
+/** @deprecated Use `Form` instead. */
+export const PallattuFormView = Form;

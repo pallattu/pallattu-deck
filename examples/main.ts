@@ -1,5 +1,5 @@
 import {
-  PallattuChart,
+  Chart,
   createChartTableSyncAdapter,
   createRangeChartAdapter,
   type ChartOptions,
@@ -13,7 +13,7 @@ import {
 } from '@pallattu/charts';
 import { parseCsv } from '@pallattu/data';
 import {
-  PallattuDeck,
+  Deck,
   applyThemeTokensToElement,
   buildChartOptionsFromExplanation,
   buildDeckConfigFromExplanation,
@@ -22,14 +22,14 @@ import {
   createDefaultConfig,
   decodeConfigFromHash,
   encodeConfigToHash,
-  registerPallattuDeckElement,
+  registerDeckElement,
   registerTheme,
   type DashboardTemplateId,
   type DeckOpenAnalysisEvent,
   type DeckThemeTokens,
 } from '@pallattu/deck';
 import { GridInteractionController, type LayoutItem } from '@pallattu/layout';
-import { PallattuTable, mountTableAnalysisControls, matchesColumnFilter, type TableColumn, type TableState } from '@pallattu/table';
+import { Table, mountTableAnalysisControls, matchesColumnFilter, type TableColumn, type TableState } from '@pallattu/table';
 import { DOC_PAGES } from './docs-content.js';
 import { DocsController, initQuickSearch, type SearchEntry } from './docs-ui.js';
 import { attachDemoCodeDrawers } from './demo-code.js';
@@ -141,7 +141,7 @@ import {
 } from './returns-report-fixture.js';
 import { QUARTERLY_WINDOW_ROWS, makeQuarterlyWindowsConfig } from './windows-report-fixture.js';
 
-registerPallattuDeckElement();
+registerDeckElement();
 
 const STORAGE_KEY = 'pallattu-deck-demo-v5';
 
@@ -980,7 +980,7 @@ function handleOpenCarriedAnalysis(event: DeckOpenAnalysisEvent): void {
       explainAnalysisTitle.textContent = `Table View: ${event.explanation.title}`;
     }
     const tableOpts = buildTableOptionsFromExplanation(event.explanation);
-    const tbl = new PallattuTable(explainAnalysisMount, {
+    const tbl = new Table(explainAnalysisMount, {
       rows: tableOpts.rows,
       columns: tableOpts.columns.map((c) => ({ key: c.key, label: c.label })),
       searchable: true,
@@ -993,7 +993,7 @@ function handleOpenCarriedAnalysis(event: DeckOpenAnalysisEvent): void {
       explainAnalysisTitle.textContent = `Chart View: ${event.explanation.title}`;
     }
     const chartOpts = buildChartOptionsFromExplanation(event.explanation);
-    const ch = new PallattuChart(explainAnalysisMount, {
+    const ch = new Chart(explainAnalysisMount, {
       ...chartOpts,
       height: 340,
       dataLabels: 'all',
@@ -1024,7 +1024,7 @@ const WORKSPACE_FLOW_ROWS = [
   { source: 'Pro', target: 'Churned', value: 160 },
 ];
 
-const deck = new PallattuDeck({
+const deck = new Deck({
   config: hashConfig ?? savedJson ?? makeDefaultDemoConfig(),
   enableExplain: true,
   datasets: [
@@ -1377,7 +1377,7 @@ for (const [brandId, modes] of Object.entries(BRAND_PRESETS)) {
 let activeBrand = 'default';
 let isDarkMode = deck.exportConfig().theme?.endsWith('dark') ?? false;
 let appliedRootThemeProps: string[] = [];
-const mountedDemoCharts: PallattuChart[] = [];
+const mountedDemoCharts: Chart[] = [];
 let startHereController: StartHereController | null = null;
 
 function applyActiveDemoTheme(): void {
@@ -1485,9 +1485,9 @@ function initStandaloneCharts(): void {
 
   const syncStatusEl = document.getElementById('explorer-sync-status');
   const explorerTableHost = document.getElementById('standalone-explorer-table');
-  let explorerTable: PallattuTable | null = null;
+  let explorerTable: Table | null = null;
   if (explorerTableHost) {
-    explorerTable = new PallattuTable(explorerTableHost, {
+    explorerTable = new Table(explorerTableHost, {
       rows: explorerData,
       rowKey: 'month',
       searchable: false,
@@ -1501,7 +1501,7 @@ function initStandaloneCharts(): void {
     });
   }
 
-  let explorerChart!: PallattuChart;
+  let explorerChart!: Chart;
   const explorerSync = createChartTableSyncAdapter({
     applyTableFilter(field, value) {
       if (!explorerTable) return;
@@ -1533,7 +1533,7 @@ function initStandaloneCharts(): void {
     },
   });
 
-  explorerChart = new PallattuChart(document.getElementById('standalone-explorer')!, {
+  explorerChart = new Chart(document.getElementById('standalone-explorer')!, {
     type: 'combo',
     xField: 'month',
     yAxis: { title: 'Revenue', valueFormat: 'currency' },
@@ -1580,7 +1580,7 @@ function initStandaloneCharts(): void {
   denseData[3120]!.latency = 195;
   denseData[7450]!.latency = 12;
 
-  const denseChart = new PallattuChart(document.getElementById('standalone-dense')!, {
+  const denseChart = new Chart(document.getElementById('standalone-dense')!, {
     type: 'line',
     xField: 'sample',
     xAxis: { type: 'linear', title: 'Sample Index' },
@@ -1598,7 +1598,7 @@ function initStandaloneCharts(): void {
   mountedDemoCharts.push(explorerChart, denseChart);
 
   // Analytical C4 charts
-  mountedDemoCharts.push(new PallattuChart(document.getElementById('standalone-waterfall')!, {
+  mountedDemoCharts.push(new Chart(document.getElementById('standalone-waterfall')!, {
     type: 'waterfall',
     xField: 'stage',
     yField: 'amount',
@@ -1613,7 +1613,7 @@ function initStandaloneCharts(): void {
     ],
   }));
 
-  mountedDemoCharts.push(new PallattuChart(document.getElementById('standalone-boxplot')!, {
+  mountedDemoCharts.push(new Chart(document.getElementById('standalone-boxplot')!, {
     type: 'boxPlot',
     xField: 'service',
     yField: 'ms',
@@ -1624,7 +1624,7 @@ function initStandaloneCharts(): void {
     ],
   }));
 
-  mountedDemoCharts.push(new PallattuChart(document.getElementById('standalone-heatmap')!, {
+  mountedDemoCharts.push(new Chart(document.getElementById('standalone-heatmap')!, {
     type: 'heatmap',
     xField: 'day',
     yField: 'slot',
@@ -1648,7 +1648,7 @@ function initStandaloneCharts(): void {
     ],
   }));
 
-  mountedDemoCharts.push(new PallattuChart(document.getElementById('standalone-histogram')!, {
+  mountedDemoCharts.push(new Chart(document.getElementById('standalone-histogram')!, {
     type: 'histogram',
     yField: 'ms',
     bins: 8,
@@ -1659,7 +1659,7 @@ function initStandaloneCharts(): void {
   }));
 
   // Core charts (preserving existing IDs for Playwright suite)
-  mountedDemoCharts.push(new PallattuChart(document.getElementById('standalone-stacked')!, {
+  mountedDemoCharts.push(new Chart(document.getElementById('standalone-stacked')!, {
     type: 'stackedBar',
     xField: 'quarter',
     series: [
@@ -1676,7 +1676,7 @@ function initStandaloneCharts(): void {
     ],
   }));
 
-  mountedDemoCharts.push(new PallattuChart(document.getElementById('standalone-horizontal')!, {
+  mountedDemoCharts.push(new Chart(document.getElementById('standalone-horizontal')!, {
     type: 'horizontalBar',
     xField: 'rep',
     yField: 'revenue',
@@ -1716,7 +1716,7 @@ function initStandaloneCharts(): void {
         data: hStackedData,
       };
     };
-    const hStackedChart = new PallattuChart(hStackedHost, buildHStackedOpts());
+    const hStackedChart = new Chart(hStackedHost, buildHStackedOpts());
     mountedDemoCharts.push(hStackedChart);
     hModeSel?.addEventListener('change', () => {
       const nextOpts = buildHStackedOpts();
@@ -1752,12 +1752,12 @@ function initStandaloneCharts(): void {
       ],
       data: divergingData,
     });
-    const divergingChart = new PallattuChart(divergingHost, buildDivergingOpts());
+    const divergingChart = new Chart(divergingHost, buildDivergingOpts());
     mountedDemoCharts.push(divergingChart);
     symChk?.addEventListener('change', () => divergingChart.update(buildDivergingOpts()));
   }
 
-  mountedDemoCharts.push(new PallattuChart(document.getElementById('standalone-scatter')!, {
+  mountedDemoCharts.push(new Chart(document.getElementById('standalone-scatter')!, {
     type: 'scatter',
     xField: 'units',
     yField: 'revenue',
@@ -1766,7 +1766,7 @@ function initStandaloneCharts(): void {
     data: salesRows,
   }));
 
-  mountedDemoCharts.push(new PallattuChart(document.getElementById('standalone-donut')!, {
+  mountedDemoCharts.push(new Chart(document.getElementById('standalone-donut')!, {
     type: 'donut',
     xField: 'category',
     yField: 'revenue',
@@ -1781,7 +1781,7 @@ function initStandaloneCharts(): void {
   const bubbleHost = document.getElementById('standalone-bubble');
   if (bubbleHost) {
     mountedDemoCharts.push(
-      new PallattuChart(bubbleHost, {
+      new Chart(bubbleHost, {
         type: 'bubble',
         xField: 'deals',
         yField: 'revenue',
@@ -1802,7 +1802,7 @@ function initStandaloneCharts(): void {
   const normHost = document.getElementById('standalone-normalized');
   if (normHost) {
     mountedDemoCharts.push(
-      new PallattuChart(normHost, {
+      new Chart(normHost, {
         type: 'normalizedStackedBar',
         xField: 'quarter',
         yAxis: { title: 'Share (%)', valueFormat: 'percent' },
@@ -1898,7 +1898,7 @@ function initStandaloneCharts(): void {
       };
     };
 
-    const stylingChart = new PallattuChart(stylingHost, buildStylingOptions());
+    const stylingChart = new Chart(stylingHost, buildStylingOptions());
     mountedDemoCharts.push(stylingChart);
 
     const refreshStylingChart = () => {
@@ -2012,7 +2012,7 @@ function initStandaloneCharts(): void {
       };
     };
 
-    const multiplesChart = new PallattuChart(multiplesHost, buildMultiplesOptions());
+    const multiplesChart = new Chart(multiplesHost, buildMultiplesOptions());
     mountedDemoCharts.push(multiplesChart);
 
     const refreshMultiples = () => {
@@ -2140,7 +2140,7 @@ function initStandaloneCharts(): void {
       };
     };
 
-    const intervalsChart = new PallattuChart(intervalsHost, buildIntervalsOptions());
+    const intervalsChart = new Chart(intervalsHost, buildIntervalsOptions());
     mountedDemoCharts.push(intervalsChart);
 
     const refreshIntervals = () => {
@@ -2260,7 +2260,7 @@ function initStandaloneCharts(): void {
       };
     };
 
-    const pointSelChart = new PallattuChart(pointSelHost, buildPointSelOptions());
+    const pointSelChart = new Chart(pointSelHost, buildPointSelOptions());
     mountedDemoCharts.push(pointSelChart);
     renderSelectedRecords([], 'clear');
 
@@ -2331,7 +2331,7 @@ function initStandaloneCharts(): void {
       data,
     });
 
-    const incChart = new PallattuChart(incrementalHost, buildIncOptions(initialTelemetry));
+    const incChart = new Chart(incrementalHost, buildIncOptions(initialTelemetry));
     mountedDemoCharts.push(incChart);
 
     const updateIncBadge = (label: string, mode?: string) => {
@@ -2425,8 +2425,8 @@ function initStandaloneCharts(): void {
       document.body.append(offscreenA, offscreenB);
 
       try {
-        const fastChart = new PallattuChart(offscreenA, { ...benchOpts, data: baseData.slice() });
-        const fullChart = new PallattuChart(offscreenB, { ...benchOpts, data: baseData.slice() });
+        const fastChart = new Chart(offscreenA, { ...benchOpts, data: baseData.slice() });
+        const fullChart = new Chart(offscreenB, { ...benchOpts, data: baseData.slice() });
 
         const tFast0 = performance.now();
         let fastHits = 0;
@@ -2601,7 +2601,7 @@ function initStandaloneCharts(): void {
       };
     };
 
-    const funnelChart = new PallattuChart(funnelHost, buildFunnelOptions());
+    const funnelChart = new Chart(funnelHost, buildFunnelOptions());
     mountedDemoCharts.push(funnelChart);
     renderFunnelRecords(null, []);
 
@@ -2697,7 +2697,7 @@ function initStandaloneCharts(): void {
       };
     };
 
-    const treemapChart = new PallattuChart(treemapHost, buildTreemapOptions());
+    const treemapChart = new Chart(treemapHost, buildTreemapOptions());
     mountedDemoCharts.push(treemapChart);
     renderTreemapInspector();
 
@@ -2796,7 +2796,7 @@ function initStandaloneCharts(): void {
       };
     };
 
-    const stackedAreaChart = new PallattuChart(stackedAreaHost, buildStackedAreaOptions());
+    const stackedAreaChart = new Chart(stackedAreaHost, buildStackedAreaOptions());
     mountedDemoCharts.push(stackedAreaChart);
     renderMonthSummary(null);
 
@@ -2913,7 +2913,7 @@ function initStandaloneCharts(): void {
       };
     };
 
-    const bulletChart = new PallattuChart(bulletHost, buildBulletOptions());
+    const bulletChart = new Chart(bulletHost, buildBulletOptions());
     mountedDemoCharts.push(bulletChart);
     renderBulletSummary(null);
 
@@ -2969,7 +2969,7 @@ function initStandaloneCharts(): void {
         if (ganttStatus) ganttStatus.textContent = `Selected: ${String(ev.value)}`;
       },
     });
-    const ganttChart = new PallattuChart(ganttHost, buildGanttOptions());
+    const ganttChart = new Chart(ganttHost, buildGanttOptions());
     mountedDemoCharts.push(ganttChart);
     ganttProgChk?.addEventListener('change', () => ganttChart.update(buildGanttOptions()));
   }
@@ -3001,7 +3001,7 @@ function initStandaloneCharts(): void {
         data: [{ metric: 'SLA Attainment', value: Number.isFinite(val) ? val : 86 }],
       };
     };
-    const gaugeChart = new PallattuChart(gaugeHost, buildGaugeOpts());
+    const gaugeChart = new Chart(gaugeHost, buildGaugeOpts());
     mountedDemoCharts.push(gaugeChart);
     sweepSel?.addEventListener('change', () => gaugeChart.update(buildGaugeOpts()));
     valSel?.addEventListener('change', () => gaugeChart.update(buildGaugeOpts()));
@@ -3033,7 +3033,7 @@ function initStandaloneCharts(): void {
       ],
       data: radarData,
     });
-    const radarChart = new PallattuChart(radarHost, buildRadarOpts());
+    const radarChart = new Chart(radarHost, buildRadarOpts());
     mountedDemoCharts.push(radarChart);
     shapeSel?.addEventListener('change', () => radarChart.update(buildRadarOpts()));
   }
@@ -3064,7 +3064,7 @@ function initStandaloneCharts(): void {
       },
       data: dumbbellData,
     });
-    const dumbbellChart = new PallattuChart(dumbbellHost, buildDumbbellOpts());
+    const dumbbellChart = new Chart(dumbbellHost, buildDumbbellOpts());
     mountedDemoCharts.push(dumbbellChart);
     varSel?.addEventListener('change', () => dumbbellChart.update(buildDumbbellOpts()));
     sortSel?.addEventListener('change', () => dumbbellChart.update(buildDumbbellOpts()));
@@ -3094,7 +3094,7 @@ function initStandaloneCharts(): void {
       },
       data: calData,
     });
-    const calendarChart = new PallattuChart(calendarHost, buildCalendarOpts());
+    const calendarChart = new Chart(calendarHost, buildCalendarOpts());
     mountedDemoCharts.push(calendarChart);
     weekSel?.addEventListener('change', () => calendarChart.update(buildCalendarOpts()));
     scaleSel?.addEventListener('change', () => calendarChart.update(buildCalendarOpts()));
@@ -3126,7 +3126,7 @@ function initStandaloneCharts(): void {
       },
       data: ohlcData,
     });
-    const candleChart = new PallattuChart(candlestickHost, buildCandlestickOpts());
+    const candleChart = new Chart(candlestickHost, buildCandlestickOpts());
     mountedDemoCharts.push(candleChart);
     varSel?.addEventListener('change', () => candleChart.update(buildCandlestickOpts()));
     hollowChk?.addEventListener('change', () => candleChart.update(buildCandlestickOpts()));
@@ -3155,7 +3155,7 @@ function initStandaloneCharts(): void {
       },
       data: sunburstData,
     });
-    const sunburstChart = new PallattuChart(sunburstHost, buildSunburstOpts());
+    const sunburstChart = new Chart(sunburstHost, buildSunburstOpts());
     mountedDemoCharts.push(sunburstChart);
     lblChk?.addEventListener('change', () => sunburstChart.update(buildSunburstOpts()));
   }
@@ -3163,7 +3163,7 @@ function initStandaloneCharts(): void {
   const barHost = document.getElementById('standalone-bar');
   if (barHost) {
     mountedDemoCharts.push(
-      new PallattuChart(barHost, {
+      new Chart(barHost, {
         type: 'bar',
         xField: 'quarter',
         yField: 'revenue',
@@ -3182,7 +3182,7 @@ function initStandaloneCharts(): void {
   const areaHost = document.getElementById('standalone-area');
   if (areaHost) {
     mountedDemoCharts.push(
-      new PallattuChart(areaHost, {
+      new Chart(areaHost, {
         type: 'area',
         xField: 'month',
         yField: 'activeUsers',
@@ -3203,7 +3203,7 @@ function initStandaloneCharts(): void {
   const pieHost = document.getElementById('standalone-pie');
   if (pieHost) {
     mountedDemoCharts.push(
-      new PallattuChart(pieHost, {
+      new Chart(pieHost, {
         type: 'pie',
         xField: 'channel',
         yField: 'revenue',
@@ -3221,7 +3221,7 @@ function initStandaloneCharts(): void {
   const kpiHost = document.getElementById('standalone-kpi');
   if (kpiHost) {
     mountedDemoCharts.push(
-      new PallattuChart(kpiHost, {
+      new Chart(kpiHost, {
         type: 'kpi',
         yField: 'arr',
         valueFormat: 'currency',
@@ -3318,7 +3318,7 @@ function initStandaloneTable(): void {
     exportFilename: 'pallattu-50k-orders.csv',
   });
 
-  const table = new PallattuTable(document.getElementById('standalone-table')!, makeTableOpts());
+  const table = new Table(document.getElementById('standalone-table')!, makeTableOpts());
 
   const refreshTableOpts = () => {
     table.update({ ...makeTableOpts(), rows: table.getRows() });
@@ -3353,7 +3353,7 @@ function initStandaloneTable(): void {
   // Tree Data + Master/Detail showcase
   const treeHost = document.getElementById('standalone-tree-table');
   if (treeHost) {
-    new PallattuTable(treeHost, {
+    new Table(treeHost, {
       rows: [
         { id: 'org', parent: null, name: 'Global Revenue', owner: 'VP Sales', arr: 1420000 },
         { id: 'na', parent: 'org', name: 'North America', owner: 'A. Patel', arr: 840000 },
@@ -3400,7 +3400,7 @@ function initStandaloneTable(): void {
       }
       return row;
     });
-    new PallattuTable(wideHost, {
+    new Table(wideHost, {
       rows: wideRows,
       rowKey: 'id',
       columns: wideCols,
@@ -3420,7 +3420,7 @@ function initStandaloneTable(): void {
       revenue: r.revenue,
       margin: Number(((0.22 + ((idx * 7) % 35) / 100)).toFixed(2)),
     }));
-    new PallattuTable(groupedHost, {
+    new Table(groupedHost, {
       rows: groupedRows,
       rowKey: 'id',
       groupBy: ['region', 'category'],
@@ -3455,7 +3455,7 @@ function initStandaloneTable(): void {
       { key: 'change', label: 'Delta', width: 90, align: 'right', valueFormat: 'percent' },
       { key: 'volume', label: 'Volume', width: 100, align: 'right', valueFormat: 'number' },
     ];
-    const streamTable = new PallattuTable(streamHost, {
+    const streamTable = new Table(streamHost, {
       rows: tickers.map((t) => ({ ...t })),
       rowKey: 'symbol',
       density: currentDensity,
@@ -3669,12 +3669,12 @@ function initStandaloneTable(): void {
       },
     };
 
-    let activeRemoteTable: PallattuTable | null = null;
+    let activeRemoteTable: Table | null = null;
     const bulkActionBtn = document.getElementById('btn-remote-bulk-action');
     const mountRemoteTable = (grouped: boolean) => {
       activeRemoteTable?.destroy();
       remoteHost.innerHTML = '';
-      activeRemoteTable = new PallattuTable(remoteHost, {
+      activeRemoteTable = new Table(remoteHost, {
         rows: [],
         rowKey: 'id',
         selectable: true,
@@ -3725,7 +3725,7 @@ function initStandaloneTable(): void {
     const VIEW_STORAGE_KEY = 'pallattu-custom-table-view-v1';
     let savedViewSnapshot: TableState | null = null;
 
-    const customTable = new PallattuTable(customHost, {
+    const customTable = new Table(customHost, {
       rows: projectRows,
       rowActions: true,
       rowKey: 'id',
@@ -3862,7 +3862,7 @@ function initStandaloneTable(): void {
       }
       return totalRev > 0 ? totalProfit / totalRev : null;
     };
-    const derivedTable = new PallattuTable(derivedHost, {
+    const derivedTable = new Table(derivedHost, {
       rows: derivedRows,
       rowKey: 'id',
       columnFilters: true,
@@ -3932,7 +3932,7 @@ function initStandaloneTable(): void {
       { id: 'pv4', region: 'South', quarter: 'Q1', category: 'Hardware', revenue: 10000, profit: 2000 },
       { id: 'pv5', region: 'South', quarter: 'Q2', category: 'Services', revenue: 20000, profit: 10000 },
     ];
-    const pivotTable = new PallattuTable(pivotHost, {
+    const pivotTable = new Table(pivotHost, {
       rows: pivotRows,
       rowKey: 'id',
       pivotable: true,
@@ -3994,7 +3994,7 @@ function initStandaloneTable(): void {
       };
     });
 
-    const spanningTable = new PallattuTable(spanningHost, {
+    const spanningTable = new Table(spanningHost, {
       rows: spanningRows,
       rowKey: 'id',
       autoRowHeight: true,
@@ -4046,10 +4046,10 @@ function initStandaloneTable(): void {
     const typeSelect = document.getElementById('select-range-chart-type') as HTMLSelectElement | null;
     const modeSelect = document.getElementById('select-range-chart-mode') as HTMLSelectElement | null;
     const statusEl = document.getElementById('range-chart-status');
-    let rangeChart: PallattuChart | null = null;
+    let rangeChart: Chart | null = null;
     let rangeAdapter: RangeChartAdapter | null = null;
 
-    const rangeTable = new PallattuTable(rangeTableHost, {
+    const rangeTable = new Table(rangeTableHost, {
       rows: rangeRows,
       rowKey: 'id',
       editable: true,
@@ -4097,7 +4097,7 @@ function initStandaloneTable(): void {
         overrides: { valueFormat: 'currency' },
         onOptions: (opts) => {
           if (!rangeChart) {
-            rangeChart = new PallattuChart(rangeChartHost, opts);
+            rangeChart = new Chart(rangeChartHost, opts);
             mountedDemoCharts.push(rangeChart);
           } else {
             rangeChart.update(opts);
@@ -5022,7 +5022,7 @@ if (qsDialog && qsInput && qsList) {
       title: 'Import Wizard UI (@pallattu/ingest)',
       subtitle: 'Upload CSV/TSV/XLSX, auto-map columns, fix validation errors inline, export failed CSV, and retry rejections',
       kind: 'Demo',
-      keywords: 'ingest wizard csv xlsx mapping validation batch commit PallattuIngest',
+      keywords: 'ingest wizard csv xlsx mapping validation batch commit Ingest PallattuIngest',
       onSelect: () => activateExamplePage('ingest', 'standalone-ingest-wizard', 'Import Wizard UI'),
     },
     {
@@ -5038,7 +5038,7 @@ if (qsDialog && qsInput && qsList) {
       title: '<pallattu-ingest> Web Component (@pallattu/ingest)',
       subtitle: 'Declarative JSON schema slot, theme/dir attributes, and pi-* custom DOM events',
       kind: 'Demo',
-      keywords: 'pallattu-ingest PallattuIngestElement registerPallattuIngestElement web component',
+      keywords: 'pallattu-ingest IngestElement registerIngestElement web component',
       onSelect: () => activateExamplePage('ingest', 'standalone-ingest-wc', '<pallattu-ingest> Element'),
     },
     {
@@ -5046,7 +5046,7 @@ if (qsDialog && qsInput && qsList) {
       title: 'Interactive Gantt & Resource Timeline (@pallattu/schedule)',
       subtitle: 'Virtualized rows, pointer drag/resize with cascade, CPM critical path, conflicts, and undo/redo',
       kind: 'Demo',
-      keywords: 'schedule gantt timeline PallattuSchedule computeCriticalPath cascadeTaskMove',
+      keywords: 'schedule gantt timeline Schedule PallattuSchedule computeCriticalPath cascadeTaskMove',
       onSelect: () => activateExamplePage('schedule', 'standalone-schedule-view', 'Gantt & Resource Timeline'),
     },
     {
@@ -5054,7 +5054,7 @@ if (qsDialog && qsInput && qsList) {
       title: '<pallattu-schedule> Web Component (@pallattu/schedule)',
       subtitle: 'Declarative schedule attributes, reconnect state restoration, and ps-* custom DOM events',
       kind: 'Demo',
-      keywords: 'pallattu-schedule PallattuScheduleElement registerPallattuScheduleElement web component',
+      keywords: 'pallattu-schedule ScheduleElement registerScheduleElement web component',
       onSelect: () => activateExamplePage('schedule', 'standalone-schedule-wc', '<pallattu-schedule> Element'),
     },
     {
@@ -5062,7 +5062,7 @@ if (qsDialog && qsInput && qsList) {
       title: 'Visual Pipeline & Node Canvas (@pallattu/flow)',
       subtitle: 'Alignment guides, typed port snap, auto-layout, minimap, fullscreen, undo/redo & standalone SVG export',
       kind: 'Demo',
-      keywords: 'flow graph dag PallattuFlow autoLayoutFlowGraph canConnectPorts routeAllFlowEdges fullscreen',
+      keywords: 'flow graph dag Flow PallattuFlow autoLayoutFlowGraph canConnectPorts routeAllFlowEdges fullscreen',
       onSelect: () => activateExamplePage('flow', 'standalone-flow-canvas', 'Visual Pipeline Canvas'),
     },
     {
@@ -5070,7 +5070,7 @@ if (qsDialog && qsInput && qsList) {
       title: 'Visual Flow Editor (@pallattu/flow/editor)',
       subtitle: 'Standalone shape/icon palette, live property inspector, bidirectional DSL sync, undo/redo & SVG export without Deck CSS',
       kind: 'Demo',
-      keywords: 'flow editor PallattuFlowEditor pallattu-flow-editor palette inspector cardinality dsl bidirectional',
+      keywords: 'flow editor FlowEditor PallattuFlowEditor pallattu-flow-editor palette inspector cardinality dsl bidirectional',
       onSelect: () => activateExamplePage('flow', 'standalone-flow-editor', 'Visual Flow Editor'),
     },
     {
@@ -5078,7 +5078,7 @@ if (qsDialog && qsInput && qsList) {
       title: 'ER Schema Visual Editor (@pallattu/flow/editor)',
       subtitle: 'Edit entity fields, types, PK/FK/UK keys, and nullable flags visually with DSL, undo/redo, and SVG sync',
       kind: 'Demo',
-      keywords: 'er visual editor fields primary key foreign key PK FK UK nullable entity schema PallattuFlowEditor',
+      keywords: 'er visual editor fields primary key foreign key PK FK UK nullable entity schema FlowEditor PallattuFlowEditor',
       onSelect: () => activateExamplePage('flow', 'standalone-flow-er-editor', 'ER Schema Visual Editor'),
     },
     {
@@ -5086,7 +5086,7 @@ if (qsDialog && qsInput && qsList) {
       title: 'UML Class Visual Editor (@pallattu/flow/editor)',
       subtitle: 'Add, reorder, and edit UML class attributes and methods visually without writing DSL',
       kind: 'Demo',
-      keywords: 'class visual editor attributes methods visibility static parameters uml PallattuFlowEditor',
+      keywords: 'class visual editor attributes methods visibility static parameters uml FlowEditor PallattuFlowEditor',
       onSelect: () => activateExamplePage('flow', 'standalone-flow-class-editor', 'UML Class Visual Editor'),
     },
     {
@@ -5094,7 +5094,7 @@ if (qsDialog && qsInput && qsList) {
       title: 'Sequence Visual Editor (@pallattu/flow/editor)',
       subtitle: 'Manage sequence participants, kinds, messages, and arrow styles with inline reference validation',
       kind: 'Demo',
-      keywords: 'sequence visual editor participants messages lifelines validation updateSequence PallattuFlowEditor',
+      keywords: 'sequence visual editor participants messages lifelines validation updateSequence FlowEditor PallattuFlowEditor',
       onSelect: () => activateExamplePage('flow', 'standalone-flow-sequence-editor', 'Sequence Visual Editor'),
     },
     {
@@ -5332,9 +5332,9 @@ if (qsDialog && qsInput && qsList) {
     {
       id: 'demo-flow-markdown',
       title: 'Markdown Embedding (@pallattu/flow/markdown)',
-      subtitle: 'Render fenced pallattu-flow DSL and JSON code blocks as static SVGs or interactive PallattuFlow canvases, plus remark and markdown-it plugins',
+      subtitle: 'Render fenced pallattu-flow DSL and JSON code blocks as static SVGs or interactive Flow canvases, plus remark and markdown-it plugins',
       kind: 'Demo',
-      keywords: 'flow markdown pallattu-flow pflow pallattu-flow-json renderFlowBlockToSvg renderFlowBlocks remarkPallattuFlow markdownItPallattuFlow',
+      keywords: 'flow markdown pallattu-flow pflow pallattu-flow-json renderFlowBlockToSvg renderFlowBlocks remarkFlow markdownItFlow',
       onSelect: () => activateExamplePage('flow', 'standalone-flow-markdown', 'Markdown Embedding'),
     },
     {
@@ -5342,7 +5342,7 @@ if (qsDialog && qsInput && qsList) {
       title: '<pallattu-flow> Web Component (@pallattu/flow)',
       subtitle: 'Declarative flow canvas attributes, reconnect state restoration, and pf-* custom DOM events',
       kind: 'Demo',
-      keywords: 'pallattu-flow PallattuFlowElement registerPallattuFlowElement web component',
+      keywords: 'pallattu-flow FlowElement registerFlowElement web component',
       onSelect: () => activateExamplePage('flow', 'standalone-flow-wc', '<pallattu-flow> Element'),
     },
     {
@@ -5350,7 +5350,7 @@ if (qsDialog && qsInput && qsList) {
       title: 'Visual Query & Rule Builder (@pallattu/query)',
       subtitle: 'Nested AND/OR/NOT rules, async pickers, compact chips, parameterized SQL & Table/Data adapters',
       kind: 'Demo',
-      keywords: 'query filter rule builder PallattuQuery compileToSql toTableColumnFilters toDataFilterRules',
+      keywords: 'query filter rule builder Query PallattuQuery compileToSql toTableColumnFilters toDataFilterRules',
       onSelect: () => activateExamplePage('query', 'standalone-query-builder', 'Visual Rule Builder'),
     },
     {
@@ -5358,7 +5358,7 @@ if (qsDialog && qsInput && qsList) {
       title: '<pallattu-query> Web Component (@pallattu/query)',
       subtitle: 'Declarative query builder attributes, reconnect state restoration, and pq-* custom DOM events',
       kind: 'Demo',
-      keywords: 'pallattu-query PallattuQueryElement registerPallattuQueryElement web component',
+      keywords: 'pallattu-query QueryElement registerQueryElement web component',
       onSelect: () => activateExamplePage('query', 'standalone-query-wc', '<pallattu-query> Element'),
     },
     {
@@ -5366,7 +5366,7 @@ if (qsDialog && qsInput && qsList) {
       title: 'Structured Diff & Approval Viewer (@pallattu/diff)',
       subtitle: 'Myers text diff, nested JSON diff, keyed table import deltas, and per-change Accept/Reject approvals',
       kind: 'Demo',
-      keywords: 'diff compare myers approval PallattuDiff diffTable diffJson diffText',
+      keywords: 'diff compare myers approval Diff PallattuDiff diffTable diffJson diffText',
       onSelect: () => activateExamplePage('diff', 'standalone-diff-viewer', 'Import & Diff Viewer'),
     },
     {
@@ -5374,7 +5374,7 @@ if (qsDialog && qsInput && qsList) {
       title: '<pallattu-diff> Web Component (@pallattu/diff)',
       subtitle: 'Declarative diff viewer attributes, reconnect approval state preservation, and pdiff-* custom events',
       kind: 'Demo',
-      keywords: 'pallattu-diff PallattuDiffElement registerPallattuDiffElement web component',
+      keywords: 'pallattu-diff DiffElement registerDiffElement web component',
       onSelect: () => activateExamplePage('diff', 'standalone-diff-wc', '<pallattu-diff> Element'),
     },
     {
@@ -5382,7 +5382,7 @@ if (qsDialog && qsInput && qsList) {
       title: 'Enterprise Forms & Multi-Step Wizard (@pallattu/forms)',
       subtitle: 'Conditional visibility, repeatable field arrays, localized currencies, async validators, and draft autosave',
       kind: 'Demo',
-      keywords: 'forms wizard validation PallattuForm serializeFormDraft validateFormAsync',
+      keywords: 'forms wizard validation Form PallattuForm serializeFormDraft validateFormAsync',
       onSelect: () => activateExamplePage('forms', 'standalone-forms-wizard', 'Enterprise Onboarding Wizard'),
     },
     {
@@ -5390,7 +5390,7 @@ if (qsDialog && qsInput && qsList) {
       title: '<pallattu-form> Web Component (@pallattu/forms)',
       subtitle: 'SSR-safe custom form element preserving values and stepIndex across reconnect with pfm-* events',
       kind: 'Demo',
-      keywords: 'pallattu-form PallattuFormElement registerPallattuFormElement web component',
+      keywords: 'pallattu-form FormElement registerFormElement web component',
       onSelect: () => activateExamplePage('forms', 'standalone-forms-wc', '<pallattu-form> Element'),
     },
     {
@@ -5446,7 +5446,7 @@ if (qsDialog && qsInput && qsList) {
       title: 'Accessible Tabs & <pallattu-tabs> (@pallattu/ui/tabs)',
       subtitle: 'Keyboard ArrowLeft/ArrowRight, Home/End, manual/automatic activation, and hidden="until-found" panels',
       kind: 'Demo',
-      keywords: 'ui tabs PallattuTabs pallattu-tabs renderTabsHtml enhanceTabs',
+      keywords: 'ui tabs Tabs pallattu-tabs renderTabsHtml enhanceTabs',
       onSelect: () => activateExamplePage('ui', 'standalone-ui-tabs', 'Accessible Tabs'),
     },
     {
@@ -5454,7 +5454,7 @@ if (qsDialog && qsInput && qsList) {
       title: 'Native <details> Accordion & <pallattu-accordion> (@pallattu/ui/accordion)',
       subtitle: 'Progressive <details>/<summary> accordion with Expand/Collapse All sync and exclusive mode',
       kind: 'Demo',
-      keywords: 'ui accordion details summary PallattuAccordion pallattu-accordion renderAccordionHtml enhanceAccordion',
+      keywords: 'ui accordion details summary Accordion pallattu-accordion renderAccordionHtml enhanceAccordion',
       onSelect: () => activateExamplePage('ui', 'standalone-ui-accordion', 'Native Accordion'),
     },
     {
@@ -5462,7 +5462,7 @@ if (qsDialog && qsInput && qsList) {
       title: 'Workflow Stepper & <pallattu-stepper> (@pallattu/ui/stepper)',
       subtitle: 'Horizontal and vertical step indicator with aria-current="step" and interactive progress callbacks',
       kind: 'Demo',
-      keywords: 'ui stepper progress PallattuStepper pallattu-stepper renderStepperHtml enhanceStepper',
+      keywords: 'ui stepper progress Stepper pallattu-stepper renderStepperHtml enhanceStepper',
       onSelect: () => activateExamplePage('ui', 'standalone-ui-stepper', 'Workflow Stepper'),
     },
     {
@@ -5470,7 +5470,7 @@ if (qsDialog && qsInput && qsList) {
       title: 'Modal Dialog & Slide-Over Drawer (@pallattu/ui/dialog)',
       subtitle: 'Native top-layer <dialog> modals and drawers with closedby light-dismiss fallback and returnValue reset',
       kind: 'Demo',
-      keywords: 'ui dialog modal drawer PallattuDialog pallattu-dialog renderDialogHtml enhanceDialog',
+      keywords: 'ui dialog modal drawer Dialog pallattu-dialog renderDialogHtml enhanceDialog',
       onSelect: () => activateExamplePage('ui', 'standalone-ui-dialog', 'Modal & Drawer'),
     },
     {
@@ -5478,7 +5478,7 @@ if (qsDialog && qsInput && qsList) {
       title: 'Popover Action Menu & <pallattu-menu> (@pallattu/ui/menu)',
       subtitle: 'commandfor toggle-popover menu with focusgroup keyboard nav, checkboxes, radio groups, and anchor positioning',
       kind: 'Demo',
-      keywords: 'ui menu popover commandfor focusgroup PallattuMenu pallattu-menu renderMenuHtml enhanceMenu',
+      keywords: 'ui menu popover commandfor focusgroup Menu pallattu-menu renderMenuHtml enhanceMenu',
       onSelect: () => activateExamplePage('ui', 'standalone-ui-menu', 'Action Menu'),
     },
     {
@@ -5486,7 +5486,7 @@ if (qsDialog && qsInput && qsList) {
       title: 'Toast Notification Region (@pallattu/ui/toast)',
       subtitle: 'Non-light-dismissing popover="manual" toasts with ariaNotify, timer pause on focus/hover, and undo actions',
       kind: 'Demo',
-      keywords: 'ui toast notification region PallattuToastRegion pallattu-toast renderToastRegionHtml',
+      keywords: 'ui toast notification region ToastRegion pallattu-toast renderToastRegionHtml',
       onSelect: () => activateExamplePage('ui', 'standalone-ui-toast', 'Toast Region'),
     },
     {
@@ -5494,7 +5494,7 @@ if (qsDialog && qsInput && qsList) {
       title: 'Kanban & Status Board (@pallattu/ui/kanban)',
       subtitle: 'WIP-limited columns, drag-and-drop, single-pointer Move controls, keyboard Grab-Move-Drop, and undo/redo history',
       kind: 'Demo',
-      keywords: 'ui kanban board status column wip drag drop keyboard undo PallattuKanban pallattu-kanban renderKanbanHtml',
+      keywords: 'ui kanban board status column wip drag drop keyboard undo Kanban pallattu-kanban renderKanbanHtml',
       onSelect: () => activateExamplePage('ui', 'standalone-ui-kanban', 'Kanban Board'),
     },
     {
@@ -5502,7 +5502,7 @@ if (qsDialog && qsInput && qsList) {
       title: 'Calendar & Agenda View (@pallattu/ui/calendar)',
       subtitle: 'UTC-safe Month, Week, Day, and Agenda views with multi-day spans, keyboard cell navigation, and immutable rescheduling',
       kind: 'Demo',
-      keywords: 'ui calendar month week day agenda schedule PallattuCalendar pallattu-calendar renderCalendarHtml',
+      keywords: 'ui calendar month week day agenda schedule Calendar pallattu-calendar renderCalendarHtml',
       onSelect: () => activateExamplePage('ui', 'standalone-ui-calendar', 'Calendar & Agenda'),
     },
     {
@@ -5510,7 +5510,7 @@ if (qsDialog && qsInput && qsList) {
       title: 'Activity & Audit Timeline (@pallattu/ui/timeline)',
       subtitle: 'Category-filterable, date-grouped timeline feeds with tone markers, metadata badges, and <pallattu-timeline>',
       kind: 'Demo',
-      keywords: 'ui timeline audit activity feed PallattuTimeline pallattu-timeline renderTimelineHtml',
+      keywords: 'ui timeline audit activity feed Timeline pallattu-timeline renderTimelineHtml',
       onSelect: () => activateExamplePage('ui', 'standalone-ui-timeline', 'Activity Timeline'),
     },
     {
@@ -5518,7 +5518,7 @@ if (qsDialog && qsInput && qsList) {
       title: 'Fuzzy Command Palette (@pallattu/ui/command)',
       subtitle: 'Native dialog combobox command palette with fuzzy matching, keyboard navigation, and <pallattu-command>',
       kind: 'Demo',
-      keywords: 'ui command palette fuzzy search shortcut PallattuCommand pallattu-command renderCommandHtml',
+      keywords: 'ui command palette fuzzy search shortcut Command pallattu-command renderCommandHtml',
       onSelect: () => activateExamplePage('ui', 'standalone-ui-command', 'Command Palette'),
     },
     {
@@ -5526,7 +5526,7 @@ if (qsDialog && qsInput && qsList) {
       title: 'Resizable Split-Pane Workbench (@pallattu/ui/split-pane)',
       subtitle: 'Pointer and keyboard resizable split layouts with ARIA separator semantics and persisted ratios',
       kind: 'Demo',
-      keywords: 'ui split pane workbench resize separator PallattuSplitPane pallattu-split-pane renderSplitPaneHtml',
+      keywords: 'ui split pane workbench resize separator SplitPane pallattu-split-pane renderSplitPaneHtml',
       onSelect: () => activateExamplePage('ui', 'standalone-ui-split-pane', 'Split-Pane Workbench'),
     },
     {
@@ -5534,7 +5534,7 @@ if (qsDialog && qsInput && qsList) {
       title: 'Date & Date-Range Picker (@pallattu/ui/date-picker)',
       subtitle: 'UTC-safe single and range date picker with relative presets and keyboard grid navigation',
       kind: 'Demo',
-      keywords: 'ui date picker range presets PallattuDatePicker pallattu-date-picker renderDatePickerHtml',
+      keywords: 'ui date picker range presets DatePicker pallattu-date-picker renderDatePickerHtml',
       onSelect: () => activateExamplePage('ui', 'standalone-ui-date-picker', 'Date Picker'),
     },
     {
@@ -5542,7 +5542,7 @@ if (qsDialog && qsInput && qsList) {
       title: 'Virtualized Combobox & Multi-Select (@pallattu/ui/combobox)',
       subtitle: 'Virtualized 500-item combobox with tag chips, async search, and IME-safe keyboard selection',
       kind: 'Demo',
-      keywords: 'ui combobox multiselect chips virtualized PallattuCombobox pallattu-combobox renderComboboxHtml',
+      keywords: 'ui combobox multiselect chips virtualized Combobox pallattu-combobox renderComboboxHtml',
       onSelect: () => activateExamplePage('ui', 'standalone-ui-combobox', 'Virtualized Combobox'),
     },
     {
@@ -5550,7 +5550,7 @@ if (qsDialog && qsInput && qsList) {
       title: 'Accessible Virtualized Tree Explorer (@pallattu/ui/tree)',
       subtitle: 'WAI-ARIA virtualized TreeView with ArrowRight/ArrowLeft branch navigation and Expand All',
       kind: 'Demo',
-      keywords: 'ui tree explorer treeview virtualized PallattuTree pallattu-tree renderTreeHtml',
+      keywords: 'ui tree explorer treeview virtualized Tree pallattu-tree renderTreeHtml',
       onSelect: () => activateExamplePage('ui', 'standalone-ui-tree', 'Tree Explorer'),
     },
     {
@@ -5580,9 +5580,9 @@ if (qsDialog && qsInput && qsList) {
     {
       id: 'demo-ui-switch',
       title: 'Accessible Toggle Switch (@pallattu/ui/primitives)',
-      subtitle: 'Native checkbox switch control (PallattuSwitch) with helper description and <pallattu-switch>',
+      subtitle: 'Native checkbox switch control (Switch) with helper description and <pallattu-switch>',
       kind: 'Demo',
-      keywords: 'ui switch toggle checkbox PallattuSwitch pallattu-switch renderSwitchHtml',
+      keywords: 'ui switch toggle checkbox Switch pallattu-switch renderSwitchHtml',
       onSelect: () => activateExamplePage('ui', 'standalone-ui-switch', 'Switch'),
     },
     {
@@ -5598,7 +5598,7 @@ if (qsDialog && qsInput && qsList) {
       title: 'Copyable Code Snippet (@pallattu/ui/primitives)',
       subtitle: 'Inline and block monospace snippets with clipboard copy button and status announcement',
       kind: 'Demo',
-      keywords: 'ui code snippet copy pre PallattuCodeSnippet pallattu-code-snippet renderCodeSnippetHtml',
+      keywords: 'ui code snippet copy pre CodeSnippet pallattu-code-snippet renderCodeSnippetHtml',
       onSelect: () => activateExamplePage('ui', 'standalone-ui-code-snippet', 'Code Snippet'),
     },
     {
@@ -5606,7 +5606,7 @@ if (qsDialog && qsInput && qsList) {
       title: 'Anchored Popover (@pallattu/ui/popover)',
       subtitle: 'Viewport-clamped top-layer interactive popover and <pallattu-popover>',
       kind: 'Demo',
-      keywords: 'ui popover anchor top-layer PallattuPopover pallattu-popover',
+      keywords: 'ui popover anchor top-layer Popover pallattu-popover',
       onSelect: () => activateExamplePage('ui', 'standalone-ui-popover', 'Popover'),
     },
     {
@@ -5614,7 +5614,7 @@ if (qsDialog && qsInput && qsList) {
       title: 'Tooltip & Toggletip (@pallattu/ui/popover)',
       subtitle: 'Hover/focus popover="hint" tooltips and click/Enter interactive toggletips',
       kind: 'Demo',
-      keywords: 'ui tooltip toggletip hint PallattuTooltip pallattu-tooltip',
+      keywords: 'ui tooltip toggletip hint Tooltip pallattu-tooltip',
       onSelect: () => activateExamplePage('ui', 'standalone-ui-tooltip', 'Tooltip'),
     },
     {
@@ -5622,7 +5622,7 @@ if (qsDialog && qsInput && qsList) {
       title: 'Segmented Control (@pallattu/ui/segmented)',
       subtitle: 'Single/multi segmented toggle bar with RTL Arrow navigation and <pallattu-segmented>',
       kind: 'Demo',
-      keywords: 'ui segmented control toggle PallattuSegmented pallattu-segmented',
+      keywords: 'ui segmented control toggle Segmented pallattu-segmented',
       onSelect: () => activateExamplePage('ui', 'standalone-ui-segmented', 'Segmented Control'),
     },
     {
@@ -5630,7 +5630,7 @@ if (qsDialog && qsInput && qsList) {
       title: 'Filter Chips (@pallattu/ui/segmented)',
       subtitle: 'Selectable and dismissible filter chip bar with Clear All and <pallattu-chip-group>',
       kind: 'Demo',
-      keywords: 'ui filter chips tags PallattuChipGroup pallattu-chip-group',
+      keywords: 'ui filter chips tags ChipGroup pallattu-chip-group',
       onSelect: () => activateExamplePage('ui', 'standalone-ui-chips', 'Filter Chips'),
     },
     {
@@ -5638,7 +5638,7 @@ if (qsDialog && qsInput && qsList) {
       title: 'Collapsible Breadcrumbs (@pallattu/ui/navigation)',
       subtitle: 'Auto-collapsing semantic breadcrumb trail with overflow expansion and <pallattu-breadcrumbs>',
       kind: 'Demo',
-      keywords: 'ui breadcrumbs trail nav PallattuBreadcrumbs pallattu-breadcrumbs',
+      keywords: 'ui breadcrumbs trail nav Breadcrumbs pallattu-breadcrumbs',
       onSelect: () => activateExamplePage('ui', 'standalone-ui-breadcrumbs', 'Breadcrumbs'),
     },
     {
@@ -5646,7 +5646,7 @@ if (qsDialog && qsInput && qsList) {
       title: 'Accessible Pagination (@pallattu/ui/navigation)',
       subtitle: 'Page-size-aware pagination bar with aria-current="page" and <pallattu-pagination>',
       kind: 'Demo',
-      keywords: 'ui pagination pager pageSize PallattuPagination pallattu-pagination',
+      keywords: 'ui pagination pager pageSize Pagination pallattu-pagination',
       onSelect: () => activateExamplePage('ui', 'standalone-ui-pagination', 'Pagination'),
     },
     {
@@ -5654,7 +5654,7 @@ if (qsDialog && qsInput && qsList) {
       title: 'Single & Dual-Thumb Range Slider (@pallattu/ui/slider)',
       subtitle: 'Synchronized native range inputs for scalar controls and min/max interval selection',
       kind: 'Demo',
-      keywords: 'ui slider range dual thumb PallattuSlider pallattu-slider renderSliderHtml',
+      keywords: 'ui slider range dual thumb Slider pallattu-slider renderSliderHtml',
       onSelect: () => activateExamplePage('ui', 'standalone-ui-slider', 'Range Slider'),
     },
     {
@@ -5662,7 +5662,7 @@ if (qsDialog && qsInput && qsList) {
       title: 'File Upload Dropzone (@pallattu/ui/file-upload)',
       subtitle: 'Drag-and-drop queue with accept/size validation, progress bars, AbortController cancel, and retry',
       kind: 'Demo',
-      keywords: 'ui file upload dropzone drag drop PallattuFileUpload pallattu-file-upload renderFileUploadHtml',
+      keywords: 'ui file upload dropzone drag drop FileUpload pallattu-file-upload renderFileUploadHtml',
       onSelect: () => activateExamplePage('ui', 'standalone-ui-file-upload', 'File Upload Dropzone'),
     },
     {
@@ -5670,7 +5670,7 @@ if (qsDialog && qsInput && qsList) {
       title: 'Responsive App Shell (@pallattu/ui/app-shell)',
       subtitle: 'Skip link, sticky top bar, collapsible desktop rail, collapsible nav groups, and mobile drawer',
       kind: 'Demo',
-      keywords: 'ui app shell sidebar drawer layout PallattuAppShell pallattu-app-shell renderAppShellHtml',
+      keywords: 'ui app shell sidebar drawer layout AppShell pallattu-app-shell renderAppShellHtml',
       onSelect: () => activateExamplePage('ui', 'standalone-ui-app-shell', 'Responsive App Shell'),
     },
     {
@@ -5678,7 +5678,7 @@ if (qsDialog && qsInput && qsList) {
       title: 'Announcement Banner (@pallattu/ui/primitives)',
       subtitle: 'Dismissible top announcement banners with restore action and <pallattu-banner>',
       kind: 'Demo',
-      keywords: 'ui banner alert notice dismiss PallattuBanner pallattu-banner renderBannerHtml',
+      keywords: 'ui banner alert notice dismiss Banner pallattu-banner renderBannerHtml',
       onSelect: () => activateExamplePage('ui', 'standalone-ui-banner', 'Banner'),
     },
     {
@@ -5702,7 +5702,7 @@ if (qsDialog && qsInput && qsList) {
       title: 'Accessible Scroll-Snap Carousel (@pallattu/ui/carousel)',
       subtitle: 'CSS scroll-snap slide track with previous/next controls, 24px markers, and live status announcements',
       kind: 'Demo',
-      keywords: 'ui carousel slides scroll snap PallattuCarousel pallattu-carousel renderCarouselHtml',
+      keywords: 'ui carousel slides scroll snap Carousel pallattu-carousel renderCarouselHtml',
       onSelect: () => activateExamplePage('ui', 'standalone-ui-carousel', 'Accessible Carousel'),
     },
     {
@@ -5710,7 +5710,7 @@ if (qsDialog && qsInput && qsList) {
       title: 'Single-Tab-Stop Keyboard Toolbar (@pallattu/ui/toolbar)',
       subtitle: 'Grouped toggle, exclusive, and action controls with focusgroup and RTL roving-tabindex fallback',
       kind: 'Demo',
-      keywords: 'ui toolbar focusgroup toggle formatting PallattuToolbar pallattu-toolbar renderToolbarHtml',
+      keywords: 'ui toolbar focusgroup toggle formatting Toolbar pallattu-toolbar renderToolbarHtml',
       onSelect: () => activateExamplePage('ui', 'standalone-ui-toolbar', 'Keyboard Toolbar'),
     },
     {
@@ -5718,7 +5718,7 @@ if (qsDialog && qsInput && qsList) {
       title: 'Context Menu with Cursor & Button Triggers (@pallattu/ui/context-menu)',
       subtitle: 'Right-click cursor anchor and visible button sharing a top-layer popover menu',
       kind: 'Demo',
-      keywords: 'ui context menu right click popover PallattuContextMenu pallattu-context-menu renderContextMenuHtml',
+      keywords: 'ui context menu right click popover ContextMenu pallattu-context-menu renderContextMenuHtml',
       onSelect: () => activateExamplePage('ui', 'standalone-ui-context-menu', 'Context Menu'),
     },
     {
@@ -5726,7 +5726,7 @@ if (qsDialog && qsInput && qsList) {
       title: 'Read-Only & Half-Star Rating (@pallattu/ui/rating)',
       subtitle: 'Semantic meter score readout and interactive native range half-star picker',
       kind: 'Demo',
-      keywords: 'ui star rating meter range half star PallattuRating pallattu-rating renderRatingHtml',
+      keywords: 'ui star rating meter range half star Rating pallattu-rating renderRatingHtml',
       onSelect: () => activateExamplePage('ui', 'standalone-ui-rating', 'Star Rating'),
     },
     {
@@ -5734,7 +5734,7 @@ if (qsDialog && qsInput && qsList) {
       title: 'Single-Input SMS OTP Verification (@pallattu/ui/otp)',
       subtitle: 'Native one-time-code autofill field, numeric keypad hint, digit sanitization, and WebOTP lifecycle',
       kind: 'Demo',
-      keywords: 'ui otp sms verification one-time-code PallattuOtpInput pallattu-otp-input renderOtpInputHtml',
+      keywords: 'ui otp sms verification one-time-code OtpInput pallattu-otp-input renderOtpInputHtml',
       onSelect: () => activateExamplePage('ui', 'standalone-ui-otp', 'SMS OTP Input'),
     },
     {
@@ -5742,7 +5742,7 @@ if (qsDialog && qsInput && qsList) {
       title: 'WCAG Contrast Color Swatch Picker (@pallattu/ui/color-picker)',
       subtitle: 'Swatch radiogroup, synced hex input, native picker, and live AA contrast ratio badges',
       kind: 'Demo',
-      keywords: 'ui color picker swatch hex contrast PallattuColorPicker pallattu-color-picker renderColorPickerHtml',
+      keywords: 'ui color picker swatch hex contrast ColorPicker pallattu-color-picker renderColorPickerHtml',
       onSelect: () => activateExamplePage('ui', 'standalone-ui-color-picker', 'Color Swatch Picker'),
     },
     {
@@ -5750,7 +5750,7 @@ if (qsDialog && qsInput && qsList) {
       title: 'Searchable Dual-List Transfer (@pallattu/ui/transfer)',
       subtitle: 'Side-by-side Available/Selected assignment panes with live search filters and batch moves',
       kind: 'Demo',
-      keywords: 'ui transfer dual listbox shuttle PallattuTransfer pallattu-transfer renderTransferHtml',
+      keywords: 'ui transfer dual listbox shuttle Transfer pallattu-transfer renderTransferHtml',
       onSelect: () => activateExamplePage('ui', 'standalone-ui-transfer', 'Dual-List Transfer'),
     },
     {
@@ -5758,7 +5758,7 @@ if (qsDialog && qsInput && qsList) {
       title: 'Accessible Export Panel (@pallattu/export)',
       subtitle: 'Instant .pptx / .pdf downloads, print HTML preview, and cancellable server export jobs',
       kind: 'Demo',
-      keywords: 'export pptx pdf print PallattuExport downloadPptx downloadPdfAsync',
+      keywords: 'export pptx pdf print Export PallattuExport downloadPptx downloadPdfAsync',
       onSelect: () => activateExamplePage('export', 'standalone-export-panel', 'Export Controls UI'),
     },
     {
@@ -5774,7 +5774,7 @@ if (qsDialog && qsInput && qsList) {
       title: '<pallattu-export> Web Component (@pallattu/export)',
       subtitle: 'Declarative ExportDocument slot, format attributes, and pe-export-* DOM events',
       kind: 'Demo',
-      keywords: 'pallattu-export PallattuExportElement registerPallattuExportElement web component',
+      keywords: 'pallattu-export ExportElement registerExportElement web component',
       onSelect: () => activateExamplePage('export', 'standalone-export-wc', '<pallattu-export> Element'),
     },
     {

@@ -18,13 +18,13 @@ export interface UiCommandSelectEvent {
   query: string;
 }
 
-export interface PallattuCommandOptions extends UiCommandSpec {
+export interface CommandOptions extends UiCommandSpec {
   onSelect?: (detail: UiCommandSelectEvent) => void;
   onOpenChange?: (open: boolean) => void;
   onQueryChange?: (query: string) => void;
 }
 
-export interface PallattuCommandElementAttributes {
+export interface CommandElementAttributes {
   theme?: UiTheme;
   dir?: UiDirection;
   open?: boolean | string;
@@ -308,9 +308,9 @@ export function renderCommandHtml(
  * Interactive controller for @pallattu/ui/command providing fuzzy search,
  * native `<dialog>` top-layer focus management, IME-safe Enter, and optional Cmd/Ctrl+K.
  */
-export class PallattuCommand {
+export class Command {
   private container: HTMLElement;
-  private options: PallattuCommandOptions;
+  private options: CommandOptions;
   private baseId: string;
   private query = '';
   private activeIndex = -1;
@@ -340,9 +340,9 @@ export class PallattuCommand {
     }
   };
 
-  constructor(target: HTMLElement | string, options: PallattuCommandOptions) {
+  constructor(target: HTMLElement | string, options: CommandOptions) {
     const el = typeof target === 'string' ? document.querySelector<HTMLElement>(target) : target;
-    if (!el) throw new Error('PallattuCommand target element not found.');
+    if (!el) throw new Error('Command target element not found.');
     this.container = el;
     this.options = { ...options, items: [...options.items] };
     this.baseId = this.options.id ?? `pui-cmd-${Math.random().toString(36).slice(2, 8)}`;
@@ -610,7 +610,7 @@ export class PallattuCommand {
   /**
    * Updates items or options cleanly.
    */
-  public update(next: Partial<PallattuCommandOptions>): void {
+  public update(next: Partial<CommandOptions>): void {
     this.options = {
       ...this.options,
       ...next,
@@ -638,22 +638,22 @@ const SsrSafeHTMLElement: typeof HTMLElement =
   typeof HTMLElement !== 'undefined' ? HTMLElement : (class {} as typeof HTMLElement);
 
 /**
- * Custom Element wrapper `<pallattu-command>` exposing PallattuCommand over attributes or `.options`.
+ * Custom Element wrapper `<pallattu-command>` exposing Command over attributes or `.options`.
  */
-export class PallattuCommandElement extends SsrSafeHTMLElement {
+export class CommandElement extends SsrSafeHTMLElement {
   static get observedAttributes(): string[] {
     return ['theme', 'dir', 'open', 'config'];
   }
 
-  private _options: PallattuCommandOptions = { items: [] };
-  private _controller: PallattuCommand | null = null;
+  private _options: CommandOptions = { items: [] };
+  private _controller: Command | null = null;
   private _preservedOpen = false;
 
-  public get options(): PallattuCommandOptions {
+  public get options(): CommandOptions {
     return this._options;
   }
 
-  public set options(value: PallattuCommandOptions) {
+  public set options(value: CommandOptions) {
     this._options = value;
     this._preservedOpen = false;
     if (this.isConnected) {
@@ -696,7 +696,7 @@ export class PallattuCommandElement extends SsrSafeHTMLElement {
     }
   }
 
-  private readSpecFromAttributes(): PallattuCommandOptions {
+  private readSpecFromAttributes(): CommandOptions {
     const rawConfig = this.getAttribute('config');
     let parsed: UiCommandSpec = { items: [] };
     if (rawConfig) {
@@ -728,7 +728,7 @@ export class PallattuCommandElement extends SsrSafeHTMLElement {
     }
     const spec = this.readSpecFromAttributes();
     this._preservedOpen = false;
-    this._controller = new PallattuCommand(this, {
+    this._controller = new Command(this, {
       ...spec,
       onSelect: (detail) => {
         spec.onSelect?.(detail);
@@ -745,12 +745,23 @@ export class PallattuCommandElement extends SsrSafeHTMLElement {
 /**
  * Registers `<pallattu-command>` once in browsers; safe no-op during SSR.
  */
-export function registerPallattuCommandElement(tagName = 'pallattu-command'): boolean {
+export function registerCommandElement(tagName = 'pallattu-command'): boolean {
   if (typeof customElements === 'undefined' || typeof HTMLElement === 'undefined') {
     return false;
   }
   if (!customElements.get(tagName)) {
-    customElements.define(tagName, PallattuCommandElement);
+    customElements.define(tagName, CommandElement);
   }
   return true;
 }
+
+/** @deprecated Use `Command` instead. */
+export { Command as PallattuCommand };
+/** @deprecated Use `CommandElement` instead. */
+export { CommandElement as PallattuCommandElement };
+/** @deprecated Use `registerCommandElement` instead. */
+export { registerCommandElement as registerPallattuCommandElement };
+/** @deprecated Use `CommandOptions` instead. */
+export type PallattuCommandOptions = CommandOptions;
+/** @deprecated Use `CommandElementAttributes` instead. */
+export type PallattuCommandElementAttributes = CommandElementAttributes;

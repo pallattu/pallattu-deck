@@ -1,13 +1,13 @@
 import { createElement, forwardRef, useEffect, useRef, type CSSProperties } from 'react';
-import { PallattuFlow, type PallattuFlowOptions } from '@pallattu/flow';
+import { Flow as FlowController, type FlowOptions } from '@pallattu/flow';
 import { useInstanceRef } from './ref-utils.js';
 
-export interface PallattuFlowViewProps extends PallattuFlowOptions {
+export interface FlowProps extends FlowOptions {
   className?: string;
   style?: CSSProperties;
 }
 
-function normalizeFlowUpdateOptions(options: PallattuFlowOptions): Partial<PallattuFlowOptions> {
+function normalizeFlowUpdateOptions(options: FlowOptions): Partial<FlowOptions> {
   return {
     ...options,
     sequence: options.sequence,
@@ -28,17 +28,17 @@ function normalizeFlowUpdateOptions(options: PallattuFlowOptions): Partial<Palla
   };
 }
 
-export const PallattuFlowView = forwardRef<PallattuFlow | null, PallattuFlowViewProps>(
-  function PallattuFlowView(props, ref) {
+export const Flow = forwardRef<FlowController | null, FlowProps>(
+  function Flow(props, ref) {
     const { className, style, ...options } = props;
     const hostRef = useRef<HTMLDivElement | null>(null);
-    const instanceRef = useRef<PallattuFlow | null>(null);
+    const instanceRef = useRef<FlowController | null>(null);
 
     useEffect(() => {
       const host = hostRef.current;
       if (!host) return;
       if (!instanceRef.current) {
-        instanceRef.current = new PallattuFlow(host, options);
+        instanceRef.current = new FlowController(host, options);
       } else {
         instanceRef.current.update(normalizeFlowUpdateOptions(options));
       }
@@ -60,3 +60,9 @@ export const PallattuFlowView = forwardRef<PallattuFlow | null, PallattuFlowView
     });
   }
 );
+
+/** @deprecated Use `FlowProps` instead. */
+export type PallattuFlowViewProps = FlowProps;
+
+/** @deprecated Use `Flow` instead. */
+export const PallattuFlowView = Flow;

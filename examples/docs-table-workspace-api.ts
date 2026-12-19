@@ -40,9 +40,9 @@ export const TABLE_WORKSPACE_API_PAGE: DocPage = {
         {
           label: 'TypeScript',
           language: 'ts',
-          content: `import { PallattuTable } from '@pallattu/table';
+          content: `import { Table } from '@pallattu/table';
 
-const table = new PallattuTable(document.getElementById('workspace')!, {
+const table = new Table(document.getElementById('workspace')!, {
   rows,
   rowKey: 'id',
   selectable: true,
@@ -64,13 +64,13 @@ const table = new PallattuTable(document.getElementById('workspace')!, {
         {
           label: 'React',
           language: 'tsx',
-          content: `import { PallattuTableView } from '@pallattu/react/table';
+          content: `import { Table } from '@pallattu/react/table';
 import type { TableColumn } from '@pallattu/table';
 
 export function WorkspaceGrid({ rows, columns }: { rows: Record<string, unknown>[]; columns: TableColumn[] }) {
   return (
     <div style={{ height: 420 }}>
-      <PallattuTableView
+      <Table
         rows={rows}
         rowKey="id"
         selectable
@@ -158,7 +158,7 @@ table.flashCells([{ rowKey: 'W-101', columnKey: 'mrr', direction: 'up' }], 900);
       id: 'workspace-state-sync',
       heading: 'Multi-View & Cross-Tab State Sync',
       paragraphs: [
-        'Connect multiple PallattuTable instances across split panes or browser tabs using createTableStateSync(). Sync scoped sorts, filters, search, column layout, selection, grouping, pivot, or calculatedColumns via createMemoryTableSyncHub() or createBroadcastChannelTableTransport().',
+        'Connect multiple Table instances across split panes or browser tabs using createTableStateSync(). Sync scoped sorts, filters, search, column layout, selection, grouping, pivot, or calculatedColumns via createMemoryTableSyncHub() or createBroadcastChannelTableTransport().',
       ],
       apiRows: [
         { name: 'createTableStateSync(table, options)', type: 'TableStateSyncController', description: 'Bidirectionally synchronizes scoped TableState changes with loop prevention, optional debounceMs, and conflictPolicy ("last-write-wins" | "ignore-remote-when-dirty").' },

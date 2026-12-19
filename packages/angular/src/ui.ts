@@ -12,98 +12,98 @@ import {
   type OnDestroy,
 } from '@angular/core';
 import {
-  PallattuAccordion,
-  PallattuAppShell,
-  PallattuAvatar,
-  PallattuAvatarGroup,
-  PallattuBadge,
-  PallattuBanner,
-  PallattuBreadcrumbs,
-  PallattuCalendar,
-  PallattuCallout,
-  PallattuCard,
-  PallattuCardGrid,
-  PallattuCarousel,
-  PallattuChipGroup,
-  PallattuCodeSnippet,
-  PallattuColorPicker,
-  PallattuCombobox,
-  PallattuCommand,
-  PallattuContextMenu,
-  PallattuDatePicker,
-  PallattuDescriptionList,
-  PallattuDialog,
-  PallattuDivider,
-  PallattuEmptyState,
-  PallattuFileUpload,
-  PallattuKanban,
-  PallattuKbd,
-  PallattuMenu,
-  PallattuOtpInput,
-  PallattuPagination,
-  PallattuPopover,
-  PallattuProgress,
-  PallattuRating,
-  PallattuSegmented,
-  PallattuSkeleton,
-  PallattuSlider,
-  PallattuSplitPane,
-  PallattuStatStrip,
-  PallattuStepper,
-  PallattuSwitch,
-  PallattuTabs,
-  PallattuTimeline,
-  PallattuToastRegion,
-  PallattuToolbar,
-  PallattuTooltip,
-  PallattuTransfer,
-  PallattuTree,
-  type PallattuAccordionOptions,
-  type PallattuAppShellOptions,
-  type PallattuAvatarGroupOptions,
-  type PallattuAvatarOptions,
-  type PallattuBadgeOptions,
-  type PallattuBannerOptions,
-  type PallattuBreadcrumbsOptions,
-  type PallattuCalendarOptions,
-  type PallattuCalloutOptions,
-  type PallattuCardGridOptions,
-  type PallattuCardOptions,
-  type PallattuCarouselOptions,
-  type PallattuChipGroupOptions,
-  type PallattuCodeSnippetOptions,
-  type PallattuColorPickerOptions,
-  type PallattuComboboxOptions,
-  type PallattuCommandOptions,
-  type PallattuContextMenuOptions,
-  type PallattuDatePickerOptions,
-  type PallattuDescriptionListOptions,
-  type PallattuDialogOptions,
-  type PallattuDividerOptions,
-  type PallattuEmptyStateOptions,
-  type PallattuFileUploadOptions,
-  type PallattuKanbanOptions,
-  type PallattuKbdOptions,
-  type PallattuMenuOptions,
-  type PallattuOtpInputOptions,
-  type PallattuPaginationOptions,
-  type PallattuPopoverOptions,
-  type PallattuProgressOptions,
-  type PallattuRatingOptions,
-  type PallattuSegmentedOptions,
-  type PallattuSkeletonOptions,
-  type PallattuSliderOptions,
-  type PallattuSplitPaneOptions,
-  type PallattuStatStripOptions,
-  type PallattuStepperOptions,
-  type PallattuSwitchOptions,
-  type PallattuTabsOptions,
-  type PallattuTimelineOptions,
-  type PallattuToastRegionOptions,
-  type PallattuToolbarOptions,
-  type PallattuTooltipOptions,
-  type PallattuTransferOptions,
-  type PallattuTreeOptions,
+  Accordion,
+  AppShell,
+  Avatar,
+  AvatarGroup,
+  Badge,
+  Banner,
+  Breadcrumbs,
+  Calendar,
+  Callout,
+  Card,
+  CardGrid,
+  Carousel,
+  ChipGroup,
+  CodeSnippet,
+  ColorPicker,
+  Combobox,
+  Command,
+  ContextMenu,
+  DatePicker,
+  DescriptionList,
+  Dialog,
+  Divider,
+  EmptyState,
+  FileUpload,
+  Kanban,
+  Kbd,
+  Menu,
+  OtpInput,
+  Pagination,
+  Popover,
+  Progress,
+  Rating,
+  Segmented,
+  Skeleton,
+  Slider,
+  SplitPane,
+  StatStrip,
+  Stepper,
+  Switch,
+  Tabs,
+  Timeline,
+  ToastRegion,
+  Toolbar,
+  Tooltip,
+  Transfer,
+  Tree,
+  type AccordionOptions,
+  type AppShellOptions,
+  type AvatarGroupOptions,
+  type AvatarOptions,
+  type BadgeOptions,
+  type BannerOptions,
+  type BreadcrumbsOptions,
+  type CalendarOptions,
+  type CalloutOptions,
+  type CardGridOptions,
+  type CardOptions,
+  type CarouselOptions,
+  type ChipGroupOptions,
+  type CodeSnippetOptions,
+  type ColorPickerOptions,
+  type ComboboxOptions,
+  type CommandOptions,
+  type ContextMenuOptions,
+  type DatePickerOptions,
+  type DescriptionListOptions,
+  type DialogOptions,
+  type DividerOptions,
+  type EmptyStateOptions,
+  type FileUploadOptions,
+  type KanbanOptions,
+  type KbdOptions,
+  type MenuOptions,
+  type OtpInputOptions,
+  type PaginationOptions,
+  type PopoverOptions,
+  type ProgressOptions,
+  type RatingOptions,
+  type SegmentedOptions,
+  type SkeletonOptions,
+  type SliderOptions,
+  type SplitPaneOptions,
+  type StatStripOptions,
+  type StepperOptions,
+  type SwitchOptions,
+  type TabsOptions,
+  type TimelineOptions,
+  type ToastRegionOptions,
+  type ToolbarOptions,
+  type TooltipOptions,
+  type TransferOptions,
+  type TreeOptions,
 } from '@pallattu/ui';
 
 export interface UiLifecycleController<TOptions> {
@@ -112,7 +112,7 @@ export interface UiLifecycleController<TOptions> {
 }
 
 @Directive()
-export abstract class BasePallattuUiComponent<
+export abstract class BaseUiComponent<
   TInstance extends UiLifecycleController<TOptions>,
   TOptions extends object,
 > implements AfterViewInit, OnChanges, OnDestroy {
@@ -169,277 +169,372 @@ export abstract class BasePallattuUiComponent<
 }
 
 @Component({ selector: 'pallattu-tabs-view', standalone: true, changeDetection: ChangeDetectionStrategy.OnPush, template: '<div #host style="width:100%"></div>' })
-export class PallattuTabsComponent extends BasePallattuUiComponent<PallattuTabs, PallattuTabsOptions> {
+export class TabsComponent extends BaseUiComponent<Tabs, TabsOptions> {
   constructor(@Optional() ngZone?: NgZone) { super(ngZone); }
-  protected createController(host: HTMLElement, options: PallattuTabsOptions): PallattuTabs { return new PallattuTabs(host, options); }
+  protected createController(host: HTMLElement, options: TabsOptions): Tabs { return new Tabs(host, options); }
 }
 
 @Component({ selector: 'pallattu-accordion-view', standalone: true, changeDetection: ChangeDetectionStrategy.OnPush, template: '<div #host style="width:100%"></div>' })
-export class PallattuAccordionComponent extends BasePallattuUiComponent<PallattuAccordion, PallattuAccordionOptions> {
+export class AccordionComponent extends BaseUiComponent<Accordion, AccordionOptions> {
   constructor(@Optional() ngZone?: NgZone) { super(ngZone); }
-  protected createController(host: HTMLElement, options: PallattuAccordionOptions): PallattuAccordion { return new PallattuAccordion(host, options); }
+  protected createController(host: HTMLElement, options: AccordionOptions): Accordion { return new Accordion(host, options); }
 }
 
 @Component({ selector: 'pallattu-stepper-view', standalone: true, changeDetection: ChangeDetectionStrategy.OnPush, template: '<div #host style="width:100%"></div>' })
-export class PallattuStepperComponent extends BasePallattuUiComponent<PallattuStepper, PallattuStepperOptions> {
+export class StepperComponent extends BaseUiComponent<Stepper, StepperOptions> {
   constructor(@Optional() ngZone?: NgZone) { super(ngZone); }
-  protected createController(host: HTMLElement, options: PallattuStepperOptions): PallattuStepper { return new PallattuStepper(host, options); }
+  protected createController(host: HTMLElement, options: StepperOptions): Stepper { return new Stepper(host, options); }
 }
 
 @Component({ selector: 'pallattu-dialog-view', standalone: true, changeDetection: ChangeDetectionStrategy.OnPush, template: '<div #host style="width:100%"></div>' })
-export class PallattuDialogComponent extends BasePallattuUiComponent<PallattuDialog, PallattuDialogOptions> {
+export class DialogComponent extends BaseUiComponent<Dialog, DialogOptions> {
   constructor(@Optional() ngZone?: NgZone) { super(ngZone); }
-  protected createController(host: HTMLElement, options: PallattuDialogOptions): PallattuDialog { return new PallattuDialog(host, options); }
+  protected createController(host: HTMLElement, options: DialogOptions): Dialog { return new Dialog(host, options); }
 }
 
 @Component({ selector: 'pallattu-menu-view', standalone: true, changeDetection: ChangeDetectionStrategy.OnPush, template: '<div #host style="width:100%"></div>' })
-export class PallattuMenuComponent extends BasePallattuUiComponent<PallattuMenu, PallattuMenuOptions> {
+export class MenuComponent extends BaseUiComponent<Menu, MenuOptions> {
   constructor(@Optional() ngZone?: NgZone) { super(ngZone); }
-  protected createController(host: HTMLElement, options: PallattuMenuOptions): PallattuMenu { return new PallattuMenu(host, options); }
+  protected createController(host: HTMLElement, options: MenuOptions): Menu { return new Menu(host, options); }
 }
 
 @Component({ selector: 'pallattu-toast-view', standalone: true, changeDetection: ChangeDetectionStrategy.OnPush, template: '<div #host style="width:100%"></div>' })
-export class PallattuToastComponent extends BasePallattuUiComponent<PallattuToastRegion, PallattuToastRegionOptions> {
+export class ToastComponent extends BaseUiComponent<ToastRegion, ToastRegionOptions> {
   constructor(@Optional() ngZone?: NgZone) { super(ngZone); }
-  protected createController(host: HTMLElement, options: PallattuToastRegionOptions): PallattuToastRegion { return new PallattuToastRegion(host, options); }
+  protected createController(host: HTMLElement, options: ToastRegionOptions): ToastRegion { return new ToastRegion(host, options); }
 }
 
 @Component({ selector: 'pallattu-kanban-view', standalone: true, changeDetection: ChangeDetectionStrategy.OnPush, template: '<div #host style="width:100%"></div>' })
-export class PallattuKanbanComponent extends BasePallattuUiComponent<PallattuKanban, PallattuKanbanOptions> {
+export class KanbanComponent extends BaseUiComponent<Kanban, KanbanOptions> {
   constructor(@Optional() ngZone?: NgZone) { super(ngZone); }
-  protected createController(host: HTMLElement, options: PallattuKanbanOptions): PallattuKanban { return new PallattuKanban(host, options); }
+  protected createController(host: HTMLElement, options: KanbanOptions): Kanban { return new Kanban(host, options); }
 }
 
 @Component({ selector: 'pallattu-calendar-view', standalone: true, changeDetection: ChangeDetectionStrategy.OnPush, template: '<div #host style="width:100%"></div>' })
-export class PallattuCalendarComponent extends BasePallattuUiComponent<PallattuCalendar, PallattuCalendarOptions> {
+export class CalendarComponent extends BaseUiComponent<Calendar, CalendarOptions> {
   constructor(@Optional() ngZone?: NgZone) { super(ngZone); }
-  protected createController(host: HTMLElement, options: PallattuCalendarOptions): PallattuCalendar { return new PallattuCalendar(host, options); }
+  protected createController(host: HTMLElement, options: CalendarOptions): Calendar { return new Calendar(host, options); }
 }
 
 @Component({ selector: 'pallattu-timeline-view', standalone: true, changeDetection: ChangeDetectionStrategy.OnPush, template: '<div #host style="width:100%"></div>' })
-export class PallattuTimelineComponent extends BasePallattuUiComponent<PallattuTimeline, PallattuTimelineOptions> {
+export class TimelineComponent extends BaseUiComponent<Timeline, TimelineOptions> {
   constructor(@Optional() ngZone?: NgZone) { super(ngZone); }
-  protected createController(host: HTMLElement, options: PallattuTimelineOptions): PallattuTimeline { return new PallattuTimeline(host, options); }
+  protected createController(host: HTMLElement, options: TimelineOptions): Timeline { return new Timeline(host, options); }
 }
 
 @Component({ selector: 'pallattu-command-view', standalone: true, changeDetection: ChangeDetectionStrategy.OnPush, template: '<div #host style="width:100%"></div>' })
-export class PallattuCommandComponent extends BasePallattuUiComponent<PallattuCommand, PallattuCommandOptions> {
+export class CommandComponent extends BaseUiComponent<Command, CommandOptions> {
   constructor(@Optional() ngZone?: NgZone) { super(ngZone); }
-  protected createController(host: HTMLElement, options: PallattuCommandOptions): PallattuCommand { return new PallattuCommand(host, options); }
+  protected createController(host: HTMLElement, options: CommandOptions): Command { return new Command(host, options); }
 }
 
 @Component({ selector: 'pallattu-split-pane-view', standalone: true, changeDetection: ChangeDetectionStrategy.OnPush, template: '<div #host style="width:100%"></div>' })
-export class PallattuSplitPaneComponent extends BasePallattuUiComponent<PallattuSplitPane, PallattuSplitPaneOptions> {
+export class SplitPaneComponent extends BaseUiComponent<SplitPane, SplitPaneOptions> {
   constructor(@Optional() ngZone?: NgZone) { super(ngZone); }
-  protected createController(host: HTMLElement, options: PallattuSplitPaneOptions): PallattuSplitPane { return new PallattuSplitPane(host, options); }
+  protected createController(host: HTMLElement, options: SplitPaneOptions): SplitPane { return new SplitPane(host, options); }
 }
 
 @Component({ selector: 'pallattu-date-picker-view', standalone: true, changeDetection: ChangeDetectionStrategy.OnPush, template: '<div #host style="width:100%"></div>' })
-export class PallattuDatePickerComponent extends BasePallattuUiComponent<PallattuDatePicker, PallattuDatePickerOptions> {
+export class DatePickerComponent extends BaseUiComponent<DatePicker, DatePickerOptions> {
   constructor(@Optional() ngZone?: NgZone) { super(ngZone); }
-  protected createController(host: HTMLElement, options: PallattuDatePickerOptions): PallattuDatePicker { return new PallattuDatePicker(host, options); }
+  protected createController(host: HTMLElement, options: DatePickerOptions): DatePicker { return new DatePicker(host, options); }
 }
 
 @Component({ selector: 'pallattu-combobox-view', standalone: true, changeDetection: ChangeDetectionStrategy.OnPush, template: '<div #host style="width:100%"></div>' })
-export class PallattuComboboxComponent extends BasePallattuUiComponent<PallattuCombobox, PallattuComboboxOptions> {
+export class ComboboxComponent extends BaseUiComponent<Combobox, ComboboxOptions> {
   constructor(@Optional() ngZone?: NgZone) { super(ngZone); }
-  protected createController(host: HTMLElement, options: PallattuComboboxOptions): PallattuCombobox { return new PallattuCombobox(host, options); }
+  protected createController(host: HTMLElement, options: ComboboxOptions): Combobox { return new Combobox(host, options); }
 }
 
 @Component({ selector: 'pallattu-tree-view', standalone: true, changeDetection: ChangeDetectionStrategy.OnPush, template: '<div #host style="width:100%"></div>' })
-export class PallattuTreeComponent extends BasePallattuUiComponent<PallattuTree, PallattuTreeOptions> {
+export class TreeComponent extends BaseUiComponent<Tree, TreeOptions> {
   constructor(@Optional() ngZone?: NgZone) { super(ngZone); }
-  protected createController(host: HTMLElement, options: PallattuTreeOptions): PallattuTree { return new PallattuTree(host, options); }
+  protected createController(host: HTMLElement, options: TreeOptions): Tree { return new Tree(host, options); }
 }
 
 @Component({ selector: 'pallattu-switch-view', standalone: true, changeDetection: ChangeDetectionStrategy.OnPush, template: '<div #host style="width:100%"></div>' })
-export class PallattuSwitchComponent extends BasePallattuUiComponent<PallattuSwitch, PallattuSwitchOptions> {
+export class SwitchComponent extends BaseUiComponent<Switch, SwitchOptions> {
   constructor(@Optional() ngZone?: NgZone) { super(ngZone); }
-  protected createController(host: HTMLElement, options: PallattuSwitchOptions): PallattuSwitch { return new PallattuSwitch(host, options); }
+  protected createController(host: HTMLElement, options: SwitchOptions): Switch { return new Switch(host, options); }
 }
 
 @Component({ selector: 'pallattu-code-snippet-view', standalone: true, changeDetection: ChangeDetectionStrategy.OnPush, template: '<div #host style="width:100%"></div>' })
-export class PallattuCodeSnippetComponent extends BasePallattuUiComponent<PallattuCodeSnippet, PallattuCodeSnippetOptions> {
+export class CodeSnippetComponent extends BaseUiComponent<CodeSnippet, CodeSnippetOptions> {
   constructor(@Optional() ngZone?: NgZone) { super(ngZone); }
-  protected createController(host: HTMLElement, options: PallattuCodeSnippetOptions): PallattuCodeSnippet { return new PallattuCodeSnippet(host, options); }
+  protected createController(host: HTMLElement, options: CodeSnippetOptions): CodeSnippet { return new CodeSnippet(host, options); }
 }
 
 @Component({ selector: 'pallattu-popover-view', standalone: true, changeDetection: ChangeDetectionStrategy.OnPush, template: '<div #host style="width:100%"></div>' })
-export class PallattuPopoverComponent extends BasePallattuUiComponent<PallattuPopover, PallattuPopoverOptions> {
+export class PopoverComponent extends BaseUiComponent<Popover, PopoverOptions> {
   constructor(@Optional() ngZone?: NgZone) { super(ngZone); }
-  protected createController(host: HTMLElement, options: PallattuPopoverOptions): PallattuPopover { return new PallattuPopover(host, options); }
+  protected createController(host: HTMLElement, options: PopoverOptions): Popover { return new Popover(host, options); }
 }
 
 @Component({ selector: 'pallattu-tooltip-view', standalone: true, changeDetection: ChangeDetectionStrategy.OnPush, template: '<div #host style="width:100%"></div>' })
-export class PallattuTooltipComponent extends BasePallattuUiComponent<PallattuTooltip, PallattuTooltipOptions> {
+export class TooltipComponent extends BaseUiComponent<Tooltip, TooltipOptions> {
   constructor(@Optional() ngZone?: NgZone) { super(ngZone); }
-  protected createController(host: HTMLElement, options: PallattuTooltipOptions): PallattuTooltip { return new PallattuTooltip(host, options); }
+  protected createController(host: HTMLElement, options: TooltipOptions): Tooltip { return new Tooltip(host, options); }
 }
 
 @Component({ selector: 'pallattu-segmented-view', standalone: true, changeDetection: ChangeDetectionStrategy.OnPush, template: '<div #host style="width:100%"></div>' })
-export class PallattuSegmentedComponent extends BasePallattuUiComponent<PallattuSegmented, PallattuSegmentedOptions> {
+export class SegmentedComponent extends BaseUiComponent<Segmented, SegmentedOptions> {
   constructor(@Optional() ngZone?: NgZone) { super(ngZone); }
-  protected createController(host: HTMLElement, options: PallattuSegmentedOptions): PallattuSegmented { return new PallattuSegmented(host, options); }
+  protected createController(host: HTMLElement, options: SegmentedOptions): Segmented { return new Segmented(host, options); }
 }
 
 @Component({ selector: 'pallattu-chip-group-view', standalone: true, changeDetection: ChangeDetectionStrategy.OnPush, template: '<div #host style="width:100%"></div>' })
-export class PallattuChipGroupComponent extends BasePallattuUiComponent<PallattuChipGroup, PallattuChipGroupOptions> {
+export class ChipGroupComponent extends BaseUiComponent<ChipGroup, ChipGroupOptions> {
   constructor(@Optional() ngZone?: NgZone) { super(ngZone); }
-  protected createController(host: HTMLElement, options: PallattuChipGroupOptions): PallattuChipGroup { return new PallattuChipGroup(host, options); }
+  protected createController(host: HTMLElement, options: ChipGroupOptions): ChipGroup { return new ChipGroup(host, options); }
 }
 
 @Component({ selector: 'pallattu-breadcrumbs-view', standalone: true, changeDetection: ChangeDetectionStrategy.OnPush, template: '<div #host style="width:100%"></div>' })
-export class PallattuBreadcrumbsComponent extends BasePallattuUiComponent<PallattuBreadcrumbs, PallattuBreadcrumbsOptions> {
+export class BreadcrumbsComponent extends BaseUiComponent<Breadcrumbs, BreadcrumbsOptions> {
   constructor(@Optional() ngZone?: NgZone) { super(ngZone); }
-  protected createController(host: HTMLElement, options: PallattuBreadcrumbsOptions): PallattuBreadcrumbs { return new PallattuBreadcrumbs(host, options); }
+  protected createController(host: HTMLElement, options: BreadcrumbsOptions): Breadcrumbs { return new Breadcrumbs(host, options); }
 }
 
 @Component({ selector: 'pallattu-pagination-view', standalone: true, changeDetection: ChangeDetectionStrategy.OnPush, template: '<div #host style="width:100%"></div>' })
-export class PallattuPaginationComponent extends BasePallattuUiComponent<PallattuPagination, PallattuPaginationOptions> {
+export class PaginationComponent extends BaseUiComponent<Pagination, PaginationOptions> {
   constructor(@Optional() ngZone?: NgZone) { super(ngZone); }
-  protected createController(host: HTMLElement, options: PallattuPaginationOptions): PallattuPagination { return new PallattuPagination(host, options); }
+  protected createController(host: HTMLElement, options: PaginationOptions): Pagination { return new Pagination(host, options); }
 }
 
 @Component({ selector: 'pallattu-slider-view', standalone: true, changeDetection: ChangeDetectionStrategy.OnPush, template: '<div #host style="width:100%"></div>' })
-export class PallattuSliderComponent extends BasePallattuUiComponent<PallattuSlider, PallattuSliderOptions> {
+export class SliderComponent extends BaseUiComponent<Slider, SliderOptions> {
   constructor(@Optional() ngZone?: NgZone) { super(ngZone); }
-  protected createController(host: HTMLElement, options: PallattuSliderOptions): PallattuSlider { return new PallattuSlider(host, options); }
+  protected createController(host: HTMLElement, options: SliderOptions): Slider { return new Slider(host, options); }
 }
 
 @Component({ selector: 'pallattu-file-upload-view', standalone: true, changeDetection: ChangeDetectionStrategy.OnPush, template: '<div #host style="width:100%"></div>' })
-export class PallattuFileUploadComponent extends BasePallattuUiComponent<PallattuFileUpload, PallattuFileUploadOptions> {
+export class FileUploadComponent extends BaseUiComponent<FileUpload, FileUploadOptions> {
   constructor(@Optional() ngZone?: NgZone) { super(ngZone); }
-  protected createController(host: HTMLElement, options: PallattuFileUploadOptions): PallattuFileUpload { return new PallattuFileUpload(host, options); }
+  protected createController(host: HTMLElement, options: FileUploadOptions): FileUpload { return new FileUpload(host, options); }
 }
 
 @Component({ selector: 'pallattu-app-shell-view', standalone: true, changeDetection: ChangeDetectionStrategy.OnPush, template: '<div #host style="width:100%"></div>' })
-export class PallattuAppShellComponent extends BasePallattuUiComponent<PallattuAppShell, PallattuAppShellOptions> {
+export class AppShellComponent extends BaseUiComponent<AppShell, AppShellOptions> {
   constructor(@Optional() ngZone?: NgZone) { super(ngZone); }
-  protected createController(host: HTMLElement, options: PallattuAppShellOptions): PallattuAppShell { return new PallattuAppShell(host, options); }
+  protected createController(host: HTMLElement, options: AppShellOptions): AppShell { return new AppShell(host, options); }
 }
 
 @Component({ selector: 'pallattu-banner-view', standalone: true, changeDetection: ChangeDetectionStrategy.OnPush, template: '<div #host style="width:100%"></div>' })
-export class PallattuBannerComponent extends BasePallattuUiComponent<PallattuBanner, PallattuBannerOptions> {
+export class BannerComponent extends BaseUiComponent<Banner, BannerOptions> {
   constructor(@Optional() ngZone?: NgZone) { super(ngZone); }
-  protected createController(host: HTMLElement, options: PallattuBannerOptions): PallattuBanner { return new PallattuBanner(host, options); }
+  protected createController(host: HTMLElement, options: BannerOptions): Banner { return new Banner(host, options); }
 }
 
 @Component({ selector: 'pallattu-carousel-view', standalone: true, changeDetection: ChangeDetectionStrategy.OnPush, template: '<div #host style="width:100%"></div>' })
-export class PallattuCarouselComponent extends BasePallattuUiComponent<PallattuCarousel, PallattuCarouselOptions> {
+export class CarouselComponent extends BaseUiComponent<Carousel, CarouselOptions> {
   constructor(@Optional() ngZone?: NgZone) { super(ngZone); }
-  protected createController(host: HTMLElement, options: PallattuCarouselOptions): PallattuCarousel { return new PallattuCarousel(host, options); }
+  protected createController(host: HTMLElement, options: CarouselOptions): Carousel { return new Carousel(host, options); }
 }
 
 @Component({ selector: 'pallattu-toolbar-view', standalone: true, changeDetection: ChangeDetectionStrategy.OnPush, template: '<div #host style="width:100%"></div>' })
-export class PallattuToolbarComponent extends BasePallattuUiComponent<PallattuToolbar, PallattuToolbarOptions> {
+export class ToolbarComponent extends BaseUiComponent<Toolbar, ToolbarOptions> {
   constructor(@Optional() ngZone?: NgZone) { super(ngZone); }
-  protected createController(host: HTMLElement, options: PallattuToolbarOptions): PallattuToolbar { return new PallattuToolbar(host, options); }
+  protected createController(host: HTMLElement, options: ToolbarOptions): Toolbar { return new Toolbar(host, options); }
 }
 
 @Component({ selector: 'pallattu-context-menu-view', standalone: true, changeDetection: ChangeDetectionStrategy.OnPush, template: '<div #host style="width:100%"></div>' })
-export class PallattuContextMenuComponent extends BasePallattuUiComponent<PallattuContextMenu, PallattuContextMenuOptions> {
+export class ContextMenuComponent extends BaseUiComponent<ContextMenu, ContextMenuOptions> {
   constructor(@Optional() ngZone?: NgZone) { super(ngZone); }
-  protected createController(host: HTMLElement, options: PallattuContextMenuOptions): PallattuContextMenu { return new PallattuContextMenu(host, options); }
+  protected createController(host: HTMLElement, options: ContextMenuOptions): ContextMenu { return new ContextMenu(host, options); }
 }
 
 @Component({ selector: 'pallattu-rating-view', standalone: true, changeDetection: ChangeDetectionStrategy.OnPush, template: '<div #host style="width:100%"></div>' })
-export class PallattuRatingComponent extends BasePallattuUiComponent<PallattuRating, PallattuRatingOptions> {
+export class RatingComponent extends BaseUiComponent<Rating, RatingOptions> {
   constructor(@Optional() ngZone?: NgZone) { super(ngZone); }
-  protected createController(host: HTMLElement, options: PallattuRatingOptions): PallattuRating { return new PallattuRating(host, options); }
+  protected createController(host: HTMLElement, options: RatingOptions): Rating { return new Rating(host, options); }
 }
 
 @Component({ selector: 'pallattu-otp-input-view', standalone: true, changeDetection: ChangeDetectionStrategy.OnPush, template: '<div #host style="width:100%"></div>' })
-export class PallattuOtpInputComponent extends BasePallattuUiComponent<PallattuOtpInput, PallattuOtpInputOptions> {
+export class OtpInputComponent extends BaseUiComponent<OtpInput, OtpInputOptions> {
   constructor(@Optional() ngZone?: NgZone) { super(ngZone); }
-  protected createController(host: HTMLElement, options: PallattuOtpInputOptions): PallattuOtpInput { return new PallattuOtpInput(host, options); }
+  protected createController(host: HTMLElement, options: OtpInputOptions): OtpInput { return new OtpInput(host, options); }
 }
 
 @Component({ selector: 'pallattu-color-picker-view', standalone: true, changeDetection: ChangeDetectionStrategy.OnPush, template: '<div #host style="width:100%"></div>' })
-export class PallattuColorPickerComponent extends BasePallattuUiComponent<PallattuColorPicker, PallattuColorPickerOptions> {
+export class ColorPickerComponent extends BaseUiComponent<ColorPicker, ColorPickerOptions> {
   constructor(@Optional() ngZone?: NgZone) { super(ngZone); }
-  protected createController(host: HTMLElement, options: PallattuColorPickerOptions): PallattuColorPicker { return new PallattuColorPicker(host, options); }
+  protected createController(host: HTMLElement, options: ColorPickerOptions): ColorPicker { return new ColorPicker(host, options); }
 }
 
 @Component({ selector: 'pallattu-transfer-view', standalone: true, changeDetection: ChangeDetectionStrategy.OnPush, template: '<div #host style="width:100%"></div>' })
-export class PallattuTransferComponent extends BasePallattuUiComponent<PallattuTransfer, PallattuTransferOptions> {
+export class TransferComponent extends BaseUiComponent<Transfer, TransferOptions> {
   constructor(@Optional() ngZone?: NgZone) { super(ngZone); }
-  protected createController(host: HTMLElement, options: PallattuTransferOptions): PallattuTransfer { return new PallattuTransfer(host, options); }
+  protected createController(host: HTMLElement, options: TransferOptions): Transfer { return new Transfer(host, options); }
 }
 
 @Component({ selector: 'pallattu-badge-view', standalone: true, changeDetection: ChangeDetectionStrategy.OnPush, template: '<div #host style="width:100%"></div>' })
-export class PallattuBadgeComponent extends BasePallattuUiComponent<PallattuBadge, PallattuBadgeOptions> {
+export class BadgeComponent extends BaseUiComponent<Badge, BadgeOptions> {
   constructor(@Optional() ngZone?: NgZone) { super(ngZone); }
-  protected createController(host: HTMLElement, options: PallattuBadgeOptions): PallattuBadge { return new PallattuBadge(host, options); }
+  protected createController(host: HTMLElement, options: BadgeOptions): Badge { return new Badge(host, options); }
 }
 
 @Component({ selector: 'pallattu-callout-view', standalone: true, changeDetection: ChangeDetectionStrategy.OnPush, template: '<div #host style="width:100%"></div>' })
-export class PallattuCalloutComponent extends BasePallattuUiComponent<PallattuCallout, PallattuCalloutOptions> {
+export class CalloutComponent extends BaseUiComponent<Callout, CalloutOptions> {
   constructor(@Optional() ngZone?: NgZone) { super(ngZone); }
-  protected createController(host: HTMLElement, options: PallattuCalloutOptions): PallattuCallout { return new PallattuCallout(host, options); }
+  protected createController(host: HTMLElement, options: CalloutOptions): Callout { return new Callout(host, options); }
 }
 
 @Component({ selector: 'pallattu-stat-strip-view', standalone: true, changeDetection: ChangeDetectionStrategy.OnPush, template: '<div #host style="width:100%"></div>' })
-export class PallattuStatStripComponent extends BasePallattuUiComponent<PallattuStatStrip, PallattuStatStripOptions> {
+export class StatStripComponent extends BaseUiComponent<StatStrip, StatStripOptions> {
   constructor(@Optional() ngZone?: NgZone) { super(ngZone); }
-  protected createController(host: HTMLElement, options: PallattuStatStripOptions): PallattuStatStrip { return new PallattuStatStrip(host, options); }
+  protected createController(host: HTMLElement, options: StatStripOptions): StatStrip { return new StatStrip(host, options); }
 }
 
 @Component({ selector: 'pallattu-card-view', standalone: true, changeDetection: ChangeDetectionStrategy.OnPush, template: '<div #host style="width:100%"></div>' })
-export class PallattuCardComponent extends BasePallattuUiComponent<PallattuCard, PallattuCardOptions> {
+export class CardComponent extends BaseUiComponent<Card, CardOptions> {
   constructor(@Optional() ngZone?: NgZone) { super(ngZone); }
-  protected createController(host: HTMLElement, options: PallattuCardOptions): PallattuCard { return new PallattuCard(host, options); }
+  protected createController(host: HTMLElement, options: CardOptions): Card { return new Card(host, options); }
 }
 
 @Component({ selector: 'pallattu-card-grid-view', standalone: true, changeDetection: ChangeDetectionStrategy.OnPush, template: '<div #host style="width:100%"></div>' })
-export class PallattuCardGridComponent extends BasePallattuUiComponent<PallattuCardGrid, PallattuCardGridOptions> {
+export class CardGridComponent extends BaseUiComponent<CardGrid, CardGridOptions> {
   constructor(@Optional() ngZone?: NgZone) { super(ngZone); }
-  protected createController(host: HTMLElement, options: PallattuCardGridOptions): PallattuCardGrid { return new PallattuCardGrid(host, options); }
+  protected createController(host: HTMLElement, options: CardGridOptions): CardGrid { return new CardGrid(host, options); }
 }
 
 @Component({ selector: 'pallattu-empty-state-view', standalone: true, changeDetection: ChangeDetectionStrategy.OnPush, template: '<div #host style="width:100%"></div>' })
-export class PallattuEmptyStateComponent extends BasePallattuUiComponent<PallattuEmptyState, PallattuEmptyStateOptions> {
+export class EmptyStateComponent extends BaseUiComponent<EmptyState, EmptyStateOptions> {
   constructor(@Optional() ngZone?: NgZone) { super(ngZone); }
-  protected createController(host: HTMLElement, options: PallattuEmptyStateOptions): PallattuEmptyState { return new PallattuEmptyState(host, options); }
+  protected createController(host: HTMLElement, options: EmptyStateOptions): EmptyState { return new EmptyState(host, options); }
 }
 
 @Component({ selector: 'pallattu-skeleton-view', standalone: true, changeDetection: ChangeDetectionStrategy.OnPush, template: '<div #host style="width:100%"></div>' })
-export class PallattuSkeletonComponent extends BasePallattuUiComponent<PallattuSkeleton, PallattuSkeletonOptions> {
+export class SkeletonComponent extends BaseUiComponent<Skeleton, SkeletonOptions> {
   constructor(@Optional() ngZone?: NgZone) { super(ngZone); }
-  protected createController(host: HTMLElement, options: PallattuSkeletonOptions): PallattuSkeleton { return new PallattuSkeleton(host, options); }
+  protected createController(host: HTMLElement, options: SkeletonOptions): Skeleton { return new Skeleton(host, options); }
 }
 
 @Component({ selector: 'pallattu-progress-view', standalone: true, changeDetection: ChangeDetectionStrategy.OnPush, template: '<div #host style="width:100%"></div>' })
-export class PallattuProgressComponent extends BasePallattuUiComponent<PallattuProgress, PallattuProgressOptions> {
+export class ProgressComponent extends BaseUiComponent<Progress, ProgressOptions> {
   constructor(@Optional() ngZone?: NgZone) { super(ngZone); }
-  protected createController(host: HTMLElement, options: PallattuProgressOptions): PallattuProgress { return new PallattuProgress(host, options); }
+  protected createController(host: HTMLElement, options: ProgressOptions): Progress { return new Progress(host, options); }
 }
 
 @Component({ selector: 'pallattu-avatar-view', standalone: true, changeDetection: ChangeDetectionStrategy.OnPush, template: '<div #host style="width:100%"></div>' })
-export class PallattuAvatarComponent extends BasePallattuUiComponent<PallattuAvatar, PallattuAvatarOptions> {
+export class AvatarComponent extends BaseUiComponent<Avatar, AvatarOptions> {
   constructor(@Optional() ngZone?: NgZone) { super(ngZone); }
-  protected createController(host: HTMLElement, options: PallattuAvatarOptions): PallattuAvatar { return new PallattuAvatar(host, options); }
+  protected createController(host: HTMLElement, options: AvatarOptions): Avatar { return new Avatar(host, options); }
 }
 
 @Component({ selector: 'pallattu-avatar-group-view', standalone: true, changeDetection: ChangeDetectionStrategy.OnPush, template: '<div #host style="width:100%"></div>' })
-export class PallattuAvatarGroupComponent extends BasePallattuUiComponent<PallattuAvatarGroup, PallattuAvatarGroupOptions> {
+export class AvatarGroupComponent extends BaseUiComponent<AvatarGroup, AvatarGroupOptions> {
   constructor(@Optional() ngZone?: NgZone) { super(ngZone); }
-  protected createController(host: HTMLElement, options: PallattuAvatarGroupOptions): PallattuAvatarGroup { return new PallattuAvatarGroup(host, options); }
+  protected createController(host: HTMLElement, options: AvatarGroupOptions): AvatarGroup { return new AvatarGroup(host, options); }
 }
 
 @Component({ selector: 'pallattu-description-list-view', standalone: true, changeDetection: ChangeDetectionStrategy.OnPush, template: '<div #host style="width:100%"></div>' })
-export class PallattuDescriptionListComponent extends BasePallattuUiComponent<PallattuDescriptionList, PallattuDescriptionListOptions> {
+export class DescriptionListComponent extends BaseUiComponent<DescriptionList, DescriptionListOptions> {
   constructor(@Optional() ngZone?: NgZone) { super(ngZone); }
-  protected createController(host: HTMLElement, options: PallattuDescriptionListOptions): PallattuDescriptionList { return new PallattuDescriptionList(host, options); }
+  protected createController(host: HTMLElement, options: DescriptionListOptions): DescriptionList { return new DescriptionList(host, options); }
 }
 
 @Component({ selector: 'pallattu-kbd-view', standalone: true, changeDetection: ChangeDetectionStrategy.OnPush, template: '<div #host style="width:100%"></div>' })
-export class PallattuKbdComponent extends BasePallattuUiComponent<PallattuKbd, PallattuKbdOptions> {
+export class KbdComponent extends BaseUiComponent<Kbd, KbdOptions> {
   constructor(@Optional() ngZone?: NgZone) { super(ngZone); }
-  protected createController(host: HTMLElement, options: PallattuKbdOptions): PallattuKbd { return new PallattuKbd(host, options); }
+  protected createController(host: HTMLElement, options: KbdOptions): Kbd { return new Kbd(host, options); }
 }
 
 @Component({ selector: 'pallattu-divider-view', standalone: true, changeDetection: ChangeDetectionStrategy.OnPush, template: '<div #host style="width:100%"></div>' })
-export class PallattuDividerComponent extends BasePallattuUiComponent<PallattuDivider, PallattuDividerOptions> {
+export class DividerComponent extends BaseUiComponent<Divider, DividerOptions> {
   constructor(@Optional() ngZone?: NgZone) { super(ngZone); }
-  protected createController(host: HTMLElement, options: PallattuDividerOptions): PallattuDivider { return new PallattuDivider(host, options); }
+  protected createController(host: HTMLElement, options: DividerOptions): Divider { return new Divider(host, options); }
 }
+
+/** @deprecated Use `BaseUiComponent` instead. */
+export { BaseUiComponent as BasePallattuUiComponent };
+/** @deprecated Use `TabsComponent` instead. */
+export { TabsComponent as PallattuTabsComponent };
+/** @deprecated Use `AccordionComponent` instead. */
+export { AccordionComponent as PallattuAccordionComponent };
+/** @deprecated Use `StepperComponent` instead. */
+export { StepperComponent as PallattuStepperComponent };
+/** @deprecated Use `DialogComponent` instead. */
+export { DialogComponent as PallattuDialogComponent };
+/** @deprecated Use `MenuComponent` instead. */
+export { MenuComponent as PallattuMenuComponent };
+/** @deprecated Use `ToastComponent` instead. */
+export { ToastComponent as PallattuToastComponent };
+/** @deprecated Use `KanbanComponent` instead. */
+export { KanbanComponent as PallattuKanbanComponent };
+/** @deprecated Use `CalendarComponent` instead. */
+export { CalendarComponent as PallattuCalendarComponent };
+/** @deprecated Use `TimelineComponent` instead. */
+export { TimelineComponent as PallattuTimelineComponent };
+/** @deprecated Use `CommandComponent` instead. */
+export { CommandComponent as PallattuCommandComponent };
+/** @deprecated Use `SplitPaneComponent` instead. */
+export { SplitPaneComponent as PallattuSplitPaneComponent };
+/** @deprecated Use `DatePickerComponent` instead. */
+export { DatePickerComponent as PallattuDatePickerComponent };
+/** @deprecated Use `ComboboxComponent` instead. */
+export { ComboboxComponent as PallattuComboboxComponent };
+/** @deprecated Use `TreeComponent` instead. */
+export { TreeComponent as PallattuTreeComponent };
+/** @deprecated Use `SwitchComponent` instead. */
+export { SwitchComponent as PallattuSwitchComponent };
+/** @deprecated Use `CodeSnippetComponent` instead. */
+export { CodeSnippetComponent as PallattuCodeSnippetComponent };
+/** @deprecated Use `PopoverComponent` instead. */
+export { PopoverComponent as PallattuPopoverComponent };
+/** @deprecated Use `TooltipComponent` instead. */
+export { TooltipComponent as PallattuTooltipComponent };
+/** @deprecated Use `SegmentedComponent` instead. */
+export { SegmentedComponent as PallattuSegmentedComponent };
+/** @deprecated Use `ChipGroupComponent` instead. */
+export { ChipGroupComponent as PallattuChipGroupComponent };
+/** @deprecated Use `BreadcrumbsComponent` instead. */
+export { BreadcrumbsComponent as PallattuBreadcrumbsComponent };
+/** @deprecated Use `PaginationComponent` instead. */
+export { PaginationComponent as PallattuPaginationComponent };
+/** @deprecated Use `SliderComponent` instead. */
+export { SliderComponent as PallattuSliderComponent };
+/** @deprecated Use `FileUploadComponent` instead. */
+export { FileUploadComponent as PallattuFileUploadComponent };
+/** @deprecated Use `AppShellComponent` instead. */
+export { AppShellComponent as PallattuAppShellComponent };
+/** @deprecated Use `BannerComponent` instead. */
+export { BannerComponent as PallattuBannerComponent };
+/** @deprecated Use `CarouselComponent` instead. */
+export { CarouselComponent as PallattuCarouselComponent };
+/** @deprecated Use `ToolbarComponent` instead. */
+export { ToolbarComponent as PallattuToolbarComponent };
+/** @deprecated Use `ContextMenuComponent` instead. */
+export { ContextMenuComponent as PallattuContextMenuComponent };
+/** @deprecated Use `RatingComponent` instead. */
+export { RatingComponent as PallattuRatingComponent };
+/** @deprecated Use `OtpInputComponent` instead. */
+export { OtpInputComponent as PallattuOtpInputComponent };
+/** @deprecated Use `ColorPickerComponent` instead. */
+export { ColorPickerComponent as PallattuColorPickerComponent };
+/** @deprecated Use `TransferComponent` instead. */
+export { TransferComponent as PallattuTransferComponent };
+/** @deprecated Use `BadgeComponent` instead. */
+export { BadgeComponent as PallattuBadgeComponent };
+/** @deprecated Use `CalloutComponent` instead. */
+export { CalloutComponent as PallattuCalloutComponent };
+/** @deprecated Use `StatStripComponent` instead. */
+export { StatStripComponent as PallattuStatStripComponent };
+/** @deprecated Use `CardComponent` instead. */
+export { CardComponent as PallattuCardComponent };
+/** @deprecated Use `CardGridComponent` instead. */
+export { CardGridComponent as PallattuCardGridComponent };
+/** @deprecated Use `EmptyStateComponent` instead. */
+export { EmptyStateComponent as PallattuEmptyStateComponent };
+/** @deprecated Use `SkeletonComponent` instead. */
+export { SkeletonComponent as PallattuSkeletonComponent };
+/** @deprecated Use `ProgressComponent` instead. */
+export { ProgressComponent as PallattuProgressComponent };
+/** @deprecated Use `AvatarComponent` instead. */
+export { AvatarComponent as PallattuAvatarComponent };
+/** @deprecated Use `AvatarGroupComponent` instead. */
+export { AvatarGroupComponent as PallattuAvatarGroupComponent };
+/** @deprecated Use `DescriptionListComponent` instead. */
+export { DescriptionListComponent as PallattuDescriptionListComponent };
+/** @deprecated Use `KbdComponent` instead. */
+export { KbdComponent as PallattuKbdComponent };
+/** @deprecated Use `DividerComponent` instead. */
+export { DividerComponent as PallattuDividerComponent };

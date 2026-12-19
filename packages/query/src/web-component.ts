@@ -1,14 +1,14 @@
-import { PallattuQuery } from './query.js';
+import { Query } from './query.js';
 import type { QueryAst, QueryFieldSchema } from './types.js';
 import type {
-  PallattuQueryOptions,
+  QueryOptions,
   QueryChangeEvent,
   QueryTextDirection,
   QueryTheme,
   QueryViewMode,
 } from './ui-types.js';
 
-export interface PallattuQueryElementAttributes {
+export interface QueryElementAttributes {
   theme?: QueryTheme;
   dir?: QueryTextDirection;
   'view-mode'?: QueryViewMode;
@@ -25,12 +25,12 @@ interface QueryReconnectSnapshot {
 const BaseElement: typeof HTMLElement =
   typeof HTMLElement !== 'undefined' ? HTMLElement : (class {} as typeof HTMLElement);
 
-function parseJsonOptions(raw: string): Partial<PallattuQueryOptions> {
+function parseJsonOptions(raw: string): Partial<QueryOptions> {
   const parsed = JSON.parse(raw) as unknown;
   if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
     throw new Error('<pallattu-query> options JSON must be an object.');
   }
-  return parsed as Partial<PallattuQueryOptions>;
+  return parsed as Partial<QueryOptions>;
 }
 
 function parseBoolAttr(raw: string | null): boolean | undefined {
@@ -41,7 +41,7 @@ function parseBoolAttr(raw: string | null): boolean | undefined {
   return undefined;
 }
 
-export class PallattuQueryElement extends BaseElement {
+export class QueryElement extends BaseElement {
   static observedAttributes = [
     'theme',
     'dir',
@@ -51,21 +51,21 @@ export class PallattuQueryElement extends BaseElement {
     'options',
   ];
 
-  private _query: PallattuQuery | null = null;
-  private _options: Partial<PallattuQueryOptions> | undefined;
+  private _query: Query | null = null;
+  private _options: Partial<QueryOptions> | undefined;
   private _schema: QueryFieldSchema[] | undefined;
   private _ast: QueryAst | undefined;
   private _snapshot: QueryReconnectSnapshot | null = null;
 
-  get query(): PallattuQuery | null {
+  get query(): Query | null {
     return this._query;
   }
 
-  get options(): Partial<PallattuQueryOptions> | undefined {
+  get options(): Partial<QueryOptions> | undefined {
     return this._options;
   }
 
-  set options(value: Partial<PallattuQueryOptions> | string | undefined) {
+  set options(value: Partial<QueryOptions> | string | undefined) {
     this._options = typeof value === 'string' ? parseJsonOptions(value) : value;
     this._snapshot = null;
     if (this._query) {
@@ -123,7 +123,7 @@ export class PallattuQueryElement extends BaseElement {
       resolved.viewMode = this._snapshot.viewMode;
     }
 
-    this._query = new PallattuQuery(this, resolved);
+    this._query = new Query(this, resolved);
   }
 
   disconnectedCallback(): void {
@@ -160,7 +160,7 @@ export class PallattuQueryElement extends BaseElement {
     return typeof this.getAttribute === 'function' ? this.getAttribute(name) : null;
   }
 
-  private buildResolvedOptions(): PallattuQueryOptions {
+  private buildResolvedOptions(): QueryOptions {
     const base = this._options ?? {};
     const themeAttr = this.readAttr('theme')?.trim();
     const dirAttr = this.readAttr('dir')?.trim();
@@ -192,15 +192,22 @@ export class PallattuQueryElement extends BaseElement {
   }
 }
 
-export function registerPallattuQueryElement(tagName = 'pallattu-query'): void {
+export function registerQueryElement(tagName = 'pallattu-query'): void {
   if (typeof customElements === 'undefined') return;
   if (!customElements.get(tagName)) {
-    customElements.define(tagName, PallattuQueryElement);
+    customElements.define(tagName, QueryElement);
   }
 }
 
+
+/** @deprecated Use `QueryElement` instead. */
+export { QueryElement as PallattuQueryElement };
+/** @deprecated Use `registerQueryElement` instead. */
+export { registerQueryElement as registerPallattuQueryElement };
+/** @deprecated Use `QueryElementAttributes` instead. */
+export type PallattuQueryElementAttributes = QueryElementAttributes;
 declare global {
   interface HTMLElementTagNameMap {
-    'pallattu-query': PallattuQueryElement;
+    'pallattu-query': QueryElement;
   }
 }

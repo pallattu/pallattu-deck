@@ -61,7 +61,7 @@ export interface UiCalendarRescheduleEvent {
   newEnd: string;
 }
 
-export interface PallattuCalendarOptions extends UiCalendarSpec {
+export interface CalendarOptions extends UiCalendarSpec {
   onEventClick?: (detail: UiCalendarEventClickEvent) => void;
   onDateSelect?: (detail: UiCalendarDateSelectEvent) => void;
   onViewChange?: (detail: UiCalendarViewChangeEvent) => void;
@@ -69,7 +69,7 @@ export interface PallattuCalendarOptions extends UiCalendarSpec {
   onEventReschedule?: (detail: UiCalendarRescheduleEvent) => void;
 }
 
-export interface PallattuCalendarElementAttributes {
+export interface CalendarElementAttributes {
   theme?: UiTheme;
   dir?: UiDirection;
   view?: UiCalendarView;
@@ -511,9 +511,9 @@ export function renderCalendarHtml(
  * Interactive controller for @pallattu/ui/calendar supporting month/week/day/agenda views,
  * UTC-safe navigation, roving tabindex keyboard grid navigation, and event rescheduling.
  */
-export class PallattuCalendar {
+export class Calendar {
   private container: HTMLElement;
-  private options: PallattuCalendarOptions;
+  private options: CalendarOptions;
   private state: UiCalendarState;
   private announcement = '';
   private destroyed = false;
@@ -525,9 +525,9 @@ export class PallattuCalendar {
     this.handleKeyDown(e);
   };
 
-  constructor(target: HTMLElement | string, options: PallattuCalendarOptions) {
+  constructor(target: HTMLElement | string, options: CalendarOptions) {
     const el = typeof target === 'string' ? document.querySelector<HTMLElement>(target) : target;
-    if (!el) throw new Error('PallattuCalendar target element not found.');
+    if (!el) throw new Error('Calendar target element not found.');
     this.container = el;
     this.options = { ...options, events: [...options.events] };
     this.state = createCalendarState(this.options);
@@ -786,7 +786,7 @@ export class PallattuCalendar {
   /**
    * Updates calendar options and re-renders.
    */
-  public update(nextOptions: Partial<PallattuCalendarOptions>): void {
+  public update(nextOptions: Partial<CalendarOptions>): void {
     this.options = {
       ...this.options,
       ...nextOptions,
@@ -821,22 +821,22 @@ const SsrSafeHTMLElement: typeof HTMLElement =
   typeof HTMLElement !== 'undefined' ? HTMLElement : (class {} as typeof HTMLElement);
 
 /**
- * Custom Element wrapper `<pallattu-calendar>` exposing PallattuCalendar over attributes or JS `.options`.
+ * Custom Element wrapper `<pallattu-calendar>` exposing Calendar over attributes or JS `.options`.
  */
-export class PallattuCalendarElement extends SsrSafeHTMLElement {
+export class CalendarElement extends SsrSafeHTMLElement {
   static get observedAttributes(): string[] {
     return ['theme', 'dir', 'view', 'focus-date', 'config'];
   }
 
-  private _options: PallattuCalendarOptions = { events: [] };
-  private _controller: PallattuCalendar | null = null;
+  private _options: CalendarOptions = { events: [] };
+  private _controller: Calendar | null = null;
   private _preservedState: UiCalendarState | null = null;
 
-  public get options(): PallattuCalendarOptions {
+  public get options(): CalendarOptions {
     return this._options;
   }
 
-  public set options(value: PallattuCalendarOptions) {
+  public set options(value: CalendarOptions) {
     this._options = value;
     this._preservedState = null;
     if (this.isConnected) {
@@ -868,7 +868,7 @@ export class PallattuCalendarElement extends SsrSafeHTMLElement {
     }
   }
 
-  private readSpecFromAttributes(): PallattuCalendarOptions {
+  private readSpecFromAttributes(): CalendarOptions {
     const rawConfig = this.getAttribute('config');
     let parsed: UiCalendarSpec = { events: [] };
     if (rawConfig) {
@@ -911,7 +911,7 @@ export class PallattuCalendarElement extends SsrSafeHTMLElement {
     }
     const spec = this.readSpecFromAttributes();
     this._preservedState = null;
-    this._controller = new PallattuCalendar(this, {
+    this._controller = new Calendar(this, {
       ...spec,
       onEventClick: (detail) => {
         spec.onEventClick?.(detail);
@@ -936,12 +936,23 @@ export class PallattuCalendarElement extends SsrSafeHTMLElement {
 /**
  * Registers `<pallattu-calendar>` once in browsers; safe no-op during SSR.
  */
-export function registerPallattuCalendarElement(tagName = 'pallattu-calendar'): boolean {
+export function registerCalendarElement(tagName = 'pallattu-calendar'): boolean {
   if (typeof customElements === 'undefined' || typeof HTMLElement === 'undefined') {
     return false;
   }
   if (!customElements.get(tagName)) {
-    customElements.define(tagName, PallattuCalendarElement);
+    customElements.define(tagName, CalendarElement);
   }
   return true;
 }
+
+/** @deprecated Use `Calendar` instead. */
+export { Calendar as PallattuCalendar };
+/** @deprecated Use `CalendarElement` instead. */
+export { CalendarElement as PallattuCalendarElement };
+/** @deprecated Use `registerCalendarElement` instead. */
+export { registerCalendarElement as registerPallattuCalendarElement };
+/** @deprecated Use `CalendarOptions` instead. */
+export type PallattuCalendarOptions = CalendarOptions;
+/** @deprecated Use `CalendarElementAttributes` instead. */
+export type PallattuCalendarElementAttributes = CalendarElementAttributes;

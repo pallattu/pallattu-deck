@@ -12,7 +12,7 @@ export const QUERY_API_PAGES: DocPage[] = [
       'filter',
       'rule builder',
       'sql',
-      'PallattuQuery',
+      'Query',
       'pallattu-query',
       'compileToSql',
       'evaluateQueryAst',
@@ -24,13 +24,13 @@ export const QUERY_API_PAGES: DocPage[] = [
         id: 'query-quickstart',
         heading: 'Quick Start (Interactive Builder or Pure AST Compilers)',
         paragraphs: [
-          'Install @pallattu/query standalone with zero runtime dependencies and zero sibling @pallattu/* imports. Use PallattuQuery for an accessible rule editor, or validate/evaluate/compile filter ASTs safely on client or server.',
+          'Install @pallattu/query standalone with zero runtime dependencies and zero sibling @pallattu/* imports. Use Query for an accessible rule editor, or validate/evaluate/compile filter ASTs safely on client or server.',
         ],
         codeTabs: [
           {
             label: 'Interactive Builder',
             language: 'ts',
-            content: `import { PallattuQuery, type QueryFieldSchema } from '@pallattu/query';
+            content: `import { Query, type QueryFieldSchema } from '@pallattu/query';
 
 const schema: QueryFieldSchema[] = [
   { name: 'status', label: 'Status', type: 'enum', column: 'orders.status', options: [{ value: 'open', label: 'Open' }, { value: 'closed', label: 'Closed' }] },
@@ -38,7 +38,7 @@ const schema: QueryFieldSchema[] = [
   { name: 'createdAt', label: 'Created At', type: 'date', column: 'orders.created_at' },
 ];
 
-const query = new PallattuQuery(document.getElementById('query-host')!, {
+const query = new Query(document.getElementById('query-host')!, {
   schema,
   theme: 'light',
   onChange: (ev) => {
@@ -75,8 +75,8 @@ const restored = parseQueryAst(serializeQueryAst(ast, schema), schema);`,
           'compileToSql strictly validates column identifiers against your schema allowlist and places every user value into bound parameters.',
         ],
         apiRows: [
-          { name: 'PallattuQuery', type: 'Class', description: 'Accessible nested AND/OR/NOT rule builder with compact chips, async option loaders, drag & Alt+Arrow reordering, undo/redo, i18n/RTL, and light/dark --pd-* themes.' },
-          { name: 'PallattuQueryElement', type: 'CustomElement', description: 'SSR-safe <pallattu-query> Web Component with JSON config slots, reconnect snapshot restore, and pq-* events.' },
+          { name: 'Query', type: 'Class', description: 'Accessible nested AND/OR/NOT rule builder with compact chips, async option loaders, drag & Alt+Arrow reordering, undo/redo, i18n/RTL, and light/dark --pd-* themes.' },
+          { name: 'QueryElement', type: 'CustomElement', description: 'SSR-safe <pallattu-query> Web Component with JSON config slots, reconnect snapshot restore, and pq-* events.' },
           { name: 'compileToSql() / compileToRestFilter() / compileToUrlParams()', type: 'Functions', description: 'Parameterized Postgres/MySQL/SQLite SQL compiler, structured REST filter AST, and URL query-string round-tripping.' },
           { name: 'evaluateQueryAst() / validateQueryAst()', type: 'Functions', description: 'Local record evaluator and structural schema validator including UTC relative date ranges.' },
           { name: 'toDataFilterRules() / toTableColumnFilters() / createRowFilterPredicate()', type: 'Functions', description: 'Zero-import structural adapters compatible with @pallattu/data FilterRule and @pallattu/table TableColumnFilter.' },

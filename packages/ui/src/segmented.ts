@@ -25,11 +25,11 @@ export interface UiSegmentedChangeEvent {
   value: string | string[];
 }
 
-export interface PallattuSegmentedOptions extends UiSegmentedSpec {
+export interface SegmentedOptions extends UiSegmentedSpec {
   onChange?: (event: UiSegmentedChangeEvent) => void;
 }
 
-export interface PallattuSegmentedHandle {
+export interface SegmentedHandle {
   getValue: () => string | string[];
   setValue: (value: string | string[]) => void;
   destroy: () => void;
@@ -42,11 +42,11 @@ export interface UiChipGroupChangeEvent {
   items: UiChipItemSpec[];
 }
 
-export interface PallattuChipGroupOptions extends UiChipGroupSpec {
+export interface ChipGroupOptions extends UiChipGroupSpec {
   onChange?: (event: UiChipGroupChangeEvent) => void;
 }
 
-export interface PallattuChipGroupHandle {
+export interface ChipGroupHandle {
   getItems: () => UiChipItemSpec[];
   getSelectedIds: () => string[];
   toggleChip: (id: string) => void;
@@ -207,7 +207,7 @@ export function renderSegmentedHtml(spec: UiSegmentedSpec): string {
 export function enhanceSegmented(
   root: HTMLElement,
   options?: { onChange?: (event: UiSegmentedChangeEvent) => void }
-): PallattuSegmentedHandle {
+): SegmentedHandle {
   const group = root.matches('[data-pui-segmented]') ? root : root.querySelector<HTMLElement>('[data-pui-segmented]');
   const multiple = group?.getAttribute('data-multiple') === 'true';
   const buttons = group ? Array.from(group.querySelectorAll<HTMLButtonElement>('[data-pui-seg-id]')) : [];
@@ -286,12 +286,12 @@ export function enhanceSegmented(
   };
 }
 
-export class PallattuSegmented {
+export class Segmented {
   private container: HTMLElement;
-  private options: PallattuSegmentedOptions;
-  private handle: PallattuSegmentedHandle | null = null;
+  private options: SegmentedOptions;
+  private handle: SegmentedHandle | null = null;
 
-  constructor(container: HTMLElement, options: PallattuSegmentedOptions) {
+  constructor(container: HTMLElement, options: SegmentedOptions) {
     this.container = container;
     this.options = { ...options };
     this.render();
@@ -318,7 +318,7 @@ export class PallattuSegmented {
     this.handle?.setValue(value);
   }
 
-  update(nextOptions: Partial<PallattuSegmentedOptions>): void {
+  update(nextOptions: Partial<SegmentedOptions>): void {
     this.options = { ...this.options, ...nextOptions };
     this.render();
   }
@@ -330,18 +330,18 @@ export class PallattuSegmented {
   }
 }
 
-export class PallattuSegmentedElement extends (typeof HTMLElement !== 'undefined' ? HTMLElement : class {} as typeof HTMLElement) {
+export class SegmentedElement extends (typeof HTMLElement !== 'undefined' ? HTMLElement : class {} as typeof HTMLElement) {
   static get observedAttributes(): string[] {
     return ['value', 'multiple', 'size', 'theme', 'dir', 'config'];
   }
-  private _ctrl: PallattuSegmented | null = null;
-  private _opts: PallattuSegmentedOptions | null = null;
-  set options(next: PallattuSegmentedOptions) {
+  private _ctrl: Segmented | null = null;
+  private _opts: SegmentedOptions | null = null;
+  set options(next: SegmentedOptions) {
     this._opts = next;
     if (this._ctrl) this._ctrl.update(next);
     else if (this.isConnected) this.mount();
   }
-  get options(): PallattuSegmentedOptions | null {
+  get options(): SegmentedOptions | null {
     return this._opts;
   }
   connectedCallback(): void {
@@ -358,7 +358,7 @@ export class PallattuSegmentedElement extends (typeof HTMLElement !== 'undefined
   private mount(): void {
     const rawCfg = this.getAttribute('config');
     const cfg = rawCfg ? parseUiSpec<Partial<UiSegmentedSpec>>(rawCfg) : null;
-    const opts: PallattuSegmentedOptions = {
+    const opts: SegmentedOptions = {
       ...(cfg ?? {}),
       ...(this._opts ?? {}),
       options: this._opts?.options ?? cfg?.options ?? [],
@@ -366,13 +366,13 @@ export class PallattuSegmentedElement extends (typeof HTMLElement !== 'undefined
       ...(this.hasAttribute('multiple') ? { multiple: this.getAttribute('multiple') !== 'false' } : {}),
     };
     if (this._ctrl) this._ctrl.update(opts);
-    else this._ctrl = new PallattuSegmented(this, opts);
+    else this._ctrl = new Segmented(this, opts);
   }
 }
 
-export function registerPallattuSegmentedElement(tagName = 'pallattu-segmented'): void {
+export function registerSegmentedElement(tagName = 'pallattu-segmented'): void {
   if (typeof customElements === 'undefined' || customElements.get(tagName)) return;
-  customElements.define(tagName, PallattuSegmentedElement);
+  customElements.define(tagName, SegmentedElement);
 }
 
 /**
@@ -427,11 +427,11 @@ export function renderChipGroupHtml(spec: UiChipGroupSpec): string {
   );
 }
 
-export class PallattuChipGroup {
+export class ChipGroup {
   private container: HTMLElement;
-  private options: PallattuChipGroupOptions;
+  private options: ChipGroupOptions;
 
-  constructor(container: HTMLElement, options: PallattuChipGroupOptions) {
+  constructor(container: HTMLElement, options: ChipGroupOptions) {
     this.container = container;
     this.options = { ...options, items: (options.items ?? []).map((i) => ({ ...i })) };
     this.onClickBound = this.onClick.bind(this);
@@ -531,7 +531,7 @@ export class PallattuChipGroup {
     }
   }
 
-  update(nextOptions: Partial<PallattuChipGroupOptions>): void {
+  update(nextOptions: Partial<ChipGroupOptions>): void {
     this.options = {
       ...this.options,
       ...nextOptions,
@@ -547,18 +547,18 @@ export class PallattuChipGroup {
   }
 }
 
-export class PallattuChipGroupElement extends (typeof HTMLElement !== 'undefined' ? HTMLElement : class {} as typeof HTMLElement) {
+export class ChipGroupElement extends (typeof HTMLElement !== 'undefined' ? HTMLElement : class {} as typeof HTMLElement) {
   static get observedAttributes(): string[] {
     return ['show-clear-all', 'theme', 'dir', 'config'];
   }
-  private _ctrl: PallattuChipGroup | null = null;
-  private _opts: PallattuChipGroupOptions | null = null;
-  set options(next: PallattuChipGroupOptions) {
+  private _ctrl: ChipGroup | null = null;
+  private _opts: ChipGroupOptions | null = null;
+  set options(next: ChipGroupOptions) {
     this._opts = next;
     if (this._ctrl) this._ctrl.update(next);
     else if (this.isConnected) this.mount();
   }
-  get options(): PallattuChipGroupOptions | null {
+  get options(): ChipGroupOptions | null {
     return this._opts;
   }
   connectedCallback(): void {
@@ -575,18 +575,39 @@ export class PallattuChipGroupElement extends (typeof HTMLElement !== 'undefined
   private mount(): void {
     const rawCfg = this.getAttribute('config');
     const cfg = rawCfg ? parseUiSpec<Partial<UiChipGroupSpec>>(rawCfg) : null;
-    const opts: PallattuChipGroupOptions = {
+    const opts: ChipGroupOptions = {
       ...(cfg ?? {}),
       ...(this._opts ?? {}),
       items: this._opts?.items ?? cfg?.items ?? [],
       ...(this.hasAttribute('show-clear-all') ? { showClearAll: this.getAttribute('show-clear-all') !== 'false' } : {}),
     };
     if (this._ctrl) this._ctrl.update(opts);
-    else this._ctrl = new PallattuChipGroup(this, opts);
+    else this._ctrl = new ChipGroup(this, opts);
   }
 }
 
-export function registerPallattuChipGroupElement(tagName = 'pallattu-chip-group'): void {
+export function registerChipGroupElement(tagName = 'pallattu-chip-group'): void {
   if (typeof customElements === 'undefined' || customElements.get(tagName)) return;
-  customElements.define(tagName, PallattuChipGroupElement);
+  customElements.define(tagName, ChipGroupElement);
 }
+
+/** @deprecated Use `Segmented` instead. */
+export { Segmented as PallattuSegmented };
+/** @deprecated Use `SegmentedElement` instead. */
+export { SegmentedElement as PallattuSegmentedElement };
+/** @deprecated Use `registerSegmentedElement` instead. */
+export { registerSegmentedElement as registerPallattuSegmentedElement };
+/** @deprecated Use `ChipGroup` instead. */
+export { ChipGroup as PallattuChipGroup };
+/** @deprecated Use `ChipGroupElement` instead. */
+export { ChipGroupElement as PallattuChipGroupElement };
+/** @deprecated Use `registerChipGroupElement` instead. */
+export { registerChipGroupElement as registerPallattuChipGroupElement };
+/** @deprecated Use `SegmentedOptions` instead. */
+export type PallattuSegmentedOptions = SegmentedOptions;
+/** @deprecated Use `SegmentedHandle` instead. */
+export type PallattuSegmentedHandle = SegmentedHandle;
+/** @deprecated Use `ChipGroupOptions` instead. */
+export type PallattuChipGroupOptions = ChipGroupOptions;
+/** @deprecated Use `ChipGroupHandle` instead. */
+export type PallattuChipGroupHandle = ChipGroupHandle;

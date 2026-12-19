@@ -6,16 +6,16 @@ Compiled with Angular Ivy partial compilation and exposed via independent subpat
 
 ## Subpath Entry Points
 
-- `@pallattu/angular/table`: `PallattuTableComponent` (`<pallattu-table-view>`)
-- `@pallattu/angular/charts`: `PallattuChartComponent` (`<pallattu-chart-view>`)
-- `@pallattu/angular/ingest`: `PallattuIngestComponent` (`<pallattu-ingest-view>`)
-- `@pallattu/angular/schedule`: `PallattuScheduleComponent` (`<pallattu-schedule-view>`)
-- `@pallattu/angular/flow`: `PallattuFlowComponent` (`<pallattu-flow-view>`)
-- `@pallattu/angular/query`: `PallattuQueryComponent` (`<pallattu-query-view>`)
-- `@pallattu/angular/diff`: `PallattuDiffComponent` (`<pallattu-diff-view>`)
-- `@pallattu/angular/forms`: `PallattuFormComponent` (`<pallattu-form-view>`)
-- `@pallattu/angular/ui`: `PallattuTabsComponent`, `PallattuAccordionComponent`, `PallattuStepperComponent`, `PallattuDialogComponent`, `PallattuMenuComponent`, `PallattuToastComponent`, `PallattuKanbanComponent`, `PallattuCalendarComponent`, `PallattuTimelineComponent`, `PallattuCommandComponent`, `PallattuSplitPaneComponent`, `PallattuDatePickerComponent`, `PallattuComboboxComponent`, `PallattuTreeComponent`
-- `@pallattu/angular/deck`: `PallattuDeckComponent` (`<pallattu-deck-view>`)
+- `@pallattu/angular/table`: `TableComponent` (`<pallattu-table-view>`)
+- `@pallattu/angular/charts`: `ChartComponent` (`<pallattu-chart-view>`)
+- `@pallattu/angular/ingest`: `IngestComponent` (`<pallattu-ingest-view>`)
+- `@pallattu/angular/schedule`: `ScheduleComponent` (`<pallattu-schedule-view>`)
+- `@pallattu/angular/flow`: `FlowComponent` (`<pallattu-flow-view>`)
+- `@pallattu/angular/query`: `QueryComponent` (`<pallattu-query-view>`)
+- `@pallattu/angular/diff`: `DiffComponent` (`<pallattu-diff-view>`)
+- `@pallattu/angular/forms`: `FormComponent` (`<pallattu-form-view>`)
+- `@pallattu/angular/ui`: `TabsComponent`, `AccordionComponent`, `StepperComponent`, `DialogComponent`, `MenuComponent`, `ToastComponent`, `KanbanComponent`, `CalendarComponent`, `TimelineComponent`, `CommandComponent`, `SplitPaneComponent`, `DatePickerComponent`, `ComboboxComponent`, `TreeComponent`
+- `@pallattu/angular/deck`: `DeckComponent` (`<pallattu-deck-view>`)
 
 ## Table Only
 
@@ -26,12 +26,12 @@ npm install @pallattu/table @pallattu/angular
 ```ts
 import { Component } from '@angular/core';
 import type { TableOptions } from '@pallattu/table';
-import { PallattuTableComponent } from '@pallattu/angular/table';
+import { TableComponent } from '@pallattu/angular/table';
 
 @Component({
   selector: 'app-orders-table',
   standalone: true,
-  imports: [PallattuTableComponent],
+  imports: [TableComponent],
   template: '<pallattu-table-view [options]="tableOptions" />',
 })
 export class OrdersTableComponent {
@@ -50,7 +50,7 @@ npm install @pallattu/charts @pallattu/angular
 ```
 
 ```ts
-import { PallattuChartComponent } from '@pallattu/angular/charts';
+import { ChartComponent } from '@pallattu/angular/charts';
 ```
 
 ## Ingest Only
@@ -60,7 +60,7 @@ npm install @pallattu/ingest @pallattu/angular
 ```
 
 ```ts
-import { PallattuIngestComponent } from '@pallattu/angular/ingest';
+import { IngestComponent } from '@pallattu/angular/ingest';
 ```
 
 ## Studio (`@pallattu/deck`)
@@ -69,7 +69,7 @@ import { PallattuIngestComponent } from '@pallattu/angular/ingest';
 npm install @pallattu/deck @pallattu/angular
 ```
 
-Import `@pallattu/deck/style.css` in your global stylesheet and use `<pallattu-deck-view>` from `@pallattu/angular/deck`. Access underlying `PallattuTable`, `PallattuChart`, `PallattuIngest`, or `PallattuDeck` instances via `@ViewChild` and `getInstance()`.
+Import `@pallattu/deck/style.css` in your global stylesheet and use `<pallattu-deck-view>` from `@pallattu/angular/deck`. Access underlying `Table`, `Chart`, `Ingest`, or `Deck` instances via `@ViewChild` and `getInstance()`.
 
 ## UI Kit (`@pallattu/ui`)
 
@@ -79,12 +79,12 @@ npm install @pallattu/ui @pallattu/angular
 
 ```ts
 import { Component } from '@angular/core';
-import { PallattuTabsComponent, PallattuCalendarComponent } from '@pallattu/angular/ui';
+import { TabsComponent, CalendarComponent } from '@pallattu/angular/ui';
 
 @Component({
   selector: 'app-ops-ui',
   standalone: true,
-  imports: [PallattuTabsComponent, PallattuCalendarComponent],
+  imports: [TabsComponent, CalendarComponent],
   template: `
     <pallattu-tabs-view [options]="{ items: [{ id: 'a', label: 'Overview', content: 'Ready' }] }" />
     <pallattu-calendar-view [options]="{ view: 'month', focusDate: '2026-05-06', events: [] }" />

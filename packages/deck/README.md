@@ -20,9 +20,9 @@ Render `OrdersStudio` in your app. It starts with a revenue KPI in Edit mode and
 
 ```tsx
 import { useEffect, useRef, useState } from 'react';
-import { PallattuDeckView } from '@pallattu/react/deck';
+import { Deck } from '@pallattu/react/deck';
 import { createDefaultConfig, parseDeckConfig, serializeDeckConfig } from '@pallattu/deck';
-import type { DeckConfig, PallattuDeck } from '@pallattu/deck';
+import type { DeckConfig, Deck } from '@pallattu/deck';
 import '@pallattu/deck/style.css';
 
 const datasets = [{
@@ -50,7 +50,7 @@ const starterConfig = createDefaultConfig({
 const storageKey = 'pallattu.react.orders';
 
 export function OrdersStudio() {
-  const deckRef = useRef<PallattuDeck | null>(null);
+  const deckRef = useRef<Deck | null>(null);
   const [config, setConfig] = useState<DeckConfig | null>(null);
 
   useEffect(() => {
@@ -65,7 +65,7 @@ export function OrdersStudio() {
   if (!config) return <p>Loading report…</p>;
 
   return (
-    <PallattuDeckView
+    <Deck
       ref={deckRef}
       config={config}
       datasets={datasets}
@@ -90,7 +90,7 @@ Add a container for Studio.
 Import the stylesheet once in your application entry point. Supply datasets and a save callback from the host.
 
 ```ts
-import { PallattuDeck, createDefaultConfig, serializeDeckConfig } from '@pallattu/deck';
+import { Deck, createDefaultConfig, serializeDeckConfig } from '@pallattu/deck';
 import '@pallattu/deck/style.css';
 
 const datasets = [
@@ -105,7 +105,7 @@ const datasets = [
 ];
 
 const storageKey = 'orders.report';
-const deck = new PallattuDeck({
+const deck = new Deck({
   config: localStorage.getItem(storageKey) ?? createDefaultConfig({ title: 'Orders' }),
   datasets,
   mode: 'edit',
@@ -141,7 +141,7 @@ Subscribe to dashboard events with `deck.on(event, handler)` (returns an unsubsc
 | `layoutViewportChange` | `{ viewport: DeckLayoutViewport; printPreview: boolean }` | Fired when narrow/desktop preview or paginated print preview toggles |
 | `save` | `{ config: DeckConfig }` | Fired after `onSave` resolves |
 
-- **Data updates:** Register datasets via `new PallattuDeck({ datasets })` or `deck.registerDataset(def)`, and push live updates with `deck.updateDatasetRows(id, rows)`.
+- **Data updates:** Register datasets via `new Deck({ datasets })` or `deck.registerDataset(def)`, and push live updates with `deck.updateDatasetRows(id, rows)`.
 - **Save failures:** `deck.save()` awaits your `onSave(config)` callback. If `onSave` rejects, `deck.save()` rejects without emitting `save` so the host app can surface an error and retry. Studio announces successful saves and errors. A failed toolbar save keeps focus on **Save** so the user can retry.
 - **Cleanup:** Call `deck.destroy()` when unmounting to disconnect `ResizeObserver`, remove pointer/DOM listeners, and destroy mounted widget instances.
 
@@ -175,11 +175,11 @@ In-memory config cloning and JSON persistence have different guarantees:
 - **`cloneConfig()` (in-memory):** Deep-clones objects, arrays, and `Date` instances while preserving function references (such as custom `formatValue` or `compute` callbacks).
 - **`serializeDeckConfig()` / `parseDeckConfig()` (JSON persistence):** Persists JSON-compatible values (strings, finite numbers, booleans, `null`, plain objects, and arrays). Functions are omitted by JSON serialization (use declarative `valueFormat` presets and declarative `computedFields` operators `add`, `sub`, `mul`, `div` for persistent configs). `Date` instances serialize to ISO 8601 strings. Invalid configs and non-finite numbers (`NaN`, `Infinity`) are rejected with path-specific validation errors.
 - **Schema versioning and migrations:** `DECK_CONFIG_VERSION` is currently `1`. Missing, non-integer, or unsupported versions are rejected clearly by `validateDeckConfig()` and `parseDeckConfig()`. Future breaking schema versions will increment `DECK_CONFIG_VERSION` and document explicit migration paths.
-- **Shareable URL hashes:** `encodeConfigToHash()` and `decodeConfigFromHash()` carry only the serialized `DeckConfig` (layout, widgets, queries, filters, and theme), not registered datasets or credentials. Supply datasets separately via `new PallattuDeck({ config, datasets })` or `deck.registerDataset(...)` when restoring from a shared hash.
+- **Shareable URL hashes:** `encodeConfigToHash()` and `decodeConfigFromHash()` carry only the serialized `DeckConfig` (layout, widgets, queries, filters, and theme), not registered datasets or credentials. Supply datasets separately via `new Deck({ config, datasets })` or `deck.registerDataset(...)` when restoring from a shared hash.
 
 ## Web Component (`<pallattu-deck>`)
 
-Call `registerPallattuDeckElement()` once to register `<pallattu-deck>`. Set `.datasets` and `.config` properties in JS, and use `mode`, `theme`, and `show-toolbar` attributes. Disconnecting and reconnecting `<pallattu-deck>` preserves live edits, theme, and mode.
+Call `registerDeckElement()` once to register `<pallattu-deck>`. Set `.datasets` and `.config` properties in JS, and use `mode`, `theme`, and `show-toolbar` attributes. Disconnecting and reconnecting `<pallattu-deck>` preserves live edits, theme, and mode.
 
 ## Remounting and saving
 
@@ -197,7 +197,7 @@ Compare two host-stored serialized revisions without adding a required runtime d
 
 ```ts
 import { compareDeckRevisions, formatDeckRevisionSummary } from '@pallattu/deck';
-import { diffJson, PallattuDiff } from '@pallattu/diff';
+import { diffJson, Diff } from '@pallattu/diff';
 
 const comparison = compareDeckRevisions(previousJson, currentJson, {
   diffJson,
@@ -208,7 +208,7 @@ console.log(comparison.summary); // { widgets, layout, filters, metadataChanged,
 console.log(formatDeckRevisionSummary(comparison));
 
 // Optionally render the interactive diff viewer with the canonical result:
-new PallattuDiff(document.getElementById('diff-host')!, { diff: comparison.jsonDiff });
+new Diff(document.getElementById('diff-host')!, { diff: comparison.jsonDiff });
 ```
 
 - `compareDeckRevisions(before, after, { diffJson, ignoreKeys? })`: Validates both inputs via `parseDeckConfig` / `serializeDeckConfig`, separates widget definition edits from widget layout/grid moves and filter/parameter updates, and returns grouped `widgets`, `layout`, `filters`, and `metadata` arrays alongside `jsonDiff`.

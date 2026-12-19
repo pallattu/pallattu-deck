@@ -25,11 +25,11 @@ export interface UiCarouselChangeEvent {
   slide: UiCarouselSlideSpec;
 }
 
-export interface PallattuCarouselOptions extends UiCarouselSpec {
+export interface CarouselOptions extends UiCarouselSpec {
   onSlideChange?: (event: UiCarouselChangeEvent) => void;
 }
 
-export interface PallattuCarouselHandle {
+export interface CarouselHandle {
   goTo: (index: number) => void;
   next: () => void;
   previous: () => void;
@@ -37,7 +37,7 @@ export interface PallattuCarouselHandle {
   destroy: () => void;
 }
 
-export interface PallattuCarouselElementAttributes {
+export interface CarouselElementAttributes {
   'aria-label'?: string;
   loop?: boolean | string;
   'show-markers'?: boolean | string;
@@ -211,7 +211,7 @@ export function enhanceCarousel(
     loop?: boolean;
     onSlideChange?: (event: UiCarouselChangeEvent) => void;
   },
-): PallattuCarouselHandle {
+): CarouselHandle {
   const section = root.matches('[data-pui-carousel]') ? root : root.querySelector<HTMLElement>('[data-pui-carousel]');
   const track = section?.querySelector<HTMLElement>('[data-pui-carousel-track]') ?? null;
   const prevBtn = section?.querySelector<HTMLButtonElement>('[data-pui-carousel-prev]') ?? null;
@@ -338,14 +338,14 @@ export function enhanceCarousel(
 /**
  * Interactive controller wrapping SSR rendering and scroll/keyboard synchronization for Carousel.
  */
-export class PallattuCarousel {
+export class Carousel {
   private container: HTMLElement;
-  private options: PallattuCarouselOptions;
-  private handle: PallattuCarouselHandle | null = null;
+  private options: CarouselOptions;
+  private handle: CarouselHandle | null = null;
 
-  constructor(container: HTMLElement | string, options: PallattuCarouselOptions) {
+  constructor(container: HTMLElement | string, options: CarouselOptions) {
     const el = typeof container === 'string' ? document.querySelector<HTMLElement>(container) : container;
-    if (!el) throw new Error('PallattuCarousel: container element not found.');
+    if (!el) throw new Error('Carousel: container element not found.');
     this.container = el;
     this.options = { ...options };
     this.render();
@@ -378,7 +378,7 @@ export class PallattuCarousel {
     return this.handle ? this.handle.getActiveIndex() : 0;
   }
 
-  update(nextOptions: Partial<PallattuCarouselOptions>): void {
+  update(nextOptions: Partial<CarouselOptions>): void {
     this.options = { ...this.options, ...nextOptions };
     this.render();
   }
@@ -390,18 +390,18 @@ export class PallattuCarousel {
   }
 }
 
-export class PallattuCarouselElement extends (typeof HTMLElement !== 'undefined' ? HTMLElement : class {} as typeof HTMLElement) {
+export class CarouselElement extends (typeof HTMLElement !== 'undefined' ? HTMLElement : class {} as typeof HTMLElement) {
   static get observedAttributes(): string[] {
     return ['aria-label', 'loop', 'show-markers', 'theme', 'dir', 'config'];
   }
-  private _ctrl: PallattuCarousel | null = null;
-  private _opts: PallattuCarouselOptions | null = null;
-  set options(next: PallattuCarouselOptions) {
+  private _ctrl: Carousel | null = null;
+  private _opts: CarouselOptions | null = null;
+  set options(next: CarouselOptions) {
     this._opts = next;
     if (this._ctrl) this._ctrl.update(next);
     else if (this.isConnected) this.mount();
   }
-  get options(): PallattuCarouselOptions | null {
+  get options(): CarouselOptions | null {
     return this._opts;
   }
   connectedCallback(): void {
@@ -417,7 +417,7 @@ export class PallattuCarouselElement extends (typeof HTMLElement !== 'undefined'
   private mount(): void {
     const rawCfg = this.getAttribute('config');
     const cfg = rawCfg ? parseUiSpec<Partial<UiCarouselSpec>>(rawCfg) : null;
-    const opts: PallattuCarouselOptions = {
+    const opts: CarouselOptions = {
       ...(cfg ?? {}),
       ...(this._opts ?? {}),
       slides: this._opts?.slides ?? cfg?.slides ?? [],
@@ -426,11 +426,24 @@ export class PallattuCarouselElement extends (typeof HTMLElement !== 'undefined'
       ...(this.hasAttribute('show-markers') ? { showMarkers: this.getAttribute('show-markers') !== 'false' } : {}),
     };
     if (this._ctrl) this._ctrl.update(opts);
-    else this._ctrl = new PallattuCarousel(this, opts);
+    else this._ctrl = new Carousel(this, opts);
   }
 }
 
-export function registerPallattuCarouselElement(tagName = 'pallattu-carousel'): void {
+export function registerCarouselElement(tagName = 'pallattu-carousel'): void {
   if (typeof customElements === 'undefined' || customElements.get(tagName)) return;
-  customElements.define(tagName, PallattuCarouselElement);
+  customElements.define(tagName, CarouselElement);
 }
+
+/** @deprecated Use `Carousel` instead. */
+export { Carousel as PallattuCarousel };
+/** @deprecated Use `CarouselElement` instead. */
+export { CarouselElement as PallattuCarouselElement };
+/** @deprecated Use `registerCarouselElement` instead. */
+export { registerCarouselElement as registerPallattuCarouselElement };
+/** @deprecated Use `CarouselOptions` instead. */
+export type PallattuCarouselOptions = CarouselOptions;
+/** @deprecated Use `CarouselHandle` instead. */
+export type PallattuCarouselHandle = CarouselHandle;
+/** @deprecated Use `CarouselElementAttributes` instead. */
+export type PallattuCarouselElementAttributes = CarouselElementAttributes;

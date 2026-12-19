@@ -1,9 +1,9 @@
 import {
-  PallattuQuery,
+  Query,
   QUERY_SCHEMA_VERSION,
-  registerPallattuQueryElement,
+  registerQueryElement,
   toTableColumnFilters,
-  type PallattuQueryElement,
+  type QueryElement,
   type QueryAst,
   type QueryFieldSchema,
 } from '@pallattu/query';
@@ -62,7 +62,7 @@ export function initStandaloneQuery(): void {
   const mountEl = document.getElementById('query-builder-mount')!;
   const outEl = document.getElementById('query-sql-output')!;
 
-  const updatePreview = (instance: PallattuQuery): void => {
+  const updatePreview = (instance: Query): void => {
     let sqlText = '';
     try {
       const sql = instance.toSql({ dialect: 'postgres' });
@@ -75,21 +75,21 @@ export function initStandaloneQuery(): void {
     outEl.textContent = `${sqlText}\nMatched rows (${matched.length}/${DEMO_RECORDS.length}): ${matched.map((r) => r.id).join(', ') || 'none'}\nTable adapter keys: ${Object.keys(tableFilters.columnFilters).join(', ') || 'none'}${tableFilters.lossy ? ' (lossy fallback -> createRowFilterPredicate)' : ''}`;
   };
 
-  const query = new PallattuQuery(mountEl, {
+  const query = new Query(mountEl, {
     schema: DEMO_SCHEMA,
     ast: INITIAL_AST,
     onChange: () => updatePreview(query),
   });
   updatePreview(query);
 
-  registerPallattuQueryElement();
+  registerQueryElement();
   wcHost.innerHTML = `
     <div style="margin-bottom:10px;">
       <span id="query-wc-status" style="font-size:12px;color:var(--text-muted);">Listening for pq-change custom events.</span>
     </div>
     <pallattu-query id="demo-pallattu-query-el" view-mode="compact"></pallattu-query>
   `;
-  const wcEl = document.getElementById('demo-pallattu-query-el') as PallattuQueryElement | null;
+  const wcEl = document.getElementById('demo-pallattu-query-el') as QueryElement | null;
   const wcStatus = document.getElementById('query-wc-status')!;
   if (wcEl) {
     wcEl.options = {

@@ -113,7 +113,7 @@ export const UI_API_PAGES: DocPage[] = [
           label: 'TypeScript',
           language: 'ts',
           content: `import { createThemeCss, injectUiStyles, mapHostPaletteToTokens } from '@pallattu/ui/tokens';
-import { PallattuBanner, PallattuProgress } from '@pallattu/ui/primitives';
+import { Banner, Progress } from '@pallattu/ui/primitives';
 
 const brand = mapHostPaletteToTokens({
   accent: '#1d4ed8',
@@ -124,7 +124,7 @@ const brand = mapHostPaletteToTokens({
 injectUiStyles();
 createThemeCss({ light: brand, includePrimitivesCss: true });
 
-new PallattuBanner('#alert-host', {
+new Banner('#alert-host', {
   title: 'Export ready',
   message: 'Quarterly report passed accessibility checks.',
   tone: 'success',
@@ -132,7 +132,7 @@ new PallattuBanner('#alert-host', {
   dir: 'ltr',
 });
 
-new PallattuProgress('#sync-host', {
+new Progress('#sync-host', {
   label: 'Dataset validation',
   value: 80,
   max: 100,
@@ -259,9 +259,9 @@ const css = createThemeCss({
       'renderAvatarGroupHtml',
       'renderDescriptionListHtml',
       'renderSwitchHtml',
-      'PallattuSwitch',
+      'Switch',
       'renderCodeSnippetHtml',
-      'PallattuCodeSnippet',
+      'CodeSnippet',
       'safeHref',
       'parseUiSpec',
     ],
@@ -349,13 +349,13 @@ const html =
             description: 'Renders responsive 1-to-3 column semantic <dl> key-value grids with optional striped and monospace values.',
           },
           {
-            name: 'renderSwitchHtml / enhanceSwitch / PallattuSwitch / <pallattu-switch>',
-            type: '(spec: UiSwitchSpec) => string | PallattuSwitch',
+            name: 'renderSwitchHtml / enhanceSwitch / Switch / <pallattu-switch>',
+            type: '(spec: UiSwitchSpec) => string | Switch',
             description: 'Native <input type="checkbox" switch> toggle with optional helper description and progressive enhancement.',
           },
           {
-            name: 'renderCodeSnippetHtml / enhanceCodeSnippet / PallattuCodeSnippet / <pallattu-code-snippet>',
-            type: '(spec: UiCodeSnippetSpec) => string | PallattuCodeSnippet',
+            name: 'renderCodeSnippetHtml / enhanceCodeSnippet / CodeSnippet / <pallattu-code-snippet>',
+            type: '(spec: UiCodeSnippetSpec) => string | CodeSnippet',
             description: 'Accessible monospace inline or block code snippet with clipboard copy button and status announcement.',
           },
           {
@@ -364,8 +364,8 @@ const html =
             description: 'Renders native <kbd> shortcut key combinations and horizontal/vertical ARIA separators with optional labels.',
           },
           {
-            name: 'renderBannerHtml / enhanceBanner / PallattuBanner / <pallattu-banner>',
-            type: '(spec: UiBannerSpec) => string | PallattuBanner',
+            name: 'renderBannerHtml / enhanceBanner / Banner / <pallattu-banner>',
+            type: '(spec: UiBannerSpec) => string | Banner',
             description: 'Full-width status or alert banner with optional action, sticky positioning, and accessible dismiss control.',
           },
         ],
@@ -382,9 +382,9 @@ const html =
       'tabs',
       'accordion',
       'stepper',
-      'PallattuTabs',
-      'PallattuAccordion',
-      'PallattuStepper',
+      'Tabs',
+      'Accordion',
+      'Stepper',
       'pallattu-tabs',
       'pallattu-accordion',
       'pallattu-stepper',
@@ -406,11 +406,11 @@ const html =
           {
             label: 'Tabs',
             language: 'ts',
-            content: `import { PallattuTabs, registerPallattuTabsElement } from '@pallattu/ui/tabs';
+            content: `import { Tabs, registerTabsElement } from '@pallattu/ui/tabs';
 
-registerPallattuTabsElement();
+registerTabsElement();
 
-const tabs = new PallattuTabs(document.getElementById('tabs-host')!, {
+const tabs = new Tabs(document.getElementById('tabs-host')!, {
   ariaLabel: 'Record sections',
   activation: 'automatic',
   items: [
@@ -423,11 +423,11 @@ const tabs = new PallattuTabs(document.getElementById('tabs-host')!, {
           {
             label: 'Accordion',
             language: 'ts',
-            content: `import { PallattuAccordion, registerPallattuAccordionElement } from '@pallattu/ui/accordion';
+            content: `import { Accordion, registerAccordionElement } from '@pallattu/ui/accordion';
 
-registerPallattuAccordionElement();
+registerAccordionElement();
 
-const accordion = new PallattuAccordion(document.getElementById('acc-host')!, {
+const accordion = new Accordion(document.getElementById('acc-host')!, {
   heading: 'Operations FAQ',
   showToggleAll: true,
   items: [
@@ -439,11 +439,11 @@ const accordion = new PallattuAccordion(document.getElementById('acc-host')!, {
           {
             label: 'Stepper',
             language: 'ts',
-            content: `import { PallattuStepper, registerPallattuStepperElement } from '@pallattu/ui/stepper';
+            content: `import { Stepper, registerStepperElement } from '@pallattu/ui/stepper';
 
-registerPallattuStepperElement();
+registerStepperElement();
 
-const stepper = new PallattuStepper(document.getElementById('step-host')!, {
+const stepper = new Stepper(document.getElementById('step-host')!, {
   ariaLabel: 'Approval stages',
   interactive: true,
   activeId: 'review',
@@ -462,17 +462,17 @@ const stepper = new PallattuStepper(document.getElementById('step-host')!, {
         heading: 'Controllers, SSR Helpers & Custom Elements',
         apiRows: [
           {
-            name: 'renderTabsHtml / enhanceTabs / PallattuTabs',
+            name: 'renderTabsHtml / enhanceTabs / Tabs',
             type: '@pallattu/ui/tabs',
             description: 'Accessible tablist with hidden="until-found" find-in-page sync, RTL ArrowLeft/ArrowRight, Home/End, and <pallattu-tabs>.',
           },
           {
-            name: 'renderAccordionHtml / enhanceAccordion / PallattuAccordion',
+            name: 'renderAccordionHtml / enhanceAccordion / Accordion',
             type: '@pallattu/ui/accordion',
             description: 'Native <details>/<summary> accordion with optional exclusive mode, Expand/Collapse All button sync, and <pallattu-accordion>.',
           },
           {
-            name: 'renderStepperHtml / enhanceStepper / PallattuStepper',
+            name: 'renderStepperHtml / enhanceStepper / Stepper',
             type: '@pallattu/ui/stepper',
             description: 'Horizontal or vertical workflow progress tracker with aria-current="step", non-color status icons, and <pallattu-stepper>.',
           },
@@ -494,9 +494,9 @@ const stepper = new PallattuStepper(document.getElementById('step-host')!, {
       'popover',
       'toast',
       'notification',
-      'PallattuDialog',
-      'PallattuMenu',
-      'PallattuToastRegion',
+      'Dialog',
+      'Menu',
+      'ToastRegion',
       'pallattu-dialog',
       'pallattu-menu',
       'pallattu-toast',
@@ -512,11 +512,11 @@ const stepper = new PallattuStepper(document.getElementById('step-host')!, {
           {
             label: 'Dialog & Drawer',
             language: 'ts',
-            content: `import { PallattuDialog, registerPallattuDialogElement } from '@pallattu/ui/dialog';
+            content: `import { Dialog, registerDialogElement } from '@pallattu/ui/dialog';
 
-registerPallattuDialogElement();
+registerDialogElement();
 
-const drawer = new PallattuDialog(document.getElementById('dlg-host')!, {
+const drawer = new Dialog(document.getElementById('dlg-host')!, {
   id: 'asset-drawer',
   title: 'Inspection Details',
   body: 'Review sensor calibration logs before dispatch.',
@@ -530,11 +530,11 @@ const drawer = new PallattuDialog(document.getElementById('dlg-host')!, {
           {
             label: 'Action Menu',
             language: 'ts',
-            content: `import { PallattuMenu, registerPallattuMenuElement } from '@pallattu/ui/menu';
+            content: `import { Menu, registerMenuElement } from '@pallattu/ui/menu';
 
-registerPallattuMenuElement();
+registerMenuElement();
 
-const menu = new PallattuMenu(document.getElementById('menu-host')!, {
+const menu = new Menu(document.getElementById('menu-host')!, {
   triggerLabel: 'Actions',
   items: [
     { id: 'duplicate', label: 'Duplicate', shortcut: 'D' },
@@ -548,11 +548,11 @@ const menu = new PallattuMenu(document.getElementById('menu-host')!, {
           {
             label: 'Toast Region',
             language: 'ts',
-            content: `import { PallattuToastRegion, registerPallattuToastElement } from '@pallattu/ui/toast';
+            content: `import { ToastRegion, registerToastElement } from '@pallattu/ui/toast';
 
-registerPallattuToastElement();
+registerToastElement();
 
-const toasts = new PallattuToastRegion(document.getElementById('toast-host')!, {
+const toasts = new ToastRegion(document.getElementById('toast-host')!, {
   position: 'bottom-end',
   maxVisible: 4,
   onAction: (toast) => console.log('Undo clicked for', toast.id),
@@ -572,17 +572,17 @@ toasts.show({
         heading: 'Overlays API Reference',
         apiRows: [
           {
-            name: 'renderDialogHtml / enhanceDialog / PallattuDialog',
+            name: 'renderDialogHtml / enhanceDialog / Dialog',
             type: '@pallattu/ui/dialog',
             description: 'Native <dialog> modal and drawer-start/drawer-end panels with closedby light-dismiss fallback, returnValue reset, and <pallattu-dialog>.',
           },
           {
-            name: 'renderMenuHtml / enhanceMenu / PallattuMenu',
+            name: 'renderMenuHtml / enhanceMenu / Menu',
             type: '@pallattu/ui/menu',
             description: 'Popover action menu using commandfor/command="toggle-popover", focusgroup="menu nomemory", checkboxes/radios, and <pallattu-menu>.',
           },
           {
-            name: 'renderToastRegionHtml / PallattuToastRegion / <pallattu-toast>',
+            name: 'renderToastRegionHtml / ToastRegion / <pallattu-toast>',
             type: '@pallattu/ui/toast',
             description: 'Non-light-dismissing popover="manual" region with ariaNotify + live-region fallback, hover/focus pause, and focus-safe dismissal.',
           },
@@ -601,7 +601,7 @@ toasts.show({
       'board',
       'drag and drop',
       'wipLimit',
-      'PallattuKanban',
+      'Kanban',
       'pallattu-kanban',
       'renderKanbanHtml',
       'moveKanbanCard',
@@ -617,11 +617,11 @@ toasts.show({
         code: {
           label: 'TypeScript',
           language: 'ts',
-          content: `import { PallattuKanban, registerPallattuKanbanElement } from '@pallattu/ui/kanban';
+          content: `import { Kanban, registerKanbanElement } from '@pallattu/ui/kanban';
 
-registerPallattuKanbanElement();
+registerKanbanElement();
 
-const board = new PallattuKanban(document.getElementById('kanban-host')!, {
+const board = new Kanban(document.getElementById('kanban-host')!, {
   ariaLabel: 'Dispatch workflow',
   enforceWipLimit: true,
   columns: [
@@ -643,8 +643,8 @@ const board = new PallattuKanban(document.getElementById('kanban-host')!, {
         heading: 'Kanban API & Pure State Helpers',
         apiRows: [
           {
-            name: 'PallattuKanban / <pallattu-kanban>',
-            type: 'new PallattuKanban(el, options)',
+            name: 'Kanban / <pallattu-kanban>',
+            type: 'new Kanban(el, options)',
             description: 'Interactive controller and SSR-safe Custom Element supporting moveCard(), toggleColumn(), undo(), redo(), update(), and destroy().',
           },
           {
@@ -676,7 +676,7 @@ const board = new PallattuKanban(document.getElementById('kanban-host')!, {
       'calendar',
       'agenda',
       'schedule',
-      'PallattuCalendar',
+      'Calendar',
       'pallattu-calendar',
       'renderCalendarHtml',
       'renderCalendarAgendaHtml',
@@ -694,11 +694,11 @@ const board = new PallattuKanban(document.getElementById('kanban-host')!, {
         code: {
           label: 'TypeScript',
           language: 'ts',
-          content: `import { PallattuCalendar, registerPallattuCalendarElement } from '@pallattu/ui/calendar';
+          content: `import { Calendar, registerCalendarElement } from '@pallattu/ui/calendar';
 
-registerPallattuCalendarElement();
+registerCalendarElement();
 
-const cal = new PallattuCalendar(document.getElementById('cal-host')!, {
+const cal = new Calendar(document.getElementById('cal-host')!, {
   view: 'month',
   focusDate: '2026-05-06',
   today: '2026-05-06',
@@ -716,8 +716,8 @@ const cal = new PallattuCalendar(document.getElementById('cal-host')!, {
         heading: 'Calendar API & Pure UTC Helpers',
         apiRows: [
           {
-            name: 'PallattuCalendar / <pallattu-calendar>',
-            type: 'new PallattuCalendar(el, options)',
+            name: 'Calendar / <pallattu-calendar>',
+            type: 'new Calendar(el, options)',
             description: 'Interactive controller and SSR-safe Custom Element exposing setView(), navigate(), goToToday(), selectDate(), rescheduleEvent(), shiftEvent(), and destroy().',
           },
           {
@@ -751,9 +751,9 @@ const cal = new PallattuCalendar(document.getElementById('cal-host')!, {
       'command',
       'palette',
       'split-pane',
-      'PallattuTimeline',
-      'PallattuCommand',
-      'PallattuSplitPane',
+      'Timeline',
+      'Command',
+      'SplitPane',
       'pallattu-timeline',
       'pallattu-command',
       'pallattu-split-pane',
@@ -768,22 +768,22 @@ const cal = new PallattuCalendar(document.getElementById('cal-host')!, {
         code: {
           label: 'TypeScript',
           language: 'ts',
-          content: `import { PallattuTimeline } from '@pallattu/ui/timeline';
-import { PallattuCommand } from '@pallattu/ui/command';
-import { PallattuSplitPane } from '@pallattu/ui/split-pane';
+          content: `import { Timeline } from '@pallattu/ui/timeline';
+import { Command } from '@pallattu/ui/command';
+import { SplitPane } from '@pallattu/ui/split-pane';
 
-new PallattuTimeline('#tl-host', {
+new Timeline('#tl-host', {
   groupByDate: true,
   items: [{ id: 't1', title: 'Deployed v1.6', timestamp: '2026-05-06 14:20', category: 'Deploy', tone: 'success' }],
 });
 
-new PallattuCommand('#cmd-host', {
+new Command('#cmd-host', {
   triggerLabel: 'Commands',
   items: [{ id: 'open', label: 'Open Telemetry View', shortcut: 'G T' }],
   onSelect: ({ item }) => console.log('Selected:', item.id),
 });
 
-new PallattuSplitPane('#split-host', {
+new SplitPane('#split-host', {
   initialRatio: 0.35,
   storageKey: 'app-split-ratio',
   primaryTitle: 'Explorer',
@@ -796,17 +796,17 @@ new PallattuSplitPane('#split-host', {
         heading: 'Workbench APIs & Pure Helpers',
         apiRows: [
           {
-            name: 'renderTimelineHtml / PallattuTimeline / <pallattu-timeline>',
+            name: 'renderTimelineHtml / Timeline / <pallattu-timeline>',
             type: '@pallattu/ui/timeline',
             description: 'Category-filterable, date-grouped activity timeline with filterTimelineItems(), groupTimelineByDate(), and validateTimelineSpec().',
           },
           {
-            name: 'renderCommandHtml / PallattuCommand / <pallattu-command>',
+            name: 'renderCommandHtml / Command / <pallattu-command>',
             type: '@pallattu/ui/command',
             description: 'Native <dialog> combobox command palette with scoreCommandMatch(), filterCommandItems(), IME-safe Enter, and optional Cmd/Ctrl+K.',
           },
           {
-            name: 'renderSplitPaneHtml / PallattuSplitPane / <pallattu-split-pane>',
+            name: 'renderSplitPaneHtml / SplitPane / <pallattu-split-pane>',
             type: '@pallattu/ui/split-pane',
             description: 'ARIA separator split-pane supporting pointer drag, keyboard Arrow/Home/End/Enter, clampSplitRatio(), and localStorage ratio persistence.',
           },
@@ -828,9 +828,9 @@ new PallattuSplitPane('#split-host', {
       'multi-select',
       'virtualized',
       'tree',
-      'PallattuDatePicker',
-      'PallattuCombobox',
-      'PallattuTree',
+      'DatePicker',
+      'Combobox',
+      'Tree',
       'pallattu-date-picker',
       'pallattu-combobox',
       'pallattu-tree',
@@ -845,23 +845,23 @@ new PallattuSplitPane('#split-host', {
         code: {
           label: 'TypeScript',
           language: 'ts',
-          content: `import { PallattuDatePicker } from '@pallattu/ui/date-picker';
-import { PallattuCombobox } from '@pallattu/ui/combobox';
-import { PallattuTree } from '@pallattu/ui/tree';
+          content: `import { DatePicker } from '@pallattu/ui/date-picker';
+import { Combobox } from '@pallattu/ui/combobox';
+import { Tree } from '@pallattu/ui/tree';
 
-new PallattuDatePicker('#dp-host', {
+new DatePicker('#dp-host', {
   mode: 'range',
   today: '2026-05-06',
   presets: [{ id: 'last7', label: 'Last 7 days', relativeDays: 6, direction: 'past' }],
 });
 
-new PallattuCombobox('#cb-host', {
+new Combobox('#cb-host', {
   multiple: true,
   loadOptions: async (q, signal) => fetchOptions(q, signal),
   options: [],
 });
 
-new PallattuTree('#tree-host', {
+new Tree('#tree-host', {
   nodes: [{ id: 'root', label: 'Workspace', children: [{ id: 'c1', label: 'Reports' }] }],
 });`,
         },
@@ -871,17 +871,17 @@ new PallattuTree('#tree-host', {
         heading: 'Standalone Input APIs & Helpers',
         apiRows: [
           {
-            name: 'renderDatePickerHtml / PallattuDatePicker / <pallattu-date-picker>',
+            name: 'renderDatePickerHtml / DatePicker / <pallattu-date-picker>',
             type: '@pallattu/ui/date-picker',
             description: 'Single/range UTC picker with resolveDatePreset(), normalizeDateRange(), isDateInBounds(), and keyboard grid navigation.',
           },
           {
-            name: 'renderComboboxHtml / PallattuCombobox / <pallattu-combobox>',
+            name: 'renderComboboxHtml / Combobox / <pallattu-combobox>',
             type: '@pallattu/ui/combobox',
             description: 'Virtualized listbox & chip multi-select with computeVirtualWindow(), filterComboboxOptions(), and AbortController loadOptions.',
           },
           {
-            name: 'renderTreeHtml / PallattuTree / <pallattu-tree>',
+            name: 'renderTreeHtml / Tree / <pallattu-tree>',
             type: '@pallattu/ui/tree',
             description: 'Virtualized WAI-ARIA TreeView with flattenVisibleTree(), collectBranchIds(), typeahead, and RTL-aware Arrow navigation.',
           },
@@ -899,8 +899,8 @@ new PallattuTree('#tree-host', {
       'popover',
       'tooltip',
       'toggletip',
-      'PallattuPopover',
-      'PallattuTooltip',
+      'Popover',
+      'Tooltip',
       'pallattu-popover',
       'pallattu-tooltip',
       'renderPopoverHtml',
@@ -913,14 +913,14 @@ new PallattuTree('#tree-host', {
         id: 'ui-popover-quickstart',
         heading: 'Interactive Popover, Tooltip & Toggletip',
         paragraphs: [
-          'Import @pallattu/ui/popover standalone. PallattuPopover renders top-layer interactive content anchored to its trigger; PallattuTooltip supports hover/focus hints (popover="hint") as well as click/Enter toggletips for rich or mobile-friendly disclosures.',
+          'Import @pallattu/ui/popover standalone. Popover renders top-layer interactive content anchored to its trigger; Tooltip supports hover/focus hints (popover="hint") as well as click/Enter toggletips for rich or mobile-friendly disclosures.',
         ],
         code: {
           label: 'TypeScript',
           language: 'ts',
-          content: `import { PallattuPopover, PallattuTooltip } from '@pallattu/ui/popover';
+          content: `import { Popover, Tooltip } from '@pallattu/ui/popover';
 
-new PallattuPopover('#pop-host', {
+new Popover('#pop-host', {
   triggerLabel: 'Sensor Thresholds',
   title: 'Alert Window',
   body: 'Triggers when temperature exceeds 68 C for 3 samples.',
@@ -928,7 +928,7 @@ new PallattuPopover('#pop-host', {
   onToggle: (open) => console.log('Popover open:', open),
 });
 
-new PallattuTooltip('#tip-host', {
+new Tooltip('#tip-host', {
   triggerLabel: 'SLA Info',
   content: 'Measured as 99.9% uptime over trailing 30 days.',
   toggletip: true,
@@ -940,12 +940,12 @@ new PallattuTooltip('#tip-host', {
         heading: 'Popover & Tooltip API Reference',
         apiRows: [
           {
-            name: 'renderPopoverHtml / enhancePopover / PallattuPopover / <pallattu-popover>',
+            name: 'renderPopoverHtml / enhancePopover / Popover / <pallattu-popover>',
             type: '@pallattu/ui/popover',
             description: 'Anchored popover with @supports (position-area) enhancement, JS viewport clamping fallback, Escape/outside-click dismiss, and focus return.',
           },
           {
-            name: 'renderTooltipHtml / enhanceTooltip / PallattuTooltip / <pallattu-tooltip>',
+            name: 'renderTooltipHtml / enhanceTooltip / Tooltip / <pallattu-tooltip>',
             type: '@pallattu/ui/popover',
             description: 'Hover/focus tooltip using native popover="hint" (or beforetoggle fallback) plus toggletip click/Enter mode.',
           },
@@ -969,8 +969,8 @@ new PallattuTooltip('#tip-host', {
       'chips',
       'filter chips',
       'tags',
-      'PallattuSegmented',
-      'PallattuChipGroup',
+      'Segmented',
+      'ChipGroup',
       'pallattu-segmented',
       'pallattu-chip-group',
       'renderSegmentedHtml',
@@ -981,14 +981,14 @@ new PallattuTooltip('#tip-host', {
         id: 'ui-segmented-quickstart',
         heading: 'Segmented Switches & Filter Chip Bars',
         paragraphs: [
-          'Import @pallattu/ui/segmented standalone. Use PallattuSegmented for exclusive view/density toggles or multi-select option pills, and PallattuChipGroup for interactive filter bars with removable tags and Clear all.',
+          'Import @pallattu/ui/segmented standalone. Use Segmented for exclusive view/density toggles or multi-select option pills, and ChipGroup for interactive filter bars with removable tags and Clear all.',
         ],
         code: {
           label: 'TypeScript',
           language: 'ts',
-          content: `import { PallattuSegmented, PallattuChipGroup } from '@pallattu/ui/segmented';
+          content: `import { Segmented, ChipGroup } from '@pallattu/ui/segmented';
 
-new PallattuSegmented('#seg-host', {
+new Segmented('#seg-host', {
   ariaLabel: 'Aggregation interval',
   value: 'day',
   options: [
@@ -999,7 +999,7 @@ new PallattuSegmented('#seg-host', {
   onChange: ({ value }) => console.log('Selected:', value),
 });
 
-new PallattuChipGroup('#chips-host', {
+new ChipGroup('#chips-host', {
   ariaLabel: 'Active filters',
   selectable: true,
   showClearAll: true,
@@ -1016,12 +1016,12 @@ new PallattuChipGroup('#chips-host', {
         heading: 'Segmented & ChipGroup API Reference',
         apiRows: [
           {
-            name: 'renderSegmentedHtml / enhanceSegmented / PallattuSegmented / <pallattu-segmented>',
+            name: 'renderSegmentedHtml / enhanceSegmented / Segmented / <pallattu-segmented>',
             type: '@pallattu/ui/segmented',
             description: 'Radio-group (single) or toggle-group (multiple) segmented control with roving ArrowLeft/ArrowRight navigation and badges.',
           },
           {
-            name: 'renderChipGroupHtml / PallattuChipGroup / <pallattu-chip-group>',
+            name: 'renderChipGroupHtml / ChipGroup / <pallattu-chip-group>',
             type: '@pallattu/ui/segmented',
             description: 'Filter chip bar supporting selection toggles, individual removal, and Clear all callbacks.',
           },
@@ -1045,8 +1045,8 @@ new PallattuChipGroup('#chips-host', {
       'pagination',
       'pager',
       'pageSize',
-      'PallattuBreadcrumbs',
-      'PallattuPagination',
+      'Breadcrumbs',
+      'Pagination',
       'pallattu-breadcrumbs',
       'pallattu-pagination',
       'computeTotalPages',
@@ -1062,9 +1062,9 @@ new PallattuChipGroup('#chips-host', {
         code: {
           label: 'TypeScript',
           language: 'ts',
-          content: `import { PallattuBreadcrumbs, PallattuPagination } from '@pallattu/ui/navigation';
+          content: `import { Breadcrumbs, Pagination } from '@pallattu/ui/navigation';
 
-new PallattuBreadcrumbs('#bc-host', {
+new Breadcrumbs('#bc-host', {
   maxItems: 3,
   items: [
     { id: 'org', label: 'Fleet Ops', href: '#org' },
@@ -1074,7 +1074,7 @@ new PallattuBreadcrumbs('#bc-host', {
   ],
 });
 
-new PallattuPagination('#pg-host', {
+new Pagination('#pg-host', {
   page: 1,
   totalItems: 240,
   pageSize: 25,
@@ -1089,12 +1089,12 @@ new PallattuPagination('#pg-host', {
         heading: 'Navigation API Reference',
         apiRows: [
           {
-            name: 'renderBreadcrumbsHtml / PallattuBreadcrumbs / <pallattu-breadcrumbs>',
+            name: 'renderBreadcrumbsHtml / Breadcrumbs / <pallattu-breadcrumbs>',
             type: '@pallattu/ui/navigation',
             description: 'Semantic <nav aria-label><ol> breadcrumb bar with safeHref links, aria-current="page", and overflow expansion.',
           },
           {
-            name: 'renderPaginationHtml / PallattuPagination / <pallattu-pagination>',
+            name: 'renderPaginationHtml / Pagination / <pallattu-pagination>',
             type: '@pallattu/ui/navigation',
             description: 'Accessible pagination nav with Previous/Next/First/Last controls, SSR hrefTemplate support, and page-size <select>.',
           },
@@ -1119,8 +1119,8 @@ new PallattuPagination('#pg-host', {
       'dual thumb',
       'file-upload',
       'dropzone',
-      'PallattuSlider',
-      'PallattuFileUpload',
+      'Slider',
+      'FileUpload',
       'pallattu-slider',
       'pallattu-file-upload',
     ],
@@ -1129,15 +1129,15 @@ new PallattuPagination('#pg-host', {
         id: 'ui-slider-upload-quickstart',
         heading: 'Single/Dual-Thumb Slider & Upload Queue',
         paragraphs: [
-          'Import @pallattu/ui/slider and @pallattu/ui/file-upload standalone. PallattuSlider synchronizes overlapping native <input type="range"> controls so keyboard Arrow keys and screen-reader announcements remain native; PallattuFileUpload validates file accept/size/count rules and wires async onUpload handlers with cancellation and retry.',
+          'Import @pallattu/ui/slider and @pallattu/ui/file-upload standalone. Slider synchronizes overlapping native <input type="range"> controls so keyboard Arrow keys and screen-reader announcements remain native; FileUpload validates file accept/size/count rules and wires async onUpload handlers with cancellation and retry.',
         ],
         code: {
           label: 'TypeScript',
           language: 'ts',
-          content: `import { PallattuSlider } from '@pallattu/ui/slider';
-import { PallattuFileUpload } from '@pallattu/ui/file-upload';
+          content: `import { Slider } from '@pallattu/ui/slider';
+import { FileUpload } from '@pallattu/ui/file-upload';
 
-new PallattuSlider('#slider-host', {
+new Slider('#slider-host', {
   label: 'Target Latency Band',
   mode: 'range',
   min: 0,
@@ -1148,7 +1148,7 @@ new PallattuSlider('#slider-host', {
   onChange: ({ range }) => console.log('Band:', range),
 });
 
-new PallattuFileUpload('#upload-host', {
+new FileUpload('#upload-host', {
   label: 'Upload Telemetry Logs',
   accept: ['.csv', '.json'],
   maxFileSize: 5 * 1024 * 1024,
@@ -1166,12 +1166,12 @@ new PallattuFileUpload('#upload-host', {
         heading: 'Slider & File Upload API Reference',
         apiRows: [
           {
-            name: 'renderSliderHtml / PallattuSlider / <pallattu-slider>',
+            name: 'renderSliderHtml / Slider / <pallattu-slider>',
             type: '@pallattu/ui/slider',
             description: 'Native single or dual-thumb range input slider with live formatted readouts, optional tick marks, and custom formatValue.',
           },
           {
-            name: 'renderFileUploadHtml / PallattuFileUpload / <pallattu-file-upload>',
+            name: 'renderFileUploadHtml / FileUpload / <pallattu-file-upload>',
             type: '@pallattu/ui/file-upload',
             description: 'Drag-and-drop & file picker queue with per-file progress bars, remove/cancel/retry buttons, and AbortController upload hook.',
           },
@@ -1195,7 +1195,7 @@ new PallattuFileUpload('#upload-host', {
       'sidebar',
       'drawer',
       'navigation shell',
-      'PallattuAppShell',
+      'AppShell',
       'pallattu-app-shell',
       'renderAppShellHtml',
       'validateAppShellSpec',
@@ -1210,11 +1210,11 @@ new PallattuFileUpload('#upload-host', {
         code: {
           label: 'TypeScript',
           language: 'ts',
-          content: `import { PallattuAppShell, registerPallattuAppShellElement } from '@pallattu/ui/app-shell';
+          content: `import { AppShell, registerAppShellElement } from '@pallattu/ui/app-shell';
 
-registerPallattuAppShellElement();
+registerAppShellElement();
 
-const shell = new PallattuAppShell('#shell-host', {
+const shell = new AppShell('#shell-host', {
   brandTitle: 'Pallattu Ops',
   headerSubtitle: 'North Region',
   activeNavId: 'overview',
@@ -1240,7 +1240,7 @@ const shell = new PallattuAppShell('#shell-host', {
         heading: 'App Shell API Reference',
         apiRows: [
           {
-            name: 'renderAppShellHtml / PallattuAppShell / <pallattu-app-shell>',
+            name: 'renderAppShellHtml / AppShell / <pallattu-app-shell>',
             type: '@pallattu/ui/app-shell',
             description: 'Responsive application layout shell exposing setCollapsed(), setMobileOpen(), setActiveNavId(), update(), and destroy().',
           },
@@ -1259,7 +1259,7 @@ const shell = new PallattuAppShell('#shell-host', {
     category: 'API Reference',
     summary:
       'CSS scroll-snap carousel with previous/next controls, 24px marker dots, reduced-motion smooth scroll, and polite slide announcements.',
-    keywords: ['carousel', 'slides', 'scroll snap', 'PallattuCarousel', 'pallattu-carousel', 'renderCarouselHtml'],
+    keywords: ['carousel', 'slides', 'scroll snap', 'Carousel', 'pallattu-carousel', 'renderCarouselHtml'],
     sections: [
       {
         id: 'ui-carousel-quickstart',
@@ -1270,9 +1270,9 @@ const shell = new PallattuAppShell('#shell-host', {
         code: {
           label: 'TypeScript',
           language: 'ts',
-          content: `import { PallattuCarousel } from '@pallattu/ui/carousel';
+          content: `import { Carousel } from '@pallattu/ui/carousel';
 
-const carousel = new PallattuCarousel('#carousel-host', {
+const carousel = new Carousel('#carousel-host', {
   ariaLabel: 'Featured hardware',
   slides: [
     { id: 'cam', title: 'Thermal Camera #104', subtitle: 'North Hub', body: 'Calibrated and field ready.' },
@@ -1288,7 +1288,7 @@ const carousel = new PallattuCarousel('#carousel-host', {
         heading: 'Carousel API Reference',
         apiRows: [
           {
-            name: 'renderCarouselHtml / enhanceCarousel / PallattuCarousel / <pallattu-carousel>',
+            name: 'renderCarouselHtml / enhanceCarousel / Carousel / <pallattu-carousel>',
             type: '@pallattu/ui/carousel',
             description: 'Scroll-snap carousel exposing goTo(), next(), previous(), getActiveIndex(), update(), and destroy().',
           },
@@ -1307,7 +1307,7 @@ const carousel = new PallattuCarousel('#carousel-host', {
     category: 'API Reference',
     summary:
       'Single-tab-stop keyboard formatting toolbars (focusgroup + RTL fallback) and cursor/button-triggered top-layer context menus.',
-    keywords: ['toolbar', 'focusgroup', 'context-menu', 'right click', 'PallattuToolbar', 'PallattuContextMenu', 'pallattu-toolbar', 'pallattu-context-menu'],
+    keywords: ['toolbar', 'focusgroup', 'context-menu', 'right click', 'Toolbar', 'ContextMenu', 'pallattu-toolbar', 'pallattu-context-menu'],
     sections: [
       {
         id: 'ui-toolbar-context-quickstart',
@@ -1318,10 +1318,10 @@ const carousel = new PallattuCarousel('#carousel-host', {
         code: {
           label: 'TypeScript',
           language: 'ts',
-          content: `import { PallattuToolbar } from '@pallattu/ui/toolbar';
-import { PallattuContextMenu } from '@pallattu/ui/context-menu';
+          content: `import { Toolbar } from '@pallattu/ui/toolbar';
+import { ContextMenu } from '@pallattu/ui/context-menu';
 
-new PallattuToolbar('#toolbar-host', {
+new Toolbar('#toolbar-host', {
   ariaLabel: 'Formatting tools',
   groups: [
     { id: 'style', ariaLabel: 'Text style', items: [{ id: 'bold', label: 'Bold', kind: 'toggle', pressed: true }] },
@@ -1329,7 +1329,7 @@ new PallattuToolbar('#toolbar-host', {
   ],
 });
 
-new PallattuContextMenu('#ctx-host', {
+new ContextMenu('#ctx-host', {
   targetTitle: 'Sensor Report.csv',
   items: [
     { id: 'inspect', label: 'Inspect Schema' },
@@ -1345,12 +1345,12 @@ new PallattuContextMenu('#ctx-host', {
         heading: 'Toolbar & ContextMenu API Reference',
         apiRows: [
           {
-            name: 'renderToolbarHtml / enhanceToolbar / PallattuToolbar / <pallattu-toolbar>',
+            name: 'renderToolbarHtml / enhanceToolbar / Toolbar / <pallattu-toolbar>',
             type: '@pallattu/ui/toolbar',
             description: 'Horizontal or vertical ARIA toolbar with grouped controls, exclusive radio-like toggle groups, and roving-tabindex fallback.',
           },
           {
-            name: 'renderContextMenuHtml / enhanceContextMenu / PallattuContextMenu / <pallattu-context-menu>',
+            name: 'renderContextMenuHtml / enhanceContextMenu / ContextMenu / <pallattu-context-menu>',
             type: '@pallattu/ui/context-menu',
             description: 'Top-layer popover menu supporting pointerup cursor coordinates, visible button trigger, Shift+F10, and checkbox/radio items.',
           },
@@ -1364,7 +1364,7 @@ new PallattuContextMenu('#ctx-host', {
     category: 'API Reference',
     summary:
       'Accessible half-star ratings (<meter> read-only + native <input type="range">) and single-field SMS OTP verification forms with autocomplete="one-time-code".',
-    keywords: ['rating', 'stars', 'meter', 'otp', 'sms', 'one-time-code', 'PallattuRating', 'PallattuOtpInput', 'pallattu-rating', 'pallattu-otp-input'],
+    keywords: ['rating', 'stars', 'meter', 'otp', 'sms', 'one-time-code', 'Rating', 'OtpInput', 'pallattu-rating', 'pallattu-otp-input'],
     sections: [
       {
         id: 'ui-rating-otp-quickstart',
@@ -1375,10 +1375,10 @@ new PallattuContextMenu('#ctx-host', {
         code: {
           label: 'TypeScript',
           language: 'ts',
-          content: `import { PallattuRating } from '@pallattu/ui/rating';
-import { PallattuOtpInput } from '@pallattu/ui/otp';
+          content: `import { Rating } from '@pallattu/ui/rating';
+import { OtpInput } from '@pallattu/ui/otp';
 
-new PallattuRating('#rating-host', {
+new Rating('#rating-host', {
   label: 'Device Reliability',
   value: 4.5,
   max: 5,
@@ -1386,7 +1386,7 @@ new PallattuRating('#rating-host', {
   onChange: ({ value }) => console.log('Rated:', value),
 });
 
-new PallattuOtpInput('#otp-host', {
+new OtpInput('#otp-host', {
   label: 'Verification Code',
   length: 6,
   submitLabel: 'Verify',
@@ -1399,12 +1399,12 @@ new PallattuOtpInput('#otp-host', {
         heading: 'Rating & OTP API Reference',
         apiRows: [
           {
-            name: 'renderRatingHtml / enhanceRating / PallattuRating / <pallattu-rating>',
+            name: 'renderRatingHtml / enhanceRating / Rating / <pallattu-rating>',
             type: '@pallattu/ui/rating',
             description: 'Read-only <meter> and interactive <input type="range"> star rating with pointer preview and RTL/forced-colors CSS.',
           },
           {
-            name: 'renderOtpInputHtml / enhanceOtpInput / PallattuOtpInput / <pallattu-otp-input>',
+            name: 'renderOtpInputHtml / enhanceOtpInput / OtpInput / <pallattu-otp-input>',
             type: '@pallattu/ui/otp',
             description: 'Single-field OTP verification form with normalizeOtpValue() stripping and AbortController-guarded WebOTP listener.',
           },
@@ -1418,7 +1418,7 @@ new PallattuOtpInput('#otp-host', {
     category: 'API Reference',
     summary:
       'Accessible swatch radiogroup, native <input type="color"> sync, validated hex editor, and live WCAG 2.2 AA contrast ratio badges.',
-    keywords: ['color', 'swatch', 'hex', 'contrast', 'PallattuColorPicker', 'pallattu-color-picker', 'normalizeHexColor', 'computeColorContrastRatio'],
+    keywords: ['color', 'swatch', 'hex', 'contrast', 'ColorPicker', 'pallattu-color-picker', 'normalizeHexColor', 'computeColorContrastRatio'],
     sections: [
       {
         id: 'ui-color-picker-quickstart',
@@ -1429,9 +1429,9 @@ new PallattuOtpInput('#otp-host', {
         code: {
           label: 'TypeScript',
           language: 'ts',
-          content: `import { PallattuColorPicker } from '@pallattu/ui/color-picker';
+          content: `import { ColorPicker } from '@pallattu/ui/color-picker';
 
-new PallattuColorPicker('#color-host', {
+new ColorPicker('#color-host', {
   label: 'Brand Accent',
   value: '#1d4ed8',
   showContrast: true,
@@ -1444,7 +1444,7 @@ new PallattuColorPicker('#color-host', {
         heading: 'ColorPicker API Reference',
         apiRows: [
           {
-            name: 'renderColorPickerHtml / enhanceColorPicker / PallattuColorPicker / <pallattu-color-picker>',
+            name: 'renderColorPickerHtml / enhanceColorPicker / ColorPicker / <pallattu-color-picker>',
             type: '@pallattu/ui/color-picker',
             description: 'Swatch radiogroup + hex input + native color input controller exposing getValue(), setValue(), update(), and destroy().',
           },
@@ -1463,7 +1463,7 @@ new PallattuColorPicker('#color-host', {
     category: 'API Reference',
     summary:
       'Accessible two-pane Available/Selected item transfer builder with live search filters, disabled item rules, and batch move controls.',
-    keywords: ['transfer', 'dual listbox', 'shuttle', 'PallattuTransfer', 'pallattu-transfer', 'moveTransferItems', 'renderTransferHtml'],
+    keywords: ['transfer', 'dual listbox', 'shuttle', 'Transfer', 'pallattu-transfer', 'moveTransferItems', 'renderTransferHtml'],
     sections: [
       {
         id: 'ui-transfer-quickstart',
@@ -1474,9 +1474,9 @@ new PallattuColorPicker('#color-host', {
         code: {
           label: 'TypeScript',
           language: 'ts',
-          content: `import { PallattuTransfer } from '@pallattu/ui/transfer';
+          content: `import { Transfer } from '@pallattu/ui/transfer';
 
-new PallattuTransfer('#transfer-host', {
+new Transfer('#transfer-host', {
   availableTitle: 'Available Metrics',
   selectedTitle: 'Visible Columns',
   items: [
@@ -1494,7 +1494,7 @@ new PallattuTransfer('#transfer-host', {
         heading: 'Transfer API Reference',
         apiRows: [
           {
-            name: 'renderTransferHtml / PallattuTransfer / <pallattu-transfer>',
+            name: 'renderTransferHtml / Transfer / <pallattu-transfer>',
             type: '@pallattu/ui/transfer',
             description: 'Responsive dual-listbox exposing getSelectedIds(), setSelectedIds(), update(), and destroy().',
           },

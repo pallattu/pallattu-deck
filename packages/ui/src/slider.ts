@@ -21,12 +21,12 @@ export interface UiSliderChangeEvent {
   range: [number, number];
 }
 
-export interface PallattuSliderOptions extends UiSliderSpec {
+export interface SliderOptions extends UiSliderSpec {
   formatValue?: (val: number) => string;
   onChange?: (event: UiSliderChangeEvent) => void;
 }
 
-export interface PallattuSliderHandle {
+export interface SliderHandle {
   getValue: () => number;
   setValue: (value: number) => void;
   getRange: () => [number, number];
@@ -204,7 +204,7 @@ export function renderSliderHtml(spec: UiSliderSpec, formatValue?: (val: number)
 export function enhanceSlider(
   root: HTMLElement,
   options?: { formatValue?: (val: number) => string; onChange?: (event: UiSliderChangeEvent) => void }
-): PallattuSliderHandle {
+): SliderHandle {
   const wrap = root.matches('[data-pui-slider]') ? root : root.querySelector<HTMLElement>('[data-pui-slider]');
   const mode = wrap?.getAttribute('data-mode') === 'range' ? 'range' : 'single';
   const unit = wrap?.getAttribute('data-unit') ?? undefined;
@@ -308,12 +308,12 @@ export function enhanceSlider(
   };
 }
 
-export class PallattuSlider {
+export class Slider {
   private container: HTMLElement;
-  private options: PallattuSliderOptions;
-  private handle: PallattuSliderHandle | null = null;
+  private options: SliderOptions;
+  private handle: SliderHandle | null = null;
 
-  constructor(container: HTMLElement, options: PallattuSliderOptions) {
+  constructor(container: HTMLElement, options: SliderOptions) {
     this.container = container;
     this.options = { ...options };
     this.render();
@@ -351,7 +351,7 @@ export class PallattuSlider {
     this.handle?.setRange(range);
   }
 
-  update(nextOptions: Partial<PallattuSliderOptions>): void {
+  update(nextOptions: Partial<SliderOptions>): void {
     this.options = { ...this.options, ...nextOptions };
     this.render();
   }
@@ -363,18 +363,18 @@ export class PallattuSlider {
   }
 }
 
-export class PallattuSliderElement extends (typeof HTMLElement !== 'undefined' ? HTMLElement : class {} as typeof HTMLElement) {
+export class SliderElement extends (typeof HTMLElement !== 'undefined' ? HTMLElement : class {} as typeof HTMLElement) {
   static get observedAttributes(): string[] {
     return ['label', 'mode', 'min', 'max', 'step', 'value', 'theme', 'dir', 'config'];
   }
-  private _ctrl: PallattuSlider | null = null;
-  private _opts: PallattuSliderOptions | null = null;
-  set options(next: PallattuSliderOptions) {
+  private _ctrl: Slider | null = null;
+  private _opts: SliderOptions | null = null;
+  set options(next: SliderOptions) {
     this._opts = next;
     if (this._ctrl) this._ctrl.update(next);
     else if (this.isConnected) this.mount();
   }
-  get options(): PallattuSliderOptions | null {
+  get options(): SliderOptions | null {
     return this._opts;
   }
   connectedCallback(): void {
@@ -401,7 +401,7 @@ export class PallattuSliderElement extends (typeof HTMLElement !== 'undefined' ?
       const raw = this.getAttribute(name);
       return raw !== null && Number.isFinite(Number(raw)) ? Number(raw) : undefined;
     };
-    const opts: PallattuSliderOptions = {
+    const opts: SliderOptions = {
       ...(cfg ?? {}),
       ...(this._opts ?? {}),
       label: this._opts?.label ?? cfg?.label ?? this.getAttribute('label') ?? 'Value',
@@ -414,11 +414,22 @@ export class PallattuSliderElement extends (typeof HTMLElement !== 'undefined' ?
       ...(numAttr('value') !== undefined ? { value: numAttr('value') } : {}),
     };
     if (this._ctrl) this._ctrl.update(opts);
-    else this._ctrl = new PallattuSlider(this, opts);
+    else this._ctrl = new Slider(this, opts);
   }
 }
 
-export function registerPallattuSliderElement(tagName = 'pallattu-slider'): void {
+export function registerSliderElement(tagName = 'pallattu-slider'): void {
   if (typeof customElements === 'undefined' || customElements.get(tagName)) return;
-  customElements.define(tagName, PallattuSliderElement);
+  customElements.define(tagName, SliderElement);
 }
+
+/** @deprecated Use `Slider` instead. */
+export { Slider as PallattuSlider };
+/** @deprecated Use `SliderElement` instead. */
+export { SliderElement as PallattuSliderElement };
+/** @deprecated Use `registerSliderElement` instead. */
+export { registerSliderElement as registerPallattuSliderElement };
+/** @deprecated Use `SliderOptions` instead. */
+export type PallattuSliderOptions = SliderOptions;
+/** @deprecated Use `SliderHandle` instead. */
+export type PallattuSliderHandle = SliderHandle;

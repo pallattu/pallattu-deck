@@ -21,17 +21,17 @@ export interface UiRatingChangeEvent {
   max: number;
 }
 
-export interface PallattuRatingOptions extends UiRatingSpec {
+export interface RatingOptions extends UiRatingSpec {
   onChange?: (event: UiRatingChangeEvent) => void;
 }
 
-export interface PallattuRatingHandle {
+export interface RatingHandle {
   getValue: () => number;
   setValue: (value: number) => void;
   destroy: () => void;
 }
 
-export interface PallattuRatingElementAttributes {
+export interface RatingElementAttributes {
   label?: string;
   value?: number | string;
   max?: number | string;
@@ -173,7 +173,7 @@ export function renderRatingHtml(spec: UiRatingSpec): string {
 export function enhanceRating(
   root: HTMLElement,
   options?: { onChange?: (event: UiRatingChangeEvent) => void },
-): PallattuRatingHandle {
+): RatingHandle {
   const wrap = root.matches('[data-pui-rating]') ? root : root.querySelector<HTMLElement>('[data-pui-rating]');
   const input = wrap?.querySelector<HTMLInputElement>('[data-pui-rating-input]') ?? null;
   const meter = wrap?.querySelector<HTMLMeterElement>('meter.pui-rating') ?? null;
@@ -234,14 +234,14 @@ export function enhanceRating(
 /**
  * Interactive controller wrapping read-only <meter> and editable <input type="range"> star ratings.
  */
-export class PallattuRating {
+export class Rating {
   private container: HTMLElement;
-  private options: PallattuRatingOptions;
-  private handle: PallattuRatingHandle | null = null;
+  private options: RatingOptions;
+  private handle: RatingHandle | null = null;
 
-  constructor(container: HTMLElement | string, options: PallattuRatingOptions) {
+  constructor(container: HTMLElement | string, options: RatingOptions) {
     const el = typeof container === 'string' ? document.querySelector<HTMLElement>(container) : container;
-    if (!el) throw new Error('PallattuRating: container element not found.');
+    if (!el) throw new Error('Rating: container element not found.');
     this.container = el;
     this.options = { ...options };
     this.render();
@@ -263,7 +263,7 @@ export class PallattuRating {
     this.handle?.setValue(value);
   }
 
-  update(nextOptions: Partial<PallattuRatingOptions>): void {
+  update(nextOptions: Partial<RatingOptions>): void {
     this.options = { ...this.options, ...nextOptions };
     this.render();
   }
@@ -275,18 +275,18 @@ export class PallattuRating {
   }
 }
 
-export class PallattuRatingElement extends (typeof HTMLElement !== 'undefined' ? HTMLElement : class {} as typeof HTMLElement) {
+export class RatingElement extends (typeof HTMLElement !== 'undefined' ? HTMLElement : class {} as typeof HTMLElement) {
   static get observedAttributes(): string[] {
     return ['label', 'value', 'max', 'step', 'read-only', 'theme', 'dir', 'config'];
   }
-  private _ctrl: PallattuRating | null = null;
-  private _opts: PallattuRatingOptions | null = null;
-  set options(next: PallattuRatingOptions) {
+  private _ctrl: Rating | null = null;
+  private _opts: RatingOptions | null = null;
+  set options(next: RatingOptions) {
     this._opts = next;
     if (this._ctrl) this._ctrl.update(next);
     else if (this.isConnected) this.mount();
   }
-  get options(): PallattuRatingOptions | null {
+  get options(): RatingOptions | null {
     return this._opts;
   }
   connectedCallback(): void {
@@ -305,7 +305,7 @@ export class PallattuRatingElement extends (typeof HTMLElement !== 'undefined' ?
     const valAttr = this.getAttribute('value');
     const maxAttr = this.getAttribute('max');
     const stepAttr = this.getAttribute('step');
-    const opts: PallattuRatingOptions = {
+    const opts: RatingOptions = {
       ...(cfg ?? {}),
       ...(this._opts ?? {}),
       label: this._opts?.label ?? cfg?.label ?? this.getAttribute('label') ?? 'Rating',
@@ -315,11 +315,24 @@ export class PallattuRatingElement extends (typeof HTMLElement !== 'undefined' ?
       ...(this.hasAttribute('read-only') ? { readOnly: this.getAttribute('read-only') !== 'false' } : {}),
     };
     if (this._ctrl) this._ctrl.update(opts);
-    else this._ctrl = new PallattuRating(this, opts);
+    else this._ctrl = new Rating(this, opts);
   }
 }
 
-export function registerPallattuRatingElement(tagName = 'pallattu-rating'): void {
+export function registerRatingElement(tagName = 'pallattu-rating'): void {
   if (typeof customElements === 'undefined' || customElements.get(tagName)) return;
-  customElements.define(tagName, PallattuRatingElement);
+  customElements.define(tagName, RatingElement);
 }
+
+/** @deprecated Use `Rating` instead. */
+export { Rating as PallattuRating };
+/** @deprecated Use `RatingElement` instead. */
+export { RatingElement as PallattuRatingElement };
+/** @deprecated Use `registerRatingElement` instead. */
+export { registerRatingElement as registerPallattuRatingElement };
+/** @deprecated Use `RatingOptions` instead. */
+export type PallattuRatingOptions = RatingOptions;
+/** @deprecated Use `RatingHandle` instead. */
+export type PallattuRatingHandle = RatingHandle;
+/** @deprecated Use `RatingElementAttributes` instead. */
+export type PallattuRatingElementAttributes = RatingElementAttributes;

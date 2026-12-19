@@ -1,12 +1,12 @@
-import { PallattuFlowCore, createFlow } from '../flow-core.js';
+import { FlowCore, createFlow } from '../flow-core.js';
 import { timingFlowRenderer } from '../render-timing.js';
 import type { FlowTimingDiagram } from '../types.js';
-import type { PallattuFlowOptions } from '../ui-types.js';
+import type { FlowOptions } from '../ui-types.js';
 
-export type TimingFlowOptions = Omit<PallattuFlowOptions, 'nodes' | 'edges' | 'timing'> & {
+export type TimingFlowOptions = Omit<FlowOptions, 'nodes' | 'edges' | 'timing'> & {
   timing: FlowTimingDiagram;
-  nodes?: PallattuFlowOptions['nodes'];
-  edges?: PallattuFlowOptions['edges'];
+  nodes?: FlowOptions['nodes'];
+  edges?: FlowOptions['edges'];
 };
 
 export const timingFlowRenderers = [timingFlowRenderer] as const;
@@ -15,7 +15,7 @@ export const timingFlowRenderers = [timingFlowRenderer] as const;
 export function createTimingFlow(
   container: HTMLElement,
   options: TimingFlowOptions
-): PallattuFlowCore {
+): FlowCore {
   return createFlow(
     container,
     {
@@ -47,4 +47,4 @@ export type {
   FlowTimingLifeline,
   FlowTimingMessage,
 } from '../types.js';
-export { PallattuFlowCore, createFlow } from '../flow-core.js';
+export { FlowCore, PallattuFlowCore, createFlow } from '../flow-core.js';

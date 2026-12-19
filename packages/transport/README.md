@@ -113,7 +113,7 @@ Use `parseSseStream(stream)` and `parseNdjsonStream(stream)` directly when you a
 
 ```ts
 import { DataEngine } from '@pallattu/data';
-import { PallattuTable } from '@pallattu/table';
+import { Table } from '@pallattu/table';
 import {
   connectStreamToSink,
   createHttpAsyncQueryAdapter,
@@ -130,7 +130,7 @@ const apiFetch = createTransport({
 });
 
 // 1. Remote Table row source
-const table = new PallattuTable(document.getElementById('grid')!, {
+const table = new Table(document.getElementById('grid')!, {
   columns: [{ key: 'id', label: 'Order ID' }, { key: 'total', label: 'Total' }],
   remoteRowSource: createHttpRemoteRowSource({
     url: '/orders/blocks',

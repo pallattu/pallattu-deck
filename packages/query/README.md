@@ -1,6 +1,6 @@
 # @pallattu/query
 
-Zero-dependency TypeScript visual query, filter, and rule builder UI (`PallattuQuery`) and pure AST engine with typed schemas, recursive AND/OR/NOT evaluation, parameterized SQL/REST/URL compilers, async option loaders, compact chip view, undo/redo, i18n/RTL, and JSON serialization.
+Zero-dependency TypeScript visual query, filter, and rule builder UI (`Query`) and pure AST engine with typed schemas, recursive AND/OR/NOT evaluation, parameterized SQL/REST/URL compilers, async option loaders, compact chip view, undo/redo, i18n/RTL, and JSON serialization.
 
 ## Install
 
@@ -12,10 +12,10 @@ Runs cleanly in browsers, Node, Bun, and edge runtimes with `"dependencies": {}`
 
 [Try the standalone `@pallattu/query` starter in StackBlitz](https://stackblitz.com/github/pallattu/pallattu-deck/tree/main/starters/query).
 
-## Interactive Builder Quick Start (`PallattuQuery`)
+## Interactive Builder Quick Start (`Query`)
 
 ```ts
-import { PallattuQuery, type QueryFieldSchema } from '@pallattu/query';
+import { Query, type QueryFieldSchema } from '@pallattu/query';
 
 const schema: QueryFieldSchema[] = [
   {
@@ -32,7 +32,7 @@ const schema: QueryFieldSchema[] = [
   { name: 'createdAt', label: 'Created At', type: 'date', column: 'orders.created_at' },
 ];
 
-const query = new PallattuQuery(document.getElementById('query-host')!, {
+const query = new Query(document.getElementById('query-host')!, {
   schema,
   theme: 'light',
   loadFieldOptions: async (field) => {
@@ -95,7 +95,7 @@ const restored = parseQueryAst(serializeQueryAst(ast));
 ```ts
 import {
   createRowFilterPredicate,
-  registerPallattuQueryElement,
+  registerQueryElement,
   toDataFilterRules,
   toTableColumnFilters,
 } from '@pallattu/query';
@@ -104,14 +104,14 @@ const dataRules = toDataFilterRules(ast);
 const tableFilters = toTableColumnFilters(ast, schema);
 const predicate = createRowFilterPredicate(ast, schema);
 
-registerPallattuQueryElement();
+registerQueryElement();
 ```
 
 Optional thin adapters are also available from `@pallattu/react/query`, `@pallattu/vue/query`, `@pallattu/angular/query`, and `@pallattu/svelte/query`.
 
 ## Key Exports
 
-- **Interactive Builder (`query.ts`, `tree-ops.ts`, `history.ts`)**: `PallattuQuery`, `QueryHistoryStack`, `ensureQueryStyles`, `defaultQueryMessages`, `addNodeToGroup`, `removeNodeFromAst`, `reorderNodeInAst`, `moveNodeRelativeToTarget`.
+- **Interactive Builder (`query.ts`, `tree-ops.ts`, `history.ts`)**: `Query`, `QueryHistoryStack`, `ensureQueryStyles`, `defaultQueryMessages`, `addNodeToGroup`, `removeNodeFromAst`, `reorderNodeInAst`, `moveNodeRelativeToTarget`.
 - **Validation & Date Presets (`validate.ts`)**: `getOperatorsForFieldType`, `resolveRelativeDateRange`, `validateQueryAst`.
 - **Evaluator (`evaluate.ts`)**: `evaluateQueryAst`, `matchesQueryNode`.
 - **Safe Compilers (`compile.ts`)**: `compileToSql`, `compileToUrlParams`, `parseUrlParamsToQuery`, `compileToRestFilter`, `formatQuerySummary`.

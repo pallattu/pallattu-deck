@@ -13,7 +13,7 @@ export const INGEST_API_PAGES: DocPage[] = [
       'tsv',
       'xlsx',
       'import',
-      'PallattuIngest',
+      'Ingest',
       'pallattu-ingest',
       'parseIngestSource',
       'autoMapColumns',
@@ -25,13 +25,13 @@ export const INGEST_API_PAGES: DocPage[] = [
         id: 'ingest-quickstart',
         heading: 'Quick Start (Embeddable Wizard UI or Headless Pipeline)',
         paragraphs: [
-          'Install @pallattu/ingest standalone with zero runtime dependencies and zero imports from sibling @pallattu/* packages. Use PallattuIngest for a drop-in accessible import wizard, or compose the headless functions directly inside custom UIs.',
+          'Install @pallattu/ingest standalone with zero runtime dependencies and zero imports from sibling @pallattu/* packages. Use Ingest for a drop-in accessible import wizard, or compose the headless functions directly inside custom UIs.',
         ],
         codeTabs: [
           {
             label: 'Embeddable UI',
             language: 'ts',
-            content: `import { PallattuIngest, type IngestSchema } from '@pallattu/ingest';
+            content: `import { Ingest, type IngestSchema } from '@pallattu/ingest';
 
 const schema: IngestSchema = {
   fields: [
@@ -41,7 +41,7 @@ const schema: IngestSchema = {
   ],
 };
 
-const wizard = new PallattuIngest(document.getElementById('ingest-host')!, {
+const wizard = new Ingest(document.getElementById('ingest-host')!, {
   schema,
   batchSize: 200,
   onCommit: async ({ rows, signal }) => {
@@ -97,8 +97,8 @@ const result = await runBatchCommit(validation.validRows, {
           { name: 'validateIngestRows()', type: 'Promise<IngestValidationResult>', description: 'Coerces currency, accounting negatives, percentages, European decimals, Excel dates, enums, uniqueness, and async row hooks.' },
           { name: 'exportFailedRowsCsv()', type: 'Function', description: 'Exports only invalid rows with _row_number and _import_errors while neutralizing formula prefixes (escapeFormulas: true).' },
           { name: 'runBatchCommit()', type: 'Promise<IngestCommitResult>', description: 'Uploads validated rows in batches (default batchSize: 100) with bounded concurrency, retries, progress tracking, AbortSignal cancellation, and server rejection reconciliation.' },
-          { name: 'PallattuIngest', type: 'Class', description: 'Embeddable 4-step import wizard UI using --pd-* theme tokens and WCAG 2.2 AA semantics.' },
-          { name: 'PallattuIngestElement', type: 'CustomElement', description: 'Standalone <pallattu-ingest> Web Component supporting JSON <script> config slots and pi-* custom events.' },
+          { name: 'Ingest', type: 'Class', description: 'Embeddable 4-step import wizard UI using --pd-* theme tokens and WCAG 2.2 AA semantics.' },
+          { name: 'IngestElement', type: 'CustomElement', description: 'Standalone <pallattu-ingest> Web Component supporting JSON <script> config slots and pi-* custom events.' },
         ],
       },
     ],
@@ -245,20 +245,20 @@ const restored = parseMappingPreset(json);`,
     title: 'Batch Commit, Wizard UI & <pallattu-ingest>',
     category: 'API Reference',
     summary:
-      'Chunked batch uploads with cancellation and partial server rejections, the PallattuIngest wizard controller, and the declarative <pallattu-ingest> Web Component.',
+      'Chunked batch uploads with cancellation and partial server rejections, the Ingest wizard controller, and the declarative <pallattu-ingest> Web Component.',
     keywords: [
       'runBatchCommit',
       'mergeServerRejections',
-      'PallattuIngest',
-      'PallattuIngestElement',
-      'registerPallattuIngestElement',
-      'PallattuIngestView',
-      'PallattuIngestComponent',
+      'Ingest',
+      'IngestElement',
+      'registerIngestElement',
+      'Ingest',
+      'IngestComponent',
       '@pallattu/react/ingest',
       '@pallattu/vue/ingest',
       '@pallattu/angular/ingest',
       'defaultIngestMessages',
-      'PallattuIngestOptions',
+      'IngestOptions',
     ],
     sections: [
       {
@@ -297,9 +297,9 @@ if (Object.keys(result.rejectedRows).length > 0) {
       },
       {
         id: 'wizard-and-wc',
-        heading: 'PallattuIngest & <pallattu-ingest> Web Component',
+        heading: 'Ingest & <pallattu-ingest> Web Component',
         paragraphs: [
-          'Register <pallattu-ingest> via registerPallattuIngestElement() for declarative HTML or framework templates. Both PallattuIngest and <pallattu-ingest> support theme="light" | "dark", dir="ltr" | "rtl", custom messages dictionaries, snapshot preservation on DOM reconnect, and bubbling pi-* custom events.',
+          'Register <pallattu-ingest> via registerIngestElement() for declarative HTML or framework templates. Both Ingest and <pallattu-ingest> support theme="light" | "dark", dir="ltr" | "rtl", custom messages dictionaries, snapshot preservation on DOM reconnect, and bubbling pi-* custom events.',
         ],
         codeTabs: [
           {
@@ -319,8 +319,8 @@ if (Object.keys(result.rejectedRows).length > 0) {
 </pallattu-ingest>
 
 <script type="module">
-  import { registerPallattuIngestElement } from '@pallattu/ingest';
-  registerPallattuIngestElement();
+  import { registerIngestElement } from '@pallattu/ingest';
+  registerIngestElement();
   const el = document.getElementById('importer');
   el.onCommit = ({ rows }) => fetch('/api/import', { method: 'POST', body: JSON.stringify({ rows }) }).then((r) => r.json());
   el.addEventListener('pi-complete', (ev) => console.log(ev.detail.result));
@@ -329,9 +329,9 @@ if (Object.keys(result.rejectedRows).length > 0) {
           {
             label: 'TypeScript Controller',
             language: 'ts',
-            content: `import { PallattuIngest } from '@pallattu/ingest';
+            content: `import { Ingest } from '@pallattu/ingest';
 
-const wizard = new PallattuIngest(container, {
+const wizard = new Ingest(container, {
   schema,
   theme: 'dark',
   dir: 'ltr',
@@ -346,12 +346,12 @@ await wizard.loadText('Order #,Total ($)\\nORD-1,120.50');`,
             language: 'tsx',
             content: `// npm install @pallattu/ingest @pallattu/react
 import { useRef } from 'react';
-import { PallattuIngestView } from '@pallattu/react/ingest';
-import type { PallattuIngest } from '@pallattu/ingest';
+import { Ingest } from '@pallattu/react/ingest';
+import type { Ingest } from '@pallattu/ingest';
 
-export function OrdersImporter({ schema }: { schema: Parameters<typeof PallattuIngestView>[0]['schema'] }) {
-  const ref = useRef<PallattuIngest | null>(null);
-  return <PallattuIngestView ref={ref} schema={schema} batchSize={200} />;
+export function OrdersImporter({ schema }: { schema: Parameters<typeof Ingest>[0]['schema'] }) {
+  const ref = useRef<Ingest | null>(null);
+  return <Ingest ref={ref} schema={schema} batchSize={200} />;
 }`,
           },
           {
@@ -359,11 +359,11 @@ export function OrdersImporter({ schema }: { schema: Parameters<typeof PallattuI
             language: 'html',
             content: `<!-- npm install @pallattu/ingest @pallattu/vue -->
 <script setup lang="ts">
-import { PallattuIngestView } from '@pallattu/vue/ingest';
+import { Ingest } from '@pallattu/vue/ingest';
 </script>
 
 <template>
-  <PallattuIngestView :options="{ schema, batchSize: 200 }" />
+  <Ingest :options="{ schema, batchSize: 200 }" />
 </template>`,
           },
           {
@@ -371,12 +371,12 @@ import { PallattuIngestView } from '@pallattu/vue/ingest';
             language: 'ts',
             content: `// npm install @pallattu/ingest @pallattu/angular
 import { Component } from '@angular/core';
-import { PallattuIngestComponent } from '@pallattu/angular/ingest';
+import { IngestComponent } from '@pallattu/angular/ingest';
 
 @Component({
   selector: 'app-orders-importer',
   standalone: true,
-  imports: [PallattuIngestComponent],
+  imports: [IngestComponent],
   template: '<pallattu-ingest-view [options]="ingestOptions" />',
 })
 export class OrdersImporterComponent {

@@ -17,7 +17,7 @@ import type {
 import { ensureScheduleStyles } from './ui-styles.js';
 import {
   defaultScheduleMessages,
-  type PallattuScheduleOptions,
+  type ScheduleOptions,
   type ScheduleDirection,
   type ScheduleMessages,
   type ScheduleTaskChangeAction,
@@ -29,16 +29,16 @@ const ZOOM_ORDER: readonly ScheduleZoomLevel[] = ['quarter', 'month', 'week', 'd
 function resolveContainer(container: HTMLElement | string): HTMLElement {
   if (typeof container === 'string') {
     if (typeof document === 'undefined') {
-      throw new Error('PallattuSchedule string container requires a DOM environment.');
+      throw new Error('Schedule string container requires a DOM environment.');
     }
     const el = document.querySelector<HTMLElement>(container);
-    if (!el) throw new Error(`PallattuSchedule container "${container}" not found.`);
+    if (!el) throw new Error(`Schedule container "${container}" not found.`);
     return el;
   }
   return container;
 }
 
-export class PallattuSchedule {
+export class Schedule {
   private readonly host: HTMLElement;
   private readonly root: HTMLElement;
   private readonly toolbarEl: HTMLElement;
@@ -49,7 +49,7 @@ export class PallattuSchedule {
   private readonly canvasEl: HTMLElement;
   private readonly liveRegionEl: HTMLElement;
 
-  private options: PallattuScheduleOptions;
+  private options: ScheduleOptions;
   private tasks: ScheduleTask[];
   private selectedTaskId: string | null = null;
   private readonly history: ScheduleHistoryStack;
@@ -63,7 +63,7 @@ export class PallattuSchedule {
   private resizeObserver: ResizeObserver | null = null;
   private detachPointer: () => void;
 
-  constructor(container: HTMLElement | string, options: PallattuScheduleOptions) {
+  constructor(container: HTMLElement | string, options: ScheduleOptions) {
     this.host = resolveContainer(container);
     ensureScheduleStyles(this.host.getRootNode() instanceof ShadowRoot ? (this.host.getRootNode() as ShadowRoot) : undefined);
 
@@ -417,7 +417,7 @@ export class PallattuSchedule {
     }
   };
 
-  update(nextOptions: Partial<PallattuScheduleOptions>): void {
+  update(nextOptions: Partial<ScheduleOptions>): void {
     if (this.destroyed) return;
     this.options = { ...this.options, ...nextOptions };
     if (nextOptions.tasks) {
@@ -578,3 +578,6 @@ export class PallattuSchedule {
     this.root.remove();
   }
 }
+
+/** @deprecated Use `Schedule` instead. */
+export { Schedule as PallattuSchedule };

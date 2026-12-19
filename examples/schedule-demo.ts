@@ -1,7 +1,7 @@
 import {
-  PallattuSchedule,
-  registerPallattuScheduleElement,
-  type PallattuScheduleElement,
+  Schedule,
+  registerScheduleElement,
+  type ScheduleElement,
   type ScheduleDependency,
   type ScheduleResource,
   type ScheduleTask,
@@ -91,7 +91,7 @@ export function initStandaloneSchedule(): void {
 
   const statusEl = document.getElementById('schedule-demo-status')!;
   const mountEl = document.getElementById('schedule-view-mount')!;
-  const schedule = new PallattuSchedule(mountEl, {
+  const schedule = new Schedule(mountEl, {
     resources: DEMO_RESOURCES,
     tasks: DEMO_TASKS,
     dependencies: DEMO_DEPS,
@@ -111,7 +111,7 @@ export function initStandaloneSchedule(): void {
     statusEl.textContent = 'Reset schedule tasks to baseline.';
   });
 
-  registerPallattuScheduleElement();
+  registerScheduleElement();
   wcHost.innerHTML = `
     <div style="display:flex;gap:8px;align-items:center;margin-bottom:10px;">
       <span id="schedule-wc-status" style="font-size:12px;color:var(--text-muted);">Listening for ps-task-select, ps-task-change, and ps-zoom-change events.</span>
@@ -119,7 +119,7 @@ export function initStandaloneSchedule(): void {
     <pallattu-schedule id="demo-pallattu-schedule-el" zoom="week" show-critical-path="true" style="height:260px;"></pallattu-schedule>
   `;
 
-  const wcEl = document.getElementById('demo-pallattu-schedule-el') as PallattuScheduleElement | null;
+  const wcEl = document.getElementById('demo-pallattu-schedule-el') as ScheduleElement | null;
   const wcStatus = document.getElementById('schedule-wc-status')!;
   if (wcEl) {
     wcEl.options = {

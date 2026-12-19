@@ -14,7 +14,7 @@ import type {
   FlowObjectSlot,
   FlowPoint,
 } from './types.js';
-import type { FlowMessages, FlowTextDirection, FlowTheme, PallattuFlowOptions } from './ui-types.js';
+import type { FlowMessages, FlowOptions, FlowTextDirection, FlowTheme } from './ui-types.js';
 
 export type FlowPaletteCategory = 'shapes' | 'modeling' | 'icons';
 
@@ -312,7 +312,7 @@ export const defaultFlowEditorMessages: FlowEditorMessages = {
   inspectorMoveDownAction: 'Down',
 };
 
-export interface PallattuFlowEditorOptions extends Omit<PallattuFlowOptions, 'messages' | 'nodes' | 'edges'> {
+export interface FlowEditorOptions extends Omit<FlowOptions, 'messages' | 'nodes' | 'edges'> {
   nodes?: FlowNode[];
   edges?: FlowEdge[];
   initialDsl?: string;
@@ -330,7 +330,7 @@ export interface PallattuFlowEditorOptions extends Omit<PallattuFlowOptions, 'me
   onSave?: (snapshot: FlowGraphConfig, json: string) => void | Promise<void>;
 }
 
-export interface PallattuFlowEditorAttributes {
+export interface FlowEditorAttributes {
   theme?: FlowTheme;
   dir?: FlowTextDirection;
   direction?: FlowLayoutDirection;
@@ -339,6 +339,11 @@ export interface PallattuFlowEditorAttributes {
   'show-inspector'?: boolean | string;
   'show-dsl'?: boolean | string;
 }
+
+/** @deprecated Use `FlowEditorOptions` instead. */
+export type PallattuFlowEditorOptions = FlowEditorOptions;
+/** @deprecated Use `FlowEditorAttributes` instead. */
+export type PallattuFlowEditorAttributes = FlowEditorAttributes;
 
 export const DEFAULT_FLOW_PALETTE_ITEMS: readonly FlowPaletteItem[] = [
   { id: 'shape-rect', label: 'Process', category: 'shapes', defaultLabel: 'Process', idPrefix: 'process', shape: 'rect' },

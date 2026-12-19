@@ -6,7 +6,7 @@ export const EXPORT_API_PAGES: DocPage[] = [
     title: 'Export API (@pallattu/export)',
     category: 'API Reference',
     summary:
-      'Zero-dependency isomorphic SDK for instant OpenXML .pptx and ISO 32000 .pdf generation, print-ready HTML output, ExportDocument v1 validation, PallattuExport UI, and <pallattu-export>.',
+      'Zero-dependency isomorphic SDK for instant OpenXML .pptx and ISO 32000 .pdf generation, print-ready HTML output, ExportDocument v1 validation, Export UI, and <pallattu-export>.',
     keywords: [
       'export',
       'pptx',
@@ -18,7 +18,7 @@ export const EXPORT_API_PAGES: DocPage[] = [
       'parseTrueTypeFont',
       'createExportDocument',
       'validateExportDocument',
-      'PallattuExport',
+      'Export',
       'pallattu-export',
       'buildExportDocumentFromDeckSnapshot',
     ],
@@ -199,12 +199,12 @@ const pdf = await exportPdfAsync(doc, { fonts: { regular: notoSansTtfBytes, subs
     title: 'Deck Adapter & Export UI',
     category: 'API Reference',
     summary:
-      'Bridge dashboard snapshots via buildExportDocumentFromDeckSnapshot(), embed accessible PallattuExport controls, or drop in <pallattu-export>.',
+      'Bridge dashboard snapshots via buildExportDocumentFromDeckSnapshot(), embed accessible Export controls, or drop in <pallattu-export>.',
     keywords: [
       'buildExportDocumentFromDeckSnapshot',
-      'PallattuExport',
-      'PallattuExportElement',
-      'registerPallattuExportElement',
+      'Export',
+      'ExportElement',
+      'registerExportElement',
       'onServerExport',
       'aria-live',
     ],
@@ -235,18 +235,18 @@ const doc = buildExportDocumentFromDeckSnapshot(
       },
       {
         id: 'export-ui-component',
-        heading: 'PallattuExport UI & <pallattu-export> Web Component',
+        heading: 'Export UI & <pallattu-export> Web Component',
         paragraphs: [
-          'Both PallattuExport and <pallattu-export> provide keyboard-accessible format/layout controls, polite aria-live status announcements, focus restoration across rerenders, instant browser downloads, and AbortController cancellation for async onServerExport handlers.',
+          'Both Export and <pallattu-export> provide keyboard-accessible format/layout controls, polite aria-live status announcements, focus restoration across rerenders, instant browser downloads, and AbortController cancellation for async onServerExport handlers.',
         ],
         code: {
           label: 'HTML & TypeScript',
           language: 'ts',
-          content: `import { PallattuExport, registerPallattuExportElement } from '@pallattu/export';
+          content: `import { Export, registerExportElement } from '@pallattu/export';
 
-registerPallattuExportElement();
+registerExportElement();
 
-const exporter = new PallattuExport(document.getElementById('export-host')!, {
+const exporter = new Export(document.getElementById('export-host')!, {
   document: doc,
   defaultFormat: 'pdf',
   onPrintPreview: (html) => {

@@ -1,13 +1,13 @@
 import { parseFlowDsl } from '../dsl-parser.js';
 import { serializeFlowDsl } from '../dsl-serialize.js';
-import { PallattuFlowEditor as BasePallattuFlowEditor } from '../editor.js';
+import { FlowEditor as BaseFlowEditor } from '../editor.js';
 import type {
   FlowEditorDslAdapter,
-  PallattuFlowEditorOptions,
+  FlowEditorOptions,
 } from '../editor-model.js';
 import {
-  PallattuFlowEditorElement as BasePallattuFlowEditorElement,
-  registerPallattuFlowEditorElement as registerBaseFlowEditorElement,
+  FlowEditorElement as BaseFlowEditorElement,
+  registerFlowEditorElement as registerBaseFlowEditorElement,
 } from '../editor-web-component.js';
 import type { FlowCoreConfig } from '../flow-registry.js';
 import { ALL_FLOW_SPECIAL_RENDERERS } from '../flow-renderers.js';
@@ -16,9 +16,11 @@ export type {
   FlowCardinalityPreset,
   FlowDslSyncError,
   FlowDslSyncState,
+  FlowEditorAttributes,
   FlowEditorDslAdapter,
   FlowEditorDslParseResult,
   FlowEditorMessages,
+  FlowEditorOptions,
   FlowPaletteCategory,
   FlowPaletteItem,
   PallattuFlowEditorAttributes,
@@ -48,10 +50,10 @@ export const DEFAULT_FLOW_DSL_ADAPTER: FlowEditorDslAdapter = {
 /**
  * Standalone visual flow editor pre-wired with the bidirectional text DSL adapter and all diagram renderers.
  */
-export class PallattuFlowEditor extends BasePallattuFlowEditor {
+export class FlowEditor extends BaseFlowEditor {
   constructor(
     container: HTMLElement,
-    options: PallattuFlowEditorOptions = { nodes: [], edges: [] },
+    options: FlowEditorOptions = { nodes: [], edges: [] },
     config?: FlowCoreConfig
   ) {
     super(
@@ -69,13 +71,13 @@ export class PallattuFlowEditor extends BasePallattuFlowEditor {
 
 export function createFlowEditor(
   container: HTMLElement,
-  options?: PallattuFlowEditorOptions,
+  options?: FlowEditorOptions,
   config?: FlowCoreConfig
-): PallattuFlowEditor {
-  return new PallattuFlowEditor(container, options, config);
+): FlowEditor {
+  return new FlowEditor(container, options, config);
 }
 
-export class PallattuFlowEditorElement extends BasePallattuFlowEditorElement {
+export class FlowEditorElement extends BaseFlowEditorElement {
   protected override getDefaultEditorConfig(): {
     dslAdapter?: FlowEditorDslAdapter;
     coreConfig?: FlowCoreConfig;
@@ -87,6 +89,13 @@ export class PallattuFlowEditorElement extends BasePallattuFlowEditorElement {
   }
 }
 
-export function registerPallattuFlowEditorElement(tagName = 'pallattu-flow-editor'): void {
-  registerBaseFlowEditorElement(tagName, PallattuFlowEditorElement);
+export function registerFlowEditorElement(tagName = 'pallattu-flow-editor'): void {
+  registerBaseFlowEditorElement(tagName, FlowEditorElement);
 }
+
+/** @deprecated Use `FlowEditor` instead. */
+export { FlowEditor as PallattuFlowEditor };
+/** @deprecated Use `FlowEditorElement` instead. */
+export { FlowEditorElement as PallattuFlowEditorElement };
+/** @deprecated Use `registerFlowEditorElement` instead. */
+export { registerFlowEditorElement as registerPallattuFlowEditorElement };

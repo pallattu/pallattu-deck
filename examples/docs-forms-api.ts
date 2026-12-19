@@ -11,9 +11,9 @@ export const FORMS_API_PAGES: DocPage[] = [
       'forms',
       'wizard',
       'validation',
-      'PallattuForm',
+      'Form',
       'pallattu-form',
-      'PallattuFormElement',
+      'FormElement',
       'validateFormAsync',
       'serializeFormDraft',
       'resolveFieldStates',
@@ -29,7 +29,7 @@ export const FORMS_API_PAGES: DocPage[] = [
           {
             label: 'Interactive Wizard',
             language: 'ts',
-            content: `import { FORMS_SCHEMA_VERSION, PallattuForm, type FormSchema } from '@pallattu/forms';
+            content: `import { FORMS_SCHEMA_VERSION, Form, type FormSchema } from '@pallattu/forms';
 
 const schema: FormSchema = {
   schemaVersion: FORMS_SCHEMA_VERSION,
@@ -62,7 +62,7 @@ const schema: FormSchema = {
   ],
 };
 
-const form = new PallattuForm(document.getElementById('form-host')!, {
+const form = new Form(document.getElementById('form-host')!, {
   schema,
   theme: 'light',
   locale: 'en-US',
@@ -110,8 +110,8 @@ const restored = parseFormDraft(draftJson);`,
           'Conditional rule evaluation, localized number parsing, validation, and draft serialization run purely in memory without DOM globals so hosts can reuse the same schemas on client and server.',
         ],
         apiRows: [
-          { name: 'PallattuForm', type: 'Class', description: 'Accessible multi-step wizard renderer with role="alert" error summary links, repeatable array controls, autosave draft hooks, i18n/RTL, and light/dark --pd-* themes.' },
-          { name: 'PallattuFormElement', type: 'CustomElement', description: 'SSR-safe <pallattu-form> Web Component preserving values and stepIndex across DOM reconnection, dispatching pfm-* events.' },
+          { name: 'Form', type: 'Class', description: 'Accessible multi-step wizard renderer with role="alert" error summary links, repeatable array controls, autosave draft hooks, i18n/RTL, and light/dark --pd-* themes.' },
+          { name: 'FormElement', type: 'CustomElement', description: 'SSR-safe <pallattu-form> Web Component preserving values and stepIndex across DOM reconnection, dispatching pfm-* events.' },
           { name: 'validateFormSync() / validateFormAsync()', type: 'Functions', description: 'Evaluate required/min/max/pattern constraints, cross-field comparisons, repeatable array bounds, and async host validators.' },
           { name: 'resolveFieldStates() / evaluateCondition()', type: 'Functions', description: 'Declaratively resolve per-field visible and disabled state from current values.' },
           { name: 'serializeFormDraft() / parseFormDraft()', type: 'Functions', description: 'Versioned JSON draft round-trip serializer with runtime schema validation.' },

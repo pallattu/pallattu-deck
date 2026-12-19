@@ -1,9 +1,9 @@
 import {
   FORMS_SCHEMA_VERSION,
-  PallattuForm,
-  registerPallattuFormElement,
+  Form,
+  registerFormElement,
   type FormSchema,
-  type PallattuFormElement,
+  type FormElement,
 } from '@pallattu/forms';
 
 let initialized = false;
@@ -95,13 +95,13 @@ export function initStandaloneForms(): void {
   const statusEl = document.getElementById('forms-demo-status')!;
   const previewEl = document.getElementById('forms-output-preview')!;
 
-  const updatePreview = (form: PallattuForm, note?: string): void => {
+  const updatePreview = (form: Form, note?: string): void => {
     const s = form.getState();
     statusEl.textContent = note ?? `Step ${s.stepIndex + 1} of ${s.totalSteps} | Dirty fields: ${s.dirtyFields.length} | Errors: ${s.errors.length}`;
     previewEl.textContent = JSON.stringify({ stepIndex: s.stepIndex, dirty: s.dirty, values: s.values });
   };
 
-  const form = new PallattuForm(mountEl, {
+  const form = new Form(mountEl, {
     schema: DEMO_SCHEMA,
     theme: document.body.dataset.theme === 'dark' ? 'dark' : 'light',
     autosaveDebounceMs: 120,
@@ -112,7 +112,7 @@ export function initStandaloneForms(): void {
   });
   updatePreview(form);
 
-  registerPallattuFormElement();
+  registerFormElement();
   wcHost.innerHTML = `
     <div style="margin-bottom:10px;">
       <span id="forms-wc-status" style="font-size:12px;color:var(--text-muted);">Listening for pfm-change, pfm-draft-save, and pfm-submit events.</span>
@@ -120,7 +120,7 @@ export function initStandaloneForms(): void {
     <pallattu-form id="demo-pallattu-form-el" theme="light"></pallattu-form>
   `;
 
-  const wcEl = document.getElementById('demo-pallattu-form-el') as PallattuFormElement | null;
+  const wcEl = document.getElementById('demo-pallattu-form-el') as FormElement | null;
   const wcStatus = document.getElementById('forms-wc-status')!;
   if (wcEl) {
     wcEl.schema = {

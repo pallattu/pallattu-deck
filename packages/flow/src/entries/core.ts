@@ -74,6 +74,8 @@ export type {
   FlowTheme,
   FlowTraceDirection,
   FlowViewport,
+  FlowOptions,
+  FlowState,
   PallattuFlowOptions,
   PallattuFlowState,
 } from '../ui-types.js';
@@ -222,4 +224,4 @@ export {
   type FlowSpecialRendererEntry,
   type FlowSpecialSvgBuildOptions,
 } from '../flow-registry.js';
-export { PallattuFlowCore, createFlow } from '../flow-core.js';
+export { FlowCore, PallattuFlowCore, createFlow } from '../flow-core.js';

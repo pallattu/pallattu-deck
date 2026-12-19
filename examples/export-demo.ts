@@ -1,11 +1,11 @@
 import {
-  PallattuExport,
+  Export,
   buildExportDocumentFromDeckSnapshot,
   createExportDocument,
-  registerPallattuExportElement,
+  registerExportElement,
   type DeckExportSnapshot,
   type ExportDocument,
-  type PallattuExportElement,
+  type ExportElement,
 } from '@pallattu/export';
 import { exportPdfAsync, downloadPdfAsync, type PdfTrueTypeFontInput } from '@pallattu/export/pdf';
 import { exportPptx, downloadPptx } from '@pallattu/export/pptx';
@@ -189,11 +189,11 @@ export function initStandaloneExport(): void {
   if (!panelMount || !adapterMount || !wcMount) return;
 
   initialized = true;
-  registerPallattuExportElement();
+  registerExportElement();
 
   const sampleDoc = createSampleExportDocument();
 
-  new PallattuExport(panelMount, {
+  new Export(panelMount, {
     document: sampleDoc,
     defaultFormat: 'pptx',
     onPrintPreview: (html) => {
@@ -269,7 +269,7 @@ export function initStandaloneExport(): void {
   adapterMount.replaceChildren(adapterControls, pre);
 
   // Card 3: Declarative <pallattu-export> Web Component
-  const el = document.createElement('pallattu-export') as PallattuExportElement;
+  const el = document.createElement('pallattu-export') as ExportElement;
   el.id = 'export-wc-demo';
   el.setAttribute('format', 'pdf');
   const script = document.createElement('script');

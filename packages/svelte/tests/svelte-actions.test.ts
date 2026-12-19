@@ -24,63 +24,68 @@ const mockSpies = vi.hoisted(() => ({
   uiTabsDestroy: vi.fn(),
 }));
 
-vi.mock('@pallattu/table', () => ({
-  PallattuTable: class {
+vi.mock('@pallattu/table', () => {
+  class MockTable {
     constructor(
       public readonly host: HTMLElement,
       public readonly opts: Record<string, unknown>
     ) {}
     update = mockSpies.tableUpdate;
     destroy = mockSpies.tableDestroy;
-  },
-}));
+  }
+  return { Table: MockTable, PallattuTable: MockTable };
+});
 
-vi.mock('@pallattu/charts', () => ({
-  PallattuChart: class {
+vi.mock('@pallattu/charts', () => {
+  class MockChart {
     constructor(
       public readonly host: HTMLElement,
       public readonly opts: Record<string, unknown>
     ) {}
     update = mockSpies.chartUpdate;
     destroy = mockSpies.chartDestroy;
-  },
-}));
+  }
+  return { Chart: MockChart, PallattuChart: MockChart };
+});
 
-vi.mock('@pallattu/ingest', () => ({
-  PallattuIngest: class {
+vi.mock('@pallattu/ingest', () => {
+  class MockIngest {
     constructor(
       public readonly host: HTMLElement,
       public readonly opts: Record<string, unknown>
     ) {}
     update = mockSpies.ingestUpdate;
     destroy = mockSpies.ingestDestroy;
-  },
-}));
+  }
+  return { Ingest: MockIngest, PallattuIngest: MockIngest };
+});
 
-vi.mock('@pallattu/export', () => ({
-  PallattuExport: class {
+vi.mock('@pallattu/export', () => {
+  class MockExport {
     constructor(
       public readonly host: HTMLElement,
       public readonly opts: Record<string, unknown>
     ) {}
     update = mockSpies.exportUpdate;
     destroy = mockSpies.exportDestroy;
-  },
-}));
+  }
+  return { Export: MockExport, PallattuExport: MockExport };
+});
 
-vi.mock('@pallattu/schedule', () => ({
-  PallattuSchedule: class {
+vi.mock('@pallattu/schedule', () => {
+  class MockSchedule {
     constructor(
       public readonly host: HTMLElement,
       public readonly opts: Record<string, unknown>
     ) {}
     update = mockSpies.scheduleUpdate;
     destroy = mockSpies.scheduleDestroy;
-  },
-}));
+  }
+  return { Schedule: MockSchedule, PallattuSchedule: MockSchedule };
+});
 
-vi.mock('@pallattu/deck', () => ({
-  PallattuDeck: class {
+vi.mock('@pallattu/deck', () => {
+  class MockDeck {
     constructor(public readonly opts: Record<string, unknown>) {
       mockSpies.deckHandlers.clear();
     }
@@ -95,77 +100,108 @@ vi.mock('@pallattu/deck', () => ({
     setDensity = mockSpies.deckSetDensity;
     setShowToolbar = mockSpies.deckSetShowToolbar;
     registerDataset = mockSpies.deckRegisterDataset;
-  },
-}));
+  }
+  return { Deck: MockDeck, PallattuDeck: MockDeck };
+});
 
-vi.mock('@pallattu/ui', () => ({
-  PallattuTabs: class {
+vi.mock('@pallattu/ui', () => {
+  class MockTabs {
     constructor(
       public readonly host: HTMLElement,
       public readonly opts: Record<string, unknown>
     ) {}
     update = mockSpies.uiTabsUpdate;
     destroy = mockSpies.uiTabsDestroy;
-  },
-  PallattuAccordion: class {},
-  PallattuStepper: class {},
-  PallattuDialog: class {},
-  PallattuMenu: class {},
-  PallattuToastRegion: class {},
-  PallattuKanban: class {},
-  PallattuCalendar: class {},
-  PallattuTimeline: class {},
-  PallattuCommand: class {},
-  PallattuSplitPane: class {},
-  PallattuDatePicker: class {},
-  PallattuCombobox: class {},
-  PallattuTree: class {},
-  PallattuSwitch: class {},
-  PallattuCodeSnippet: class {},
-  PallattuPopover: class {},
-  PallattuTooltip: class {},
-  PallattuSegmented: class {},
-  PallattuChipGroup: class {},
-  PallattuBreadcrumbs: class {},
-  PallattuPagination: class {},
-  PallattuSlider: class {},
-  PallattuFileUpload: class {},
-  PallattuAppShell: class {},
-  PallattuBanner: class {},
-  PallattuCarousel: class {},
-  PallattuToolbar: class {},
-  PallattuContextMenu: class {},
-  PallattuRating: class {},
-  PallattuOtpInput: class {},
-  PallattuColorPicker: class {},
-  PallattuTransfer: class {},
-  PallattuBadge: class {
+  }
+  class MockBadge {
     update = mockSpies.uiTabsUpdate;
     destroy = mockSpies.uiTabsDestroy;
-  },
-  PallattuCallout: class {},
-  PallattuStatStrip: class {},
-  PallattuCard: class {},
-  PallattuCardGrid: class {},
-  PallattuEmptyState: class {},
-  PallattuSkeleton: class {},
-  PallattuProgress: class {},
-  PallattuAvatar: class {},
-  PallattuAvatarGroup: class {},
-  PallattuDescriptionList: class {},
-  PallattuKbd: class {},
-  PallattuDivider: class {},
-}));
+  }
+  class MockEmpty {}
+  return {
+    Tabs: MockTabs, PallattuTabs: MockTabs,
+    Accordion: MockEmpty, PallattuAccordion: MockEmpty,
+    Stepper: MockEmpty, PallattuStepper: MockEmpty,
+    Dialog: MockEmpty, PallattuDialog: MockEmpty,
+    Menu: MockEmpty, PallattuMenu: MockEmpty,
+    ToastRegion: MockEmpty, PallattuToastRegion: MockEmpty,
+    Kanban: MockEmpty, PallattuKanban: MockEmpty,
+    Calendar: MockEmpty, PallattuCalendar: MockEmpty,
+    Timeline: MockEmpty, PallattuTimeline: MockEmpty,
+    Command: MockEmpty, PallattuCommand: MockEmpty,
+    SplitPane: MockEmpty, PallattuSplitPane: MockEmpty,
+    DatePicker: MockEmpty, PallattuDatePicker: MockEmpty,
+    Combobox: MockEmpty, PallattuCombobox: MockEmpty,
+    Tree: MockEmpty, PallattuTree: MockEmpty,
+    Switch: MockEmpty, PallattuSwitch: MockEmpty,
+    CodeSnippet: MockEmpty, PallattuCodeSnippet: MockEmpty,
+    Popover: MockEmpty, PallattuPopover: MockEmpty,
+    Tooltip: MockEmpty, PallattuTooltip: MockEmpty,
+    Segmented: MockEmpty, PallattuSegmented: MockEmpty,
+    ChipGroup: MockEmpty, PallattuChipGroup: MockEmpty,
+    Breadcrumbs: MockEmpty, PallattuBreadcrumbs: MockEmpty,
+    Pagination: MockEmpty, PallattuPagination: MockEmpty,
+    Slider: MockEmpty, PallattuSlider: MockEmpty,
+    FileUpload: MockEmpty, PallattuFileUpload: MockEmpty,
+    AppShell: MockEmpty, PallattuAppShell: MockEmpty,
+    Banner: MockEmpty, PallattuBanner: MockEmpty,
+    Carousel: MockEmpty, PallattuCarousel: MockEmpty,
+    Toolbar: MockEmpty, PallattuToolbar: MockEmpty,
+    ContextMenu: MockEmpty, PallattuContextMenu: MockEmpty,
+    Rating: MockEmpty, PallattuRating: MockEmpty,
+    OtpInput: MockEmpty, PallattuOtpInput: MockEmpty,
+    ColorPicker: MockEmpty, PallattuColorPicker: MockEmpty,
+    Transfer: MockEmpty, PallattuTransfer: MockEmpty,
+    Badge: MockBadge, PallattuBadge: MockBadge,
+    Callout: MockEmpty, PallattuCallout: MockEmpty,
+    StatStrip: MockEmpty, PallattuStatStrip: MockEmpty,
+    Card: MockEmpty, PallattuCard: MockEmpty,
+    CardGrid: MockEmpty, PallattuCardGrid: MockEmpty,
+    EmptyState: MockEmpty, PallattuEmptyState: MockEmpty,
+    Skeleton: MockEmpty, PallattuSkeleton: MockEmpty,
+    Progress: MockEmpty, PallattuProgress: MockEmpty,
+    Avatar: MockEmpty, PallattuAvatar: MockEmpty,
+    AvatarGroup: MockEmpty, PallattuAvatarGroup: MockEmpty,
+    DescriptionList: MockEmpty, PallattuDescriptionList: MockEmpty,
+    Kbd: MockEmpty, PallattuKbd: MockEmpty,
+    Divider: MockEmpty, PallattuDivider: MockEmpty,
+  };
+});
 
 import {
+  chart,
+  deck,
+  diff,
+  exportPanel,
+  flow,
+  form,
+  ingest,
+  query,
+  schedule,
+  table,
   pallattuChart,
   pallattuDeck,
+  pallattuDiff,
   pallattuExport,
+  pallattuFlow,
+  pallattuForm,
   pallattuIngest,
+  pallattuQuery,
   pallattuSchedule,
   pallattuTable,
 } from '../src/index.js';
-import { pallattuBadge, pallattuKbd, pallattuTabs } from '../src/ui.js';
+import {
+  badge,
+  kbd,
+  switchControl,
+  tabs,
+  toast,
+  pallattuBadge,
+  pallattuKbd,
+  pallattuSwitch,
+  pallattuTabs,
+  pallattuToast,
+} from '../src/ui.js';
 
 describe('@pallattu/svelte actions', () => {
   const originalDocument = globalThis.document;
@@ -382,4 +418,21 @@ describe('@pallattu/svelte actions', () => {
     expect(onInstance).toHaveBeenLastCalledWith(null);
   });
 
+  it('exports clean unprefixed Svelte actions strictly equal to deprecated pallattu* aliases', () => {
+    expect(table).toBe(pallattuTable);
+    expect(chart).toBe(pallattuChart);
+    expect(deck).toBe(pallattuDeck);
+    expect(flow).toBe(pallattuFlow);
+    expect(ingest).toBe(pallattuIngest);
+    expect(exportPanel).toBe(pallattuExport);
+    expect(schedule).toBe(pallattuSchedule);
+    expect(query).toBe(pallattuQuery);
+    expect(diff).toBe(pallattuDiff);
+    expect(form).toBe(pallattuForm);
+    expect(badge).toBe(pallattuBadge);
+    expect(kbd).toBe(pallattuKbd);
+    expect(switchControl).toBe(pallattuSwitch);
+    expect(tabs).toBe(pallattuTabs);
+    expect(toast).toBe(pallattuToast);
+  });
 });

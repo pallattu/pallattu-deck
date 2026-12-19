@@ -17,11 +17,11 @@ export interface UiSplitResizeEvent {
   percent: number;
 }
 
-export interface PallattuSplitPaneOptions extends UiSplitPaneSpec {
+export interface SplitPaneOptions extends UiSplitPaneSpec {
   onResize?: (detail: UiSplitResizeEvent) => void;
 }
 
-export interface PallattuSplitPaneElementAttributes {
+export interface SplitPaneElementAttributes {
   theme?: UiTheme;
   dir?: UiDirection;
   orientation?: UiSplitOrientation;
@@ -182,9 +182,9 @@ export function renderSplitPaneHtml(
  * Interactive controller for @pallattu/ui/split-pane with pointer dragging,
  * keyboard resizing, optional collapse toggle, and persisted split ratio.
  */
-export class PallattuSplitPane {
+export class SplitPane {
   private container: HTMLElement;
-  private options: PallattuSplitPaneOptions;
+  private options: SplitPaneOptions;
   private ratio: number;
   private preCollapseRatio: number | null = null;
   private draggingPointerId: number | null = null;
@@ -203,9 +203,9 @@ export class PallattuSplitPane {
     this.handleKeyDown(e);
   };
 
-  constructor(target: HTMLElement | string, options: PallattuSplitPaneOptions) {
+  constructor(target: HTMLElement | string, options: SplitPaneOptions) {
     const el = typeof target === 'string' ? document.querySelector<HTMLElement>(target) : target;
-    if (!el) throw new Error('PallattuSplitPane target element not found.');
+    if (!el) throw new Error('SplitPane target element not found.');
     this.container = el;
     this.options = { ...options };
     const stored = readStoredRatio(this.options.storageKey);
@@ -390,7 +390,7 @@ export class PallattuSplitPane {
   /**
    * Updates split-pane options and re-mounts.
    */
-  public update(next: Partial<PallattuSplitPaneOptions>): void {
+  public update(next: Partial<SplitPaneOptions>): void {
     this.options = { ...this.options, ...next };
     if (next.initialRatio !== undefined) {
       const minRatio = this.options.minRatio ?? 0.15;
@@ -419,20 +419,20 @@ const SsrSafeHTMLElement: typeof HTMLElement =
 /**
  * Custom Element wrapper `<pallattu-split-pane>` supporting attributes, `.options`, and reconnect persistence.
  */
-export class PallattuSplitPaneElement extends SsrSafeHTMLElement {
+export class SplitPaneElement extends SsrSafeHTMLElement {
   static get observedAttributes(): string[] {
     return ['theme', 'dir', 'orientation', 'initial-ratio', 'storage-key', 'config'];
   }
 
-  private _options: PallattuSplitPaneOptions = {};
-  private _controller: PallattuSplitPane | null = null;
+  private _options: SplitPaneOptions = {};
+  private _controller: SplitPane | null = null;
   private _preservedRatio: number | null = null;
 
-  public get options(): PallattuSplitPaneOptions {
+  public get options(): SplitPaneOptions {
     return this._options;
   }
 
-  public set options(value: PallattuSplitPaneOptions) {
+  public set options(value: SplitPaneOptions) {
     this._options = value;
     this._preservedRatio = null;
     if (this.isConnected) {
@@ -464,7 +464,7 @@ export class PallattuSplitPaneElement extends SsrSafeHTMLElement {
     }
   }
 
-  private readSpecFromAttributes(): PallattuSplitPaneOptions {
+  private readSpecFromAttributes(): SplitPaneOptions {
     const rawConfig = this.getAttribute('config');
     let parsed: UiSplitPaneSpec = {};
     if (rawConfig) {
@@ -511,7 +511,7 @@ export class PallattuSplitPaneElement extends SsrSafeHTMLElement {
     }
     const spec = this.readSpecFromAttributes();
     this._preservedRatio = null;
-    this._controller = new PallattuSplitPane(this, {
+    this._controller = new SplitPane(this, {
       ...spec,
       onResize: (detail) => {
         spec.onResize?.(detail);
@@ -524,12 +524,23 @@ export class PallattuSplitPaneElement extends SsrSafeHTMLElement {
 /**
  * Registers `<pallattu-split-pane>` once in browsers; safe no-op during SSR.
  */
-export function registerPallattuSplitPaneElement(tagName = 'pallattu-split-pane'): boolean {
+export function registerSplitPaneElement(tagName = 'pallattu-split-pane'): boolean {
   if (typeof customElements === 'undefined' || typeof HTMLElement === 'undefined') {
     return false;
   }
   if (!customElements.get(tagName)) {
-    customElements.define(tagName, PallattuSplitPaneElement);
+    customElements.define(tagName, SplitPaneElement);
   }
   return true;
 }
+
+/** @deprecated Use `SplitPane` instead. */
+export { SplitPane as PallattuSplitPane };
+/** @deprecated Use `SplitPaneElement` instead. */
+export { SplitPaneElement as PallattuSplitPaneElement };
+/** @deprecated Use `registerSplitPaneElement` instead. */
+export { registerSplitPaneElement as registerPallattuSplitPaneElement };
+/** @deprecated Use `SplitPaneOptions` instead. */
+export type PallattuSplitPaneOptions = SplitPaneOptions;
+/** @deprecated Use `SplitPaneElementAttributes` instead. */
+export type PallattuSplitPaneElementAttributes = SplitPaneElementAttributes;

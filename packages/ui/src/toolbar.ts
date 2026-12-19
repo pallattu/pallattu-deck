@@ -27,17 +27,17 @@ export interface UiToolbarActionEvent {
   pressed?: boolean;
 }
 
-export interface PallattuToolbarOptions extends UiToolbarSpec {
+export interface ToolbarOptions extends UiToolbarSpec {
   onAction?: (event: UiToolbarActionEvent) => void;
 }
 
-export interface PallattuToolbarHandle {
+export interface ToolbarHandle {
   getPressedMap: () => Record<string, boolean>;
   setPressed: (itemId: string, pressed: boolean) => void;
   destroy: () => void;
 }
 
-export interface PallattuToolbarElementAttributes {
+export interface ToolbarElementAttributes {
   'aria-label'?: string;
   orientation?: 'horizontal' | 'vertical';
   theme?: UiTheme;
@@ -186,7 +186,7 @@ export function enhanceToolbar(
     groups?: UiToolbarGroupSpec[];
     onAction?: (event: UiToolbarActionEvent) => void;
   },
-): PallattuToolbarHandle {
+): ToolbarHandle {
   const wrap = root.matches('[data-pui-toolbar-wrap]') ? root : root.querySelector<HTMLElement>('[data-pui-toolbar-wrap]');
   const bar = wrap?.querySelector<HTMLElement>('[data-pui-toolbar]') ?? null;
   const live = wrap?.querySelector<HTMLElement>('[data-pui-toolbar-live]') ?? null;
@@ -322,14 +322,14 @@ export function enhanceToolbar(
 /**
  * Interactive controller for an accessible single-tab-stop Toolbar.
  */
-export class PallattuToolbar {
+export class Toolbar {
   private container: HTMLElement;
-  private options: PallattuToolbarOptions;
-  private handle: PallattuToolbarHandle | null = null;
+  private options: ToolbarOptions;
+  private handle: ToolbarHandle | null = null;
 
-  constructor(container: HTMLElement | string, options: PallattuToolbarOptions) {
+  constructor(container: HTMLElement | string, options: ToolbarOptions) {
     const el = typeof container === 'string' ? document.querySelector<HTMLElement>(container) : container;
-    if (!el) throw new Error('PallattuToolbar: container element not found.');
+    if (!el) throw new Error('Toolbar: container element not found.');
     this.container = el;
     this.options = { ...options };
     this.render();
@@ -353,7 +353,7 @@ export class PallattuToolbar {
     this.handle?.setPressed(itemId, pressed);
   }
 
-  update(nextOptions: Partial<PallattuToolbarOptions>): void {
+  update(nextOptions: Partial<ToolbarOptions>): void {
     this.options = { ...this.options, ...nextOptions };
     this.render();
   }
@@ -365,18 +365,18 @@ export class PallattuToolbar {
   }
 }
 
-export class PallattuToolbarElement extends (typeof HTMLElement !== 'undefined' ? HTMLElement : class {} as typeof HTMLElement) {
+export class ToolbarElement extends (typeof HTMLElement !== 'undefined' ? HTMLElement : class {} as typeof HTMLElement) {
   static get observedAttributes(): string[] {
     return ['aria-label', 'orientation', 'theme', 'dir', 'config'];
   }
-  private _ctrl: PallattuToolbar | null = null;
-  private _opts: PallattuToolbarOptions | null = null;
-  set options(next: PallattuToolbarOptions) {
+  private _ctrl: Toolbar | null = null;
+  private _opts: ToolbarOptions | null = null;
+  set options(next: ToolbarOptions) {
     this._opts = next;
     if (this._ctrl) this._ctrl.update(next);
     else if (this.isConnected) this.mount();
   }
-  get options(): PallattuToolbarOptions | null {
+  get options(): ToolbarOptions | null {
     return this._opts;
   }
   connectedCallback(): void {
@@ -393,7 +393,7 @@ export class PallattuToolbarElement extends (typeof HTMLElement !== 'undefined' 
     const rawCfg = this.getAttribute('config');
     const cfg = rawCfg ? parseUiSpec<Partial<UiToolbarSpec>>(rawCfg) : null;
     const orient = this.getAttribute('orientation');
-    const opts: PallattuToolbarOptions = {
+    const opts: ToolbarOptions = {
       ...(cfg ?? {}),
       ...(this._opts ?? {}),
       groups: this._opts?.groups ?? cfg?.groups ?? [],
@@ -401,11 +401,24 @@ export class PallattuToolbarElement extends (typeof HTMLElement !== 'undefined' 
       ...(orient === 'vertical' || orient === 'horizontal' ? { orientation: orient } : {}),
     };
     if (this._ctrl) this._ctrl.update(opts);
-    else this._ctrl = new PallattuToolbar(this, opts);
+    else this._ctrl = new Toolbar(this, opts);
   }
 }
 
-export function registerPallattuToolbarElement(tagName = 'pallattu-toolbar'): void {
+export function registerToolbarElement(tagName = 'pallattu-toolbar'): void {
   if (typeof customElements === 'undefined' || customElements.get(tagName)) return;
-  customElements.define(tagName, PallattuToolbarElement);
+  customElements.define(tagName, ToolbarElement);
 }
+
+/** @deprecated Use `Toolbar` instead. */
+export { Toolbar as PallattuToolbar };
+/** @deprecated Use `ToolbarElement` instead. */
+export { ToolbarElement as PallattuToolbarElement };
+/** @deprecated Use `registerToolbarElement` instead. */
+export { registerToolbarElement as registerPallattuToolbarElement };
+/** @deprecated Use `ToolbarOptions` instead. */
+export type PallattuToolbarOptions = ToolbarOptions;
+/** @deprecated Use `ToolbarHandle` instead. */
+export type PallattuToolbarHandle = ToolbarHandle;
+/** @deprecated Use `ToolbarElementAttributes` instead. */
+export type PallattuToolbarElementAttributes = ToolbarElementAttributes;

@@ -9,14 +9,14 @@ import {
   type CSSProperties,
   type PropType,
 } from 'vue';
-import { PallattuDiff, type PallattuDiffOptions } from '@pallattu/diff';
+import { Diff as DiffController, type DiffOptions } from '@pallattu/diff';
 
 /** Vue 3 component wrapping standalone `@pallattu/diff`. */
-export const PallattuDiffView = defineComponent({
-  name: 'PallattuDiffView',
+export const Diff = defineComponent({
+  name: 'Diff',
   props: {
     options: {
-      type: Object as PropType<PallattuDiffOptions>,
+      type: Object as PropType<DiffOptions>,
       required: true,
     },
     className: {
@@ -30,11 +30,11 @@ export const PallattuDiffView = defineComponent({
   },
   setup(props, { expose }) {
     const hostRef = ref<HTMLDivElement | null>(null);
-    const instance = shallowRef<PallattuDiff | null>(null);
+    const instance = shallowRef<DiffController | null>(null);
 
     onMounted(() => {
       if (typeof document === 'undefined' || !hostRef.value) return;
-      instance.value = new PallattuDiff(hostRef.value, props.options);
+      instance.value = new DiffController(hostRef.value, props.options);
     });
 
     watch(
@@ -51,7 +51,7 @@ export const PallattuDiffView = defineComponent({
     });
 
     expose({
-      getInstance: (): PallattuDiff | null => instance.value,
+      getInstance: (): DiffController | null => instance.value,
     });
 
     return () =>
@@ -62,3 +62,6 @@ export const PallattuDiffView = defineComponent({
       });
   },
 });
+
+/** @deprecated Use `Diff` instead. */
+export const PallattuDiffView = Diff;

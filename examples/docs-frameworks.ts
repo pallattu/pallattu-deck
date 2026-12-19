@@ -33,19 +33,19 @@ const FRAMEWORK_PRODUCTS: FrameworkProductMeta[] = [
     pkg: '@pallattu/deck',
     parentTitle: 'Studio API',
     cssNote: "Import '@pallattu/deck/style.css' once at your application root.",
-    reactComponent: 'PallattuDeckView',
+    reactComponent: 'Deck',
     reactSubpath: '@pallattu/react/deck',
     reactExample: `import '@pallattu/deck/style.css';
 import { useRef } from 'react';
-import { PallattuDeckView } from '@pallattu/react/deck';
-import { createDefaultConfig, type PallattuDeck } from '@pallattu/deck';
+import { Deck } from '@pallattu/react/deck';
+import { createDefaultConfig, type Deck } from '@pallattu/deck';
 
 const config = createDefaultConfig({ id: 'sales', title: 'Sales Overview' });
 
 export function SalesDashboard() {
-  const deckRef = useRef<PallattuDeck | null>(null);
+  const deckRef = useRef<Deck | null>(null);
   return (
-    <PallattuDeckView
+    <Deck
       ref={deckRef}
       config={config}
       datasets={[{ id: 'orders', rows: [{ region: 'North', revenue: 42000 }] }]}
@@ -54,20 +54,20 @@ export function SalesDashboard() {
     />
   );
 }`,
-    vueComponent: 'PallattuDeckView',
+    vueComponent: 'Deck',
     vueSubpath: '@pallattu/vue/deck',
     vueExample: `<script setup lang="ts">
 import '@pallattu/deck/style.css';
 import { ref } from 'vue';
-import { PallattuDeckView } from '@pallattu/vue/deck';
+import { Deck } from '@pallattu/vue/deck';
 import { createDefaultConfig } from '@pallattu/deck';
 
-const deckView = ref<InstanceType<typeof PallattuDeckView> | null>(null);
+const deckView = ref<InstanceType<typeof Deck> | null>(null);
 const config = createDefaultConfig({ id: 'sales', title: 'Sales Overview' });
 </script>
 
 <template>
-  <PallattuDeckView
+  <Deck
     ref="deckView"
     :config="config"
     :datasets="[{ id: 'orders', rows: [{ region: 'North', revenue: 42000 }] }]"
@@ -75,37 +75,37 @@ const config = createDefaultConfig({ id: 'sales', title: 'Sales Overview' });
     theme="light"
   />
 </template>`,
-    angularComponent: 'PallattuDeckComponent',
+    angularComponent: 'DeckComponent',
     angularSelector: '<pallattu-deck-view>',
     angularSubpath: '@pallattu/angular/deck',
     angularExample: `// Also import '@pallattu/deck/style.css' in angular.json styles or styles.css
 import { Component, ViewChild } from '@angular/core';
-import { PallattuDeckComponent } from '@pallattu/angular/deck';
+import { DeckComponent } from '@pallattu/angular/deck';
 import { createDefaultConfig } from '@pallattu/deck';
 
 @Component({
   selector: 'app-sales-dashboard',
   standalone: true,
-  imports: [PallattuDeckComponent],
+  imports: [DeckComponent],
   template: '<pallattu-deck-view #deck [config]="config" mode="view" theme="light" />',
 })
 export class SalesDashboardComponent {
-  @ViewChild('deck') deckCmp?: PallattuDeckComponent;
+  @ViewChild('deck') deckCmp?: DeckComponent;
   config = createDefaultConfig({ id: 'sales', title: 'Sales Overview' });
 }`,
-    svelteAction: 'pallattuDeck',
+    svelteAction: 'deck',
     svelteSubpath: '@pallattu/svelte/deck',
     svelteExample: `<script lang="ts">
   import '@pallattu/deck/style.css';
   import { createDefaultConfig } from '@pallattu/deck';
-  import { pallattuDeck } from '@pallattu/svelte/deck';
+  import { deck } from '@pallattu/svelte/deck';
 
   let mode = $state<'view' | 'edit'>('view');
   const config = createDefaultConfig({ id: 'sales', title: 'Sales Overview' });
 </script>
 
 <div
-  use:pallattuDeck={{
+  use:deck={{
     config,
     datasets: [{ id: 'orders', rows: [{ region: 'North', revenue: 42000 }] }],
     mode,
@@ -114,8 +114,8 @@ export class SalesDashboardComponent {
   }}
 ></div>`,
     wcTag: 'pallattu-deck',
-    wcClass: 'PallattuDeckElement',
-    wcRegister: 'registerPallattuDeckElement',
+    wcClass: 'DeckElement',
+    wcRegister: 'registerDeckElement',
     wcEvents: 'pd-state-change, pd-save, pd-error',
     wcExample: `<pallattu-deck mode="view" theme="light" density="comfortable">
   <script type="application/json">
@@ -125,8 +125,8 @@ export class SalesDashboardComponent {
 
 <script type="module">
   import '@pallattu/deck/style.css';
-  import { registerPallattuDeckElement } from '@pallattu/deck';
-  registerPallattuDeckElement();
+  import { registerDeckElement } from '@pallattu/deck';
+  registerDeckElement();
 </script>`,
   },
   {
@@ -134,32 +134,32 @@ export class SalesDashboardComponent {
     productTitle: 'Table',
     pkg: '@pallattu/table',
     parentTitle: 'Table API',
-    reactComponent: 'PallattuTableView',
+    reactComponent: 'Table',
     reactSubpath: '@pallattu/react/table',
     reactExample: `import { useRef } from 'react';
-import { PallattuTableView } from '@pallattu/react/table';
-import type { PallattuTable } from '@pallattu/table';
+import { Table } from '@pallattu/react/table';
+import type { Table } from '@pallattu/table';
 
 export function OrdersGrid({ rows }: { rows: Record<string, unknown>[] }) {
-  const tableRef = useRef<PallattuTable | null>(null);
+  const tableRef = useRef<Table | null>(null);
   return (
     <div style={{ height: 420 }}>
-      <PallattuTableView ref={tableRef} rows={rows} rowKey="id" searchable columnFilters pinnedTotals />
+      <Table ref={tableRef} rows={rows} rowKey="id" searchable columnFilters pinnedTotals />
     </div>
   );
 }`,
-    vueComponent: 'PallattuTableView',
+    vueComponent: 'Table',
     vueSubpath: '@pallattu/vue/table',
     vueExample: `<script setup lang="ts">
 import { ref } from 'vue';
-import { PallattuTableView } from '@pallattu/vue/table';
+import { Table } from '@pallattu/vue/table';
 
-const tableView = ref<InstanceType<typeof PallattuTableView> | null>(null);
+const tableView = ref<InstanceType<typeof Table> | null>(null);
 </script>
 
 <template>
   <div style="height: 420px;">
-    <PallattuTableView
+    <Table
       ref="tableView"
       :options="{
         rows: [{ id: '1', account: 'Northwind', arr: 142000 }],
@@ -170,21 +170,21 @@ const tableView = ref<InstanceType<typeof PallattuTableView> | null>(null);
     />
   </div>
 </template>`,
-    angularComponent: 'PallattuTableComponent',
+    angularComponent: 'TableComponent',
     angularSelector: '<pallattu-table-view>',
     angularSubpath: '@pallattu/angular/table',
     angularExample: `import { Component, ViewChild } from '@angular/core';
 import type { TableOptions } from '@pallattu/table';
-import { PallattuTableComponent } from '@pallattu/angular/table';
+import { TableComponent } from '@pallattu/angular/table';
 
 @Component({
   selector: 'app-orders-grid',
   standalone: true,
-  imports: [PallattuTableComponent],
+  imports: [TableComponent],
   template: '<div style="height: 420px"><pallattu-table-view #grid [options]="tableOptions" /></div>',
 })
 export class OrdersGridComponent {
-  @ViewChild('grid') gridCmp?: PallattuTableComponent;
+  @ViewChild('grid') gridCmp?: TableComponent;
   tableOptions: TableOptions = {
     rows: [{ id: '1', account: 'Northwind', arr: 142000 }],
     rowKey: 'id',
@@ -192,19 +192,19 @@ export class OrdersGridComponent {
     exportable: true,
   };
 }`,
-    svelteAction: 'pallattuTable',
+    svelteAction: 'table',
     svelteSubpath: '@pallattu/svelte/table',
     svelteExample: `<script lang="ts">
-  import { pallattuTable } from '@pallattu/svelte/table';
-  import type { PallattuTable } from '@pallattu/table';
+  import { table } from '@pallattu/svelte/table';
+  import type { Table } from '@pallattu/table';
 
-  let grid = $state<PallattuTable | null>(null);
+  let grid = $state<Table | null>(null);
   const rows = [{ id: '1', account: 'Northwind', arr: 142000 }];
 </script>
 
 <div
   style="height: 420px;"
-  use:pallattuTable={{
+  use:table={{
     rows,
     rowKey: 'id',
     searchable: true,
@@ -213,8 +213,8 @@ export class OrdersGridComponent {
   }}
 ></div>`,
     wcTag: 'pallattu-table',
-    wcClass: 'PallattuTableElement',
-    wcRegister: 'registerPallattuTableElement',
+    wcClass: 'TableElement',
+    wcRegister: 'registerTableElement',
     wcEvents: 'pt-state-change, pt-sort-change, pt-selection-change, pt-cell-edit, pt-row-click',
     wcExample: `<pallattu-table searchable="true" exportable="true" density="comfortable" style="height: 360px;">
   <script type="application/json">
@@ -223,8 +223,8 @@ export class OrdersGridComponent {
 </pallattu-table>
 
 <script type="module">
-  import { registerPallattuTableElement } from '@pallattu/table';
-  registerPallattuTableElement();
+  import { registerTableElement } from '@pallattu/table';
+  registerTableElement();
 </script>`,
   },
   {
@@ -235,28 +235,28 @@ export class OrdersGridComponent {
     reactComponent: 'BarChartView',
     reactSubpath: '@pallattu/react/charts/cartesian',
     reactExample: `// Recommended: import only the chart family you need (@pallattu/react/charts/<family>),
-// or use PallattuChartCoreView (@pallattu/react/charts/core) / PallattuChartView (@pallattu/react/charts).
+// or use ChartCore (@pallattu/react/charts/core) / Chart (@pallattu/react/charts).
 import { useRef } from 'react';
 import { BarChartView } from '@pallattu/react/charts/cartesian';
-import type { PallattuChartCore } from '@pallattu/charts/core';
+import type { ChartCore } from '@pallattu/charts/core';
 
 export function RevenueChart({ data }: { data: Record<string, unknown>[] }) {
-  const chartRef = useRef<PallattuChartCore | null>(null);
+  const chartRef = useRef<ChartCore | null>(null);
   return (
     <div style={{ height: 320 }}>
       <BarChartView ref={chartRef} xField="quarter" yField="revenue" data={data} valueFormat="currency" />
     </div>
   );
 }`,
-    vueComponent: 'PallattuChartView',
+    vueComponent: 'Chart',
     vueSubpath: '@pallattu/vue/charts',
     vueExample: `<script setup lang="ts">
-import { PallattuChartView } from '@pallattu/vue/charts';
+import { Chart } from '@pallattu/vue/charts';
 </script>
 
 <template>
   <div style="height: 320px;">
-    <PallattuChartView
+    <Chart
       :options="{
         type: 'bar',
         xField: 'quarter',
@@ -267,17 +267,17 @@ import { PallattuChartView } from '@pallattu/vue/charts';
     />
   </div>
 </template>`,
-    angularComponent: 'PallattuChartComponent',
+    angularComponent: 'ChartComponent',
     angularSelector: '<pallattu-chart-view>',
     angularSubpath: '@pallattu/angular/charts',
     angularExample: `import { Component } from '@angular/core';
 import type { ChartOptions } from '@pallattu/charts';
-import { PallattuChartComponent } from '@pallattu/angular/charts';
+import { ChartComponent } from '@pallattu/angular/charts';
 
 @Component({
   selector: 'app-revenue-chart',
   standalone: true,
-  imports: [PallattuChartComponent],
+  imports: [ChartComponent],
   template: '<div style="height: 320px"><pallattu-chart-view [options]="chartOptions" /></div>',
 })
 export class RevenueChartComponent {
@@ -289,15 +289,15 @@ export class RevenueChartComponent {
     data: [{ quarter: 'Q1', revenue: 42000 }, { quarter: 'Q2', revenue: 58000 }],
   };
 }`,
-    svelteAction: 'pallattuChart',
+    svelteAction: 'chart',
     svelteSubpath: '@pallattu/svelte/charts',
     svelteExample: `<script lang="ts">
-  import { pallattuChart } from '@pallattu/svelte/charts';
+  import { chart } from '@pallattu/svelte/charts';
 </script>
 
 <div
   style="height: 320px;"
-  use:pallattuChart={{
+  use:chart={{
     type: 'bar',
     xField: 'quarter',
     yField: 'revenue',
@@ -306,8 +306,8 @@ export class RevenueChartComponent {
   }}
 ></div>`,
     wcTag: 'pallattu-chart',
-    wcClass: 'PallattuChartElement',
-    wcRegister: 'registerPallattuChartElement',
+    wcClass: 'ChartElement',
+    wcRegister: 'registerChartElement',
     wcEvents: 'pc-select, pc-hover, pc-zoom-change',
     wcExample: `<pallattu-chart type="bar" theme="light" style="height: 320px;">
   <script type="application/json">
@@ -316,8 +316,8 @@ export class RevenueChartComponent {
 </pallattu-chart>
 
 <script type="module">
-  import { registerPallattuChartElement } from '@pallattu/charts';
-  registerPallattuChartElement();
+  import { registerChartElement } from '@pallattu/charts';
+  registerChartElement();
 </script>`,
   },
   {
@@ -325,11 +325,11 @@ export class RevenueChartComponent {
     productTitle: 'Ingest',
     pkg: '@pallattu/ingest',
     parentTitle: 'Ingest API',
-    reactComponent: 'PallattuIngestView',
+    reactComponent: 'Ingest',
     reactSubpath: '@pallattu/react/ingest',
     reactExample: `import { useRef } from 'react';
-import { PallattuIngestView } from '@pallattu/react/ingest';
-import type { IngestSchema, PallattuIngest } from '@pallattu/ingest';
+import { Ingest } from '@pallattu/react/ingest';
+import type { IngestSchema, Ingest } from '@pallattu/ingest';
 
 const schema: IngestSchema = {
   fields: [
@@ -339,9 +339,9 @@ const schema: IngestSchema = {
 };
 
 export function OrdersImporter() {
-  const ingestRef = useRef<PallattuIngest | null>(null);
+  const ingestRef = useRef<Ingest | null>(null);
   return (
-    <PallattuIngestView
+    <Ingest
       ref={ingestRef}
       schema={schema}
       batchSize={200}
@@ -357,17 +357,17 @@ export function OrdersImporter() {
     />
   );
 }`,
-    vueComponent: 'PallattuIngestView',
+    vueComponent: 'Ingest',
     vueSubpath: '@pallattu/vue/ingest',
     vueExample: `<script setup lang="ts">
 import { ref } from 'vue';
-import { PallattuIngestView } from '@pallattu/vue/ingest';
+import { Ingest } from '@pallattu/vue/ingest';
 
-const ingestView = ref<InstanceType<typeof PallattuIngestView> | null>(null);
+const ingestView = ref<InstanceType<typeof Ingest> | null>(null);
 </script>
 
 <template>
-  <PallattuIngestView
+  <Ingest
     ref="ingestView"
     :options="{
       schema: { fields: [{ key: 'orderId', type: 'string', required: true }, { key: 'amount', type: 'number', min: 0 }] },
@@ -375,41 +375,41 @@ const ingestView = ref<InstanceType<typeof PallattuIngestView> | null>(null);
     }"
   />
 </template>`,
-    angularComponent: 'PallattuIngestComponent',
+    angularComponent: 'IngestComponent',
     angularSelector: '<pallattu-ingest-view>',
     angularSubpath: '@pallattu/angular/ingest',
     angularExample: `import { Component, ViewChild } from '@angular/core';
-import type { PallattuIngestOptions } from '@pallattu/ingest';
-import { PallattuIngestComponent } from '@pallattu/angular/ingest';
+import type { IngestOptions } from '@pallattu/ingest';
+import { IngestComponent } from '@pallattu/angular/ingest';
 
 @Component({
   selector: 'app-orders-importer',
   standalone: true,
-  imports: [PallattuIngestComponent],
+  imports: [IngestComponent],
   template: '<pallattu-ingest-view #wizard [options]="ingestOptions" />',
 })
 export class OrdersImporterComponent {
-  @ViewChild('wizard') wizardCmp?: PallattuIngestComponent;
-  ingestOptions: PallattuIngestOptions = {
+  @ViewChild('wizard') wizardCmp?: IngestComponent;
+  ingestOptions: IngestOptions = {
     schema: { fields: [{ key: 'orderId', type: 'string', required: true }] },
     batchSize: 200,
   };
 }`,
-    svelteAction: 'pallattuIngest',
+    svelteAction: 'ingest',
     svelteSubpath: '@pallattu/svelte/ingest',
     svelteExample: `<script lang="ts">
-  import { pallattuIngest } from '@pallattu/svelte/ingest';
+  import { ingest } from '@pallattu/svelte/ingest';
 </script>
 
 <div
-  use:pallattuIngest={{
+  use:ingest={{
     schema: { fields: [{ key: 'orderId', type: 'string', required: true }] },
     batchSize: 200,
   }}
 ></div>`,
     wcTag: 'pallattu-ingest',
-    wcClass: 'PallattuIngestElement',
-    wcRegister: 'registerPallattuIngestElement',
+    wcClass: 'IngestElement',
+    wcRegister: 'registerIngestElement',
     wcEvents: 'pi-step-change, pi-parse, pi-validation-change, pi-progress, pi-complete, pi-error',
     wcExample: `<pallattu-ingest theme="light" dir="ltr" batch-size="200">
   <script type="application/json">
@@ -418,8 +418,8 @@ export class OrdersImporterComponent {
 </pallattu-ingest>
 
 <script type="module">
-  import { registerPallattuIngestElement } from '@pallattu/ingest';
-  registerPallattuIngestElement();
+  import { registerIngestElement } from '@pallattu/ingest';
+  registerIngestElement();
 </script>`,
   },
   {
@@ -427,17 +427,17 @@ export class OrdersImporterComponent {
     productTitle: 'Schedule',
     pkg: '@pallattu/schedule',
     parentTitle: 'Schedule API',
-    reactComponent: 'PallattuScheduleView',
+    reactComponent: 'Schedule',
     reactSubpath: '@pallattu/react/schedule',
     reactExample: `import { useRef } from 'react';
-import { PallattuScheduleView } from '@pallattu/react/schedule';
-import type { PallattuSchedule } from '@pallattu/schedule';
+import { Schedule } from '@pallattu/react/schedule';
+import type { Schedule } from '@pallattu/schedule';
 
 export function RoadmapTimeline() {
-  const scheduleRef = useRef<PallattuSchedule | null>(null);
+  const scheduleRef = useRef<Schedule | null>(null);
   return (
     <div style={{ height: 340 }}>
-      <PallattuScheduleView
+      <Schedule
         ref={scheduleRef}
         zoom="day"
         showCriticalPath
@@ -447,18 +447,18 @@ export function RoadmapTimeline() {
     </div>
   );
 }`,
-    vueComponent: 'PallattuScheduleView',
+    vueComponent: 'Schedule',
     vueSubpath: '@pallattu/vue/schedule',
     vueExample: `<script setup lang="ts">
 import { ref } from 'vue';
-import { PallattuScheduleView } from '@pallattu/vue/schedule';
+import { Schedule } from '@pallattu/vue/schedule';
 
-const scheduleView = ref<InstanceType<typeof PallattuScheduleView> | null>(null);
+const scheduleView = ref<InstanceType<typeof Schedule> | null>(null);
 </script>
 
 <template>
   <div style="height: 340px">
-    <PallattuScheduleView
+    <Schedule
       ref="scheduleView"
       :options="{
         zoom: 'day',
@@ -468,44 +468,44 @@ const scheduleView = ref<InstanceType<typeof PallattuScheduleView> | null>(null)
     />
   </div>
 </template>`,
-    angularComponent: 'PallattuScheduleComponent',
+    angularComponent: 'ScheduleComponent',
     angularSelector: '<pallattu-schedule-view>',
     angularSubpath: '@pallattu/angular/schedule',
     angularExample: `import { Component, ViewChild } from '@angular/core';
-import type { PallattuScheduleOptions } from '@pallattu/schedule';
-import { PallattuScheduleComponent } from '@pallattu/angular/schedule';
+import type { ScheduleOptions } from '@pallattu/schedule';
+import { ScheduleComponent } from '@pallattu/angular/schedule';
 
 @Component({
   selector: 'app-roadmap-timeline',
   standalone: true,
-  imports: [PallattuScheduleComponent],
+  imports: [ScheduleComponent],
   template: '<div style="height:340px"><pallattu-schedule-view #sched [options]="scheduleOptions" /></div>',
 })
 export class RoadmapTimelineComponent {
-  @ViewChild('sched') scheduleCmp?: PallattuScheduleComponent;
-  scheduleOptions: PallattuScheduleOptions = {
+  @ViewChild('sched') scheduleCmp?: ScheduleComponent;
+  scheduleOptions: ScheduleOptions = {
     zoom: 'day',
     resources: [{ id: 'r1', label: 'Platform Team' }],
     tasks: [{ id: 't1', resourceId: 'r1', title: 'API Schema', start: '2026-03-02T00:00:00Z', end: '2026-03-05T00:00:00Z' }],
   };
 }`,
-    svelteAction: 'pallattuSchedule',
+    svelteAction: 'schedule',
     svelteSubpath: '@pallattu/svelte/schedule',
     svelteExample: `<script lang="ts">
-  import { pallattuSchedule } from '@pallattu/svelte/schedule';
+  import { schedule } from '@pallattu/svelte/schedule';
 </script>
 
 <div
   style="height: 340px"
-  use:pallattuSchedule={{
+  use:schedule={{
     zoom: 'day',
     resources: [{ id: 'r1', label: 'Platform Team' }],
     tasks: [{ id: 't1', resourceId: 'r1', title: 'API Schema', start: '2026-03-02T00:00:00Z', end: '2026-03-05T00:00:00Z' }],
   }}
 ></div>`,
     wcTag: 'pallattu-schedule',
-    wcClass: 'PallattuScheduleElement',
-    wcRegister: 'registerPallattuScheduleElement',
+    wcClass: 'ScheduleElement',
+    wcRegister: 'registerScheduleElement',
     wcEvents: 'ps-task-select, ps-task-change, ps-zoom-change',
     wcExample: `<pallattu-schedule theme="light" zoom="day" show-critical-path="true" style="height: 340px">
   <script type="application/json">
@@ -517,8 +517,8 @@ export class RoadmapTimelineComponent {
 </pallattu-schedule>
 
 <script type="module">
-  import { registerPallattuScheduleElement } from '@pallattu/schedule';
-  registerPallattuScheduleElement();
+  import { registerScheduleElement } from '@pallattu/schedule';
+  registerScheduleElement();
 </script>`,
   },
   {
@@ -526,17 +526,17 @@ export class RoadmapTimelineComponent {
     productTitle: 'Flow',
     pkg: '@pallattu/flow',
     parentTitle: 'Flow API',
-    reactComponent: 'PallattuFlowView',
+    reactComponent: 'Flow',
     reactSubpath: '@pallattu/react/flow',
     reactExample: `import { useRef } from 'react';
-import { PallattuFlowView } from '@pallattu/react/flow';
-import type { PallattuFlow } from '@pallattu/flow';
+import { Flow } from '@pallattu/react/flow';
+import type { Flow } from '@pallattu/flow';
 
 export function PipelineEditor() {
-  const flowRef = useRef<PallattuFlow | null>(null);
+  const flowRef = useRef<Flow | null>(null);
   return (
     <div style={{ height: 380 }}>
-      <PallattuFlowView
+      <Flow
         ref={flowRef}
         direction="LR"
         showMinimap
@@ -549,18 +549,18 @@ export function PipelineEditor() {
     </div>
   );
 }`,
-    vueComponent: 'PallattuFlowView',
+    vueComponent: 'Flow',
     vueSubpath: '@pallattu/vue/flow',
     vueExample: `<script setup lang="ts">
 import { ref } from 'vue';
-import { PallattuFlowView } from '@pallattu/vue/flow';
+import { Flow } from '@pallattu/vue/flow';
 
-const flowView = ref<InstanceType<typeof PallattuFlowView> | null>(null);
+const flowView = ref<InstanceType<typeof Flow> | null>(null);
 </script>
 
 <template>
   <div style="height: 380px">
-    <PallattuFlowView
+    <Flow
       ref="flowView"
       :options="{
         direction: 'LR',
@@ -573,22 +573,22 @@ const flowView = ref<InstanceType<typeof PallattuFlowView> | null>(null);
     />
   </div>
 </template>`,
-    angularComponent: 'PallattuFlowComponent',
+    angularComponent: 'FlowComponent',
     angularSelector: '<pallattu-flow-view>',
     angularSubpath: '@pallattu/angular/flow',
     angularExample: `import { Component, ViewChild } from '@angular/core';
-import type { PallattuFlowOptions } from '@pallattu/flow';
-import { PallattuFlowComponent } from '@pallattu/angular/flow';
+import type { FlowOptions } from '@pallattu/flow';
+import { FlowComponent } from '@pallattu/angular/flow';
 
 @Component({
   selector: 'app-pipeline-editor',
   standalone: true,
-  imports: [PallattuFlowComponent],
+  imports: [FlowComponent],
   template: '<div style="height:380px"><pallattu-flow-view #flowCmp [options]="flowOptions" /></div>',
 })
 export class PipelineEditorComponent {
-  @ViewChild('flowCmp') flowCmp?: PallattuFlowComponent;
-  flowOptions: PallattuFlowOptions = {
+  @ViewChild('flowCmp') flowCmp?: FlowComponent;
+  flowOptions: FlowOptions = {
     direction: 'LR',
     nodes: [
       { id: 'n1', label: 'Source', x: 40, y: 80 },
@@ -597,15 +597,15 @@ export class PipelineEditorComponent {
     edges: [{ id: 'e1', sourceNodeId: 'n1', targetNodeId: 'n2' }],
   };
 }`,
-    svelteAction: 'pallattuFlow',
+    svelteAction: 'flow',
     svelteSubpath: '@pallattu/svelte/flow',
     svelteExample: `<script lang="ts">
-  import { pallattuFlow } from '@pallattu/svelte/flow';
+  import { flow } from '@pallattu/svelte/flow';
 </script>
 
 <div
   style="height: 380px"
-  use:pallattuFlow={{
+  use:flow={{
     direction: 'LR',
     nodes: [
       { id: 'n1', label: 'Source', x: 40, y: 80 },
@@ -615,8 +615,8 @@ export class PipelineEditorComponent {
   }}
 ></div>`,
     wcTag: 'pallattu-flow',
-    wcClass: 'PallattuFlowElement',
-    wcRegister: 'registerPallattuFlowElement',
+    wcClass: 'FlowElement',
+    wcRegister: 'registerFlowElement',
     wcEvents: 'pf-select, pf-change, pf-connect, pf-viewport',
     wcExample: `<pallattu-flow theme="light" direction="LR" show-minimap="true" style="height: 380px">
   <script type="application/json">
@@ -631,8 +631,8 @@ export class PipelineEditorComponent {
 </pallattu-flow>
 
 <script type="module">
-  import { registerPallattuFlowElement } from '@pallattu/flow';
-  registerPallattuFlowElement();
+  import { registerFlowElement } from '@pallattu/flow';
+  registerFlowElement();
 </script>`,
   },
   {
@@ -640,16 +640,16 @@ export class PipelineEditorComponent {
     productTitle: 'Query',
     pkg: '@pallattu/query',
     parentTitle: 'Query API',
-    reactComponent: 'PallattuQueryView',
+    reactComponent: 'Query',
     reactSubpath: '@pallattu/react/query',
     reactExample: `import { useRef } from 'react';
-import { PallattuQueryView } from '@pallattu/react/query';
-import type { PallattuQuery } from '@pallattu/query';
+import { Query } from '@pallattu/react/query';
+import type { Query } from '@pallattu/query';
 
 export function FilterToolbar() {
-  const queryRef = useRef<PallattuQuery | null>(null);
+  const queryRef = useRef<Query | null>(null);
   return (
-    <PallattuQueryView
+    <Query
       ref={queryRef}
       schema={[
         { name: 'status', label: 'Status', type: 'enum', options: [{ value: 'open', label: 'Open' }] },
@@ -659,56 +659,56 @@ export function FilterToolbar() {
     />
   );
 }`,
-    vueComponent: 'PallattuQueryView',
+    vueComponent: 'Query',
     vueSubpath: '@pallattu/vue/query',
     vueExample: `<script setup lang="ts">
 import { ref } from 'vue';
-import { PallattuQueryView } from '@pallattu/vue/query';
+import { Query } from '@pallattu/vue/query';
 
-const queryView = ref<InstanceType<typeof PallattuQueryView> | null>(null);
+const queryView = ref<InstanceType<typeof Query> | null>(null);
 </script>
 
 <template>
-  <PallattuQueryView
+  <Query
     ref="queryView"
     :options="{
       schema: [{ name: 'amount', label: 'Amount', type: 'number' }],
     }"
   />
 </template>`,
-    angularComponent: 'PallattuQueryComponent',
+    angularComponent: 'QueryComponent',
     angularSelector: '<pallattu-query-view>',
     angularSubpath: '@pallattu/angular/query',
     angularExample: `import { Component, ViewChild } from '@angular/core';
-import type { PallattuQueryOptions } from '@pallattu/query';
-import { PallattuQueryComponent } from '@pallattu/angular/query';
+import type { QueryOptions } from '@pallattu/query';
+import { QueryComponent } from '@pallattu/angular/query';
 
 @Component({
   selector: 'app-filter-toolbar',
   standalone: true,
-  imports: [PallattuQueryComponent],
+  imports: [QueryComponent],
   template: '<pallattu-query-view #queryCmp [options]="queryOptions" />',
 })
 export class FilterToolbarComponent {
-  @ViewChild('queryCmp') queryCmp?: PallattuQueryComponent;
-  queryOptions: PallattuQueryOptions = {
+  @ViewChild('queryCmp') queryCmp?: QueryComponent;
+  queryOptions: QueryOptions = {
     schema: [{ name: 'amount', label: 'Amount', type: 'number' }],
   };
 }`,
-    svelteAction: 'pallattuQuery',
+    svelteAction: 'query',
     svelteSubpath: '@pallattu/svelte/query',
     svelteExample: `<script lang="ts">
-  import { pallattuQuery } from '@pallattu/svelte/query';
+  import { query } from '@pallattu/svelte/query';
 </script>
 
 <div
-  use:pallattuQuery={{
+  use:query={{
     schema: [{ name: 'amount', label: 'Amount', type: 'number' }],
   }}
 ></div>`,
     wcTag: 'pallattu-query',
-    wcClass: 'PallattuQueryElement',
-    wcRegister: 'registerPallattuQueryElement',
+    wcClass: 'QueryElement',
+    wcRegister: 'registerQueryElement',
     wcEvents: 'pq-change, pq-error',
     wcExample: `<pallattu-query theme="light" view-mode="builder">
   <script type="application/json">
@@ -719,8 +719,8 @@ export class FilterToolbarComponent {
 </pallattu-query>
 
 <script type="module">
-  import { registerPallattuQueryElement } from '@pallattu/query';
-  registerPallattuQueryElement();
+  import { registerQueryElement } from '@pallattu/query';
+  registerQueryElement();
 </script>`,
   },
   {
@@ -728,66 +728,66 @@ export class FilterToolbarComponent {
     productTitle: 'Diff',
     pkg: '@pallattu/diff',
     parentTitle: 'Diff API',
-    reactComponent: 'PallattuDiffView',
+    reactComponent: 'Diff',
     reactSubpath: '@pallattu/react/diff',
     reactExample: `import { useRef } from 'react';
-import { PallattuDiffView } from '@pallattu/react/diff';
-import { diffTable, type PallattuDiff } from '@pallattu/diff';
+import { Diff } from '@pallattu/react/diff';
+import { diffTable, type Diff } from '@pallattu/diff';
 
 const tableDiff = diffTable([{ id: 1, price: 25 }], [{ id: 1, price: 30 }], { keyField: 'id' });
 
 export function ImportApprovalPanel() {
-  const diffRef = useRef<PallattuDiff | null>(null);
-  return <PallattuDiffView ref={diffRef} diff={tableDiff} layout="side-by-side" showApprovals />;
+  const diffRef = useRef<Diff | null>(null);
+  return <Diff ref={diffRef} diff={tableDiff} layout="side-by-side" showApprovals />;
 }`,
-    vueComponent: 'PallattuDiffView',
+    vueComponent: 'Diff',
     vueSubpath: '@pallattu/vue/diff',
     vueExample: `<script setup lang="ts">
-import { PallattuDiffView } from '@pallattu/vue/diff';
+import { Diff } from '@pallattu/vue/diff';
 import { diffJson } from '@pallattu/diff';
 
 const diff = diffJson({ theme: 'light' }, { theme: 'dark' });
 </script>
 
 <template>
-  <PallattuDiffView :options="{ diff, layout: 'side-by-side', showApprovals: true }" />
+  <Diff :options="{ diff, layout: 'side-by-side', showApprovals: true }" />
 </template>`,
-    angularComponent: 'PallattuDiffComponent',
+    angularComponent: 'DiffComponent',
     angularSelector: '<pallattu-diff-view>',
     angularSubpath: '@pallattu/angular/diff',
     angularExample: `import { Component } from '@angular/core';
-import { diffJson, type PallattuDiffOptions } from '@pallattu/diff';
-import { PallattuDiffComponent } from '@pallattu/angular/diff';
+import { diffJson, type DiffOptions } from '@pallattu/diff';
+import { DiffComponent } from '@pallattu/angular/diff';
 
 @Component({
   selector: 'app-approval-viewer',
   standalone: true,
-  imports: [PallattuDiffComponent],
+  imports: [DiffComponent],
   template: '<pallattu-diff-view [options]="diffOptions" />',
 })
 export class ApprovalViewerComponent {
-  diffOptions: PallattuDiffOptions = {
+  diffOptions: DiffOptions = {
     diff: diffJson({ theme: 'light' }, { theme: 'dark' }),
     layout: 'side-by-side',
     showApprovals: true,
   };
 }`,
-    svelteAction: 'pallattuDiff',
+    svelteAction: 'diff',
     svelteSubpath: '@pallattu/svelte/diff',
     svelteExample: `<script lang="ts">
-  import { pallattuDiff } from '@pallattu/svelte/diff';
+  import { diff } from '@pallattu/svelte/diff';
   import { diffJson } from '@pallattu/diff';
 </script>
 
-<div use:pallattuDiff={{ diff: diffJson({ a: 1 }, { a: 2 }), showApprovals: true }}></div>`,
+<div use:diff={{ diff: diffJson({ a: 1 }, { a: 2 }), showApprovals: true }}></div>`,
     wcTag: 'pallattu-diff',
-    wcClass: 'PallattuDiffElement',
-    wcRegister: 'registerPallattuDiffElement',
+    wcClass: 'DiffElement',
+    wcRegister: 'registerDiffElement',
     wcEvents: 'pdiff-decision, pdiff-layout, pdiff-filter',
     wcExample: `<pallattu-diff layout="side-by-side" show-approvals="true"></pallattu-diff>
 <script type="module">
-  import { diffTable, registerPallattuDiffElement } from '@pallattu/diff';
-  registerPallattuDiffElement();
+  import { diffTable, registerDiffElement } from '@pallattu/diff';
+  registerDiffElement();
   const el = document.querySelector('pallattu-diff');
   el.diff = diffTable([{ id: 1, price: 25 }], [{ id: 1, price: 30 }], { keyField: 'id' });
 </script>`,
@@ -797,11 +797,11 @@ export class ApprovalViewerComponent {
     productTitle: 'Forms',
     pkg: '@pallattu/forms',
     parentTitle: 'Forms API',
-    reactComponent: 'PallattuFormView',
+    reactComponent: 'Form',
     reactSubpath: '@pallattu/react/forms',
     reactExample: `import { useRef } from 'react';
-import { PallattuFormView } from '@pallattu/react/forms';
-import { FORMS_SCHEMA_VERSION, type PallattuForm } from '@pallattu/forms';
+import { Form } from '@pallattu/react/forms';
+import { FORMS_SCHEMA_VERSION, type Form } from '@pallattu/forms';
 
 const schema = {
   schemaVersion: FORMS_SCHEMA_VERSION,
@@ -809,13 +809,13 @@ const schema = {
 };
 
 export function OnboardingForm() {
-  const formRef = useRef<PallattuForm | null>(null);
-  return <PallattuFormView ref={formRef} schema={schema} onSubmit={({ values }) => console.log(values)} />;
+  const formRef = useRef<Form | null>(null);
+  return <Form ref={formRef} schema={schema} onSubmit={({ values }) => console.log(values)} />;
 }`,
-    vueComponent: 'PallattuFormView',
+    vueComponent: 'Form',
     vueSubpath: '@pallattu/vue/forms',
     vueExample: `<script setup lang="ts">
-import { PallattuFormView } from '@pallattu/vue/forms';
+import { Form } from '@pallattu/vue/forms';
 import { FORMS_SCHEMA_VERSION } from '@pallattu/forms';
 
 const schema = {
@@ -825,45 +825,45 @@ const schema = {
 </script>
 
 <template>
-  <PallattuFormView :options="{ schema, onSubmit: ({ values }) => console.log(values) }" />
+  <Form :options="{ schema, onSubmit: ({ values }) => console.log(values) }" />
 </template>`,
-    angularComponent: 'PallattuFormComponent',
+    angularComponent: 'FormComponent',
     angularSelector: '<pallattu-form-view>',
     angularSubpath: '@pallattu/angular/forms',
     angularExample: `import { Component } from '@angular/core';
-import { FORMS_SCHEMA_VERSION, type PallattuFormOptions } from '@pallattu/forms';
-import { PallattuFormComponent } from '@pallattu/angular/forms';
+import { FORMS_SCHEMA_VERSION, type FormOptions } from '@pallattu/forms';
+import { FormComponent } from '@pallattu/angular/forms';
 
 @Component({
   selector: 'app-onboarding-form',
   standalone: true,
-  imports: [PallattuFormComponent],
+  imports: [FormComponent],
   template: '<pallattu-form-view [options]="formOptions" />',
 })
 export class OnboardingFormComponent {
-  formOptions: PallattuFormOptions = {
+  formOptions: FormOptions = {
     schema: {
       schemaVersion: FORMS_SCHEMA_VERSION,
       fields: [{ name: 'email', label: 'Work Email', type: 'email', required: true }],
     },
   };
 }`,
-    svelteAction: 'pallattuForm',
+    svelteAction: 'form',
     svelteSubpath: '@pallattu/svelte/forms',
     svelteExample: `<script lang="ts">
-  import { pallattuForm } from '@pallattu/svelte/forms';
+  import { form } from '@pallattu/svelte/forms';
   import { FORMS_SCHEMA_VERSION } from '@pallattu/forms';
 </script>
 
-<div use:pallattuForm={{ schema: { schemaVersion: FORMS_SCHEMA_VERSION, fields: [{ name: 'email', label: 'Email', type: 'email' }] } }}></div>`,
+<div use:form={{ schema: { schemaVersion: FORMS_SCHEMA_VERSION, fields: [{ name: 'email', label: 'Email', type: 'email' }] } }}></div>`,
     wcTag: 'pallattu-form',
-    wcClass: 'PallattuFormElement',
-    wcRegister: 'registerPallattuFormElement',
+    wcClass: 'FormElement',
+    wcRegister: 'registerFormElement',
     wcEvents: 'pfm-change, pfm-step-change, pfm-draft-save, pfm-submit, pfm-error',
     wcExample: `<pallattu-form theme="light"></pallattu-form>
 <script type="module">
-  import { FORMS_SCHEMA_VERSION, registerPallattuFormElement } from '@pallattu/forms';
-  registerPallattuFormElement();
+  import { FORMS_SCHEMA_VERSION, registerFormElement } from '@pallattu/forms';
+  registerFormElement();
   const el = document.querySelector('pallattu-form');
   el.schema = { schemaVersion: FORMS_SCHEMA_VERSION, fields: [{ name: 'email', label: 'Email', type: 'email' }] };
 </script>`,
@@ -874,23 +874,23 @@ export class OnboardingFormComponent {
     pkg: '@pallattu/ui',
     parentTitle: 'Tokens & Theme Bridge',
     cssNote: "Or render <style>${createThemeCss({ includePrimitivesCss: true })}</style> from @pallattu/ui/tokens during SSR so tokens apply before JavaScript hydrates.",
-    reactComponent: 'PallattuTabsView',
+    reactComponent: 'Tabs',
     reactSubpath: '@pallattu/react/ui',
     reactExample: `import { useRef } from 'react';
-import { PallattuTabsView, PallattuCalendarView } from '@pallattu/react/ui';
-import type { PallattuCalendar } from '@pallattu/ui';
+import { Tabs, Calendar } from '@pallattu/react/ui';
+import type { Calendar } from '@pallattu/ui';
 
 export function OperationsPanel() {
-  const calRef = useRef<PallattuCalendar | null>(null);
+  const calRef = useRef<Calendar | null>(null);
   return (
     <div style={{ display: 'grid', gap: 16 }}>
-      <PallattuTabsView
+      <Tabs
         items={[
           { id: 'overview', label: 'Overview', content: 'Live status metrics' },
           { id: 'audit', label: 'Audit', content: 'Policy history' },
         ]}
       />
-      <PallattuCalendarView
+      <Calendar
         ref={calRef}
         view="month"
         focusDate="2026-05-06"
@@ -899,14 +899,14 @@ export function OperationsPanel() {
     </div>
   );
 }`,
-    vueComponent: 'PallattuTabsView',
+    vueComponent: 'Tabs',
     vueSubpath: '@pallattu/vue/ui',
     vueExample: `<script setup lang="ts">
-import { PallattuTabsView, PallattuCalendarView } from '@pallattu/vue/ui';
+import { Tabs, Calendar } from '@pallattu/vue/ui';
 </script>
 
 <template>
-  <PallattuTabsView
+  <Tabs
     :options="{
       items: [
         { id: 'overview', label: 'Overview', content: 'Live status metrics' },
@@ -914,44 +914,44 @@ import { PallattuTabsView, PallattuCalendarView } from '@pallattu/vue/ui';
       ],
     }"
   />
-  <PallattuCalendarView :options="{ view: 'month', focusDate: '2026-05-06', events: [] }" />
+  <Calendar :options="{ view: 'month', focusDate: '2026-05-06', events: [] }" />
 </template>`,
-    angularComponent: 'PallattuTabsComponent',
+    angularComponent: 'TabsComponent',
     angularSelector: '<pallattu-tabs-view>',
     angularSubpath: '@pallattu/angular/ui',
     angularExample: `import { Component } from '@angular/core';
-import type { PallattuTabsOptions } from '@pallattu/ui';
-import { PallattuTabsComponent } from '@pallattu/angular/ui';
+import type { TabsOptions } from '@pallattu/ui';
+import { TabsComponent } from '@pallattu/angular/ui';
 
 @Component({
   selector: 'app-ops-tabs',
   standalone: true,
-  imports: [PallattuTabsComponent],
+  imports: [TabsComponent],
   template: '<pallattu-tabs-view [options]="tabsOptions" />',
 })
 export class OpsTabsComponent {
-  tabsOptions: PallattuTabsOptions = {
+  tabsOptions: TabsOptions = {
     items: [
       { id: 'overview', label: 'Overview', content: 'Live status metrics' },
       { id: 'audit', label: 'Audit', content: 'Policy history' },
     ],
   };
 }`,
-    svelteAction: 'pallattuTabs',
+    svelteAction: 'tabs',
     svelteSubpath: '@pallattu/svelte/ui',
     svelteExample: `<script lang="ts">
-  import { pallattuTabs } from '@pallattu/svelte/ui';
+  import { tabs } from '@pallattu/svelte/ui';
 </script>
 
-<div use:pallattuTabs={{ items: [{ id: 'overview', label: 'Overview', content: 'Ready' }] }}></div>`,
+<div use:tabs={{ items: [{ id: 'overview', label: 'Overview', content: 'Ready' }] }}></div>`,
     wcTag: 'pallattu-tabs',
-    wcClass: 'PallattuTabsElement',
-    wcRegister: 'registerPallattuTabsElement',
+    wcClass: 'TabsElement',
+    wcRegister: 'registerTabsElement',
     wcEvents: 'pui-tab-change, pui-event-reschedule, pui-date-change, pui-tree-select',
     wcExample: `<pallattu-tabs activation="automatic"></pallattu-tabs>
 <script type="module">
-  import { registerPallattuTabsElement } from '@pallattu/ui/tabs';
-  registerPallattuTabsElement();
+  import { registerTabsElement } from '@pallattu/ui/tabs';
+  registerTabsElement();
   document.querySelector('pallattu-tabs').options = {
     items: [
       { id: 'overview', label: 'Overview', content: 'Ready' },
@@ -1006,7 +1006,16 @@ function buildProductFrameworkPages(m: FrameworkProductMeta): DocPage[] {
         `Pass a ref to ${m.reactComponent} whenever you want to call imperative methods directly.`,
         'Safe for React 18+ Strict Mode and server-side rendering (SSR) out of the box.',
       ],
-      keywords: ['react', m.prefix, m.pkg, m.reactComponent, m.reactSubpath, 'useRef', 'ssr'],
+      keywords: [
+        'react',
+        m.prefix,
+        m.pkg,
+        m.reactComponent,
+        `Pallattu${m.reactComponent}View`,
+        m.reactSubpath,
+        'useRef',
+        'ssr',
+      ],
       sections: [
         {
           id: 'install',
@@ -1037,7 +1046,16 @@ function buildProductFrameworkPages(m: FrameworkProductMeta): DocPage[] {
         `Bind props directly in your template and call getInstance() on a template ref when needed.`,
         'Works cleanly with Vite, Vue 3 <script setup>, and SSR.',
       ],
-      keywords: ['vue', 'vue3', m.prefix, m.pkg, m.vueComponent, m.vueSubpath, 'ssr'],
+      keywords: [
+        'vue',
+        'vue3',
+        m.prefix,
+        m.pkg,
+        m.vueComponent,
+        `Pallattu${m.vueComponent}View`,
+        m.vueSubpath,
+        'ssr',
+      ],
       sections: [
         {
           id: 'install',
@@ -1068,7 +1086,16 @@ function buildProductFrameworkPages(m: FrameworkProductMeta): DocPage[] {
         'Runs outside Angular zone automatically so scrolling, dragging, and hover stay fast.',
         'Keeps unused Pallattu packages out of your bundle via subpath imports.',
       ],
-      keywords: ['angular', m.prefix, m.pkg, m.angularComponent, m.angularSubpath, 'NgZone', 'standalone'],
+      keywords: [
+        'angular',
+        m.prefix,
+        m.pkg,
+        m.angularComponent,
+        `Pallattu${m.angularComponent}`,
+        m.angularSubpath,
+        'NgZone',
+        'standalone',
+      ],
       sections: [
         {
           id: 'install',
@@ -1099,7 +1126,16 @@ function buildProductFrameworkPages(m: FrameworkProductMeta): DocPage[] {
         'Passes reactive updates smoothly and cleans up automatically when unmounted.',
         'SSR-safe in SvelteKit because DOM mounting runs only in the browser.',
       ],
-      keywords: ['svelte', 'svelte5', 'sveltekit', m.prefix, m.pkg, m.svelteAction, m.svelteSubpath],
+      keywords: [
+        'svelte',
+        'svelte5',
+        'sveltekit',
+        m.prefix,
+        m.pkg,
+        m.svelteAction,
+        `pallattu${m.svelteAction.slice(0, 1).toUpperCase()}${m.svelteAction.slice(1)}`,
+        m.svelteSubpath,
+      ],
       sections: [
         {
           id: 'install',
@@ -1130,7 +1166,17 @@ function buildProductFrameworkPages(m: FrameworkProductMeta): DocPage[] {
         `Listen to standard DOM events (${m.wcEvents}) just like any built-in HTML element.`,
         'Works with plain HTML, server templates, Markdown pages, and any frontend framework.',
       ],
-      keywords: ['web component', 'custom element', m.prefix, m.pkg, m.wcTag, m.wcClass, m.wcRegister],
+      keywords: [
+        'web component',
+        'custom element',
+        m.prefix,
+        m.pkg,
+        m.wcTag,
+        m.wcClass,
+        `Pallattu${m.wcClass}`,
+        m.wcRegister,
+        m.wcRegister.replace(/^register/, 'registerPallattu'),
+      ],
       sections: [
         {
           id: 'install',

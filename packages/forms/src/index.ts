@@ -24,16 +24,21 @@ export type {
   FormSubmitEvent,
   FormTextDirection,
   FormTheme,
+  FormOptions,
   PallattuFormOptions,
+  FormState,
   PallattuFormState,
 } from './ui-types.js';
 
 export { defaultFormMessages } from './ui-types.js';
 export { FORMS_STYLE_ID, ensureFormStyles } from './ui-styles.js';
-export { PallattuForm } from './form.js';
+export { Form, PallattuForm } from './form.js';
 export {
+  FormElement,
   PallattuFormElement,
+  registerFormElement,
   registerPallattuFormElement,
+  type FormElementAttributes,
   type PallattuFormElementAttributes,
 } from './web-component.js';
 

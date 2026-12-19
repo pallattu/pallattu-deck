@@ -1,12 +1,12 @@
-import { PallattuFlowCore, createFlow } from '../flow-core.js';
+import { FlowCore, createFlow } from '../flow-core.js';
 import { packetFlowRenderer } from '../render-packet.js';
 import type { FlowPacketDiagram } from '../types.js';
-import type { PallattuFlowOptions } from '../ui-types.js';
+import type { FlowOptions } from '../ui-types.js';
 
-export type PacketFlowOptions = Omit<PallattuFlowOptions, 'nodes' | 'edges' | 'packet'> & {
+export type PacketFlowOptions = Omit<FlowOptions, 'nodes' | 'edges' | 'packet'> & {
   packet: FlowPacketDiagram;
-  nodes?: PallattuFlowOptions['nodes'];
-  edges?: PallattuFlowOptions['edges'];
+  nodes?: FlowOptions['nodes'];
+  edges?: FlowOptions['edges'];
 };
 
 export const packetFlowRenderers = [packetFlowRenderer] as const;
@@ -15,7 +15,7 @@ export const packetFlowRenderers = [packetFlowRenderer] as const;
 export function createPacketFlow(
   container: HTMLElement,
   options: PacketFlowOptions
-): PallattuFlowCore {
+): FlowCore {
   return createFlow(
     container,
     {
@@ -38,4 +38,4 @@ export {
   type PacketRulerTick,
 } from '../packet.js';
 export type { FlowPacketDiagram, FlowPacketField } from '../types.js';
-export { PallattuFlowCore, createFlow } from '../flow-core.js';
+export { FlowCore, PallattuFlowCore, createFlow } from '../flow-core.js';

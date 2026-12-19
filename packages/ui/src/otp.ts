@@ -21,20 +21,20 @@ export interface UiOtpChangeEvent {
   complete: boolean;
 }
 
-export interface PallattuOtpInputOptions extends UiOtpInputSpec {
+export interface OtpInputOptions extends UiOtpInputSpec {
   onChange?: (event: UiOtpChangeEvent) => void;
   onComplete?: (code: string) => void;
   onSubmit?: (code: string) => void;
 }
 
-export interface PallattuOtpInputHandle {
+export interface OtpInputHandle {
   getValue: () => string;
   setValue: (value: string) => void;
   clear: () => void;
   destroy: () => void;
 }
 
-export interface PallattuOtpInputElementAttributes {
+export interface OtpInputElementAttributes {
   label?: string;
   length?: number | string;
   hint?: string;
@@ -154,7 +154,7 @@ export function enhanceOtpInput(
     onComplete?: (code: string) => void;
     onSubmit?: (code: string) => void;
   },
-): PallattuOtpInputHandle {
+): OtpInputHandle {
   const form = root.matches('[data-pui-otp]') ? root : root.querySelector<HTMLFormElement>('[data-pui-otp]');
   const input = form?.querySelector<HTMLInputElement>('[data-pui-otp-input]') ?? null;
   const live = form?.querySelector<HTMLElement>('[data-pui-otp-live]') ?? null;
@@ -229,14 +229,14 @@ export function enhanceOtpInput(
 /**
  * Interactive controller wrapping SSR single-input SMS OTP verification forms.
  */
-export class PallattuOtpInput {
+export class OtpInput {
   private container: HTMLElement;
-  private options: PallattuOtpInputOptions;
-  private handle: PallattuOtpInputHandle | null = null;
+  private options: OtpInputOptions;
+  private handle: OtpInputHandle | null = null;
 
-  constructor(container: HTMLElement | string, options: PallattuOtpInputOptions) {
+  constructor(container: HTMLElement | string, options: OtpInputOptions) {
     const el = typeof container === 'string' ? document.querySelector<HTMLElement>(container) : container;
-    if (!el) throw new Error('PallattuOtpInput: container element not found.');
+    if (!el) throw new Error('OtpInput: container element not found.');
     this.container = el;
     this.options = { ...options };
     this.render();
@@ -268,7 +268,7 @@ export class PallattuOtpInput {
     this.handle?.clear();
   }
 
-  update(nextOptions: Partial<PallattuOtpInputOptions>): void {
+  update(nextOptions: Partial<OtpInputOptions>): void {
     this.options = { ...this.options, ...nextOptions };
     this.render();
   }
@@ -280,18 +280,18 @@ export class PallattuOtpInput {
   }
 }
 
-export class PallattuOtpInputElement extends (typeof HTMLElement !== 'undefined' ? HTMLElement : class {} as typeof HTMLElement) {
+export class OtpInputElement extends (typeof HTMLElement !== 'undefined' ? HTMLElement : class {} as typeof HTMLElement) {
   static get observedAttributes(): string[] {
     return ['label', 'length', 'hint', 'theme', 'dir', 'config'];
   }
-  private _ctrl: PallattuOtpInput | null = null;
-  private _opts: PallattuOtpInputOptions | null = null;
-  set options(next: PallattuOtpInputOptions) {
+  private _ctrl: OtpInput | null = null;
+  private _opts: OtpInputOptions | null = null;
+  set options(next: OtpInputOptions) {
     this._opts = next;
     if (this._ctrl) this._ctrl.update(next);
     else if (this.isConnected) this.mount();
   }
-  get options(): PallattuOtpInputOptions | null {
+  get options(): OtpInputOptions | null {
     return this._opts;
   }
   connectedCallback(): void {
@@ -308,7 +308,7 @@ export class PallattuOtpInputElement extends (typeof HTMLElement !== 'undefined'
     const rawCfg = this.getAttribute('config');
     const cfg = rawCfg ? parseUiSpec<Partial<UiOtpInputSpec>>(rawCfg) : null;
     const lenAttr = this.getAttribute('length');
-    const opts: PallattuOtpInputOptions = {
+    const opts: OtpInputOptions = {
       ...(cfg ?? {}),
       ...(this._opts ?? {}),
       label: this._opts?.label ?? cfg?.label ?? this.getAttribute('label') ?? 'Verification code',
@@ -316,11 +316,24 @@ export class PallattuOtpInputElement extends (typeof HTMLElement !== 'undefined'
       ...(this.getAttribute('hint') ? { hint: this.getAttribute('hint')! } : {}),
     };
     if (this._ctrl) this._ctrl.update(opts);
-    else this._ctrl = new PallattuOtpInput(this, opts);
+    else this._ctrl = new OtpInput(this, opts);
   }
 }
 
-export function registerPallattuOtpInputElement(tagName = 'pallattu-otp-input'): void {
+export function registerOtpInputElement(tagName = 'pallattu-otp-input'): void {
   if (typeof customElements === 'undefined' || customElements.get(tagName)) return;
-  customElements.define(tagName, PallattuOtpInputElement);
+  customElements.define(tagName, OtpInputElement);
 }
+
+/** @deprecated Use `OtpInput` instead. */
+export { OtpInput as PallattuOtpInput };
+/** @deprecated Use `OtpInputElement` instead. */
+export { OtpInputElement as PallattuOtpInputElement };
+/** @deprecated Use `registerOtpInputElement` instead. */
+export { registerOtpInputElement as registerPallattuOtpInputElement };
+/** @deprecated Use `OtpInputOptions` instead. */
+export type PallattuOtpInputOptions = OtpInputOptions;
+/** @deprecated Use `OtpInputHandle` instead. */
+export type PallattuOtpInputHandle = OtpInputHandle;
+/** @deprecated Use `OtpInputElementAttributes` instead. */
+export type PallattuOtpInputElementAttributes = OtpInputElementAttributes;

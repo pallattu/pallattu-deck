@@ -1,73 +1,73 @@
 import {
-  PallattuAccordion,
-  PallattuAppShell,
-  PallattuBanner,
-  PallattuBreadcrumbs,
-  PallattuCalendar,
-  PallattuCarousel,
-  PallattuChipGroup,
-  PallattuCodeSnippet,
-  PallattuColorPicker,
-  PallattuCombobox,
-  PallattuCommand,
-  PallattuContextMenu,
-  PallattuDatePicker,
-  PallattuDialog,
-  PallattuFileUpload,
-  PallattuKanban,
-  PallattuMenu,
-  PallattuOtpInput,
-  PallattuPagination,
-  PallattuPopover,
-  PallattuRating,
-  PallattuSegmented,
-  PallattuSlider,
-  PallattuSplitPane,
-  PallattuStepper,
-  PallattuSwitch,
-  PallattuTabs,
-  PallattuTimeline,
-  PallattuToastRegion,
-  PallattuToolbar,
-  PallattuTooltip,
-  PallattuTransfer,
-  PallattuTree,
+  Accordion,
+  AppShell,
+  Banner,
+  Breadcrumbs,
+  Calendar,
+  Carousel,
+  ChipGroup,
+  CodeSnippet,
+  ColorPicker,
+  Combobox,
+  Command,
+  ContextMenu,
+  DatePicker,
+  Dialog,
+  FileUpload,
+  Kanban,
+  Menu,
+  OtpInput,
+  Pagination,
+  Popover,
+  Rating,
+  Segmented,
+  Slider,
+  SplitPane,
+  Stepper,
+  Switch,
+  Tabs,
+  Timeline,
+  ToastRegion,
+  Toolbar,
+  Tooltip,
+  Transfer,
+  Tree,
   createThemeCss,
   injectUiStyles,
   mapHostPaletteToTokens,
-  registerPallattuAccordionElement,
-  registerPallattuAppShellElement,
-  registerPallattuBannerElement,
-  registerPallattuBreadcrumbsElement,
-  registerPallattuCalendarElement,
-  registerPallattuCarouselElement,
-  registerPallattuChipGroupElement,
-  registerPallattuCodeSnippetElement,
-  registerPallattuColorPickerElement,
-  registerPallattuComboboxElement,
-  registerPallattuCommandElement,
-  registerPallattuContextMenuElement,
-  registerPallattuDatePickerElement,
-  registerPallattuDialogElement,
-  registerPallattuFileUploadElement,
-  registerPallattuKanbanElement,
-  registerPallattuMenuElement,
-  registerPallattuOtpInputElement,
-  registerPallattuPaginationElement,
-  registerPallattuPopoverElement,
-  registerPallattuRatingElement,
-  registerPallattuSegmentedElement,
-  registerPallattuSliderElement,
-  registerPallattuSplitPaneElement,
-  registerPallattuStepperElement,
-  registerPallattuSwitchElement,
-  registerPallattuTabsElement,
-  registerPallattuTimelineElement,
-  registerPallattuToastElement,
-  registerPallattuToolbarElement,
-  registerPallattuTooltipElement,
-  registerPallattuTransferElement,
-  registerPallattuTreeElement,
+  registerAccordionElement,
+  registerAppShellElement,
+  registerBannerElement,
+  registerBreadcrumbsElement,
+  registerCalendarElement,
+  registerCarouselElement,
+  registerChipGroupElement,
+  registerCodeSnippetElement,
+  registerColorPickerElement,
+  registerComboboxElement,
+  registerCommandElement,
+  registerContextMenuElement,
+  registerDatePickerElement,
+  registerDialogElement,
+  registerFileUploadElement,
+  registerKanbanElement,
+  registerMenuElement,
+  registerOtpInputElement,
+  registerPaginationElement,
+  registerPopoverElement,
+  registerRatingElement,
+  registerSegmentedElement,
+  registerSliderElement,
+  registerSplitPaneElement,
+  registerStepperElement,
+  registerSwitchElement,
+  registerTabsElement,
+  registerTimelineElement,
+  registerToastElement,
+  registerToolbarElement,
+  registerTooltipElement,
+  registerTransferElement,
+  registerTreeElement,
   renderAvatarGroupHtml,
   renderAvatarHtml,
   renderBadgeHtml,
@@ -80,38 +80,38 @@ import {
   renderProgressHtml,
   renderSkeletonHtml,
   renderStatStripHtml,
-  type PallattuAccordionElement,
-  type PallattuAppShellElement,
-  type PallattuBannerElement,
-  type PallattuBreadcrumbsElement,
-  type PallattuCalendarElement,
-  type PallattuCarouselElement,
-  type PallattuChipGroupElement,
-  type PallattuCodeSnippetElement,
-  type PallattuColorPickerElement,
-  type PallattuComboboxElement,
-  type PallattuCommandElement,
-  type PallattuContextMenuElement,
-  type PallattuDatePickerElement,
-  type PallattuDialogElement,
-  type PallattuFileUploadElement,
-  type PallattuKanbanElement,
-  type PallattuMenuElement,
-  type PallattuOtpInputElement,
-  type PallattuPaginationElement,
-  type PallattuPopoverElement,
-  type PallattuRatingElement,
-  type PallattuSegmentedElement,
-  type PallattuSliderElement,
-  type PallattuSplitPaneElement,
-  type PallattuStepperElement,
-  type PallattuSwitchElement,
-  type PallattuTabsElement,
-  type PallattuTimelineElement,
-  type PallattuToolbarElement,
-  type PallattuTooltipElement,
-  type PallattuTransferElement,
-  type PallattuTreeElement,
+  type AccordionElement,
+  type AppShellElement,
+  type BannerElement,
+  type BreadcrumbsElement,
+  type CalendarElement,
+  type CarouselElement,
+  type ChipGroupElement,
+  type CodeSnippetElement,
+  type ColorPickerElement,
+  type ComboboxElement,
+  type CommandElement,
+  type ContextMenuElement,
+  type DatePickerElement,
+  type DialogElement,
+  type FileUploadElement,
+  type KanbanElement,
+  type MenuElement,
+  type OtpInputElement,
+  type PaginationElement,
+  type PopoverElement,
+  type RatingElement,
+  type SegmentedElement,
+  type SliderElement,
+  type SplitPaneElement,
+  type StepperElement,
+  type SwitchElement,
+  type TabsElement,
+  type TimelineElement,
+  type ToolbarElement,
+  type TooltipElement,
+  type TransferElement,
+  type TreeElement,
   type UiCardGridSpec,
   type UiChipItemSpec,
   type UiThemeTokens,
@@ -175,9 +175,9 @@ export function initStandaloneUi(): void {
   initialized = true;
 
   injectUiStyles(document);
-  registerPallattuTabsElement();
-  registerPallattuAccordionElement();
-  registerPallattuStepperElement();
+  registerTabsElement();
+  registerAccordionElement();
+  registerStepperElement();
 
   // 1a. Design Tokens & Theme Bridge Demo
   tokensHost.innerHTML = `
@@ -371,7 +371,7 @@ export function initStandaloneUi(): void {
     });
   }
 
-  // 2. Tabs Demo (PallattuTabs + <pallattu-tabs>)
+  // 2. Tabs Demo (Tabs + <pallattu-tabs>)
   tabsHost.innerHTML = `
     <div style="display:flex;flex-direction:column;gap:14px;">
       <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
@@ -390,7 +390,7 @@ export function initStandaloneUi(): void {
   const tabsModeBtn = document.getElementById('ui-tabs-mode-btn') as HTMLButtonElement;
   let tabActivation: 'automatic' | 'manual' = 'automatic';
 
-  const tabsController = new PallattuTabs(document.getElementById('ui-tabs-mount')!, {
+  const tabsController = new Tabs(document.getElementById('ui-tabs-mount')!, {
     ariaLabel: 'Service record sections',
     activation: tabActivation,
     items: [
@@ -431,7 +431,7 @@ export function initStandaloneUi(): void {
     tabsController.update({ activation: tabActivation });
   });
 
-  const tabsWc = document.getElementById('ui-tabs-wc') as PallattuTabsElement;
+  const tabsWc = document.getElementById('ui-tabs-wc') as TabsElement;
   tabsWc.options = {
     ariaLabel: 'Deployment channels',
     items: [
@@ -440,7 +440,7 @@ export function initStandaloneUi(): void {
     ],
   };
 
-  // 3. Accordion Demo (PallattuAccordion + <pallattu-accordion> exclusive)
+  // 3. Accordion Demo (Accordion + <pallattu-accordion> exclusive)
   accordionHost.innerHTML = `
     <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px;">
       <div>
@@ -455,7 +455,7 @@ export function initStandaloneUi(): void {
   `;
 
   const accStatusEl = document.getElementById('ui-accordion-status')!;
-  new PallattuAccordion(document.getElementById('ui-accordion-mount')!, {
+  new Accordion(document.getElementById('ui-accordion-mount')!, {
     heading: 'Operations FAQ',
     showToggleAll: true,
     items: [
@@ -481,7 +481,7 @@ export function initStandaloneUi(): void {
     },
   });
 
-  const accWc = document.getElementById('ui-accordion-wc') as PallattuAccordionElement;
+  const accWc = document.getElementById('ui-accordion-wc') as AccordionElement;
   accWc.options = {
     ariaLabel: 'Release policy',
     items: [
@@ -491,7 +491,7 @@ export function initStandaloneUi(): void {
     ],
   };
 
-  // 4. Stepper Demo (PallattuStepper + vertical <pallattu-stepper>)
+  // 4. Stepper Demo (Stepper + vertical <pallattu-stepper>)
   stepperHost.innerHTML = `
     <div style="display:flex;flex-direction:column;gap:14px;">
       <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
@@ -510,7 +510,7 @@ export function initStandaloneUi(): void {
   const stepOrder = ['draft', 'review', 'approve', 'complete'];
   const stepStatusEl = document.getElementById('ui-stepper-status')!;
 
-  const stepperController = new PallattuStepper(document.getElementById('ui-stepper-mount')!, {
+  const stepperController = new Stepper(document.getElementById('ui-stepper-mount')!, {
     ariaLabel: 'Purchase approval workflow',
     interactive: true,
     activeId: 'review',
@@ -535,7 +535,7 @@ export function initStandaloneUi(): void {
     if (idx >= 0 && idx < stepOrder.length - 1) stepperController.setActiveStep(stepOrder[idx + 1]!);
   });
 
-  const stepperWc = document.getElementById('ui-stepper-wc') as PallattuStepperElement;
+  const stepperWc = document.getElementById('ui-stepper-wc') as StepperElement;
   stepperWc.options = {
     ariaLabel: 'Preflight pipeline',
     steps: [
@@ -545,10 +545,10 @@ export function initStandaloneUi(): void {
     ],
   };
 
-  // 5. Dialog & Drawer Demo (PallattuDialog + <pallattu-dialog>)
+  // 5. Dialog & Drawer Demo (Dialog + <pallattu-dialog>)
   const dialogHost = document.getElementById('standalone-ui-dialog');
   if (dialogHost) {
-    registerPallattuDialogElement();
+    registerDialogElement();
     dialogHost.innerHTML = `
       <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
         <div id="ui-dialog-modal-mount"></div>
@@ -560,7 +560,7 @@ export function initStandaloneUi(): void {
     `;
     const dialogStatusEl = document.getElementById('ui-dialog-status')!;
 
-    new PallattuDialog(document.getElementById('ui-dialog-modal-mount')!, {
+    new Dialog(document.getElementById('ui-dialog-modal-mount')!, {
       id: 'ui-demo-confirm-modal',
       title: 'Archive Equipment Record',
       body: 'Archiving removes this asset from active dispatch pools while retaining its inspection history.',
@@ -575,7 +575,7 @@ export function initStandaloneUi(): void {
       },
     });
 
-    new PallattuDialog(document.getElementById('ui-dialog-drawer-mount')!, {
+    new Dialog(document.getElementById('ui-dialog-drawer-mount')!, {
       id: 'ui-demo-detail-drawer',
       title: 'Inspection Details',
       body: 'Slide-over drawer built on native <dialog> with logical RTL-aware edge alignment and scroll containment.',
@@ -589,7 +589,7 @@ export function initStandaloneUi(): void {
       },
     });
 
-    const dialogWc = document.getElementById('ui-dialog-wc') as PallattuDialogElement;
+    const dialogWc = document.getElementById('ui-dialog-wc') as DialogElement;
     dialogWc.options = {
       id: 'ui-demo-wc-dialog',
       title: 'Custom Element Dialog',
@@ -602,10 +602,10 @@ export function initStandaloneUi(): void {
     document.getElementById('ui-dialog-wc-open')!.addEventListener('click', () => dialogWc.open());
   }
 
-  // 6. Action Menu Demo (PallattuMenu + <pallattu-menu>)
+  // 6. Action Menu Demo (Menu + <pallattu-menu>)
   const menuHost = document.getElementById('standalone-ui-menu');
   if (menuHost) {
-    registerPallattuMenuElement();
+    registerMenuElement();
     menuHost.innerHTML = `
       <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:center;">
         <div id="ui-menu-mount"></div>
@@ -615,7 +615,7 @@ export function initStandaloneUi(): void {
     `;
     const menuStatusEl = document.getElementById('ui-menu-status')!;
 
-    new PallattuMenu(document.getElementById('ui-menu-mount')!, {
+    new Menu(document.getElementById('ui-menu-mount')!, {
       id: 'ui-demo-actions-menu',
       triggerLabel: 'Record Actions ▾',
       triggerVariant: 'secondary',
@@ -633,7 +633,7 @@ export function initStandaloneUi(): void {
       },
     });
 
-    const menuWc = document.getElementById('ui-menu-wc') as PallattuMenuElement;
+    const menuWc = document.getElementById('ui-menu-wc') as MenuElement;
     menuWc.options = {
       id: 'ui-demo-wc-menu',
       triggerLabel: '<pallattu-menu> Options ▾',
@@ -647,10 +647,10 @@ export function initStandaloneUi(): void {
     };
   }
 
-  // 7. Toast Notifications Demo (PallattuToastRegion + <pallattu-toast>)
+  // 7. Toast Notifications Demo (ToastRegion + <pallattu-toast>)
   const toastHost = document.getElementById('standalone-ui-toast');
   if (toastHost) {
-    registerPallattuToastElement();
+    registerToastElement();
     toastHost.innerHTML = `
       <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
         <button type="button" class="demo-btn primary" id="ui-toast-success">Show Success + Undo</button>
@@ -662,12 +662,12 @@ export function initStandaloneUi(): void {
       <div id="ui-toast-region-mount"></div>
     `;
     const toastStatusEl = document.getElementById('ui-toast-status')!;
-    const syncToastStatus = (region: PallattuToastRegion, note?: string): void => {
+    const syncToastStatus = (region: ToastRegion, note?: string): void => {
       const base = `Active: ${region.getToasts().length} | History: ${region.getHistory().length}`;
       toastStatusEl.textContent = note ? `${base} (${note})` : base;
     };
 
-    const toastRegion = new PallattuToastRegion(document.getElementById('ui-toast-region-mount')!, {
+    const toastRegion = new ToastRegion(document.getElementById('ui-toast-region-mount')!, {
       id: 'ui-demo-toasts',
       position: 'bottom-end',
       maxVisible: 4,
@@ -710,10 +710,10 @@ export function initStandaloneUi(): void {
     });
   }
 
-  // 8. Kanban Board Demo (PallattuKanban + <pallattu-kanban>)
+  // 8. Kanban Board Demo (Kanban + <pallattu-kanban>)
   const kanbanHost = document.getElementById('standalone-ui-kanban');
   if (kanbanHost) {
-    registerPallattuKanbanElement();
+    registerKanbanElement();
     kanbanHost.innerHTML = `
       <div style="display:flex;flex-direction:column;gap:12px;">
         <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
@@ -736,13 +736,13 @@ export function initStandaloneUi(): void {
     const kbRedoBtn = document.getElementById('ui-kanban-redo') as HTMLButtonElement;
     const kbWipCheck = document.getElementById('ui-kanban-wip') as HTMLInputElement;
 
-    let kanban: PallattuKanban;
+    let kanban: Kanban;
     const syncKbButtons = (): void => {
       kbUndoBtn.disabled = !kanban.canUndo();
       kbRedoBtn.disabled = !kanban.canRedo();
     };
 
-    kanban = new PallattuKanban(document.getElementById('ui-kanban-mount')!, {
+    kanban = new Kanban(document.getElementById('ui-kanban-mount')!, {
       id: 'ui-demo-kanban',
       ariaLabel: 'Field Operations Dispatch Board',
       enforceWipLimit: true,
@@ -819,7 +819,7 @@ export function initStandaloneUi(): void {
       kbStatusEl.textContent = `WIP limit enforcement: ${kbWipCheck.checked ? 'ON' : 'OFF'}`;
     });
 
-    const kbWc = document.getElementById('ui-kanban-wc') as PallattuKanbanElement;
+    const kbWc = document.getElementById('ui-kanban-wc') as KanbanElement;
     kbWc.options = {
       ariaLabel: 'Release checklist board',
       columns: [
@@ -830,10 +830,10 @@ export function initStandaloneUi(): void {
     };
   }
 
-  // 9. Calendar & Agenda Demo (PallattuCalendar + <pallattu-calendar>)
+  // 9. Calendar & Agenda Demo (Calendar + <pallattu-calendar>)
   const calHost = document.getElementById('standalone-ui-calendar');
   if (calHost) {
-    registerPallattuCalendarElement();
+    registerCalendarElement();
     calHost.innerHTML = `
       <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px;">
         <span id="ui-calendar-status" style="font-size:12px;color:var(--text-muted);">Navigate dates with Arrow keys, click an event, or switch to Agenda view to shift dates.</span>
@@ -883,7 +883,7 @@ export function initStandaloneUi(): void {
       },
     ];
 
-    new PallattuCalendar(document.getElementById('ui-calendar-mount')!, {
+    new Calendar(document.getElementById('ui-calendar-mount')!, {
       id: 'ui-demo-calendar',
       view: 'month',
       focusDate: '2026-05-06',
@@ -905,7 +905,7 @@ export function initStandaloneUi(): void {
       },
     });
 
-    const calWc = document.getElementById('ui-calendar-wc') as PallattuCalendarElement;
+    const calWc = document.getElementById('ui-calendar-wc') as CalendarElement;
     calWc.options = {
       view: 'agenda',
       focusDate: '2026-05-06',
@@ -915,10 +915,10 @@ export function initStandaloneUi(): void {
     };
   }
 
-  // 10. Activity Timeline Demo (PallattuTimeline + <pallattu-timeline>)
+  // 10. Activity Timeline Demo (Timeline + <pallattu-timeline>)
   const tlHost = document.getElementById('standalone-ui-timeline');
   if (tlHost) {
-    registerPallattuTimelineElement();
+    registerTimelineElement();
     tlHost.innerHTML = `
       <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px;">
         <span id="ui-timeline-status" style="font-size:12px;color:var(--text-muted);">Filter entries by category or click an event title.</span>
@@ -965,7 +965,7 @@ export function initStandaloneUi(): void {
       },
     ];
 
-    new PallattuTimeline(document.getElementById('ui-timeline-mount')!, {
+    new Timeline(document.getElementById('ui-timeline-mount')!, {
       id: 'ui-demo-timeline',
       groupByDate: true,
       items: tlItems,
@@ -977,16 +977,16 @@ export function initStandaloneUi(): void {
       },
     });
 
-    const tlWc = document.getElementById('ui-timeline-wc') as PallattuTimelineElement;
+    const tlWc = document.getElementById('ui-timeline-wc') as TimelineElement;
     tlWc.options = {
       items: tlItems.slice(0, 2),
     };
   }
 
-  // 11. Command Palette Demo (PallattuCommand + <pallattu-command>)
+  // 11. Command Palette Demo (Command + <pallattu-command>)
   const cmdHost = document.getElementById('standalone-ui-command');
   if (cmdHost) {
-    registerPallattuCommandElement();
+    registerCommandElement();
     cmdHost.innerHTML = `
       <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
         <div id="ui-command-mount"></div>
@@ -1022,7 +1022,7 @@ export function initStandaloneUi(): void {
       },
     ];
 
-    new PallattuCommand(document.getElementById('ui-command-mount')!, {
+    new Command(document.getElementById('ui-command-mount')!, {
       id: 'ui-demo-command',
       title: 'Workspace Commands',
       triggerLabel: 'Open Command Palette',
@@ -1037,7 +1037,7 @@ export function initStandaloneUi(): void {
       },
     });
 
-    const cmdWc = document.getElementById('ui-command-wc') as PallattuCommandElement;
+    const cmdWc = document.getElementById('ui-command-wc') as CommandElement;
     cmdWc.options = {
       id: 'ui-demo-command-wc',
       triggerLabel: 'Open <pallattu-command>',
@@ -1047,10 +1047,10 @@ export function initStandaloneUi(): void {
     };
   }
 
-  // 12. Split-Pane Workbench Demo (PallattuSplitPane + <pallattu-split-pane>)
+  // 12. Split-Pane Workbench Demo (SplitPane + <pallattu-split-pane>)
   const splitHost = document.getElementById('standalone-ui-split-pane');
   if (splitHost) {
-    registerPallattuSplitPaneElement();
+    registerSplitPaneElement();
     splitHost.innerHTML = `
       <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px;">
         <button type="button" class="demo-btn" id="ui-split-reset">Reset 40% Split</button>
@@ -1064,7 +1064,7 @@ export function initStandaloneUi(): void {
     `;
 
     const splitStatusEl = document.getElementById('ui-split-status')!;
-    const splitController = new PallattuSplitPane(document.getElementById('ui-split-mount')!, {
+    const splitController = new SplitPane(document.getElementById('ui-split-mount')!, {
       id: 'ui-demo-split',
       orientation: 'horizontal',
       initialRatio: 0.4,
@@ -1086,7 +1086,7 @@ export function initStandaloneUi(): void {
       splitController.reset();
     });
 
-    const splitWc = document.getElementById('ui-split-wc') as PallattuSplitPaneElement;
+    const splitWc = document.getElementById('ui-split-wc') as SplitPaneElement;
     splitWc.options = {
       orientation: 'vertical',
       initialRatio: 0.45,
@@ -1098,10 +1098,10 @@ export function initStandaloneUi(): void {
     };
   }
 
-  // 13. Date & Date-Range Picker Demo (PallattuDatePicker + <pallattu-date-picker>)
+  // 13. Date & Date-Range Picker Demo (DatePicker + <pallattu-date-picker>)
   const dpHost = document.getElementById('standalone-ui-date-picker');
   if (dpHost) {
-    registerPallattuDatePickerElement();
+    registerDatePickerElement();
     dpHost.innerHTML = `
       <div style="display:flex;gap:16px;flex-wrap:wrap;align-items:flex-start;">
         <div id="ui-date-picker-mount"></div>
@@ -1114,7 +1114,7 @@ export function initStandaloneUi(): void {
     `;
 
     const dpStatus = document.getElementById('ui-date-picker-status')!;
-    new PallattuDatePicker(document.getElementById('ui-date-picker-mount')!, {
+    new DatePicker(document.getElementById('ui-date-picker-mount')!, {
       id: 'ui-demo-dp-range',
       label: 'Reporting Window (UTC Range)',
       mode: 'range',
@@ -1138,7 +1138,7 @@ export function initStandaloneUi(): void {
       },
     });
 
-    const dpWc = document.getElementById('ui-date-picker-wc') as PallattuDatePickerElement;
+    const dpWc = document.getElementById('ui-date-picker-wc') as DatePickerElement;
     dpWc.options = {
       label: 'Target Ship Date',
       mode: 'single',
@@ -1148,10 +1148,10 @@ export function initStandaloneUi(): void {
     };
   }
 
-  // 14. Virtualized Async Combobox & Multi-Select Demo (PallattuCombobox + <pallattu-combobox>)
+  // 14. Virtualized Async Combobox & Multi-Select Demo (Combobox + <pallattu-combobox>)
   const cbHost = document.getElementById('standalone-ui-combobox');
   if (cbHost) {
-    registerPallattuComboboxElement();
+    registerComboboxElement();
     cbHost.innerHTML = `
       <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px;align-items:start;">
         <div>
@@ -1172,7 +1172,7 @@ export function initStandaloneUi(): void {
       description: i % 2 === 0 ? 'North Grid' : 'South Grid',
     }));
 
-    new PallattuCombobox(document.getElementById('ui-combobox-mount')!, {
+    new Combobox(document.getElementById('ui-combobox-mount')!, {
       id: 'ui-demo-combobox',
       label: 'Assigned Telemetry Stations (500 virtualized)',
       multiple: true,
@@ -1183,7 +1183,7 @@ export function initStandaloneUi(): void {
       },
     });
 
-    const cbWc = document.getElementById('ui-combobox-wc') as PallattuComboboxElement;
+    const cbWc = document.getElementById('ui-combobox-wc') as ComboboxElement;
     cbWc.options = {
       label: 'Primary Gateway',
       multiple: false,
@@ -1196,10 +1196,10 @@ export function initStandaloneUi(): void {
     };
   }
 
-  // 15. Accessible Virtualized Tree Explorer Demo (PallattuTree + <pallattu-tree>)
+  // 15. Accessible Virtualized Tree Explorer Demo (Tree + <pallattu-tree>)
   const treeHost = document.getElementById('standalone-ui-tree');
   if (treeHost) {
-    registerPallattuTreeElement();
+    registerTreeElement();
     treeHost.innerHTML = `
       <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px;">
         <button type="button" class="demo-btn" id="ui-tree-expand-all">Expand All (204 nodes)</button>
@@ -1223,7 +1223,7 @@ export function initStandaloneUi(): void {
         icon: 'dot' as const,
       }));
 
-    const treeController = new PallattuTree(document.getElementById('ui-tree-mount')!, {
+    const treeController = new Tree(document.getElementById('ui-tree-mount')!, {
       id: 'ui-demo-tree',
       ariaLabel: 'Fleet folder explorer',
       nodes: [
@@ -1249,7 +1249,7 @@ export function initStandaloneUi(): void {
       treeStatus.textContent = 'Collapsed all folders (4 root branches)';
     });
 
-    const treeWc = document.getElementById('ui-tree-wc') as PallattuTreeElement;
+    const treeWc = document.getElementById('ui-tree-wc') as TreeElement;
     treeWc.options = {
       ariaLabel: 'Dataset schema',
       expandedIds: ['pkg-ui'],
@@ -1330,7 +1330,7 @@ export function initStandaloneUi(): void {
   // 17a. Switch Demo
   const switchHost = document.getElementById('standalone-ui-switch');
   if (switchHost) {
-    registerPallattuSwitchElement();
+    registerSwitchElement();
     switchHost.innerHTML = `
       <div style="display:flex;flex-direction:column;gap:14px;">
         <span id="ui-switch-status" style="font-size:12px;color:var(--text-muted);">Switch: enabled</span>
@@ -1344,7 +1344,7 @@ export function initStandaloneUi(): void {
       </div>
     `;
     const switchStatus = document.getElementById('ui-switch-status')!;
-    new PallattuSwitch(document.getElementById('ui-switch-mount')!, {
+    new Switch(document.getElementById('ui-switch-mount')!, {
       id: 'ui-demo-switch',
       label: 'Real-time alert forwarding',
       description: 'Send webhook notifications when telemetry exceeds SLA bounds.',
@@ -1353,7 +1353,7 @@ export function initStandaloneUi(): void {
         switchStatus.textContent = `Switch: ${ev.checked ? 'enabled' : 'disabled'}`;
       },
     });
-    const switchWc = document.getElementById('ui-switch-wc') as PallattuSwitchElement;
+    const switchWc = document.getElementById('ui-switch-wc') as SwitchElement;
     switchWc.options = { label: 'Compact table density', checked: false };
   }
 
@@ -1377,7 +1377,7 @@ export function initStandaloneUi(): void {
   // 17c. Code Snippet Demo
   const snippetHost = document.getElementById('standalone-ui-code-snippet');
   if (snippetHost) {
-    registerPallattuCodeSnippetElement();
+    registerCodeSnippetElement();
     snippetHost.innerHTML = `
       <div style="display:flex;flex-direction:column;gap:14px;">
         <span id="ui-snippet-status" style="font-size:12px;color:var(--text-muted);">Code snippet ready</span>
@@ -1391,15 +1391,15 @@ export function initStandaloneUi(): void {
       </div>
     `;
     const snippetStatus = document.getElementById('ui-snippet-status')!;
-    new PallattuCodeSnippet(document.getElementById('ui-snippet-mount')!, {
+    new CodeSnippet(document.getElementById('ui-snippet-mount')!, {
       label: 'Install standalone subpath',
       language: 'bash',
-      code: "npm install @pallattu/ui\nimport { PallattuSwitch } from '@pallattu/ui/primitives';",
+      code: "npm install @pallattu/ui\nimport { Switch } from '@pallattu/ui/primitives';",
       onCopy: () => {
         snippetStatus.textContent = 'Copied snippet to clipboard';
       },
     });
-    const snippetWc = document.getElementById('ui-snippet-wc') as PallattuCodeSnippetElement;
+    const snippetWc = document.getElementById('ui-snippet-wc') as CodeSnippetElement;
     snippetWc.options = {
       label: 'Inline CLI',
       inline: true,
@@ -1410,7 +1410,7 @@ export function initStandaloneUi(): void {
   // 18a. Popover Demo
   const popoverHost = document.getElementById('standalone-ui-popover');
   if (popoverHost) {
-    registerPallattuPopoverElement();
+    registerPopoverElement();
     popoverHost.innerHTML = `
       <div style="display:flex;flex-direction:column;gap:12px;">
         <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:center;">
@@ -1421,7 +1421,7 @@ export function initStandaloneUi(): void {
       </div>
     `;
     const popStatus = document.getElementById('ui-popover-status')!;
-    new PallattuPopover(document.getElementById('ui-popover-mount')!, {
+    new Popover(document.getElementById('ui-popover-mount')!, {
       triggerLabel: 'Threshold Config',
       triggerVariant: 'primary',
       title: 'Alert Policy #4',
@@ -1431,14 +1431,14 @@ export function initStandaloneUi(): void {
         popStatus.textContent = open ? 'Popover opened' : 'Popover closed';
       },
     });
-    const popWc = document.getElementById('ui-popover-wc') as PallattuPopoverElement;
+    const popWc = document.getElementById('ui-popover-wc') as PopoverElement;
     popWc.options = { triggerLabel: 'WC Popover', title: 'Top-Layer', body: 'Rendered inside <pallattu-popover>.' };
   }
 
   // 18b. Tooltip & Toggletip Demo
   const tooltipHost = document.getElementById('standalone-ui-tooltip');
   if (tooltipHost) {
-    registerPallattuTooltipElement();
+    registerTooltipElement();
     tooltipHost.innerHTML = `
       <div style="display:flex;flex-direction:column;gap:12px;">
         <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:center;">
@@ -1450,12 +1450,12 @@ export function initStandaloneUi(): void {
       </div>
     `;
     const tipStatus = document.getElementById('ui-tooltip-status')!;
-    new PallattuTooltip(document.getElementById('ui-tooltip-hover-mount')!, {
+    new Tooltip(document.getElementById('ui-tooltip-hover-mount')!, {
       triggerLabel: 'Hover Tip',
       content: 'Uses top-layer popover="hint" with keyboard focus trigger.',
       placement: 'top',
     });
-    new PallattuTooltip(document.getElementById('ui-tooltip-toggle-mount')!, {
+    new Tooltip(document.getElementById('ui-tooltip-toggle-mount')!, {
       triggerLabel: 'Click Toggletip',
       triggerVariant: 'secondary',
       toggletip: true,
@@ -1465,14 +1465,14 @@ export function initStandaloneUi(): void {
         tipStatus.textContent = open ? 'Toggletip opened' : 'Toggletip closed';
       },
     });
-    const tipWc = document.getElementById('ui-tooltip-wc') as PallattuTooltipElement;
+    const tipWc = document.getElementById('ui-tooltip-wc') as TooltipElement;
     tipWc.options = { triggerLabel: 'WC Tooltip', content: 'Native hint inside <pallattu-tooltip>.' };
   }
 
   // 19a. Segmented Control Demo
   const segmentedHost = document.getElementById('standalone-ui-segmented');
   if (segmentedHost) {
-    registerPallattuSegmentedElement();
+    registerSegmentedElement();
     segmentedHost.innerHTML = `
       <div style="display:flex;flex-direction:column;gap:14px;">
         <span id="ui-segmented-status" style="font-size:12px;color:var(--text-muted);">Segment: day</span>
@@ -1483,7 +1483,7 @@ export function initStandaloneUi(): void {
       </div>
     `;
     const segStatus = document.getElementById('ui-segmented-status')!;
-    new PallattuSegmented(document.getElementById('ui-segmented-mount')!, {
+    new Segmented(document.getElementById('ui-segmented-mount')!, {
       ariaLabel: 'Aggregation interval',
       value: 'day',
       options: [
@@ -1495,7 +1495,7 @@ export function initStandaloneUi(): void {
         segStatus.textContent = `Segment: ${String(ev.value)}`;
       },
     });
-    const segWc = document.getElementById('ui-segmented-wc') as PallattuSegmentedElement;
+    const segWc = document.getElementById('ui-segmented-wc') as SegmentedElement;
     segWc.options = {
       ariaLabel: 'Metrics filter',
       multiple: true,
@@ -1511,7 +1511,7 @@ export function initStandaloneUi(): void {
   // 19b. Filter Chips Demo
   const chipsHost = document.getElementById('standalone-ui-chips');
   if (chipsHost) {
-    registerPallattuChipGroupElement();
+    registerChipGroupElement();
     const initialChips: UiChipItemSpec[] = [
       { id: 'north', label: 'North Hub', selected: true, removable: true, tone: 'accent' },
       { id: 'online', label: 'Online', selected: true, removable: true, tone: 'success' },
@@ -1529,7 +1529,7 @@ export function initStandaloneUi(): void {
       </div>
     `;
     const chipsStatus = document.getElementById('ui-chips-status')!;
-    const chipsController = new PallattuChipGroup(document.getElementById('ui-chips-mount')!, {
+    const chipsController = new ChipGroup(document.getElementById('ui-chips-mount')!, {
       ariaLabel: 'Fleet filters',
       selectable: true,
       showClearAll: true,
@@ -1542,7 +1542,7 @@ export function initStandaloneUi(): void {
       chipsController.update({ items: initialChips.map((item) => ({ ...item })) });
       chipsStatus.textContent = 'Chips reset to default selection';
     });
-    const chipsWc = document.getElementById('ui-chips-wc') as PallattuChipGroupElement;
+    const chipsWc = document.getElementById('ui-chips-wc') as ChipGroupElement;
     chipsWc.options = {
       ariaLabel: 'WC tags',
       selectable: true,
@@ -1556,7 +1556,7 @@ export function initStandaloneUi(): void {
   // 20a. Breadcrumbs Demo
   const breadcrumbsHost = document.getElementById('standalone-ui-breadcrumbs');
   if (breadcrumbsHost) {
-    registerPallattuBreadcrumbsElement();
+    registerBreadcrumbsElement();
     breadcrumbsHost.innerHTML = `
       <div style="display:flex;flex-direction:column;gap:14px;">
         <span id="ui-breadcrumbs-status" style="font-size:12px;color:var(--text-muted);">Middle crumbs auto-collapsed</span>
@@ -1565,7 +1565,7 @@ export function initStandaloneUi(): void {
       </div>
     `;
     const bcStatus = document.getElementById('ui-breadcrumbs-status')!;
-    new PallattuBreadcrumbs(document.getElementById('ui-breadcrumbs-mount')!, {
+    new Breadcrumbs(document.getElementById('ui-breadcrumbs-mount')!, {
       ariaLabel: 'Inventory path',
       maxItems: 3,
       items: [
@@ -1582,7 +1582,7 @@ export function initStandaloneUi(): void {
         bcStatus.textContent = `Navigated breadcrumb: ${item.label}`;
       },
     });
-    const bcWc = document.getElementById('ui-breadcrumbs-wc') as PallattuBreadcrumbsElement;
+    const bcWc = document.getElementById('ui-breadcrumbs-wc') as BreadcrumbsElement;
     bcWc.options = {
       items: [
         { id: 'home', label: 'Home', href: '#home' },
@@ -1595,7 +1595,7 @@ export function initStandaloneUi(): void {
   // 20b. Pagination Demo
   const paginationHost = document.getElementById('standalone-ui-pagination');
   if (paginationHost) {
-    registerPallattuPaginationElement();
+    registerPaginationElement();
     paginationHost.innerHTML = `
       <div style="display:flex;flex-direction:column;gap:14px;">
         <span id="ui-pagination-status" style="font-size:12px;color:var(--text-muted);">Page 2 of 10 (25 per page)</span>
@@ -1604,7 +1604,7 @@ export function initStandaloneUi(): void {
       </div>
     `;
     const pgStatus = document.getElementById('ui-pagination-status')!;
-    new PallattuPagination(document.getElementById('ui-pagination-mount')!, {
+    new Pagination(document.getElementById('ui-pagination-mount')!, {
       ariaLabel: 'Telemetry records pagination',
       page: 2,
       totalItems: 248,
@@ -1615,14 +1615,14 @@ export function initStandaloneUi(): void {
         pgStatus.textContent = `Page ${ev.page} (${ev.pageSize} per page)`;
       },
     });
-    const pgWc = document.getElementById('ui-pagination-wc') as PallattuPaginationElement;
+    const pgWc = document.getElementById('ui-pagination-wc') as PaginationElement;
     pgWc.options = { ariaLabel: 'WC Pager', page: 1, totalPages: 6 };
   }
 
   // 21. Range Slider Demo
   const sliderHost = document.getElementById('standalone-ui-slider');
   if (sliderHost) {
-    registerPallattuSliderElement();
+    registerSliderElement();
     sliderHost.innerHTML = `
       <div style="display:flex;flex-direction:column;gap:14px;">
         <span id="ui-slider-status" style="font-size:12px;color:var(--text-muted);">Opacity: 75% · Latency Band: 80 - 260 ms</span>
@@ -1634,7 +1634,7 @@ export function initStandaloneUi(): void {
       </div>
     `;
     const sliderStatus = document.getElementById('ui-slider-status')!;
-    new PallattuSlider(document.getElementById('ui-slider-single-mount')!, {
+    new Slider(document.getElementById('ui-slider-single-mount')!, {
       id: 'ui-demo-slider-single',
       label: 'Overlay Opacity',
       mode: 'single',
@@ -1652,7 +1652,7 @@ export function initStandaloneUi(): void {
         sliderStatus.textContent = `Opacity: ${ev.value}%`;
       },
     });
-    new PallattuSlider(document.getElementById('ui-slider-range-mount')!, {
+    new Slider(document.getElementById('ui-slider-range-mount')!, {
       id: 'ui-demo-slider-range',
       label: 'Target Latency Band',
       mode: 'range',
@@ -1665,14 +1665,14 @@ export function initStandaloneUi(): void {
         sliderStatus.textContent = `Latency Band: ${ev.range[0]} - ${ev.range[1]} ms`;
       },
     });
-    const sliderWc = document.getElementById('ui-slider-wc') as PallattuSliderElement;
+    const sliderWc = document.getElementById('ui-slider-wc') as SliderElement;
     sliderWc.options = { label: '<pallattu-slider> Alert Threshold', mode: 'single', min: 10, max: 90, value: 45, unit: ' C' };
   }
 
   // 22. File Upload Dropzone Demo
   const uploadHost = document.getElementById('standalone-ui-file-upload');
   if (uploadHost) {
-    registerPallattuFileUploadElement();
+    registerFileUploadElement();
     uploadHost.innerHTML = `
       <div style="display:flex;flex-direction:column;gap:14px;">
         <span id="ui-upload-status" style="font-size:12px;color:var(--text-muted);">1 sample file queued · drop or select .csv / .json / .txt files</span>
@@ -1686,7 +1686,7 @@ export function initStandaloneUi(): void {
       </div>
     `;
     const uploadStatus = document.getElementById('ui-upload-status')!;
-    new PallattuFileUpload(document.getElementById('ui-upload-mount')!, {
+    new FileUpload(document.getElementById('ui-upload-mount')!, {
       id: 'ui-demo-upload',
       label: 'Telemetry Batch Import',
       description: 'Accepts .csv, .json, .txt up to 5 MB (max 4 files).',
@@ -1705,14 +1705,14 @@ export function initStandaloneUi(): void {
         onProgress(100);
       },
     });
-    const uploadWc = document.getElementById('ui-upload-wc') as PallattuFileUploadElement;
+    const uploadWc = document.getElementById('ui-upload-wc') as FileUploadElement;
     uploadWc.options = { label: 'Attachment', accept: ['.pdf', '.png'], multiple: false };
   }
 
   // 23. Responsive App Shell Demo
   const shellHost = document.getElementById('standalone-ui-app-shell');
   if (shellHost) {
-    registerPallattuAppShellElement();
+    registerAppShellElement();
     shellHost.innerHTML = `
       <div style="display:flex;flex-direction:column;gap:14px;">
         <span id="ui-shell-status" style="font-size:12px;color:var(--text-muted);">Active route: overview · Sidebar expanded</span>
@@ -1721,7 +1721,7 @@ export function initStandaloneUi(): void {
       </div>
     `;
     const shellStatus = document.getElementById('ui-shell-status')!;
-    const shellController = new PallattuAppShell(document.getElementById('ui-shell-mount')!, {
+    const shellController = new AppShell(document.getElementById('ui-shell-mount')!, {
       id: 'ui-demo-shell',
       brandTitle: 'Pallattu Ops',
       headerSubtitle: 'North Region',
@@ -1757,7 +1757,7 @@ export function initStandaloneUi(): void {
         shellStatus.textContent = `Sidebar ${collapsed ? 'collapsed to rail' : 'expanded'}`;
       },
     });
-    const shellWc = document.getElementById('ui-shell-wc') as PallattuAppShellElement;
+    const shellWc = document.getElementById('ui-shell-wc') as AppShellElement;
     shellWc.options = {
       brandTitle: '<pallattu-app-shell>',
       minHeight: 200,
@@ -1770,7 +1770,7 @@ export function initStandaloneUi(): void {
   // 24a. Banner Demo
   const bannerHost = document.getElementById('standalone-ui-banner');
   if (bannerHost) {
-    registerPallattuBannerElement();
+    registerBannerElement();
     bannerHost.innerHTML = `
       <div style="display:flex;flex-direction:column;gap:14px;">
         <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
@@ -1782,7 +1782,7 @@ export function initStandaloneUi(): void {
       </div>
     `;
     const bannerStatus = document.getElementById('ui-banner-status')!;
-    const bannerCtrl = new PallattuBanner(document.getElementById('ui-banner-mount')!, {
+    const bannerCtrl = new Banner(document.getElementById('ui-banner-mount')!, {
       title: 'Telemetry Upgrade',
       message: 'Scheduled firmware rollout starts Saturday at 02:00 UTC.',
       tone: 'info',
@@ -1796,7 +1796,7 @@ export function initStandaloneUi(): void {
       bannerCtrl.restore();
       bannerStatus.textContent = 'Banner restored';
     });
-    const bannerWc = document.getElementById('ui-banner-wc') as PallattuBannerElement;
+    const bannerWc = document.getElementById('ui-banner-wc') as BannerElement;
     bannerWc.options = {
       title: 'WC Banner',
       message: 'Rendered via <pallattu-banner> Custom Element.',
@@ -1833,7 +1833,7 @@ export function initStandaloneUi(): void {
   // 25. Accessible Carousel Demo
   const carouselHost = document.getElementById('standalone-ui-carousel');
   if (carouselHost) {
-    registerPallattuCarouselElement();
+    registerCarouselElement();
     carouselHost.innerHTML = `
       <div style="display:flex;flex-direction:column;gap:14px;">
         <span id="ui-carousel-status" style="font-size:12px;color:var(--text-muted);">Slide 1 of 3 (cam)</span>
@@ -1842,7 +1842,7 @@ export function initStandaloneUi(): void {
       </div>
     `;
     const carStatus = document.getElementById('ui-carousel-status')!;
-    new PallattuCarousel(document.getElementById('ui-carousel-mount')!, {
+    new Carousel(document.getElementById('ui-carousel-mount')!, {
       ariaLabel: 'Field device highlights',
       slides: [
         {
@@ -1871,7 +1871,7 @@ export function initStandaloneUi(): void {
         carStatus.textContent = `Slide ${ev.index + 1} of 3 (${ev.slide.id})`;
       },
     });
-    const carWc = document.getElementById('ui-carousel-wc') as PallattuCarouselElement;
+    const carWc = document.getElementById('ui-carousel-wc') as CarouselElement;
     carWc.options = {
       ariaLabel: 'WC carousel',
       loop: false,
@@ -1885,7 +1885,7 @@ export function initStandaloneUi(): void {
   // 26. Keyboard Toolbar Demo
   const toolbarHost = document.getElementById('standalone-ui-toolbar');
   if (toolbarHost) {
-    registerPallattuToolbarElement();
+    registerToolbarElement();
     toolbarHost.innerHTML = `
       <div style="display:flex;flex-direction:column;gap:14px;">
         <span id="ui-toolbar-status" style="font-size:12px;color:var(--text-muted);">Tab into toolbar once and use Arrow keys to move</span>
@@ -1894,7 +1894,7 @@ export function initStandaloneUi(): void {
       </div>
     `;
     const tbStatus = document.getElementById('ui-toolbar-status')!;
-    new PallattuToolbar(document.getElementById('ui-toolbar-mount')!, {
+    new Toolbar(document.getElementById('ui-toolbar-mount')!, {
       ariaLabel: 'Annotation tools',
       groups: [
         {
@@ -1931,7 +1931,7 @@ export function initStandaloneUi(): void {
             : `Toolbar action: ${ev.item.id}`;
       },
     });
-    const tbWc = document.getElementById('ui-toolbar-wc') as PallattuToolbarElement;
+    const tbWc = document.getElementById('ui-toolbar-wc') as ToolbarElement;
     tbWc.options = {
       ariaLabel: 'WC vertical toolbar',
       groups: [{ id: 'g', ariaLabel: 'Main', items: [{ id: 'info', label: 'Inspect', icon: 'info' }] }],
@@ -1941,7 +1941,7 @@ export function initStandaloneUi(): void {
   // 27. Context Menu Demo
   const ctxHost = document.getElementById('standalone-ui-context-menu');
   if (ctxHost) {
-    registerPallattuContextMenuElement();
+    registerContextMenuElement();
     ctxHost.innerHTML = `
       <div style="display:flex;flex-direction:column;gap:14px;">
         <span id="ui-ctx-status" style="font-size:12px;color:var(--text-muted);">Right-click card, press Shift+F10, or click menu button</span>
@@ -1950,7 +1950,7 @@ export function initStandaloneUi(): void {
       </div>
     `;
     const ctxStatus = document.getElementById('ui-ctx-status')!;
-    new PallattuContextMenu(document.getElementById('ui-ctx-mount')!, {
+    new ContextMenu(document.getElementById('ui-ctx-mount')!, {
       targetTitle: 'Q4 Telemetry Snapshot.csv',
       targetDescription: 'Right-click anywhere on this card or click the trigger button.',
       items: [
@@ -1963,7 +1963,7 @@ export function initStandaloneUi(): void {
         ctxStatus.textContent = `Context action: ${ev.id} (${ev.source}${ev.checked !== undefined ? `, checked=${ev.checked}` : ''})`;
       },
     });
-    const ctxWc = document.getElementById('ui-ctx-wc') as PallattuContextMenuElement;
+    const ctxWc = document.getElementById('ui-ctx-wc') as ContextMenuElement;
     ctxWc.options = {
       targetTitle: '<pallattu-context-menu>',
       targetDescription: 'Custom Element menu surface',
@@ -1974,7 +1974,7 @@ export function initStandaloneUi(): void {
   // 28. Star Rating Demo
   const ratingHost = document.getElementById('standalone-ui-rating');
   if (ratingHost) {
-    registerPallattuRatingElement();
+    registerRatingElement();
     ratingHost.innerHTML = `
       <div style="display:flex;flex-direction:column;gap:14px;">
         <span id="ui-rating-status" style="font-size:12px;color:var(--text-muted);">Your Rating: 3.5 / 5</span>
@@ -1986,7 +1986,7 @@ export function initStandaloneUi(): void {
       </div>
     `;
     const ratingStatus = document.getElementById('ui-rating-status')!;
-    new PallattuRating(document.getElementById('ui-rating-interactive-mount')!, {
+    new Rating(document.getElementById('ui-rating-interactive-mount')!, {
       label: 'Device Reliability (Interactive, step 0.5)',
       value: 3.5,
       max: 5,
@@ -1995,20 +1995,20 @@ export function initStandaloneUi(): void {
         ratingStatus.textContent = `Your Rating: ${ev.value} / ${ev.max}`;
       },
     });
-    new PallattuRating(document.getElementById('ui-rating-readonly-mount')!, {
+    new Rating(document.getElementById('ui-rating-readonly-mount')!, {
       label: 'Fleet Average',
       value: 4.5,
       max: 5,
       readOnly: true,
     });
-    const ratingWc = document.getElementById('ui-rating-wc') as PallattuRatingElement;
+    const ratingWc = document.getElementById('ui-rating-wc') as RatingElement;
     ratingWc.options = { label: '<pallattu-rating>', value: 4, max: 5, step: 1 };
   }
 
   // 29. SMS OTP Verification Demo
   const otpHost = document.getElementById('standalone-ui-otp');
   if (otpHost) {
-    registerPallattuOtpInputElement();
+    registerOtpInputElement();
     otpHost.innerHTML = `
       <div style="display:flex;flex-direction:column;gap:14px;">
         <span id="ui-otp-status" style="font-size:12px;color:var(--text-muted);">Enter a 6-digit verification code</span>
@@ -2019,7 +2019,7 @@ export function initStandaloneUi(): void {
       </div>
     `;
     const otpStatus = document.getElementById('ui-otp-status')!;
-    new PallattuOtpInput(document.getElementById('ui-otp-mount')!, {
+    new OtpInput(document.getElementById('ui-otp-mount')!, {
       label: 'Two-Factor SMS Code',
       length: 6,
       submitLabel: 'Verify Code',
@@ -2030,14 +2030,14 @@ export function initStandaloneUi(): void {
         otpStatus.textContent = `Submitted OTP: ${code}`;
       },
     });
-    const otpWc = document.getElementById('ui-otp-wc') as PallattuOtpInputElement;
+    const otpWc = document.getElementById('ui-otp-wc') as OtpInputElement;
     otpWc.options = { label: '<pallattu-otp-input> Passcode', length: 6, alphanumeric: false };
   }
 
   // 30. Color Swatch Picker Demo
   const colorHost = document.getElementById('standalone-ui-color-picker');
   if (colorHost) {
-    registerPallattuColorPickerElement();
+    registerColorPickerElement();
     colorHost.innerHTML = `
       <div style="display:flex;flex-direction:column;gap:14px;">
         <span id="ui-color-status" style="font-size:12px;color:var(--text-muted);">Accent hex: #1d4ed8</span>
@@ -2048,7 +2048,7 @@ export function initStandaloneUi(): void {
       </div>
     `;
     const colorStatus = document.getElementById('ui-color-status')!;
-    new PallattuColorPicker(document.getElementById('ui-color-mount')!, {
+    new ColorPicker(document.getElementById('ui-color-mount')!, {
       label: 'Dashboard Primary Accent',
       value: '#1d4ed8',
       showContrast: true,
@@ -2056,14 +2056,14 @@ export function initStandaloneUi(): void {
         colorStatus.textContent = `Accent hex: ${ev.value} (vs white: ${ev.contrastWhite}:1)`;
       },
     });
-    const colorWc = document.getElementById('ui-color-wc') as PallattuColorPickerElement;
+    const colorWc = document.getElementById('ui-color-wc') as ColorPickerElement;
     colorWc.options = { label: '<pallattu-color-picker>', value: '#047857', showContrast: true };
   }
 
   // 31. Dual-List Transfer Demo
   const transferHost = document.getElementById('standalone-ui-transfer');
   if (transferHost) {
-    registerPallattuTransferElement();
+    registerTransferElement();
     transferHost.innerHTML = `
       <div style="display:flex;flex-direction:column;gap:14px;">
         <span id="ui-transfer-status" style="font-size:12px;color:var(--text-muted);">Selected: revenue</span>
@@ -2072,7 +2072,7 @@ export function initStandaloneUi(): void {
       </div>
     `;
     const transferStatus = document.getElementById('ui-transfer-status')!;
-    new PallattuTransfer(document.getElementById('ui-transfer-mount')!, {
+    new Transfer(document.getElementById('ui-transfer-mount')!, {
       availableTitle: 'Available Fields',
       selectedTitle: 'Export Columns',
       items: [
@@ -2087,7 +2087,7 @@ export function initStandaloneUi(): void {
         transferStatus.textContent = `Selected: ${ev.selectedIds.join(', ') || 'none'}`;
       },
     });
-    const transferWc = document.getElementById('ui-transfer-wc') as PallattuTransferElement;
+    const transferWc = document.getElementById('ui-transfer-wc') as TransferElement;
     transferWc.options = {
       availableTitle: 'Available Roles',
       selectedTitle: 'Assigned Roles',

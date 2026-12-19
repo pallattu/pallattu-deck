@@ -10,7 +10,7 @@ import {
   type PropType,
 } from 'vue';
 import {
-  PallattuDeck,
+  Deck as DeckController,
   type DeckConfig,
   type DeckDensity,
   type DeckMode,
@@ -21,8 +21,8 @@ import {
 } from '@pallattu/deck';
 
 /** Vue 3 component wrapping `@pallattu/deck` Studio. */
-export const PallattuDeckView = defineComponent({
-  name: 'PallattuDeckView',
+export const Deck = defineComponent({
+  name: 'Deck',
   props: {
     options: {
       type: Object as PropType<DeckOptions>,
@@ -68,12 +68,12 @@ export const PallattuDeckView = defineComponent({
   },
   setup(props, { emit, expose }) {
     const hostRef = ref<HTMLDivElement | null>(null);
-    const instance = shallowRef<PallattuDeck | null>(null);
+    const instance = shallowRef<DeckController | null>(null);
 
     onMounted(() => {
       if (typeof document === 'undefined' || !hostRef.value) return;
       const base = props.options ?? {};
-      const deck = new PallattuDeck({
+      const deck = new DeckController({
         ...base,
         ...(props.mode !== undefined ? { mode: props.mode } : {}),
         ...(props.theme !== undefined ? { theme: props.theme } : {}),
@@ -133,7 +133,7 @@ export const PallattuDeckView = defineComponent({
     });
 
     expose({
-      getInstance: (): PallattuDeck | null => instance.value,
+      getInstance: (): DeckController | null => instance.value,
     });
 
     return () =>
@@ -144,3 +144,6 @@ export const PallattuDeckView = defineComponent({
       });
   },
 });
+
+/** @deprecated Use `Deck` instead. */
+export const PallattuDeckView = Deck;

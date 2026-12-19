@@ -1,10 +1,10 @@
 import {
   FLOW_SCHEMA_VERSION,
   FlowConfigError,
-  PallattuFlow,
+  Flow,
   autoLayoutFlowGraph,
   parseFlowConfig,
-  registerPallattuFlowElement,
+  registerFlowElement,
   type FlowEdge,
   type FlowGitGraph,
   type FlowGraphConfig,
@@ -17,7 +17,7 @@ import {
   type FlowPacketDiagram,
   type FlowQuadrantDiagram,
   type FlowTimingDiagram,
-  type PallattuFlowElement,
+  type FlowElement,
 } from '@pallattu/flow';
 import {
   FlowDslError,
@@ -31,7 +31,7 @@ import {
   type FlowBlockRenderMode,
   type RenderFlowBlocksResult,
 } from '@pallattu/flow/markdown';
-import { PallattuFlowEditor } from '@pallattu/flow/editor';
+import { FlowEditor } from '@pallattu/flow/editor';
 
 let initialized = false;
 
@@ -806,7 +806,7 @@ function describeConfigSummary(cfg: {
 }
 
 function buildConfigFromFlow(
-  flow: PallattuFlow,
+  flow: Flow,
   direction: FlowLayoutDirection
 ): FlowGraphConfig {
   const st = flow.getState();
@@ -827,7 +827,7 @@ function buildConfigFromFlow(
   };
 }
 
-function mountDualFormatFlowCard(spec: DualFormatCardSpec, allFlows: PallattuFlow[]): void {
+function mountDualFormatFlowCard(spec: DualFormatCardSpec, allFlows: Flow[]): void {
   const host = document.getElementById(spec.hostId);
   if (!host) return;
 
@@ -891,7 +891,7 @@ function mountDualFormatFlowCard(spec: DualFormatCardSpec, allFlows: PallattuFlo
   const initialParsed = parseFlowDsl(spec.initialDsl);
   let activeDirection: FlowLayoutDirection = initialParsed.config.direction ?? 'LR';
 
-  const dslFlow = new PallattuFlow(dslMount, {
+  const dslFlow = new Flow(dslMount, {
     nodes: initialParsed.config.nodes,
     edges: initialParsed.config.edges,
     groups: initialParsed.config.groups ?? [],
@@ -1232,14 +1232,14 @@ export function initStandaloneFlow(): void {
   if (!host || !wcHost) return;
   initialized = true;
 
-  const allFlows: PallattuFlow[] = [];
+  const allFlows: Flow[] = [];
   const markdownThemeCallbacks: Array<() => void> = [];
-  const flowEditors: PallattuFlowEditor[] = [];
+  const flowEditors: FlowEditor[] = [];
 
   const editorHost = document.getElementById('standalone-flow-editor');
   if (editorHost) {
     flowEditors.push(
-      new PallattuFlowEditor(editorHost, {
+      new FlowEditor(editorHost, {
         theme: currentTheme(),
         direction: 'LR',
         initialDsl: `flow LR
@@ -1254,7 +1254,7 @@ auth -->|verified| orders[(Orders DB)]::db`,
 
   const erEditorHost = document.getElementById('standalone-flow-er-editor');
   if (erEditorHost) {
-    const erEditor = new PallattuFlowEditor(erEditorHost, {
+    const erEditor = new FlowEditor(erEditorHost, {
       theme: currentTheme(),
       direction: 'LR',
       initialDsl: `er LR
@@ -1279,7 +1279,7 @@ users ||--o{ orders : places`,
 
   const classEditorHost = document.getElementById('standalone-flow-class-editor');
   if (classEditorHost) {
-    const classEditor = new PallattuFlowEditor(classEditorHost, {
+    const classEditor = new FlowEditor(classEditorHost, {
       theme: currentTheme(),
       direction: 'LR',
       initialDsl: `class LR
@@ -1303,7 +1303,7 @@ OrderService --> Order : manages`,
   const seqEditorHost = document.getElementById('standalone-flow-sequence-editor');
   if (seqEditorHost) {
     flowEditors.push(
-      new PallattuFlowEditor(seqEditorHost, {
+      new FlowEditor(seqEditorHost, {
         theme: currentTheme(),
         direction: 'LR',
         initialDsl: `sequenceDiagram
@@ -1331,7 +1331,7 @@ db -->> api: 201 Created`,
 
   const statusEl = document.getElementById('flow-demo-status')!;
   const mountEl = document.getElementById('flow-canvas-mount')!;
-  const flow = new PallattuFlow(mountEl, {
+  const flow = new Flow(mountEl, {
     nodes: DEMO_NODES,
     edges: DEMO_EDGES,
     groups: DEMO_GROUPS,
@@ -1373,7 +1373,7 @@ db -->> api: 201 Created`,
     );
     const shapesMount = document.getElementById('flow-shapes-mount')!;
     const shapesStatus = document.getElementById('flow-shapes-status')!;
-    const shapesFlow = new PallattuFlow(shapesMount, {
+    const shapesFlow = new Flow(shapesMount, {
       nodes: laidOutShapes.nodes,
       edges: SHAPES_EDGES,
       groups: SHAPES_GROUPS,
@@ -1686,7 +1686,7 @@ db -->> api: 201 Created`,
   mountMarkdownFlowCard(markdownThemeCallbacks);
 
   // 4. <pallattu-flow> Web Component
-  registerPallattuFlowElement();
+  registerFlowElement();
   wcHost.innerHTML = `
     <div style="display:flex;gap:8px;align-items:center;margin-bottom:10px;">
       <span id="flow-wc-status" style="font-size:12px;color:var(--text-muted);">Listening for pf-select, pf-change, pf-connect, and pf-viewport events.</span>
@@ -1694,7 +1694,7 @@ db -->> api: 201 Created`,
     <pallattu-flow id="demo-pallattu-flow-el" direction="LR" show-minimap="true" style="height:280px;"></pallattu-flow>
   `;
 
-  const wcEl = document.getElementById('demo-pallattu-flow-el') as PallattuFlowElement | null;
+  const wcEl = document.getElementById('demo-pallattu-flow-el') as FlowElement | null;
   const wcStatus = document.getElementById('flow-wc-status')!;
   if (wcEl) {
     wcEl.options = {

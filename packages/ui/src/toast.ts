@@ -30,12 +30,12 @@ export interface UiToastRecord extends UiToastSpec {
   dismissedAt?: number;
 }
 
-export interface PallattuToastRegionOptions extends UiToastRegionSpec {
+export interface ToastRegionOptions extends UiToastRegionSpec {
   onAction?: (toast: UiToastRecord) => void;
   onDismiss?: (toast: UiToastRecord) => void;
 }
 
-export interface PallattuToastElementAttributes {
+export interface ToastElementAttributes {
   theme?: UiTheme;
   dir?: UiDirection;
   position?: UiToastPosition;
@@ -152,9 +152,9 @@ export function renderToastRegionHtml(spec: UiToastRegionSpec): string {
 /**
  * Manages stackable, accessible, non-light-dismissing toast notifications.
  */
-export class PallattuToastRegion {
+export class ToastRegion {
   private readonly container: HTMLElement;
-  private options: PallattuToastRegionOptions;
+  private options: ToastRegionOptions;
   private regionEl: HTMLElement | null = null;
   private liveEl: HTMLElement | null = null;
   private activeToasts: UiToastRecord[] = [];
@@ -163,7 +163,7 @@ export class PallattuToastRegion {
   private pausedIds = new Set<string>();
   private priorFocus: HTMLElement | null = null;
 
-  constructor(container: HTMLElement, options: PallattuToastRegionOptions = {}) {
+  constructor(container: HTMLElement, options: ToastRegionOptions = {}) {
     this.container = container;
     this.options = options;
     this.mount();
@@ -328,7 +328,7 @@ export class PallattuToastRegion {
   /**
    * Updates region configuration (theme, dir, position, ariaLabel, callbacks) without clearing active toasts.
    */
-  update(nextOptions: Partial<PallattuToastRegionOptions>): void {
+  update(nextOptions: Partial<ToastRegionOptions>): void {
     this.options = { ...this.options, ...nextOptions };
     if (!this.regionEl) return;
     if (nextOptions.theme) {
@@ -431,27 +431,27 @@ const BaseElement: typeof HTMLElement =
   typeof HTMLElement !== 'undefined' ? HTMLElement : (class {} as typeof HTMLElement);
 
 /**
- * SSR-safe Custom Element wrapper for PallattuToastRegion (<pallattu-toast>).
+ * SSR-safe Custom Element wrapper for ToastRegion (<pallattu-toast>).
  */
-export class PallattuToastElement extends BaseElement {
+export class ToastElement extends BaseElement {
   static observedAttributes = ['theme', 'dir', 'position', 'max-visible', 'config'];
 
-  private _region: PallattuToastRegion | null = null;
-  private _options: Partial<PallattuToastRegionOptions> | undefined;
+  private _region: ToastRegion | null = null;
+  private _options: Partial<ToastRegionOptions> | undefined;
   private _theme: UiTheme | undefined;
   private _dir: UiDirection | undefined;
   private _position: UiToastPosition | undefined;
   private _maxVisible: number | undefined;
 
-  get region(): PallattuToastRegion | null {
+  get region(): ToastRegion | null {
     return this._region;
   }
 
-  get options(): Partial<PallattuToastRegionOptions> | undefined {
+  get options(): Partial<ToastRegionOptions> | undefined {
     return this._options;
   }
 
-  set options(value: Partial<PallattuToastRegionOptions> | undefined) {
+  set options(value: Partial<ToastRegionOptions> | undefined) {
     this._options = value;
     if (this.isConnected) this.mount();
   }
@@ -493,20 +493,20 @@ export class PallattuToastElement extends BaseElement {
       const n = Number.parseInt(newValue, 10);
       this._maxVisible = Number.isFinite(n) && n > 0 ? n : undefined;
     } else if (name === 'config' && newValue) {
-      this._options = parseUiSpec<Partial<PallattuToastRegionOptions>>(newValue);
+      this._options = parseUiSpec<Partial<ToastRegionOptions>>(newValue);
     }
     if (this.isConnected) {
       this.mount();
     }
   }
 
-  private resolveOptions(): PallattuToastRegionOptions {
-    let base: Partial<PallattuToastRegionOptions> = this._options ? { ...this._options } : {};
+  private resolveOptions(): ToastRegionOptions {
+    let base: Partial<ToastRegionOptions> = this._options ? { ...this._options } : {};
     const attrConfig = this.getAttribute('config');
     const scriptEl = this.querySelector('script[type="application/json"]');
     const raw = attrConfig ?? scriptEl?.textContent?.trim();
     if (raw) {
-      base = { ...parseUiSpec<Partial<PallattuToastRegionOptions>>(raw), ...base };
+      base = { ...parseUiSpec<Partial<ToastRegionOptions>>(raw), ...base };
     }
 
     return {
@@ -540,16 +540,27 @@ export class PallattuToastElement extends BaseElement {
 
   private mount(): void {
     this._region?.destroy();
-    this._region = new PallattuToastRegion(this, this.resolveOptions());
+    this._region = new ToastRegion(this, this.resolveOptions());
   }
 }
 
 /**
  * Registers the <pallattu-toast> Custom Element when running in a browser environment.
  */
-export function registerPallattuToastElement(tagName = 'pallattu-toast'): void {
+export function registerToastElement(tagName = 'pallattu-toast'): void {
   if (typeof customElements === 'undefined') return;
   if (!customElements.get(tagName)) {
-    customElements.define(tagName, PallattuToastElement);
+    customElements.define(tagName, ToastElement);
   }
 }
+
+/** @deprecated Use `ToastRegion` instead. */
+export { ToastRegion as PallattuToastRegion };
+/** @deprecated Use `ToastElement` instead. */
+export { ToastElement as PallattuToastElement };
+/** @deprecated Use `registerToastElement` instead. */
+export { registerToastElement as registerPallattuToastElement };
+/** @deprecated Use `ToastRegionOptions` instead. */
+export type PallattuToastRegionOptions = ToastRegionOptions;
+/** @deprecated Use `ToastElementAttributes` instead. */
+export type PallattuToastElementAttributes = ToastElementAttributes;

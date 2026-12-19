@@ -24,7 +24,9 @@ export type {
   DiffMessages,
   DiffTextDirection,
   DiffTheme,
+  DiffOptions,
   PallattuDiffOptions,
+  DiffState,
   PallattuDiffState,
 } from './ui-types.js';
 
@@ -32,10 +34,13 @@ export { defaultDiffMessages } from './ui-types.js';
 export { DiffHistoryStack } from './history.js';
 export { DIFF_STYLE_ID, ensureDiffStyles } from './ui-styles.js';
 export { getDiffChangeIds, getVisibleDiffChangeIds } from './render-viewer.js';
-export { PallattuDiff } from './diff.js';
+export { Diff, PallattuDiff } from './diff.js';
 export {
+  DiffElement,
   PallattuDiffElement,
+  registerDiffElement,
   registerPallattuDiffElement,
+  type DiffElementAttributes,
   type PallattuDiffElementAttributes,
 } from './web-component.js';
 

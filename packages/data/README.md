@@ -39,7 +39,7 @@ npm install @pallattu/data @pallattu/charts @pallattu/react
 ```tsx
 import { useMemo } from 'react';
 import { DataEngine, type DatasetRow } from '@pallattu/data';
-import { PallattuChartView } from '@pallattu/react/charts';
+import { Chart } from '@pallattu/react/charts';
 
 const sampleRows = [
   { region: 'North', revenue: 42000 },
@@ -59,7 +59,7 @@ export function RevenueByRegion({ rows = sampleRows }: { rows?: DatasetRow[] }) 
   }, [rows]);
 
   return (
-    <PallattuChartView
+    <Chart
       style={{ height: 320 }}
       type="bar"
       xField="region"

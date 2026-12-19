@@ -1,12 +1,12 @@
-import { PallattuFlowCore, createFlow } from '../flow-core.js';
+import { FlowCore, createFlow } from '../flow-core.js';
 import { sequenceFlowRenderer } from '../render-sequence.js';
 import type { FlowSequenceDiagram } from '../types.js';
-import type { PallattuFlowOptions } from '../ui-types.js';
+import type { FlowOptions } from '../ui-types.js';
 
-export type SequenceFlowOptions = Omit<PallattuFlowOptions, 'nodes' | 'edges' | 'sequence'> & {
+export type SequenceFlowOptions = Omit<FlowOptions, 'nodes' | 'edges' | 'sequence'> & {
   sequence: FlowSequenceDiagram;
-  nodes?: PallattuFlowOptions['nodes'];
-  edges?: PallattuFlowOptions['edges'];
+  nodes?: FlowOptions['nodes'];
+  edges?: FlowOptions['edges'];
 };
 
 export const sequenceFlowRenderers = [sequenceFlowRenderer] as const;
@@ -15,7 +15,7 @@ export const sequenceFlowRenderers = [sequenceFlowRenderer] as const;
 export function createSequenceFlow(
   container: HTMLElement,
   options: SequenceFlowOptions
-): PallattuFlowCore {
+): FlowCore {
   return createFlow(
     container,
     {
@@ -51,4 +51,4 @@ export type {
   FlowSequenceParticipant,
   FlowSequenceParticipantKind,
 } from '../types.js';
-export { PallattuFlowCore, createFlow } from '../flow-core.js';
+export { FlowCore, PallattuFlowCore, createFlow } from '../flow-core.js';

@@ -1,12 +1,12 @@
 import {
-  PallattuIngest,
+  Ingest,
   autoMapColumns,
   exportFailedRowsCsv,
   parseDelimitedText,
-  registerPallattuIngestElement,
+  registerIngestElement,
   validateIngestRows,
   type IngestSchema,
-  type PallattuIngestElement,
+  type IngestElement,
 } from '@pallattu/ingest';
 
 let initialized = false;
@@ -183,7 +183,7 @@ function initWizardCard(): void {
   const simCheck = document.getElementById('chk-ingest-sim-reject') as HTMLInputElement;
   let rejectedOnce = false;
 
-  const wizard = new PallattuIngest(document.getElementById('ingest-wizard-mount')!, {
+  const wizard = new Ingest(document.getElementById('ingest-wizard-mount')!, {
     schema: ORDERS_SCHEMA,
     batchSize: 2,
     onStepChange: (step) => {
@@ -267,7 +267,7 @@ function initWebComponentCard(): void {
   const host = document.getElementById('standalone-ingest-wc');
   if (!host) return;
 
-  registerPallattuIngestElement();
+  registerIngestElement();
   host.innerHTML = `
     <div class="transport-sim" style="gap:10px;">
       <div class="transport-sim-toolbar">
@@ -284,7 +284,7 @@ function initWebComponentCard(): void {
     </div>
   `;
 
-  const el = document.getElementById('demo-ingest-wc') as PallattuIngestElement | null;
+  const el = document.getElementById('demo-ingest-wc') as IngestElement | null;
   const logEl = document.getElementById('ingest-wc-log')!;
   if (!el) return;
 

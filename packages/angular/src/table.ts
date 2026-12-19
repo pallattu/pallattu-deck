@@ -10,7 +10,7 @@ import {
   type OnChanges,
   type OnDestroy,
 } from '@angular/core';
-import { PallattuTable, type TableOptions } from '@pallattu/table';
+import { Table, type TableOptions } from '@pallattu/table';
 
 /** Standalone Angular component wrapping `@pallattu/table`. */
 @Component({
@@ -19,11 +19,11 @@ import { PallattuTable, type TableOptions } from '@pallattu/table';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: '<div #host style="width:100%;height:100%"></div>',
 })
-export class PallattuTableComponent implements AfterViewInit, OnChanges, OnDestroy {
+export class TableComponent implements AfterViewInit, OnChanges, OnDestroy {
   @Input() options?: TableOptions;
   @ViewChild('host', { static: true }) hostRef?: ElementRef<HTMLDivElement>;
 
-  private instance: PallattuTable | null = null;
+  private instance: Table | null = null;
 
   constructor(@Optional() private readonly ngZone?: NgZone) {}
 
@@ -46,7 +46,7 @@ export class PallattuTableComponent implements AfterViewInit, OnChanges, OnDestr
     this.instance = null;
   }
 
-  getInstance(): PallattuTable | null {
+  getInstance(): Table | null {
     return this.instance;
   }
 
@@ -62,10 +62,13 @@ export class PallattuTableComponent implements AfterViewInit, OnChanges, OnDestr
     const opts = this.options;
     this.runOutside(() => {
       if (!this.instance) {
-        this.instance = new PallattuTable(host, opts);
+        this.instance = new Table(host, opts);
       } else {
         this.instance.update(opts);
       }
     });
   }
 }
+
+/** @deprecated Use `TableComponent` instead. */
+export { TableComponent as PallattuTableComponent };

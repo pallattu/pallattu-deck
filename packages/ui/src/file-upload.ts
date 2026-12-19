@@ -33,12 +33,12 @@ export interface UiFileUploadContext {
   onProgress: (percent: number) => void;
 }
 
-export interface PallattuFileUploadOptions extends UiFileUploadSpec {
+export interface FileUploadOptions extends UiFileUploadSpec {
   onFilesChange?: (files: UiFileUploadItemSpec[]) => void;
   onUpload?: (fileItem: UiFileUploadItemSpec, rawFile: File | null, ctx: UiFileUploadContext) => Promise<void>;
 }
 
-export interface PallattuFileUploadElementAttributes {
+export interface FileUploadElementAttributes {
   label?: string;
   accept?: string;
   multiple?: boolean | string;
@@ -213,15 +213,15 @@ export function renderFileUploadHtml(spec: UiFileUploadSpec): string {
   );
 }
 
-export class PallattuFileUpload {
+export class FileUpload {
   private container: HTMLElement;
-  private options: PallattuFileUploadOptions;
+  private options: FileUploadOptions;
   private files: UiFileUploadItemSpec[] = [];
   private rawFiles = new Map<string, File | null>();
   private controllers = new Map<string, AbortController>();
   private seq = 0;
 
-  constructor(container: HTMLElement, options: PallattuFileUploadOptions) {
+  constructor(container: HTMLElement, options: FileUploadOptions) {
     this.container = container;
     this.options = { ...options };
     this.files = (options.files ?? []).map((f) => ({ ...f }));
@@ -405,7 +405,7 @@ export class PallattuFileUpload {
     }
   }
 
-  update(nextOptions: Partial<PallattuFileUploadOptions>): void {
+  update(nextOptions: Partial<FileUploadOptions>): void {
     this.options = { ...this.options, ...nextOptions };
     if (nextOptions.files) {
       this.files = nextOptions.files.map((f) => ({ ...f }));
@@ -425,18 +425,18 @@ export class PallattuFileUpload {
   }
 }
 
-export class PallattuFileUploadElement extends (typeof HTMLElement !== 'undefined' ? HTMLElement : class {} as typeof HTMLElement) {
+export class FileUploadElement extends (typeof HTMLElement !== 'undefined' ? HTMLElement : class {} as typeof HTMLElement) {
   static get observedAttributes(): string[] {
     return ['label', 'accept', 'multiple', 'theme', 'dir', 'config'];
   }
-  private _ctrl: PallattuFileUpload | null = null;
-  private _opts: PallattuFileUploadOptions | null = null;
-  set options(next: PallattuFileUploadOptions) {
+  private _ctrl: FileUpload | null = null;
+  private _opts: FileUploadOptions | null = null;
+  set options(next: FileUploadOptions) {
     this._opts = next;
     if (this._ctrl) this._ctrl.update(next);
     else if (this.isConnected) this.mount();
   }
-  get options(): PallattuFileUploadOptions | null {
+  get options(): FileUploadOptions | null {
     return this._opts;
   }
   connectedCallback(): void {
@@ -454,7 +454,7 @@ export class PallattuFileUploadElement extends (typeof HTMLElement !== 'undefine
     const rawCfg = this.getAttribute('config');
     const cfg = rawCfg ? parseUiSpec<Partial<UiFileUploadSpec>>(rawCfg) : null;
     const acceptAttr = this.getAttribute('accept');
-    const opts: PallattuFileUploadOptions = {
+    const opts: FileUploadOptions = {
       ...(cfg ?? {}),
       ...(this._opts ?? {}),
       ...(this.getAttribute('label') ? { label: this.getAttribute('label')! } : {}),
@@ -462,11 +462,22 @@ export class PallattuFileUploadElement extends (typeof HTMLElement !== 'undefine
       ...(this.hasAttribute('multiple') ? { multiple: this.getAttribute('multiple') !== 'false' } : {}),
     };
     if (this._ctrl) this._ctrl.update(opts);
-    else this._ctrl = new PallattuFileUpload(this, opts);
+    else this._ctrl = new FileUpload(this, opts);
   }
 }
 
-export function registerPallattuFileUploadElement(tagName = 'pallattu-file-upload'): void {
+export function registerFileUploadElement(tagName = 'pallattu-file-upload'): void {
   if (typeof customElements === 'undefined' || customElements.get(tagName)) return;
-  customElements.define(tagName, PallattuFileUploadElement);
+  customElements.define(tagName, FileUploadElement);
 }
+
+/** @deprecated Use `FileUpload` instead. */
+export { FileUpload as PallattuFileUpload };
+/** @deprecated Use `FileUploadElement` instead. */
+export { FileUploadElement as PallattuFileUploadElement };
+/** @deprecated Use `registerFileUploadElement` instead. */
+export { registerFileUploadElement as registerPallattuFileUploadElement };
+/** @deprecated Use `FileUploadOptions` instead. */
+export type PallattuFileUploadOptions = FileUploadOptions;
+/** @deprecated Use `FileUploadElementAttributes` instead. */
+export type PallattuFileUploadElementAttributes = FileUploadElementAttributes;

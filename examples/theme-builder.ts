@@ -1,6 +1,6 @@
-import { PallattuChart } from '@pallattu/charts';
+import { Chart } from '@pallattu/charts';
 import { applyThemeTokensToElement, type DeckDensity, type DeckThemeTokens } from '@pallattu/deck';
-import { PallattuTable } from '@pallattu/table';
+import { Table } from '@pallattu/table';
 import { injectUiStyles, renderBadgeHtml, renderCalloutHtml, renderStepperHtml } from '@pallattu/ui';
 
 export interface ThemeBuilderOptions {
@@ -155,7 +155,7 @@ export function mountThemeBuilder(
       ],
     });
 
-  const previewChart = new PallattuChart(chartHost, {
+  const previewChart = new Chart(chartHost, {
     type: 'stackedBar',
     xField: 'quarter',
     series: [
@@ -179,7 +179,7 @@ export function mountThemeBuilder(
     { id: '4', account: 'Verve Health', tier: 'Growth', arr: 64200, growth: 0.14 },
   ];
 
-  const previewTable = new PallattuTable(tableHost, {
+  const previewTable = new Table(tableHost, {
     rows: previewRows,
     density: state.density,
     columns: [
@@ -205,7 +205,7 @@ export function mountThemeBuilder(
   }
 
   function formatTsSnippet(tokens: DeckThemeTokens): string {
-    return `import { PallattuDeck, registerTheme } from '@pallattu/deck';
+    return `import { Deck, registerTheme } from '@pallattu/deck';
 
 registerTheme({
   name: '${state.name.replace(/'/g, '') || 'custom-brand'}',
@@ -214,7 +214,7 @@ registerTheme({
   tokens: ${JSON.stringify(tokens, null, 2).replace(/\n/g, '\n  ')},
 });
 
-const deck = new PallattuDeck({ theme: '${state.name.replace(/'/g, '') || 'custom-brand'}' }).mount('#app');`;
+const deck = new Deck({ theme: '${state.name.replace(/'/g, '') || 'custom-brand'}' }).mount('#app');`;
   }
 
   function formatCssSnippet(tokens: DeckThemeTokens): string {

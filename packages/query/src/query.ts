@@ -29,8 +29,8 @@ import type {
 import { ensureQueryStyles } from './ui-styles.js';
 import {
   defaultQueryMessages,
-  type PallattuQueryOptions,
-  type PallattuQueryState,
+  type QueryOptions,
+  type QueryState,
   type QueryChangeAction,
   type QueryMessages,
   type QueryTextDirection,
@@ -51,9 +51,9 @@ function createEmptyAst(): QueryAst {
   };
 }
 
-export class PallattuQuery {
+export class Query {
   private readonly container: HTMLElement;
-  private options: PallattuQueryOptions;
+  private options: QueryOptions;
   private ast: QueryAst;
   private viewMode: QueryViewMode;
   private history = new QueryHistoryStack(100);
@@ -72,9 +72,9 @@ export class PallattuQuery {
   private readonly onDropBound: (e: DragEvent) => void;
   private readonly onDragEndBound: () => void;
 
-  constructor(container: HTMLElement, options: PallattuQueryOptions) {
+  constructor(container: HTMLElement, options: QueryOptions) {
     if (typeof document === 'undefined') {
-      throw new Error('PallattuQuery requires a browser DOM environment.');
+      throw new Error('Query requires a browser DOM environment.');
     }
     this.container = container;
     this.options = { ...options };
@@ -423,7 +423,7 @@ export class PallattuQuery {
     }
   }
 
-  update(nextOptions: Partial<PallattuQueryOptions>): void {
+  update(nextOptions: Partial<QueryOptions>): void {
     if (this.destroyed) return;
     const prevAst = this.options.ast;
     this.options = { ...this.options, ...nextOptions };
@@ -497,7 +497,7 @@ export class PallattuQuery {
     return true;
   }
 
-  getState(): PallattuQueryState {
+  getState(): QueryState {
     const validation = validateQueryAst(this.ast, this.options.schema, { maxDepth: this.getMaxDepth() });
     return {
       ast: cloneQueryAst(this.ast),
@@ -564,3 +564,6 @@ export class PallattuQuery {
     this.container.replaceChildren();
   }
 }
+
+/** @deprecated Use `Query` instead. */
+export { Query as PallattuQuery };

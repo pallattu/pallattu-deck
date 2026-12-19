@@ -71,7 +71,7 @@ export const defaultDiffMessages: DiffMessages = {
   decisionAnnouncement: 'Marked {id} as {decision}',
 };
 
-export interface PallattuDiffOptions {
+export interface DiffOptions {
   diff: AnyDiffResult;
   layout?: DiffLayoutMode;
   filter?: DiffFilterKind;
@@ -85,7 +85,7 @@ export interface PallattuDiffOptions {
   onFilterChange?: (filter: DiffFilterKind) => void;
 }
 
-export interface PallattuDiffState {
+export interface DiffState {
   diff: AnyDiffResult;
   layout: DiffLayoutMode;
   filter: DiffFilterKind;
@@ -97,3 +97,8 @@ export interface PallattuDiffState {
   canUndo: boolean;
   canRedo: boolean;
 }
+
+/** @deprecated Use `DiffOptions` instead. */
+export type PallattuDiffOptions = DiffOptions;
+/** @deprecated Use `DiffState` instead. */
+export type PallattuDiffState = DiffState;

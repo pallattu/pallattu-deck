@@ -1,23 +1,23 @@
-import { PallattuDiff, type PallattuDiffOptions } from '@pallattu/diff';
+import { Diff, type DiffOptions } from '@pallattu/diff';
 import { isBrowserDom, type InstanceCallback, type SvelteActionReturn } from './types.js';
 
-/** Parameters accepted by the `pallattuDiff` Svelte action. */
-export type PallattuDiffActionParams = PallattuDiffOptions & InstanceCallback<PallattuDiff>;
+/** Parameters accepted by the `diff` Svelte action. */
+export type DiffActionParams = DiffOptions & InstanceCallback<Diff>;
 
 /**
  * Svelte action mounting a standalone `@pallattu/diff` viewer onto a container element.
  * SSR-safe: returns no-op lifecycle hooks when `document` is unavailable.
  */
-export function pallattuDiff(
+export function diff(
   node: HTMLElement,
-  params: PallattuDiffActionParams
-): SvelteActionReturn<PallattuDiffActionParams> {
+  params: DiffActionParams
+): SvelteActionReturn<DiffActionParams> {
   if (!isBrowserDom()) {
     return {};
   }
 
   let { onInstance, ...initialOptions } = params;
-  const instance = new PallattuDiff(node, initialOptions);
+  const instance = new Diff(node, initialOptions);
   onInstance?.(instance);
 
   return {
@@ -35,3 +35,9 @@ export function pallattuDiff(
     },
   };
 }
+
+/** @deprecated Use `DiffActionParams` instead. */
+export type PallattuDiffActionParams = DiffActionParams;
+
+/** @deprecated Use `diff` instead. */
+export const pallattuDiff = diff;

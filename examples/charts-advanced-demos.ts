@@ -1,5 +1,5 @@
 import {
-  PallattuChart,
+  Chart,
   type ChartOptions,
   type ChartRendererMode,
   type GeoMapPreset,
@@ -87,7 +87,7 @@ function mountCanvasHighDensityDemo(): void {
   };
 
   const initial = buildOptions();
-  const canvasChart = new PallattuChart(host, initial.opts);
+  const canvasChart = new Chart(host, initial.opts);
   updateStatus(initial.t0);
 
   const rerender = (): void => {
@@ -165,7 +165,7 @@ export function mountAdvancedChartDemos(): void {
       },
     });
 
-    const sankeyChart = new PallattuChart(sankeyHost, buildOpts());
+    const sankeyChart = new Chart(sankeyHost, buildOpts());
     showValuesChk?.addEventListener('change', () => sankeyChart.update(buildOpts()));
     document.getElementById('btn-export-sankey-svg')?.addEventListener('click', () => {
       sankeyChart.downloadSvg('sankey-conversion-flow.svg');
@@ -295,7 +295,7 @@ export function mountAdvancedChartDemos(): void {
       };
     };
 
-    const geoChart = new PallattuChart(geoHost, buildGeoOpts());
+    const geoChart = new Chart(geoHost, buildGeoOpts());
     const syncGeoUi = (resetZoom = false) => {
       selectedGeo = undefined;
       if (resetZoom) geoChart.resetGeoZoom();

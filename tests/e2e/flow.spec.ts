@@ -1078,7 +1078,7 @@ test.describe('Standalone PallattuFlow E2E & WCAG 2.2 AA (@pallattu/flow)', () =
 
     const flowApiChecks: ReadonlyArray<[string, string, string[]]> = [
       ['flow-shapes-edges-api', 'standalone-flow-shapes', ['Diagram Shapes & Edge Markers']],
-      ['flow-dsl-api', 'standalone-flow-dsl-flowchart', ['Two-Way Text & Visual Diagram Authoring']],
+      ['flow-dsl-api', 'standalone-flow-dsl-flowchart', ['parseFlowDsl', 'serializeFlowDsl', 'FlowDslError']],
       ['flow-sequence-swimlane-api', 'standalone-flow-sequence', ['Fullscreen Canvas Mode']],
       ['flow-gitgraph-api', 'standalone-flow-gitgraph', ['layoutGitGraph']],
       ['flow-timeline-api', 'standalone-flow-timeline', ['layoutTimelineDiagram']],
@@ -1099,7 +1099,7 @@ test.describe('Standalone PallattuFlow E2E & WCAG 2.2 AA (@pallattu/flow)', () =
       ['flow-interaction-api', 'standalone-flow-interaction', ['interactionFrame']],
       ['flow-composite-api', 'standalone-flow-composite', ['OrderProcessor']],
       ['flow-profile-api', 'standalone-flow-profile', ['filledTriangle']],
-      ['flow-markdown-api', 'standalone-flow-markdown', ['renderFlowBlockToSvg', 'renderFlowBlocks', 'remarkPallattuFlow', 'markdownItPallattuFlow']],
+      ['flow-markdown-api', 'standalone-flow-markdown', ['renderFlowBlockToSvg', 'renderFlowBlocks', 'remarkFlow', 'markdownItFlow']],
       ['flow-ui-wc-api', 'standalone-flow-wc', ['showMinimap', 'toggleMinimap', 'snapToGrid', 'show-fullscreen']],
     ];
 

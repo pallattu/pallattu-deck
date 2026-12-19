@@ -18,7 +18,7 @@ Copy-pasteable recipes for common production workflows across `@pallattu/table`,
 - [16. Visual Query Builder, Parameterized SQL & Table Sync (`@pallattu/query`)](#16-visual-query-builder-parameterized-sql--table-sync-pallattuquery)
 - [17. Import Change Review & Structured Approval Diffs (`@pallattu/diff`)](#17-import-change-review--structured-approval-diffs-pallattudiff)
 - [18. Multi-Step Onboarding Wizard & Draft Persistence (`@pallattu/forms`)](#18-multi-step-onboarding-wizard--draft-persistence-pallattuforms)
-- [20. Single-Chart Subpath Bundle (`@pallattu/charts/pie` + `PallattuChartCore`)](#20-single-chart-subpath-bundle-pallattuchartspie--pallattuchartcore)
+- [20. Single-Chart Subpath Bundle (`@pallattu/charts/pie` + `ChartCore`)](#20-single-chart-subpath-bundle-pallattuchartspie--pallattuchartcore)
 
 ---
 
@@ -34,8 +34,8 @@ Use `editable`, `editMode: 'immediate'`, per-column `validate`, and `onBeforeEdi
 
 ```tsx
 import { useRef, useState } from 'react';
-import { PallattuTableView } from '@pallattu/react/table';
-import type { PallattuTable, TableCellChange, TableRow } from '@pallattu/table';
+import { Table } from '@pallattu/react/table';
+import type { Table, TableCellChange, TableRow } from '@pallattu/table';
 
 interface OrderRow extends TableRow {
   id: string;
@@ -45,7 +45,7 @@ interface OrderRow extends TableRow {
 }
 
 export function OrdersAdminTable({ initialRows }: { initialRows: OrderRow[] }) {
-  const tableRef = useRef<PallattuTable | null>(null);
+  const tableRef = useRef<Table | null>(null);
   const [rows, setRows] = useState<OrderRow[]>(initialRows);
   const [saveError, setSaveError] = useState<string | null>(null);
 
@@ -84,7 +84,7 @@ export function OrdersAdminTable({ initialRows }: { initialRows: OrderRow[] }) {
       </div>
 
       <div style={{ height: 420 }}>
-        <PallattuTableView
+        <Table
           ref={tableRef}
           rows={rows}
           rowKey="id"
@@ -150,7 +150,7 @@ Persist only the validated JSON configuration (`serializeDeckConfig` / `parseDec
 
 ```ts
 import {
-  PallattuDeck,
+  Deck,
   createDefaultConfig,
   parseDeckConfig,
   serializeDeckConfig,
@@ -162,7 +162,7 @@ export async function mountTenantDashboard(
   container: HTMLElement,
   dashboardId: string,
   canEdit: boolean
-): Promise<PallattuDeck> {
+): Promise<Deck> {
   const [configRes, dataRes] = await Promise.all([
     fetch(`/api/dashboards/${encodeURIComponent(dashboardId)}`),
     fetch('/api/analytics/sales-rows'),
@@ -202,7 +202,7 @@ export async function mountTenantDashboard(
 
   const salesRows = (await dataRes.json()) as Record<string, unknown>[];
 
-  const deck = new PallattuDeck({
+  const deck = new Deck({
     config: initialConfig,
     datasets: [{ id: 'sales', rows: salesRows }],
     capabilities: {
@@ -250,16 +250,16 @@ Implement `TableRemoteRowSource.getRows(request)` to forward viewport windows, s
 
 ```ts
 import {
-  PallattuTable,
+  Table,
   type TableRemoteBlockRequest,
   type TableRemoteBlockResult,
 } from '@pallattu/table';
 
 export function mountRemoteAuditTable(container: HTMLElement): {
-  table: PallattuTable;
+  table: Table;
   runBulkArchive: () => Promise<void>;
 } {
-  const table = new PallattuTable(container, {
+  const table = new Table(container, {
     rows: [],
     rowKey: 'id',
     searchable: true,
@@ -329,11 +329,11 @@ Install `@pallattu/table` and `@pallattu/charts` (neither imports the other):
 npm install @pallattu/table @pallattu/charts
 ```
 
-Enable `pivotable: true` on `PallattuTable`, persist full `TableState` (including active `pivot`, sorts, filters, and column order) via `getState()` / `setState()`, and connect selected cells to a live chart with `createRangeChartAdapter()`.
+Enable `pivotable: true` on `Table`, persist full `TableState` (including active `pivot`, sorts, filters, and column order) via `getState()` / `setState()`, and connect selected cells to a live chart with `createRangeChartAdapter()`.
 
 ```ts
-import { PallattuTable, type TableState } from '@pallattu/table';
-import { createRangeChartAdapter, type PallattuChartCore } from '@pallattu/charts/core';
+import { Table, type TableState } from '@pallattu/table';
+import { createRangeChartAdapter, type ChartCore } from '@pallattu/charts/core';
 import { createChart, cartesianChartRenderers } from '@pallattu/charts/cartesian';
 
 const VIEW_STORAGE_KEY = 'pallattu-pivot-named-views';
@@ -343,10 +343,10 @@ export function mountPivotAndRangeChart(
   chartHost: HTMLElement,
   rows: Record<string, unknown>[]
 ) {
-  let chart: PallattuChartCore | null = null;
+  let chart: ChartCore | null = null;
   let rangeAdapter: ReturnType<typeof createRangeChartAdapter> | null = null;
 
-  const table = new PallattuTable(tableHost, {
+  const table = new Table(tableHost, {
     rows,
     rowKey: 'id',
     searchable: true,
@@ -420,8 +420,8 @@ Use `createTransport()` with `createTransportCache()` to build one shared `fetch
 
 ```ts
 import { createLineChart } from '@pallattu/charts/cartesian';
-import { PallattuDeck, createDefaultConfig } from '@pallattu/deck';
-import { PallattuTable } from '@pallattu/table';
+import { Deck, createDefaultConfig } from '@pallattu/deck';
+import { Table } from '@pallattu/table';
 import {
   connectStreamToSink,
   createHttpAsyncQueryAdapter,
@@ -452,7 +452,7 @@ export function mountConnectedAnalytics(
   });
 
   // 1. Remote virtualized Table
-  const table = new PallattuTable(hosts.tableEl, {
+  const table = new Table(hosts.tableEl, {
     columns: [
       { key: 'id', label: 'Order ID', width: 120, pinned: 'left' },
       { key: 'region', label: 'Region', width: 120 },
@@ -467,7 +467,7 @@ export function mountConnectedAnalytics(
   });
 
   // 2. Async Studio data source
-  const deck = new PallattuDeck({
+  const deck = new Deck({
     config: createDefaultConfig({ id: 'live-ops', title: 'Live Operations' }),
     asyncSources: [
       {
@@ -519,10 +519,10 @@ export function mountConnectedAnalytics(
 
 ## 6. Client-side CSV/XLSX import wizard with schema validation, failed-row export, and chunked upload using `@pallattu/ingest`
 
-Embed `PallattuIngest` to let end users upload CSV, TSV, or multi-sheet `.xlsx` files, adjust column mappings, fix invalid cells inline, download formula-safe error CSVs, and commit validated rows over `@pallattu/transport`:
+Embed `Ingest` to let end users upload CSV, TSV, or multi-sheet `.xlsx` files, adjust column mappings, fix invalid cells inline, download formula-safe error CSVs, and commit validated rows over `@pallattu/transport`:
 
 ```ts
-import { PallattuIngest, registerPallattuIngestElement, type IngestSchema } from '@pallattu/ingest';
+import { Ingest, registerIngestElement, type IngestSchema } from '@pallattu/ingest';
 import { createTransport, fetchJson } from '@pallattu/transport';
 
 const apiFetch = createTransport({
@@ -541,7 +541,7 @@ const ordersSchema: IngestSchema = {
 };
 
 export function mountOrdersImporter(hostEl: HTMLElement) {
-  const wizard = new PallattuIngest(hostEl, {
+  const wizard = new Ingest(hostEl, {
     schema: ordersSchema,
     batchSize: 200,
     maxConcurrent: 2,
@@ -561,7 +561,7 @@ export function mountOrdersImporter(hostEl: HTMLElement) {
   });
 
   // Or register <pallattu-ingest> to use declaratively in HTML/React/Vue:
-  registerPallattuIngestElement();
+  registerIngestElement();
 
   return wizard;
 }
@@ -571,13 +571,13 @@ export function mountOrdersImporter(hostEl: HTMLElement) {
 
 ## 7. Instant PPTX, PDF, and Print HTML export using `@pallattu/export`
 
-Build an `ExportDocument` directly or translate a dashboard snapshot with `buildExportDocumentFromDeckSnapshot()`, then trigger instant PPTX or PDF downloads or mount the accessible `PallattuExport` UI / `<pallattu-export>` Web Component:
+Build an `ExportDocument` directly or translate a dashboard snapshot with `buildExportDocumentFromDeckSnapshot()`, then trigger instant PPTX or PDF downloads or mount the accessible `Export` UI / `<pallattu-export>` Web Component:
 
 ```ts
 import {
-  PallattuExport,
+  Export,
   buildExportDocumentFromDeckSnapshot,
-  registerPallattuExportElement,
+  registerExportElement,
 } from '@pallattu/export';
 import { exportPptx } from '@pallattu/export/pptx';
 import { buildExportPrintHtml, exportPdfAsync } from '@pallattu/export/pdf';
@@ -621,8 +621,8 @@ console.log(pptxArtifact.pageCount, pdfArtifact.pageCount, printHtml.length);
 
 // Or mount the accessible UI / register <pallattu-export>
 export function mountExportPanel(hostEl: HTMLElement) {
-  registerPallattuExportElement();
-  return new PallattuExport(hostEl, {
+  registerExportElement();
+  return new Export(hostEl, {
     document: doc,
     defaultFormat: 'pptx',
   });
@@ -710,9 +710,9 @@ For Spring Boot, Python, or Go backends running scheduled or batch exports (eith
 Configure `@pallattu/table` with Set Filter popovers, per-column header menus, pointer drag column reordering, spreadsheet keyboard entry (`singleClickEdit`, `typeToEdit`, `enterNavigatesVertically`), and `autocomplete`/`multiselect`/`textarea` editors paired with `valueParser`/`valueSetter`:
 
 ```ts
-import { PallattuTable } from '@pallattu/table';
+import { Table } from '@pallattu/table';
 
-const table = new PallattuTable(document.getElementById('filters-editors-grid')!, {
+const table = new Table(document.getElementById('filters-editors-grid')!, {
   rows,
   rowKey: 'id',
   columnFilters: true,
@@ -752,9 +752,9 @@ table.downloadXlsx('accounts-filtered.xlsx', { scope: 'filtered', freezeHeader: 
 Combine full-row editing (`editMode: 'row'`), inline Add Row / Delete Selected actions, row drag reordering, the drag-to-group bar (`groupPanel`, `groupDisplayType`, `groupIncludeFooter`), dockable `sideBar`, `statusBar`, inline SVG `sparkline` columns, and coalesced streaming updates via `applyTransactionAsync`:
 
 ```ts
-import { PallattuTable } from '@pallattu/table';
+import { Table } from '@pallattu/table';
 
-const table = new PallattuTable(document.getElementById('workspace-crud-grid')!, {
+const table = new Table(document.getElementById('workspace-crud-grid')!, {
   rows,
   rowKey: 'id',
   selectable: true,
@@ -877,20 +877,20 @@ Embed standalone products or the full Studio inside Svelte 4 or Svelte 5 apps wi
 ```svelte
 <script lang="ts">
   import { createExportDocument, downloadPdf, downloadPptx } from '@pallattu/export';
-  import { pallattuChart } from '@pallattu/svelte/charts';
-  import { pallattuIngest } from '@pallattu/svelte/ingest';
-  import { pallattuTable } from '@pallattu/svelte/table';
-  import type { PallattuTable } from '@pallattu/table';
+  import { chart } from '@pallattu/svelte/charts';
+  import { ingest } from '@pallattu/svelte/ingest';
+  import { table } from '@pallattu/svelte/table';
+  import type { Table } from '@pallattu/table';
 
   let rows = $state([
     { id: 'ORD-101', region: 'North', revenue: 42000, orders: 120 },
     { id: 'ORD-102', region: 'South', revenue: 28500, orders: 85 },
   ]);
-  let tableInstance = $state<PallattuTable | null>(null);
+  let tableInstance = $state<Table | null>(null);
 </script>
 
 <div
-  use:pallattuIngest={{
+  use:ingest={{
     schema: {
       fields: [
         { key: 'id', type: 'string', required: true },
@@ -906,11 +906,11 @@ Embed standalone products or the full Studio inside Svelte 4 or Svelte 5 apps wi
   }}
 ></div>
 
-<div style="height: 260px" use:pallattuChart={{ type: 'bar', xField: 'region', yField: 'revenue', data: rows }}></div>
+<div style="height: 260px" use:chart={{ type: 'bar', xField: 'region', yField: 'revenue', data: rows }}></div>
 
 <div
   style="height: 260px"
-  use:pallattuTable={{
+  use:table={{
     rows,
     rowKey: 'id',
     searchable: true,
@@ -949,9 +949,9 @@ Mount an interactive timeline with dependency cascading, critical-path highlight
 
 ```ts
 import {
-  PallattuSchedule,
+  Schedule,
   computeCriticalPath,
-  registerPallattuScheduleElement,
+  registerScheduleElement,
   serializeScheduleConfig,
 } from '@pallattu/schedule';
 
@@ -965,7 +965,7 @@ const tasks = [
 ];
 const dependencies = [{ id: 'd1', fromTaskId: 't1', toTaskId: 't2', type: 'FS' as const }];
 
-const schedule = new PallattuSchedule('#schedule-host', {
+const schedule = new Schedule('#schedule-host', {
   resources,
   tasks,
   dependencies,
@@ -982,7 +982,7 @@ const cpm = computeCriticalPath(tasks, dependencies);
 console.log('Critical path:', cpm.criticalTaskIds);
 
 // Or use <pallattu-schedule> declaratively:
-registerPallattuScheduleElement();
+registerScheduleElement();
 ```
 
 ---
@@ -994,9 +994,9 @@ Build interactive workflow editors with typed port validation, hierarchical auto
 ```ts
 import {
   FLOW_SCHEMA_VERSION,
-  PallattuFlow,
+  Flow,
   autoLayoutFlowGraph,
-  registerPallattuFlowElement,
+  registerFlowElement,
   serializeFlowConfig,
 } from '@pallattu/flow';
 
@@ -1011,7 +1011,7 @@ const edges = [
 
 const laidOut = autoLayoutFlowGraph(nodes, edges, { direction: 'LR' });
 
-const flow = new PallattuFlow('#flow-host', {
+const flow = new Flow('#flow-host', {
   direction: 'LR',
   snapToGrid: true,
   showMinimap: true,
@@ -1032,7 +1032,7 @@ const flow = new PallattuFlow('#flow-host', {
 const svgMarkup = flow.exportSvg();
 
 // Or use <pallattu-flow> declaratively:
-registerPallattuFlowElement();
+registerFlowElement();
 ```
 
 ---
@@ -1043,10 +1043,10 @@ Build nested filter trees, compile allowlisted parameterized SQL (`$1`/`?`), or 
 
 ```ts
 import {
-  PallattuQuery,
+  Query,
   compileToSql,
   createRowFilterPredicate,
-  registerPallattuQueryElement,
+  registerQueryElement,
   toTableColumnFilters,
   type QueryFieldSchema,
 } from '@pallattu/query';
@@ -1056,13 +1056,13 @@ const schema: QueryFieldSchema[] = [
   { name: 'amount', label: 'Amount', type: 'number', column: 'orders.amount' },
 ];
 
-const query = new PallattuQuery('#query-host', {
+const query = new Query('#query-host', {
   schema,
   onChange: (ev) => {
     const { sql, params } = compileToSql(ev.ast, schema, { dialect: 'postgres' });
     const tableFilters = toTableColumnFilters(ev.ast, schema);
     if (!tableFilters.lossy) {
-      // Pass tableFilters.columnFilters directly to PallattuTable.setColumnFilters(...)
+      // Pass tableFilters.columnFilters directly to Table.setColumnFilters(...)
       console.log('SQL:', sql, params, tableFilters.columnFilters);
     } else {
       const predicate = createRowFilterPredicate(ev.ast, schema);
@@ -1071,7 +1071,7 @@ const query = new PallattuQuery('#query-host', {
   },
 });
 
-registerPallattuQueryElement();
+registerQueryElement();
 ```
 
 ---
@@ -1082,10 +1082,10 @@ Compare incoming import rows or config revisions against existing records, revie
 
 ```ts
 import {
-  PallattuDiff,
+  Diff,
   applyTableDiffDecisions,
   diffTable,
-  registerPallattuDiffElement,
+  registerDiffElement,
 } from '@pallattu/diff';
 
 const existingRows = [
@@ -1099,7 +1099,7 @@ const importedRows = [
 
 const diff = diffTable(existingRows, importedRows, { keyField: 'id' });
 
-const viewer = new PallattuDiff('#diff-host', {
+const viewer = new Diff('#diff-host', {
   diff,
   layout: 'side-by-side',
   showApprovals: true,
@@ -1109,7 +1109,7 @@ const viewer = new PallattuDiff('#diff-host', {
   },
 });
 
-registerPallattuDiffElement();
+registerDiffElement();
 ```
 
 ---
@@ -1121,9 +1121,9 @@ Render a multi-step enterprise onboarding wizard with conditional fields, repeat
 ```ts
 import {
   FORMS_SCHEMA_VERSION,
-  PallattuForm,
+  Form,
   parseFormDraft,
-  registerPallattuFormElement,
+  registerFormElement,
   serializeFormDraft,
   type FormSchema,
 } from '@pallattu/forms';
@@ -1176,7 +1176,7 @@ const schema: FormSchema = {
 const savedJson = localStorage.getItem('onboarding-draft');
 const restoredDraft = savedJson ? parseFormDraft(savedJson) : null;
 
-const form = new PallattuForm(document.getElementById('form-host')!, {
+const form = new Form(document.getElementById('form-host')!, {
   schema,
   initialValues: restoredDraft?.values,
   stepIndex: restoredDraft?.stepIndex ?? 0,
@@ -1187,7 +1187,7 @@ const form = new PallattuForm(document.getElementById('form-host')!, {
   },
 });
 
-registerPallattuFormElement();
+registerFormElement();
 ```
 
 ---
@@ -1197,9 +1197,9 @@ registerPallattuFormElement();
 Compose proportional `flex` columns, column locks (`lockPosition`, `lockPinned`, `lockVisible`), multi-tier collapsible header bands (`columnGroups`, `columnGroupShow`), conditional/cascading row selection (`isRowSelectable`, `groupSelectsChildren`), pointer drag cell ranges with smart series fill, imperative scroll/group controls, and async `remoteRowSource.getDistinctValues` Set Filter loading:
 
 ```ts
-import { PallattuTable } from '@pallattu/table';
+import { Table } from '@pallattu/table';
 
-const localGrid = new PallattuTable(document.getElementById('ergonomics-grid')!, {
+const localGrid = new Table(document.getElementById('ergonomics-grid')!, {
   rows: [
     { id: 'A-1', region: 'North', status: 'Active', q1: 100, q2: 120, h1Total: 220, notes: 'Renewal Q2' },
     { id: 'A-2', region: 'North', status: 'Locked', q1: 80, q2: 90, h1Total: 170, notes: 'Frozen contract' },
@@ -1230,7 +1230,7 @@ localGrid.toggleColumnGroup('Revenue/H1');
 localGrid.scrollToRow('A-3', 'center');
 
 // Remote Set Filter distinct value loading with AbortSignal
-const remoteGrid = new PallattuTable(document.getElementById('remote-set-grid')!, {
+const remoteGrid = new Table(document.getElementById('remote-set-grid')!, {
   rows: [],
   rowKey: 'id',
   columnFilters: true,
@@ -1263,13 +1263,13 @@ const remoteGrid = new PallattuTable(document.getElementById('remote-set-grid')!
 
 ---
 
-## 20. Single-Chart Subpath Bundle (`@pallattu/charts/pie` + `PallattuChartCore`)
+## 20. Single-Chart Subpath Bundle (`@pallattu/charts/pie` + `ChartCore`)
 
 Import only the chart family you need instead of pulling all 33 renderers into your app bundle (`@pallattu/charts/pie` measures `24.09 kB` ESM gzipped with shared core chunks vs `140.44 kB` ESM gzipped for the full root bundle):
 
 ```ts
 import { createDonutChart } from '@pallattu/charts/pie';
-import { PallattuChartCore } from '@pallattu/charts/core';
+import { ChartCore } from '@pallattu/charts/core';
 import { gaugeChartRenderers } from '@pallattu/charts/gauge';
 
 // Option A: One-line family helper (bundles only core + pie/donut)
@@ -1285,8 +1285,8 @@ const donut = createDonutChart(document.getElementById('donut')!, {
   ],
 });
 
-// Option B: Compose two specific families with PallattuChartCore
-const gauge = new PallattuChartCore(
+// Option B: Compose two specific families with ChartCore
+const gauge = new ChartCore(
   document.getElementById('gauge')!,
   {
     type: 'gauge',
@@ -1304,7 +1304,7 @@ const gauge = new PallattuChartCore(
 Parse declarative text diagrams (flowcharts, state machines, ER schemas, UML class diagrams, architectures, and mindmaps) into a validated, group-laid-out `FlowGraphConfig` and round-trip visual edits back into DSL text or JSON (`@pallattu/flow/dsl` is an optional subpath excluded from the root `@pallattu/flow` bundle):
 
 ```ts
-import { PallattuFlow } from '@pallattu/flow';
+import { Flow } from '@pallattu/flow';
 import { parseFlowDsl, serializeFlowDsl } from '@pallattu/flow/dsl';
 
 const parsed = parseFlowDsl(`
@@ -1320,7 +1320,7 @@ const parsed = parseFlowDsl(`
   gate -.->|review| done
 `);
 
-const flow = new PallattuFlow(document.getElementById('flow-dsl')!, {
+const flow = new Flow(document.getElementById('flow-dsl')!, {
   nodes: parsed.config.nodes,
   edges: parsed.config.edges,
   groups: parsed.config.groups,
@@ -1343,7 +1343,7 @@ const updatedDsl = serializeFlowDsl({
 Render sequence interaction diagrams (`sequenceDiagram` / `FlowSequenceDiagram`), swimlane process bands (`layoutMode: 'swimlane'`), and top-to-bottom org charts (`orgchart`) with a WCAG-accessible fullscreen toolbar toggle:
 
 ```ts
-import { PallattuFlow, buildSequenceSvgMarkup } from '@pallattu/flow';
+import { Flow, buildSequenceSvgMarkup } from '@pallattu/flow';
 import { parseFlowDsl } from '@pallattu/flow/dsl';
 
 const seq = parseFlowDsl(`
@@ -1357,7 +1357,7 @@ const seq = parseFlowDsl(`
   gateway -->>- user: 201 Created
 `);
 
-const flow = new PallattuFlow(document.getElementById('flow-seq')!, {
+const flow = new Flow(document.getElementById('flow-seq')!, {
   nodes: [],
   edges: [],
   sequence: seq.config.sequence,
@@ -1376,7 +1376,7 @@ const svg = buildSequenceSvgMarkup(seq.config.sequence!, { theme: 'light' });
 Render branch tracks, release tags, merges, cherry-picks, and highlighted/reverted commits from `gitgraph` DSL or JSON:
 
 ```ts
-import { PallattuFlow, buildGitGraphSvgMarkup } from '@pallattu/flow';
+import { Flow, buildGitGraphSvgMarkup } from '@pallattu/flow';
 import { parseFlowDsl } from '@pallattu/flow/dsl';
 
 const parsed = parseFlowDsl(`
@@ -1388,7 +1388,7 @@ const parsed = parseFlowDsl(`
   merge develop id: "c3" tag: "v1.0"
 `);
 
-const flow = new PallattuFlow(document.getElementById('flow-git')!, {
+const flow = new Flow(document.getElementById('flow-git')!, {
   nodes: [],
   edges: [],
   gitGraph: parsed.config.gitGraph,
@@ -1404,7 +1404,7 @@ const svg = buildGitGraphSvgMarkup(parsed.config.gitGraph!, { theme: 'light' });
 Render chronological phase sections, period milestone pills, and stacked deliverable cards from `timeline` DSL or JSON:
 
 ```ts
-import { PallattuFlow, buildTimelineSvgMarkup } from '@pallattu/flow';
+import { Flow, buildTimelineSvgMarkup } from '@pallattu/flow';
 import { parseFlowDsl } from '@pallattu/flow/dsl';
 
 const parsed = parseFlowDsl(`
@@ -1418,7 +1418,7 @@ const parsed = parseFlowDsl(`
     Q4 : Git & Timeline DSL
 `);
 
-const flow = new PallattuFlow(document.getElementById('flow-timeline')!, {
+const flow = new Flow(document.getElementById('flow-timeline')!, {
   nodes: [],
   edges: [],
   timeline: parsed.config.timeline,
@@ -1434,7 +1434,7 @@ const svg = buildTimelineSvgMarkup(parsed.config.timeline!, { theme: 'light' });
 Render stage headers, task cards with `1-5` satisfaction ratings, actor badges, and sentiment curves from `journey` DSL or JSON:
 
 ```ts
-import { PallattuFlow, buildJourneySvgMarkup } from '@pallattu/flow';
+import { Flow, buildJourneySvgMarkup } from '@pallattu/flow';
 import { parseFlowDsl } from '@pallattu/flow/dsl';
 
 const parsed = parseFlowDsl(`
@@ -1448,7 +1448,7 @@ const parsed = parseFlowDsl(`
     Deploy First Chart: 5: Developer, Admin
 `);
 
-const flow = new PallattuFlow(document.getElementById('flow-journey')!, {
+const flow = new Flow(document.getElementById('flow-journey')!, {
   nodes: [],
   edges: [],
   journey: parsed.config.journey,
@@ -1461,10 +1461,10 @@ const svg = buildJourneySvgMarkup(parsed.config.journey!, { theme: 'light' });
 
 ## 26. C4 Context, Container & Component Architecture Diagrams (`@pallattu/flow`)
 
-Compile `c4` / `c4context` / `c4container` / `c4component` DSL scripts with boundaries, actors, containers, databases, queues, and sync/async relationships into interactive `PallattuFlow` nodes and groups:
+Compile `c4` / `c4context` / `c4container` / `c4component` DSL scripts with boundaries, actors, containers, databases, queues, and sync/async relationships into interactive `Flow` nodes and groups:
 
 ```ts
-import { PallattuFlow } from '@pallattu/flow';
+import { Flow } from '@pallattu/flow';
 import { parseFlowDsl } from '@pallattu/flow/dsl';
 
 const parsed = parseFlowDsl(`
@@ -1485,7 +1485,7 @@ const parsed = parseFlowDsl(`
   rel(api, payment, "Charges card", "REST")
 `);
 
-const flow = new PallattuFlow(document.getElementById('flow-c4')!, {
+const flow = new Flow(document.getElementById('flow-c4')!, {
   nodes: parsed.config.nodes,
   edges: parsed.config.edges,
   groups: parsed.config.groups,
@@ -1500,7 +1500,7 @@ const flow = new PallattuFlow(document.getElementById('flow-c4')!, {
 Model VPCs, subnets, Kubernetes clusters, pods, firewalls, gateways, databases, caches, and object stores with built-in SVG icons via `deploy` DSL or JSON:
 
 ```ts
-import { PallattuFlow } from '@pallattu/flow';
+import { Flow } from '@pallattu/flow';
 import { parseFlowDsl } from '@pallattu/flow/dsl';
 
 const parsed = parseFlowDsl(`
@@ -1519,7 +1519,7 @@ const parsed = parseFlowDsl(`
   api_pod --> pg : SQL/TLS
 `);
 
-const flow = new PallattuFlow(document.getElementById('flow-deploy')!, {
+const flow = new Flow(document.getElementById('flow-deploy')!, {
   nodes: parsed.config.nodes,
   edges: parsed.config.edges,
   groups: parsed.config.groups,
@@ -1534,7 +1534,7 @@ const flow = new PallattuFlow(document.getElementById('flow-deploy')!, {
 Render RFC-style bit rulers, row byte/bit offsets, and word-wrapped header fields from `packet` DSL or JSON:
 
 ```ts
-import { PallattuFlow, buildPacketSvgMarkup } from '@pallattu/flow';
+import { Flow, buildPacketSvgMarkup } from '@pallattu/flow';
 import { parseFlowDsl } from '@pallattu/flow/dsl';
 
 const parsed = parseFlowDsl(`
@@ -1547,7 +1547,7 @@ const parsed = parseFlowDsl(`
   64-95: "Acknowledgment Number"
 `);
 
-const flow = new PallattuFlow(document.getElementById('flow-packet')!, {
+const flow = new Flow(document.getElementById('flow-packet')!, {
   nodes: [],
   edges: [],
   packet: parsed.config.packet,
@@ -1563,7 +1563,7 @@ const svg = buildPacketSvgMarkup(parsed.config.packet!, { theme: 'light' });
 Model pools, swimlanes, start/intermediate/end event rings, XOR/AND/OR gateways, tasks, and dashed message flows from `bpmn` DSL or JSON:
 
 ```ts
-import { PallattuFlow } from '@pallattu/flow';
+import { Flow } from '@pallattu/flow';
 import { parseFlowDsl } from '@pallattu/flow/dsl';
 
 const parsed = parseFlowDsl(`
@@ -1584,7 +1584,7 @@ const parsed = parseFlowDsl(`
   message_flow(reserve, shipped, "Dispatch")
 `);
 
-const flow = new PallattuFlow(document.getElementById('flow-bpmn')!, {
+const flow = new Flow(document.getElementById('flow-bpmn')!, {
   nodes: parsed.config.nodes,
   edges: parsed.config.edges,
   groups: parsed.config.groups,
@@ -1600,7 +1600,7 @@ const flow = new PallattuFlow(document.getElementById('flow-bpmn')!, {
 Model system/security requirements, hardware design blocks, verification test cases, and `satisfies`/`verifies`/`derives`/`contains` traceability links from `req` DSL or JSON:
 
 ```ts
-import { PallattuFlow } from '@pallattu/flow';
+import { Flow } from '@pallattu/flow';
 import { parseFlowDsl } from '@pallattu/flow/dsl';
 
 const parsed = parseFlowDsl(`
@@ -1622,7 +1622,7 @@ const parsed = parseFlowDsl(`
   tc_hil - verifies -> r_heartbeat
 `);
 
-const flow = new PallattuFlow(document.getElementById('flow-req')!, {
+const flow = new Flow(document.getElementById('flow-req')!, {
   nodes: parsed.config.nodes,
   edges: parsed.config.edges,
   groups: parsed.config.groups,
@@ -1637,7 +1637,7 @@ const flow = new PallattuFlow(document.getElementById('flow-req')!, {
 Plot 2x2 strategic prioritization items with labeled quadrant regions and axis endpoints from `quadrant` DSL or JSON:
 
 ```ts
-import { PallattuFlow, buildQuadrantSvgMarkup } from '@pallattu/flow';
+import { Flow, buildQuadrantSvgMarkup } from '@pallattu/flow';
 import { parseFlowDsl } from '@pallattu/flow/dsl';
 
 const parsed = parseFlowDsl(`
@@ -1653,7 +1653,7 @@ const parsed = parseFlowDsl(`
   SSO OIDC Support: [0.76, 0.84]
 `);
 
-const flow = new PallattuFlow(document.getElementById('flow-quadrant')!, {
+const flow = new Flow(document.getElementById('flow-quadrant')!, {
   nodes: [],
   edges: [],
   quadrant: parsed.config.quadrant,
@@ -1669,7 +1669,7 @@ const svg = buildQuadrantSvgMarkup(parsed.config.quadrant!, { theme: 'light' });
 Model actors, system boundary frames, oval use-case nodes, and `uses`/`include`/`extend`/`generalizes` relationships from `usecase` DSL or JSON:
 
 ```ts
-import { PallattuFlow } from '@pallattu/flow';
+import { Flow } from '@pallattu/flow';
 import { parseFlowDsl } from '@pallattu/flow/dsl';
 
 const parsed = parseFlowDsl(`
@@ -1685,7 +1685,7 @@ const parsed = parseFlowDsl(`
   extend(uc_promo, uc_checkout)
 `);
 
-const flow = new PallattuFlow(document.getElementById('flow-usecase')!, {
+const flow = new Flow(document.getElementById('flow-usecase')!, {
   nodes: parsed.config.nodes,
   edges: parsed.config.edges,
   groups: parsed.config.groups,
@@ -1697,12 +1697,12 @@ const flow = new PallattuFlow(document.getElementById('flow-usecase')!, {
 
 ## 33. Embedding Diagrams in Markdown (`@pallattu/flow/markdown`)
 
-Render fenced `pallattu-flow`, `pflow`, or `pallattu-flow-json` code blocks directly into standalone SVG markup, `<pallattu-flow>` elements, or interactive `PallattuFlow` canvases with zero runtime dependencies:
+Render fenced `pallattu-flow`, `pflow`, or `pallattu-flow-json` code blocks directly into standalone SVG markup, `<pallattu-flow>` elements, or interactive `Flow` canvases with zero runtime dependencies:
 
 ```ts
 import {
-  markdownItPallattuFlow,
-  remarkPallattuFlow,
+  markdownItFlow,
+  remarkFlow,
   renderFlowBlockToHtml,
   renderFlowBlockToSvg,
   renderFlowBlocks,
@@ -1732,8 +1732,8 @@ const hydrated = renderFlowBlocks(document.querySelector('#docs-body'), {
 });
 
 // Unified / remark and markdown-it adapters (no external package imports required)
-const remarkTransform = remarkPallattuFlow({ theme: 'light' });
-void [svg, wcHtml, hydrated, remarkTransform, markdownItPallattuFlow];
+const remarkTransform = remarkFlow({ theme: 'light' });
+void [svg, wcHtml, hydrated, remarkTransform, markdownItFlow];
 ```
 
 ---
@@ -1743,7 +1743,7 @@ void [svg, wcHtml, hydrated, remarkTransform, markdownItPallattuFlow];
 Author UML 2.5 Activity workflows with initial/activity-final/flow-final circles, `fork`/`join` sync bars, `send_signal`/`accept_event` nodes, object flows, and swimlane `partition` blocks:
 
 ```ts
-import { PallattuFlow } from '@pallattu/flow';
+import { Flow } from '@pallattu/flow';
 import { parseFlowDsl } from '@pallattu/flow/dsl';
 
 const parsed = parseFlowDsl(`
@@ -1768,7 +1768,7 @@ const parsed = parseFlowDsl(`
   jn --> done
 `);
 
-const flow = new PallattuFlow(document.getElementById('activity-host')!, {
+const flow = new Flow(document.getElementById('activity-host')!, {
   nodes: parsed.config.nodes,
   edges: parsed.config.edges,
   groups: parsed.config.groups,
@@ -1785,7 +1785,7 @@ void flow;
 Author UML 2.5 Component architectures with `component(...) { port(...) }`, `interface`, `artifact`, `database`, `provides` (lollipop), `requires` (socket), `assembly`, `delegates`, and `depends`:
 
 ```ts
-import { PallattuFlow } from '@pallattu/flow';
+import { Flow } from '@pallattu/flow';
 import { parseFlowDsl } from '@pallattu/flow/dsl';
 
 const parsed = parseFlowDsl(`
@@ -1803,7 +1803,7 @@ const parsed = parseFlowDsl(`
   assembly(gw.p_pay, pay.p_in, "IPayment")
 `);
 
-const flow = new PallattuFlow(document.getElementById('component-host')!, {
+const flow = new Flow(document.getElementById('component-host')!, {
   nodes: parsed.config.nodes,
   edges: parsed.config.edges,
   groups: parsed.config.groups,
@@ -1819,7 +1819,7 @@ void flow;
 Author runtime instance snapshots with underlined `instance : Class` headers, `name = value` (or `name : Type = value`) slot compartments, and association/composition links:
 
 ```ts
-import { PallattuFlow } from '@pallattu/flow';
+import { Flow } from '@pallattu/flow';
 import { parseFlowDsl } from '@pallattu/flow/dsl';
 
 const parsed = parseFlowDsl(`
@@ -1837,7 +1837,7 @@ const parsed = parseFlowDsl(`
   order104 *-- item1 : items
 `);
 
-const flow = new PallattuFlow(document.getElementById('object-host')!, {
+const flow = new Flow(document.getElementById('object-host')!, {
   nodes: parsed.config.nodes,
   edges: parsed.config.edges,
   groups: parsed.config.groups,
@@ -1853,7 +1853,7 @@ void flow;
 Author nested folder-tab package containers (`parentGroupId`, `variant: 'package'`), visibility indicators (`+`, `-`, `#`, `~`), and `<<import>>` / `<<access>>` / `<<merge>>` dependencies:
 
 ```ts
-import { PallattuFlow } from '@pallattu/flow';
+import { Flow } from '@pallattu/flow';
 import { parseFlowDsl } from '@pallattu/flow/dsl';
 
 const parsed = parseFlowDsl(`
@@ -1870,7 +1870,7 @@ const parsed = parseFlowDsl(`
   merge(pricing_pkg, orders_pkg)
 `);
 
-const flow = new PallattuFlow(document.getElementById('package-host')!, {
+const flow = new Flow(document.getElementById('package-host')!, {
   nodes: parsed.config.nodes,
   edges: parsed.config.edges,
   groups: parsed.config.groups,
@@ -1886,7 +1886,7 @@ void flow;
 Author stepped lifeline waveforms over time with duration constraints and cross-lifeline event arrows:
 
 ```ts
-import { PallattuFlow } from '@pallattu/flow';
+import { Flow } from '@pallattu/flow';
 import { parseFlowDsl } from '@pallattu/flow/dsl';
 
 const parsed = parseFlowDsl(`
@@ -1907,7 +1907,7 @@ const parsed = parseFlowDsl(`
   server@15 -> client@25 : SYN-ACK
 `);
 
-const flow = new PallattuFlow(document.getElementById('timing-host')!, {
+const flow = new Flow(document.getElementById('timing-host')!, {
   nodes: [],
   edges: [],
   timing: parsed.config.timing,
@@ -1922,7 +1922,7 @@ void flow;
 Author object collaboration graphs with numbered synchronous call and return links (`1:`, `1.1:`):
 
 ```ts
-import { PallattuFlow } from '@pallattu/flow';
+import { Flow } from '@pallattu/flow';
 import { parseFlowDsl } from '@pallattu/flow/dsl';
 
 const parsed = parseFlowDsl(`
@@ -1936,7 +1936,7 @@ const parsed = parseFlowDsl(`
   ctrl -.-> cust : 2: confirmation
 `);
 
-const flow = new PallattuFlow(document.getElementById('comm-host')!, {
+const flow = new Flow(document.getElementById('comm-host')!, {
   nodes: parsed.config.nodes,
   edges: parsed.config.edges,
   direction: parsed.config.direction,
@@ -1951,7 +1951,7 @@ void flow;
 Combine Activity control nodes (`initial`, `decision`, `fork`/`join`, `final`) with inline `sd` and `ref` interaction frames (`shape: 'interactionFrame'`):
 
 ```ts
-import { PallattuFlow } from '@pallattu/flow';
+import { Flow } from '@pallattu/flow';
 import { parseFlowDsl } from '@pallattu/flow/dsl';
 
 const parsed = parseFlowDsl(`
@@ -1968,7 +1968,7 @@ const parsed = parseFlowDsl(`
   audit_ref -> done
 `);
 
-const flow = new PallattuFlow(document.getElementById('interaction-host')!, {
+const flow = new Flow(document.getElementById('interaction-host')!, {
   nodes: parsed.config.nodes,
   edges: parsed.config.edges,
   direction: parsed.config.direction,
@@ -1983,7 +1983,7 @@ void flow;
 Author structured classifiers (`variant: 'composite'`), internal part compartments with square boundary ports, and assembly/delegation connectors:
 
 ```ts
-import { PallattuFlow } from '@pallattu/flow';
+import { Flow } from '@pallattu/flow';
 import { parseFlowDsl } from '@pallattu/flow/dsl';
 
 const parsed = parseFlowDsl(`
@@ -2002,7 +2002,7 @@ const parsed = parseFlowDsl(`
   assembly(val.p_out, pricer.p_req, "IPricing")
 `);
 
-const flow = new PallattuFlow(document.getElementById('composite-host')!, {
+const flow = new Flow(document.getElementById('composite-host')!, {
   nodes: parsed.config.nodes,
   edges: parsed.config.edges,
   groups: parsed.config.groups,
@@ -2018,7 +2018,7 @@ void flow;
 Define `<<metaclass>>` and `<<stereotype>>` tagged-value extensions joined by solid `filledTriangle` (`--|>`) extension arrows:
 
 ```ts
-import { PallattuFlow } from '@pallattu/flow';
+import { Flow } from '@pallattu/flow';
 import { parseFlowDsl } from '@pallattu/flow/dsl';
 
 const parsed = parseFlowDsl(`
@@ -2033,7 +2033,7 @@ const parsed = parseFlowDsl(`
   st_entity --|> mc_class : <<extend>>
 `);
 
-const flow = new PallattuFlow(document.getElementById('profile-host')!, {
+const flow = new Flow(document.getElementById('profile-host')!, {
   nodes: parsed.config.nodes,
   edges: parsed.config.edges,
   groups: parsed.config.groups,
@@ -2073,7 +2073,7 @@ const sequenceCanvas = createSequenceFlow(document.getElementById('seq-host')!, 
   },
 });
 
-// Or opt into selected special renderers globally when using createFlow() / PallattuFlowCore
+// Or opt into selected special renderers globally when using createFlow() / FlowCore
 registerFlowRenderers([sequenceFlowRenderer]);
 const coreCanvas = createFlow(document.getElementById('flow-host')!, {
   direction: 'LR',
@@ -2136,7 +2136,7 @@ const html =
     cards: [{ title: 'Camera #104', href: '/assets/104', badge: { label: 'Ready', tone: 'success' } }],
   });
 
-// Client-side progressive enhancement (or mount PallattuTabs / <pallattu-tabs> directly)
+// Client-side progressive enhancement (or mount Tabs / <pallattu-tabs> directly)
 if (typeof document !== 'undefined') {
   const root = document.getElementById('app')!;
   root.innerHTML = html;
@@ -2153,16 +2153,16 @@ if (typeof document !== 'undefined') {
 Compose top-layer native `<dialog>` confirmation modals and slide-over drawers (`@pallattu/ui/dialog`), popover action menus (`@pallattu/ui/menu`), and persistent-friendly toast regions (`@pallattu/ui/toast`) with zero third-party dependencies:
 
 ```ts
-import { PallattuDialog } from '@pallattu/ui/dialog';
-import { PallattuMenu } from '@pallattu/ui/menu';
-import { PallattuToastRegion } from '@pallattu/ui/toast';
+import { Dialog } from '@pallattu/ui/dialog';
+import { Menu } from '@pallattu/ui/menu';
+import { ToastRegion } from '@pallattu/ui/toast';
 
-const toasts = new PallattuToastRegion(document.getElementById('toast-host')!, {
+const toasts = new ToastRegion(document.getElementById('toast-host')!, {
   position: 'bottom-end',
   onAction: (toast) => console.log('Undo triggered for', toast.id),
 });
 
-const drawer = new PallattuDialog(document.getElementById('drawer-host')!, {
+const drawer = new Dialog(document.getElementById('drawer-host')!, {
   id: 'asset-drawer',
   title: 'Archive Equipment',
   body: 'Archiving removes this asset from dispatch while keeping audit logs.',
@@ -2183,7 +2183,7 @@ const drawer = new PallattuDialog(document.getElementById('drawer-host')!, {
   },
 });
 
-const menu = new PallattuMenu(document.getElementById('menu-host')!, {
+const menu = new Menu(document.getElementById('menu-host')!, {
   triggerLabel: 'Actions',
   items: [
     { id: 'duplicate', label: 'Duplicate', shortcut: 'D' },
@@ -2204,7 +2204,7 @@ Render a WIP-limited kanban board cleanly on the server, then hydrate it with po
 ```ts
 import { createThemeCss } from '@pallattu/ui/tokens';
 import {
-  PallattuKanban,
+  Kanban,
   renderKanbanHtml,
   type UiKanbanSpec,
 } from '@pallattu/ui/kanban';
@@ -2230,7 +2230,7 @@ const styleTag = `<style>${createThemeCss({ includePrimitivesCss: true })}</styl
 const html = styleTag + renderKanbanHtml(spec);
 
 // Client hydration:
-const board = new PallattuKanban('#kanban-mount', {
+const board = new Kanban('#kanban-mount', {
   ...spec,
   onCardMove: ({ cardId, toColumnId, toIndex }) => {
     console.log(`Moved ${cardId} -> ${toColumnId} (#${toIndex + 1})`);
@@ -2248,7 +2248,7 @@ Render a UTC-safe monthly calendar or agenda cleanly on the server without clien
 ```ts
 import { createThemeCss } from '@pallattu/ui/tokens';
 import {
-  PallattuCalendar,
+  Calendar,
   renderCalendarHtml,
   type UiCalendarSpec,
 } from '@pallattu/ui/calendar';
@@ -2270,7 +2270,7 @@ const styleTag = `<style>${createThemeCss({ includePrimitivesCss: true })}</styl
 const html = styleTag + renderCalendarHtml(spec);
 
 // Client hydration:
-const calendar = new PallattuCalendar('#calendar-mount', {
+const calendar = new Calendar('#calendar-mount', {
   ...spec,
   onEventReschedule: ({ event, previousStart, newStart }) => {
     console.log(`Moved ${event.title}: ${previousStart} -> ${newStart}`);
@@ -2284,9 +2284,9 @@ Compose an audit-ready timeline feed, fuzzy command palette dialog, and keyboard
 
 ```ts
 import { createThemeCss } from '@pallattu/ui/tokens';
-import { PallattuTimeline, renderTimelineHtml } from '@pallattu/ui/timeline';
-import { PallattuCommand } from '@pallattu/ui/command';
-import { PallattuSplitPane, renderSplitPaneHtml } from '@pallattu/ui/split-pane';
+import { Timeline, renderTimelineHtml } from '@pallattu/ui/timeline';
+import { Command } from '@pallattu/ui/command';
+import { SplitPane, renderSplitPaneHtml } from '@pallattu/ui/split-pane';
 
 const timelineHtml = renderTimelineHtml({
   groupByDate: true,
@@ -2307,7 +2307,7 @@ const splitHtml =
     secondaryText: 'Select an entry to view metadata.',
   });
 
-const split = new PallattuSplitPane('#workbench-split', {
+const split = new SplitPane('#workbench-split', {
   initialRatio: 0.35,
   storageKey: 'ops-workbench-ratio',
   primaryTitle: 'Activity Feed',
@@ -2316,14 +2316,14 @@ const split = new PallattuSplitPane('#workbench-split', {
   secondaryText: 'Select an entry to view metadata.',
 });
 
-new PallattuTimeline('#workbench-split [data-pui-split-pane="primary"] .pui-split-pane-body', {
+new Timeline('#workbench-split [data-pui-split-pane="primary"] .pui-split-pane-body', {
   groupByDate: true,
   items: [
     { id: 't1', title: 'Deployed Release v1.6', timestamp: '2026-05-06 14:20', category: 'Deploy', tone: 'success' },
   ],
 });
 
-new PallattuCommand('#workbench-cmd', {
+new Command('#workbench-cmd', {
   triggerLabel: 'Commands (Cmd+K)',
   globalShortcut: true,
   items: [{ id: 'reset-split', label: 'Reset Split Ratio', shortcut: 'R S' }],
@@ -2338,11 +2338,11 @@ new PallattuCommand('#workbench-cmd', {
 Wire UTC date-range presets, an async-searchable virtualized multi-select combobox with `AbortController`, and a virtualized WAI-ARIA tree explorer cleanly with zero runtime dependencies:
 
 ```ts
-import { PallattuDatePicker } from '@pallattu/ui/date-picker';
-import { PallattuCombobox } from '@pallattu/ui/combobox';
-import { PallattuTree } from '@pallattu/ui/tree';
+import { DatePicker } from '@pallattu/ui/date-picker';
+import { Combobox } from '@pallattu/ui/combobox';
+import { Tree } from '@pallattu/ui/tree';
 
-new PallattuDatePicker('#dp-mount', {
+new DatePicker('#dp-mount', {
   label: 'Reporting Window',
   mode: 'range',
   today: '2026-05-06',
@@ -2354,7 +2354,7 @@ new PallattuDatePicker('#dp-mount', {
   onChange: ({ range }) => console.log('Window:', range),
 });
 
-new PallattuCombobox('#cb-mount', {
+new Combobox('#cb-mount', {
   label: 'Stations',
   multiple: true,
   options: [],
@@ -2365,7 +2365,7 @@ new PallattuCombobox('#cb-mount', {
   onChange: ({ values }) => console.log('Selected:', values),
 });
 
-new PallattuTree('#tree-mount', {
+new Tree('#tree-mount', {
   ariaLabel: 'Fleet hierarchy',
   nodes: [
     { id: 'north', label: 'North Grid', children: [{ id: 'n1', label: 'Station 01' }] },
@@ -2380,13 +2380,13 @@ Every interactive `@pallattu/ui` controller is wrapped under a dedicated optiona
 
 ```tsx
 // React (@pallattu/react/ui)
-import { PallattuKanbanView, PallattuDatePickerView } from '@pallattu/react/ui';
+import { Kanban, DatePicker } from '@pallattu/react/ui';
 
 export function WorkflowPanel() {
   return (
     <div style={{ display: 'grid', gap: 16 }}>
-      <PallattuDatePickerView mode="range" today="2026-05-06" />
-      <PallattuKanbanView
+      <DatePicker mode="range" today="2026-05-06" />
+      <Kanban
         columns={[{ id: 'todo', title: 'To Do' }, { id: 'done', title: 'Done' }]}
         cards={[{ id: '1', columnId: 'todo', title: 'Verify tokens' }]}
       />
@@ -2398,11 +2398,11 @@ export function WorkflowPanel() {
 ```vue
 <!-- Vue 3 (@pallattu/vue/ui) -->
 <script setup lang="ts">
-import { PallattuTabsView, PallattuCalendarView } from '@pallattu/vue/ui';
+import { Tabs, Calendar } from '@pallattu/vue/ui';
 </script>
 
 <template>
-  <PallattuTabsView
+  <Tabs
     :options="{
       items: [
         { id: 'overview', label: 'Overview', content: 'Ready' },
@@ -2410,19 +2410,19 @@ import { PallattuTabsView, PallattuCalendarView } from '@pallattu/vue/ui';
       ],
     }"
   />
-  <PallattuCalendarView :options="{ view: 'month', focusDate: '2026-05-06', events: [] }" />
+  <Calendar :options="{ view: 'month', focusDate: '2026-05-06', events: [] }" />
 </template>
 ```
 
 ```ts
 // Angular standalone component (@pallattu/angular/ui)
 import { Component } from '@angular/core';
-import { PallattuCalendarComponent } from '@pallattu/angular/ui';
+import { CalendarComponent } from '@pallattu/angular/ui';
 
 @Component({
   selector: 'app-schedule',
   standalone: true,
-  imports: [PallattuCalendarComponent],
+  imports: [CalendarComponent],
   template: '<pallattu-calendar-view [options]="{ view: \'month\', events: [] }" />',
 })
 export class ScheduleComponent {}
@@ -2431,11 +2431,11 @@ export class ScheduleComponent {}
 ```svelte
 <!-- Svelte 4 / 5 action (@pallattu/svelte/ui) -->
 <script lang="ts">
-  import { pallattuKanban } from '@pallattu/svelte/ui';
+  import { kanban } from '@pallattu/svelte/ui';
 </script>
 
 <div
-  use:pallattuKanban={{
+  use:kanban={{
     columns: [{ id: 'todo', title: 'To Do' }, { id: 'done', title: 'Done' }],
     cards: [{ id: '1', columnId: 'todo', title: 'Verify tokens' }],
   }}
@@ -2449,9 +2449,9 @@ export class ScheduleComponent {}
 Embed the standalone visual diagram studio with zero Deck or Studio CSS, keyboard/drag/click palette insertion, live property editing, bidirectional DSL synchronization, undo/redo, and SVG export:
 
 ```ts
-import { PallattuFlowEditor } from '@pallattu/flow/editor';
+import { FlowEditor } from '@pallattu/flow/editor';
 
-const editor = new PallattuFlowEditor(document.getElementById('flow-editor')!, {
+const editor = new FlowEditor(document.getElementById('flow-editor')!, {
   theme: 'light',
   direction: 'LR',
   initialDsl: `flow LR
@@ -2521,8 +2521,8 @@ export default async function ReportsPage() {
 'use client';
 
 import { useEffect, useRef } from 'react';
-import { PallattuTableView } from '@pallattu/react/table';
-import { PallattuFlowEditor } from '@pallattu/flow/editor';
+import { Table } from '@pallattu/react/table';
+import { FlowEditor } from '@pallattu/flow/editor';
 
 export function ReportWorkspace({ initialRows }: { initialRows: Record<string, unknown>[] }) {
   const editorHostRef = useRef<HTMLDivElement | null>(null);
@@ -2533,7 +2533,7 @@ export function ReportWorkspace({ initialRows }: { initialRows: Record<string, u
     const abortController = new AbortController();
 
     // 3. Initialize imperative browser controllers inside useEffect
-    const editor = new PallattuFlowEditor(host, {
+    const editor = new FlowEditor(host, {
       initialDsl: 'flow LR\ningest(Ingest) --> warehouse[(Warehouse)]',
       showPalette: true,
       showInspector: true,
@@ -2550,7 +2550,7 @@ export function ReportWorkspace({ initialRows }: { initialRows: Record<string, u
   return (
     <section style={{ display: 'grid', gap: 16 }}>
       {/* @pallattu/react/* wrappers render a host <div> on the server and destroy() on unmount */}
-      <PallattuTableView rows={initialRows} rowKey="id" searchable style={{ height: 280 }} />
+      <Table rows={initialRows} rowKey="id" searchable style={{ height: 280 }} />
       <div ref={editorHostRef} style={{ minHeight: 540 }} />
     </section>
   );
@@ -2569,8 +2569,8 @@ In Nuxt 3, server rendering runs in `useAsyncData()` and pure HTML/token helpers
 import { onBeforeUnmount, onDeactivated, onMounted, ref } from 'vue';
 import { createThemeCss } from '@pallattu/ui/tokens';
 import { renderStatStripHtml } from '@pallattu/ui/primitives';
-import { PallattuTableView } from '@pallattu/vue/table';
-import type { PallattuFlowEditor } from '@pallattu/flow/editor';
+import { Table } from '@pallattu/vue/table';
+import type { FlowEditor } from '@pallattu/flow/editor';
 
 // 1. Server rendering runs here: fetch rows + emit static theme CSS and SSR HTML
 const { data: rows } = await useAsyncData('ops-rows', async () => [
@@ -2588,7 +2588,7 @@ useHead({ style: [{ innerHTML: themeCss }] });
 
 // 2. Client-only boundary: mount imperative controllers after hydration
 const editorHost = ref<HTMLElement | null>(null);
-let editorInstance: PallattuFlowEditor | null = null;
+let editorInstance: FlowEditor | null = null;
 let abortController: AbortController | null = null;
 
 function teardownEditor() {
@@ -2601,7 +2601,7 @@ function teardownEditor() {
 onMounted(async () => {
   if (!import.meta.client || !editorHost.value) return;
   abortController = new AbortController();
-  const { PallattuFlowEditor: EditorCtor } = await import('@pallattu/flow/editor');
+  const { FlowEditor: EditorCtor } = await import('@pallattu/flow/editor');
   if (abortController.signal.aborted || !editorHost.value) return;
   editorInstance = new EditorCtor(editorHost.value, {
     initialDsl: 'flow LR\ningest(Ingest) --> warehouse[(Warehouse)]',
@@ -2619,7 +2619,7 @@ onDeactivated(teardownEditor);
   <main style="display: grid; gap: 16px; padding: 20px">
     <div v-html="summaryHtml" />
     <ClientOnly>
-      <PallattuTableView
+      <Table
         :options="{ rows: rows ?? [], rowKey: 'id', searchable: true }"
         style="height: 280px"
       />
@@ -2671,8 +2671,8 @@ const staticDiagramSvg = renderFlowBlockToSvg('flow LR\napi(API Gateway) --> db[
     </main>
 
     <script>
-      import { PallattuTable } from '@pallattu/table';
-      import { PallattuFlowEditor } from '@pallattu/flow/editor';
+      import { Table } from '@pallattu/table';
+      import { FlowEditor } from '@pallattu/flow/editor';
 
       const activeCleanups: Array<() => void> = [];
 
@@ -2689,7 +2689,7 @@ const staticDiagramSvg = renderFlowBlockToSvg('flow LR\napi(API Gateway) --> db[
 
         const tableHost = document.getElementById('astro-table-host');
         if (tableHost) {
-          const table = new PallattuTable(tableHost, {
+          const table = new Table(tableHost, {
             rows: [
               { id: 'S-1', service: 'API Gateway', latencyMs: 14 },
               { id: 'S-2', service: 'Orders DB', latencyMs: 42 },
@@ -2702,7 +2702,7 @@ const staticDiagramSvg = renderFlowBlockToSvg('flow LR\napi(API Gateway) --> db[
 
         const flowHost = document.getElementById('astro-flow-host');
         if (flowHost) {
-          const editor = new PallattuFlowEditor(flowHost, {
+          const editor = new FlowEditor(flowHost, {
             initialDsl: 'flow LR\napi(API Gateway)::gateway --> db[(Orders DB)]::db',
             showPalette: true,
             showInspector: true,
@@ -2722,11 +2722,11 @@ const staticDiagramSvg = renderFlowBlockToSvg('flow LR\napi(API Gateway) --> db[
 
 ### 54. Remote Pivot & Nested Grouping (`@pallattu/table` + `@pallattu/transport`)
 
-Wire an HTTP pivot source from `@pallattu/transport` into `PallattuTable` through host-owned fetch configuration using `createRemotePivotRowSource` and dynamic column generation:
+Wire an HTTP pivot source from `@pallattu/transport` into `Table` through host-owned fetch configuration using `createRemotePivotRowSource` and dynamic column generation:
 
 ```ts
 import {
-  PallattuTable,
+  Table,
   createRemotePivotColumnDefs,
   createRemotePivotRowSource,
 } from '@pallattu/table';
@@ -2739,7 +2739,7 @@ const transport = createHttpRemotePivotSource({
 });
 
 const baseColumns = [{ key: 'entity', label: 'Entity / Account', width: 220 }];
-let table: PallattuTable;
+let table: Table;
 
 const remoteRowSource = createRemotePivotRowSource({
   transport,
@@ -2753,7 +2753,7 @@ const remoteRowSource = createRemotePivotRowSource({
   },
 });
 
-table = new PallattuTable(document.getElementById('table-host')!, {
+table = new Table(document.getElementById('table-host')!, {
   rows: [],
   rowKey: 'id',
   searchable: true,
@@ -2768,9 +2768,9 @@ table = new PallattuTable(document.getElementById('table-host')!, {
 Link SVG and `<canvas>` charts with `createChartSync({ syncHover: true, syncBrush: true })` so brushing a range on one chart highlights the exact range band on sibling charts while keeping hover crosshairs independent:
 
 ```ts
-import { PallattuChart, createChartSync } from '@pallattu/charts';
+import { Chart, createChartSync } from '@pallattu/charts';
 
-const chart1 = new PallattuChart(document.getElementById('chart-rev')!, {
+const chart1 = new Chart(document.getElementById('chart-rev')!, {
   type: 'line',
   xField: 'month',
   series: [{ key: 'revenue', label: 'Revenue' }],
@@ -2779,7 +2779,7 @@ const chart1 = new PallattuChart(document.getElementById('chart-rev')!, {
   data: monthlyMetrics,
 });
 
-const chart2 = new PallattuChart(document.getElementById('chart-margin')!, {
+const chart2 = new Chart(document.getElementById('chart-margin')!, {
   type: 'line',
   renderer: 'canvas',
   xField: 'month',
@@ -2807,7 +2807,7 @@ import {
   compareDeckRevisions,
   formatDeckRevisionSummary,
 } from '@pallattu/deck';
-import { PallattuDiff, diffJson } from '@pallattu/diff';
+import { Diff, diffJson } from '@pallattu/diff';
 
 // Revision strings come from the host application's persistence layer
 const comparison = compareDeckRevisions(savedRevision1Json, savedRevision2Json, {
@@ -2822,7 +2822,7 @@ console.log('Filter changes:', comparison.filters);
 console.log(formatDeckRevisionSummary(comparison));
 
 if (comparison.hasChanges) {
-  new PallattuDiff(document.getElementById('revision-diff-host')!, {
+  new Diff(document.getElementById('revision-diff-host')!, {
     diff: comparison.jsonDiff,
     layout: 'side-by-side',
   });
@@ -2836,15 +2836,15 @@ if (comparison.hasChanges) {
 Compose application navigation frames, interactive controls, and feedback primitives standalone with zero third-party runtime dependencies:
 
 ```ts
-import { PallattuAppShell } from '@pallattu/ui/app-shell';
-import { PallattuBreadcrumbs, PallattuPagination } from '@pallattu/ui/navigation';
-import { PallattuPopover, PallattuTooltip } from '@pallattu/ui/popover';
-import { PallattuSwitch, PallattuCodeSnippet, renderSkeletonHtml, renderProgressHtml } from '@pallattu/ui/primitives';
-import { PallattuSegmented, PallattuChipGroup } from '@pallattu/ui/segmented';
-import { PallattuSlider } from '@pallattu/ui/slider';
-import { PallattuFileUpload } from '@pallattu/ui/file-upload';
+import { AppShell } from '@pallattu/ui/app-shell';
+import { Breadcrumbs, Pagination } from '@pallattu/ui/navigation';
+import { Popover, Tooltip } from '@pallattu/ui/popover';
+import { Switch, CodeSnippet, renderSkeletonHtml, renderProgressHtml } from '@pallattu/ui/primitives';
+import { Segmented, ChipGroup } from '@pallattu/ui/segmented';
+import { Slider } from '@pallattu/ui/slider';
+import { FileUpload } from '@pallattu/ui/file-upload';
 
-const shell = new PallattuAppShell(document.getElementById('app-shell')!, {
+const shell = new AppShell(document.getElementById('app-shell')!, {
   brandTitle: 'Fleet Ops',
   activeNavId: 'overview',
   navGroups: [
@@ -2858,7 +2858,7 @@ const shell = new PallattuAppShell(document.getElementById('app-shell')!, {
   onNavSelect: (item) => shell.update({ activeNavId: item.id }),
 });
 
-new PallattuBreadcrumbs('#breadcrumbs-host', {
+new Breadcrumbs('#breadcrumbs-host', {
   maxItems: 3,
   items: [
     { id: 'org', label: 'Fleet Ops', href: '/ops' },
@@ -2867,7 +2867,7 @@ new PallattuBreadcrumbs('#breadcrumbs-host', {
   ],
 });
 
-new PallattuSegmented('#segmented-host', {
+new Segmented('#segmented-host', {
   value: 'day',
   options: [
     { id: 'hour', label: 'Hourly' },
@@ -2875,13 +2875,13 @@ new PallattuSegmented('#segmented-host', {
   ],
 });
 
-new PallattuChipGroup('#chips-host', {
+new ChipGroup('#chips-host', {
   selectable: true,
   showClearAll: true,
   items: [{ id: 'online', label: 'Online', selected: true, removable: true, tone: 'success' }],
 });
 
-new PallattuSlider('#slider-host', {
+new Slider('#slider-host', {
   label: 'Target Latency',
   mode: 'range',
   min: 0,
@@ -2890,28 +2890,28 @@ new PallattuSlider('#slider-host', {
   unit: ' ms',
 });
 
-new PallattuPagination('#pagination-host', {
+new Pagination('#pagination-host', {
   page: 1,
   totalItems: 248,
   pageSize: 25,
   pageSizeOptions: [10, 25, 50],
 });
 
-new PallattuPopover('#popover-host', {
+new Popover('#popover-host', {
   triggerLabel: 'Threshold Policy',
   title: 'SLA Window',
   body: 'Alert when p95 latency stays above 260 ms for 3 intervals.',
 });
 
-new PallattuTooltip('#tooltip-host', {
+new Tooltip('#tooltip-host', {
   triggerLabel: 'Help',
   toggletip: true,
   content: 'Keyboard-accessible hint disclosure.',
 });
 
-new PallattuSwitch('#switch-host', { label: 'Enable webhook alerts', checked: true });
-new PallattuCodeSnippet('#snippet-host', { code: 'npx vitest run packages/ui/tests/' });
-new PallattuFileUpload('#upload-host', { accept: ['.csv', '.json'], maxFileSize: 5 * 1024 * 1024 });
+new Switch('#switch-host', { label: 'Enable webhook alerts', checked: true });
+new CodeSnippet('#snippet-host', { code: 'npx vitest run packages/ui/tests/' });
+new FileUpload('#upload-host', { accept: ['.csv', '.json'], maxFileSize: 5 * 1024 * 1024 });
 
 const loadingHtml = renderSkeletonHtml({ variant: 'card' }) + renderProgressHtml({ value: 64, showValue: true });
 void loadingHtml;
@@ -2924,16 +2924,16 @@ void loadingHtml;
 Compose dismissible announcement banners, scroll-snap carousels, single-tab-stop toolbars, context menus, half-star ratings, SMS OTP forms, WCAG contrast color pickers, and searchable dual-list transfers standalone with zero dependencies:
 
 ```ts
-import { PallattuCarousel } from '@pallattu/ui/carousel';
-import { PallattuColorPicker } from '@pallattu/ui/color-picker';
-import { PallattuContextMenu } from '@pallattu/ui/context-menu';
-import { PallattuOtpInput } from '@pallattu/ui/otp';
-import { PallattuBanner, renderDividerHtml, renderKbdHtml } from '@pallattu/ui/primitives';
-import { PallattuRating } from '@pallattu/ui/rating';
-import { PallattuToolbar } from '@pallattu/ui/toolbar';
-import { PallattuTransfer } from '@pallattu/ui/transfer';
+import { Carousel } from '@pallattu/ui/carousel';
+import { ColorPicker } from '@pallattu/ui/color-picker';
+import { ContextMenu } from '@pallattu/ui/context-menu';
+import { OtpInput } from '@pallattu/ui/otp';
+import { Banner, renderDividerHtml, renderKbdHtml } from '@pallattu/ui/primitives';
+import { Rating } from '@pallattu/ui/rating';
+import { Toolbar } from '@pallattu/ui/toolbar';
+import { Transfer } from '@pallattu/ui/transfer';
 
-new PallattuBanner('#banner-host', {
+new Banner('#banner-host', {
   title: 'Firmware Update',
   message: 'Scheduled rollout starts Saturday at 02:00 UTC.',
   tone: 'info',
@@ -2943,7 +2943,7 @@ new PallattuBanner('#banner-host', {
 const kbdAndDividerHtml = renderKbdHtml({ keys: ['Cmd', 'K'] }) + renderDividerHtml({ label: 'OR' });
 void kbdAndDividerHtml;
 
-new PallattuCarousel('#carousel-host', {
+new Carousel('#carousel-host', {
   ariaLabel: 'Featured devices',
   slides: [
     { id: 'cam', title: 'Thermal Camera #104', body: 'Calibrated for field deployment.' },
@@ -2952,7 +2952,7 @@ new PallattuCarousel('#carousel-host', {
   ],
 });
 
-new PallattuToolbar('#toolbar-host', {
+new Toolbar('#toolbar-host', {
   ariaLabel: 'Editor formatting',
   groups: [
     { id: 'style', ariaLabel: 'Style', items: [{ id: 'pin', label: 'Pin', kind: 'toggle', pressed: true }] },
@@ -2960,7 +2960,7 @@ new PallattuToolbar('#toolbar-host', {
   ],
 });
 
-new PallattuContextMenu('#context-host', {
+new ContextMenu('#context-host', {
   targetTitle: 'Q4 Telemetry Snapshot.csv',
   items: [
     { id: 'inspect', label: 'Inspect Schema' },
@@ -2968,10 +2968,10 @@ new PallattuContextMenu('#context-host', {
   ],
 });
 
-new PallattuRating('#rating-host', { label: 'Reliability', value: 4.5, max: 5, step: 0.5 });
-new PallattuOtpInput('#otp-host', { label: 'SMS Code', length: 6, submitLabel: 'Verify' });
-new PallattuColorPicker('#color-host', { label: 'Accent Color', value: '#1d4ed8', showContrast: true });
-new PallattuTransfer('#transfer-host', {
+new Rating('#rating-host', { label: 'Reliability', value: 4.5, max: 5, step: 0.5 });
+new OtpInput('#otp-host', { label: 'SMS Code', length: 6, submitLabel: 'Verify' });
+new ColorPicker('#color-host', { label: 'Accent Color', value: '#1d4ed8', showContrast: true });
+new Transfer('#transfer-host', {
   items: [
     { id: 'rev', label: 'Net Revenue' },
     { id: 'units', label: 'Units Sold' },

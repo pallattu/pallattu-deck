@@ -6,16 +6,16 @@ Install `@pallattu/vue` alongside whichever standalone Pallattu product you use.
 
 ## Subpath Entry Points
 
-- `@pallattu/vue/table`: `PallattuTableView`
-- `@pallattu/vue/charts`: `PallattuChartView`
-- `@pallattu/vue/ingest`: `PallattuIngestView`
-- `@pallattu/vue/schedule`: `PallattuScheduleView`
-- `@pallattu/vue/flow`: `PallattuFlowView`
-- `@pallattu/vue/query`: `PallattuQueryView`
-- `@pallattu/vue/diff`: `PallattuDiffView`
-- `@pallattu/vue/forms`: `PallattuFormView`
-- `@pallattu/vue/ui`: `PallattuTabsView`, `PallattuAccordionView`, `PallattuStepperView`, `PallattuDialogView`, `PallattuMenuView`, `PallattuToastView`, `PallattuKanbanView`, `PallattuCalendarView`, `PallattuTimelineView`, `PallattuCommandView`, `PallattuSplitPaneView`, `PallattuDatePickerView`, `PallattuComboboxView`, `PallattuTreeView`
-- `@pallattu/vue/deck`: `PallattuDeckView`
+- `@pallattu/vue/table`: `Table`
+- `@pallattu/vue/charts`: `Chart`
+- `@pallattu/vue/ingest`: `Ingest`
+- `@pallattu/vue/schedule`: `Schedule`
+- `@pallattu/vue/flow`: `Flow`
+- `@pallattu/vue/query`: `Query`
+- `@pallattu/vue/diff`: `Diff`
+- `@pallattu/vue/forms`: `Form`
+- `@pallattu/vue/ui`: `Tabs`, `Accordion`, `Stepper`, `Dialog`, `Menu`, `Toast`, `Kanban`, `Calendar`, `Timeline`, `Command`, `SplitPane`, `DatePicker`, `Combobox`, `Tree`
+- `@pallattu/vue/deck`: `Deck`
 
 ## Table Only
 
@@ -25,11 +25,11 @@ npm install @pallattu/table @pallattu/vue
 
 ```vue
 <script setup lang="ts">
-import { PallattuTableView } from '@pallattu/vue/table';
+import { Table } from '@pallattu/vue/table';
 </script>
 
 <template>
-  <PallattuTableView
+  <Table
     :options="{
       rows: [{ id: '1', name: 'Widget A', price: 24 }],
       searchable: true,
@@ -47,11 +47,11 @@ npm install @pallattu/charts @pallattu/vue
 
 ```vue
 <script setup lang="ts">
-import { PallattuChartView } from '@pallattu/vue/charts';
+import { Chart } from '@pallattu/vue/charts';
 </script>
 
 <template>
-  <PallattuChartView
+  <Chart
     :options="{
       type: 'bar',
       xField: 'quarter',
@@ -70,11 +70,11 @@ npm install @pallattu/ingest @pallattu/vue
 
 ```vue
 <script setup lang="ts">
-import { PallattuIngestView } from '@pallattu/vue/ingest';
+import { Ingest } from '@pallattu/vue/ingest';
 </script>
 
 <template>
-  <PallattuIngestView
+  <Ingest
     :options="{
       schema: { fields: [{ key: 'orderId', type: 'string', required: true }] },
       batchSize: 200,
@@ -92,15 +92,15 @@ npm install @pallattu/deck @pallattu/vue
 ```vue
 <script setup lang="ts">
 import '@pallattu/deck/style.css';
-import { PallattuDeckView } from '@pallattu/vue/deck';
+import { Deck } from '@pallattu/vue/deck';
 </script>
 
 <template>
-  <PallattuDeckView mode="view" theme="light" />
+  <Deck mode="view" theme="light" />
 </template>
 ```
 
-Use a template `ref` and call `viewRef.value?.getInstance()` to invoke imperative methods on `PallattuTable`, `PallattuChart`, `PallattuIngest`, or `PallattuDeck`.
+Use a template `ref` and call `viewRef.value?.getInstance()` to invoke imperative methods on `Table`, `Chart`, `Ingest`, or `Deck`.
 
 ## UI Kit (`@pallattu/ui`)
 
@@ -110,11 +110,11 @@ npm install @pallattu/ui @pallattu/vue
 
 ```vue
 <script setup lang="ts">
-import { PallattuTabsView, PallattuCalendarView } from '@pallattu/vue/ui';
+import { Tabs, Calendar } from '@pallattu/vue/ui';
 </script>
 
 <template>
-  <PallattuTabsView :options="{ items: [{ id: 'a', label: 'Overview', content: 'Ready' }] }" />
-  <PallattuCalendarView :options="{ view: 'month', focusDate: '2026-05-06', events: [] }" />
+  <Tabs :options="{ items: [{ id: 'a', label: 'Overview', content: 'Ready' }] }" />
+  <Calendar :options="{ view: 'month', focusDate: '2026-05-06', events: [] }" />
 </template>
 ```

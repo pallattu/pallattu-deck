@@ -46,12 +46,12 @@ export interface UiDatePickerState {
   activePresetId: string | null;
 }
 
-export interface PallattuDatePickerOptions extends UiDatePickerSpec {
+export interface DatePickerOptions extends UiDatePickerSpec {
   onChange?: (detail: UiDateChangeEvent) => void;
   onOpenChange?: (open: boolean) => void;
 }
 
-export interface PallattuDatePickerElementAttributes {
+export interface DatePickerElementAttributes {
   theme?: UiTheme;
   dir?: UiDirection;
   mode?: UiDatePickerMode;
@@ -351,9 +351,9 @@ export function renderDatePickerHtml(
  * Interactive controller for @pallattu/ui/date-picker supporting single/range modes,
  * relative UTC presets, keyboard grid navigation, and outside click closing.
  */
-export class PallattuDatePicker {
+export class DatePicker {
   private container: HTMLElement;
-  private options: PallattuDatePickerOptions;
+  private options: DatePickerOptions;
   private state: UiDatePickerState;
   private awaitingRangeEnd = false;
   private announcement = '';
@@ -375,9 +375,9 @@ export class PallattuDatePicker {
     }
   };
 
-  constructor(target: HTMLElement | string, options: PallattuDatePickerOptions) {
+  constructor(target: HTMLElement | string, options: DatePickerOptions) {
     const el = typeof target === 'string' ? document.querySelector<HTMLElement>(target) : target;
-    if (!el) throw new Error('PallattuDatePicker target element not found.');
+    if (!el) throw new Error('DatePicker target element not found.');
     this.container = el;
     this.options = { ...options };
     this.state = createInitialState(this.options);
@@ -596,7 +596,7 @@ export class PallattuDatePicker {
     return { ...this.state, range: { ...this.state.range } };
   }
 
-  public update(next: Partial<PallattuDatePickerOptions>): void {
+  public update(next: Partial<DatePickerOptions>): void {
     this.options = { ...this.options, ...next };
     const nextState = createInitialState({
       ...this.options,
@@ -624,20 +624,20 @@ const SsrSafeHTMLElement: typeof HTMLElement =
 /**
  * Custom Element wrapper `<pallattu-date-picker>` supporting single/range attributes and reconnect safety.
  */
-export class PallattuDatePickerElement extends SsrSafeHTMLElement {
+export class DatePickerElement extends SsrSafeHTMLElement {
   static get observedAttributes(): string[] {
     return ['theme', 'dir', 'mode', 'value', 'config'];
   }
 
-  private _options: PallattuDatePickerOptions = {};
-  private _controller: PallattuDatePicker | null = null;
+  private _options: DatePickerOptions = {};
+  private _controller: DatePicker | null = null;
   private _preservedState: UiDatePickerState | null = null;
 
-  public get options(): PallattuDatePickerOptions {
+  public get options(): DatePickerOptions {
     return this._options;
   }
 
-  public set options(value: PallattuDatePickerOptions) {
+  public set options(value: DatePickerOptions) {
     this._options = value;
     this._preservedState = null;
     if (this.isConnected) {
@@ -669,7 +669,7 @@ export class PallattuDatePickerElement extends SsrSafeHTMLElement {
     }
   }
 
-  private readSpecFromAttributes(): PallattuDatePickerOptions {
+  private readSpecFromAttributes(): DatePickerOptions {
     const rawConfig = this.getAttribute('config');
     let parsed: UiDatePickerSpec = {};
     if (rawConfig) {
@@ -707,7 +707,7 @@ export class PallattuDatePickerElement extends SsrSafeHTMLElement {
     }
     const spec = this.readSpecFromAttributes();
     this._preservedState = null;
-    this._controller = new PallattuDatePicker(this, {
+    this._controller = new DatePicker(this, {
       ...spec,
       onChange: (detail) => {
         spec.onChange?.(detail);
@@ -720,12 +720,23 @@ export class PallattuDatePickerElement extends SsrSafeHTMLElement {
 /**
  * Registers `<pallattu-date-picker>` once in browsers; safe no-op during SSR.
  */
-export function registerPallattuDatePickerElement(tagName = 'pallattu-date-picker'): boolean {
+export function registerDatePickerElement(tagName = 'pallattu-date-picker'): boolean {
   if (typeof customElements === 'undefined' || typeof HTMLElement === 'undefined') {
     return false;
   }
   if (!customElements.get(tagName)) {
-    customElements.define(tagName, PallattuDatePickerElement);
+    customElements.define(tagName, DatePickerElement);
   }
   return true;
 }
+
+/** @deprecated Use `DatePicker` instead. */
+export { DatePicker as PallattuDatePicker };
+/** @deprecated Use `DatePickerElement` instead. */
+export { DatePickerElement as PallattuDatePickerElement };
+/** @deprecated Use `registerDatePickerElement` instead. */
+export { registerDatePickerElement as registerPallattuDatePickerElement };
+/** @deprecated Use `DatePickerOptions` instead. */
+export type PallattuDatePickerOptions = DatePickerOptions;
+/** @deprecated Use `DatePickerElementAttributes` instead. */
+export type PallattuDatePickerElementAttributes = DatePickerElementAttributes;

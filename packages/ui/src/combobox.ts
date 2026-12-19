@@ -24,13 +24,13 @@ export interface UiComboboxChangeEvent {
   selectedOptions: UiComboboxOptionSpec[];
 }
 
-export interface PallattuComboboxOptions extends UiComboboxSpec {
+export interface ComboboxOptions extends UiComboboxSpec {
   loadOptions?: (query: string, signal: AbortSignal) => Promise<UiComboboxOptionSpec[]>;
   onChange?: (detail: UiComboboxChangeEvent) => void;
   onSearch?: (query: string) => void;
 }
 
-export interface PallattuComboboxElementAttributes {
+export interface ComboboxElementAttributes {
   theme?: UiTheme;
   dir?: UiDirection;
   multiple?: boolean | string;
@@ -290,9 +290,9 @@ export function renderComboboxHtml(
 /**
  * Interactive virtualized Combobox & Multi-Select controller supporting async AbortController fetches.
  */
-export class PallattuCombobox {
+export class Combobox {
   private container: HTMLElement;
-  private options: PallattuComboboxOptions;
+  private options: ComboboxOptions;
   private baseId: string;
   private values: string[];
   private query = '';
@@ -331,9 +331,9 @@ export class PallattuCombobox {
     this.refreshListboxOnly();
   };
 
-  constructor(target: HTMLElement | string, options: PallattuComboboxOptions) {
+  constructor(target: HTMLElement | string, options: ComboboxOptions) {
     const el = typeof target === 'string' ? document.querySelector<HTMLElement>(target) : target;
-    if (!el) throw new Error('PallattuCombobox target element not found.');
+    if (!el) throw new Error('Combobox target element not found.');
     this.container = el;
     this.options = { ...options, options: [...options.options] };
     this.knownOptions = [...options.options];
@@ -654,7 +654,7 @@ export class PallattuCombobox {
     this.emitChange();
   }
 
-  public update(next: Partial<PallattuComboboxOptions>): void {
+  public update(next: Partial<ComboboxOptions>): void {
     this.options = {
       ...this.options,
       ...next,
@@ -688,20 +688,20 @@ const SsrSafeHTMLElement: typeof HTMLElement =
 /**
  * Custom Element wrapper `<pallattu-combobox>` supporting chips, virtualization, and reconnect state.
  */
-export class PallattuComboboxElement extends SsrSafeHTMLElement {
+export class ComboboxElement extends SsrSafeHTMLElement {
   static get observedAttributes(): string[] {
     return ['theme', 'dir', 'multiple', 'config'];
   }
 
-  private _options: PallattuComboboxOptions = { options: [] };
-  private _controller: PallattuCombobox | null = null;
+  private _options: ComboboxOptions = { options: [] };
+  private _controller: Combobox | null = null;
   private _preservedValues: string[] | null = null;
 
-  public get options(): PallattuComboboxOptions {
+  public get options(): ComboboxOptions {
     return this._options;
   }
 
-  public set options(value: PallattuComboboxOptions) {
+  public set options(value: ComboboxOptions) {
     this._options = value;
     this._preservedValues = null;
     if (this.isConnected) {
@@ -733,7 +733,7 @@ export class PallattuComboboxElement extends SsrSafeHTMLElement {
     }
   }
 
-  private readSpecFromAttributes(): PallattuComboboxOptions {
+  private readSpecFromAttributes(): ComboboxOptions {
     const rawConfig = this.getAttribute('config');
     let parsed: UiComboboxSpec = { options: [] };
     if (rawConfig) {
@@ -764,7 +764,7 @@ export class PallattuComboboxElement extends SsrSafeHTMLElement {
     }
     const spec = this.readSpecFromAttributes();
     this._preservedValues = null;
-    this._controller = new PallattuCombobox(this, {
+    this._controller = new Combobox(this, {
       ...spec,
       onChange: (detail) => {
         spec.onChange?.(detail);
@@ -777,12 +777,23 @@ export class PallattuComboboxElement extends SsrSafeHTMLElement {
 /**
  * Registers `<pallattu-combobox>` once in browsers; safe no-op during SSR.
  */
-export function registerPallattuComboboxElement(tagName = 'pallattu-combobox'): boolean {
+export function registerComboboxElement(tagName = 'pallattu-combobox'): boolean {
   if (typeof customElements === 'undefined' || typeof HTMLElement === 'undefined') {
     return false;
   }
   if (!customElements.get(tagName)) {
-    customElements.define(tagName, PallattuComboboxElement);
+    customElements.define(tagName, ComboboxElement);
   }
   return true;
 }
+
+/** @deprecated Use `Combobox` instead. */
+export { Combobox as PallattuCombobox };
+/** @deprecated Use `ComboboxElement` instead. */
+export { ComboboxElement as PallattuComboboxElement };
+/** @deprecated Use `registerComboboxElement` instead. */
+export { registerComboboxElement as registerPallattuComboboxElement };
+/** @deprecated Use `ComboboxOptions` instead. */
+export type PallattuComboboxOptions = ComboboxOptions;
+/** @deprecated Use `ComboboxElementAttributes` instead. */
+export type PallattuComboboxElementAttributes = ComboboxElementAttributes;

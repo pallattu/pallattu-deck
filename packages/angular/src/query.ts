@@ -10,7 +10,7 @@ import {
   type OnChanges,
   type OnDestroy,
 } from '@angular/core';
-import { PallattuQuery, type PallattuQueryOptions } from '@pallattu/query';
+import { Query, type QueryOptions } from '@pallattu/query';
 
 /** Standalone Angular component wrapping `@pallattu/query`. */
 @Component({
@@ -19,11 +19,11 @@ import { PallattuQuery, type PallattuQueryOptions } from '@pallattu/query';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: '<div #host style="width:100%"></div>',
 })
-export class PallattuQueryComponent implements AfterViewInit, OnChanges, OnDestroy {
-  @Input() options?: PallattuQueryOptions;
+export class QueryComponent implements AfterViewInit, OnChanges, OnDestroy {
+  @Input() options?: QueryOptions;
   @ViewChild('host', { static: true }) hostRef?: ElementRef<HTMLDivElement>;
 
-  private instance: PallattuQuery | null = null;
+  private instance: Query | null = null;
 
   constructor(@Optional() private readonly ngZone?: NgZone) {}
 
@@ -46,7 +46,7 @@ export class PallattuQueryComponent implements AfterViewInit, OnChanges, OnDestr
     this.instance = null;
   }
 
-  getInstance(): PallattuQuery | null {
+  getInstance(): Query | null {
     return this.instance;
   }
 
@@ -62,10 +62,13 @@ export class PallattuQueryComponent implements AfterViewInit, OnChanges, OnDestr
     const opts = this.options;
     this.runOutside(() => {
       if (!this.instance) {
-        this.instance = new PallattuQuery(host, opts);
+        this.instance = new Query(host, opts);
       } else {
         this.instance.update(opts);
       }
     });
   }
 }
+
+/** @deprecated Use `QueryComponent` instead. */
+export { QueryComponent as PallattuQueryComponent };

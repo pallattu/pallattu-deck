@@ -1,9 +1,9 @@
 import {
-  PallattuChart,
+  Chart,
   createChartTableSyncAdapter,
   type ChartType,
 } from '@pallattu/charts';
-import { PallattuTable, type TableColumn } from '@pallattu/table';
+import { Table, type TableColumn } from '@pallattu/table';
 
 export interface StartHereOptions {
   onNavigateProduct: (product: string) => void;
@@ -61,9 +61,9 @@ const INSTALL_COMMANDS: Record<QuickstartPkg, string> = {
 
 const QUICKSTART_SNIPPETS: Record<QuickstartPkg, Record<QuickstartFw, string>> = {
   table: {
-    html: `import { PallattuTable } from '@pallattu/table';
+    html: `import { Table } from '@pallattu/table';
 
-new PallattuTable(document.getElementById('grid')!, {
+new Table(document.getElementById('grid')!, {
   rows: [
     { club: 'Robotics Club', members: 48, budget: 2400 },
     { club: 'Design Society', members: 34, budget: 1500 },
@@ -72,11 +72,11 @@ new PallattuTable(document.getElementById('grid')!, {
   editable: true,
   pinnedTotals: true,
 });`,
-    react: `import { PallattuTableView } from '@pallattu/react/table';
+    react: `import { Table } from '@pallattu/react/table';
 
 export function ClubsTable() {
   return (
-    <PallattuTableView
+    <Table
       rows={[
         { club: 'Robotics Club', members: 48, budget: 2400 },
         { club: 'Design Society', members: 34, budget: 1500 },
@@ -88,7 +88,7 @@ export function ClubsTable() {
   );
 }`,
     vue: `<script setup lang="ts">
-import { PallattuTableView } from '@pallattu/vue/table';
+import { Table } from '@pallattu/vue/table';
 const rows = [
   { club: 'Robotics Club', members: 48, budget: 2400 },
   { club: 'Design Society', members: 34, budget: 1500 },
@@ -96,15 +96,15 @@ const rows = [
 </script>
 
 <template>
-  <PallattuTableView :rows="rows" searchable editable pinned-totals />
+  <Table :rows="rows" searchable editable pinned-totals />
 </template>`,
     angular: `import { Component } from '@angular/core';
-import { PallattuTableComponent } from '@pallattu/angular/table';
+import { TableComponent } from '@pallattu/angular/table';
 
 @Component({
   selector: 'app-clubs-table',
   standalone: true,
-  imports: [PallattuTableComponent],
+  imports: [TableComponent],
   template: '<pallattu-table-view [rows]="rows" [searchable]="true" [editable]="true" />',
 })
 export class ClubsTableComponent {
@@ -114,14 +114,14 @@ export class ClubsTableComponent {
   ];
 }`,
     svelte: `<script lang="ts">
-  import { pallattuTable } from '@pallattu/svelte/table';
+  import { table } from '@pallattu/svelte/table';
   const rows = [
     { club: 'Robotics Club', members: 48, budget: 2400 },
     { club: 'Design Society', members: 34, budget: 1500 },
   ];
 </script>
 
-<div use:pallattuTable={{ rows, searchable: true, editable: true, pinnedTotals: true }}></div>`,
+<div use:table={{ rows, searchable: true, editable: true, pinnedTotals: true }}></div>`,
   },
   charts: {
     html: `import { createDonutChart } from '@pallattu/charts/pie';
@@ -136,11 +136,11 @@ createDonutChart(document.getElementById('chart')!, {
     { club: 'Coding Guild', budget: 1900 },
   ],
 });`,
-    react: `import { PallattuChartView } from '@pallattu/react/charts';
+    react: `import { Chart } from '@pallattu/react/charts';
 
 export function ClubBudgetChart() {
   return (
-    <PallattuChartView
+    <Chart
       type="bar"
       xField="club"
       yField="budget"
@@ -153,7 +153,7 @@ export function ClubBudgetChart() {
   );
 }`,
     vue: `<script setup lang="ts">
-import { PallattuChartView } from '@pallattu/vue/charts';
+import { Chart } from '@pallattu/vue/charts';
 const data = [
   { club: 'Robotics Club', budget: 2400 },
   { club: 'Design Society', budget: 1500 },
@@ -161,15 +161,15 @@ const data = [
 </script>
 
 <template>
-  <PallattuChartView type="bar" x-field="club" y-field="budget" value-format="currency" :data="data" />
+  <Chart type="bar" x-field="club" y-field="budget" value-format="currency" :data="data" />
 </template>`,
     angular: `import { Component } from '@angular/core';
-import { PallattuChartComponent } from '@pallattu/angular/charts';
+import { ChartComponent } from '@pallattu/angular/charts';
 
 @Component({
   selector: 'app-budget-chart',
   standalone: true,
-  imports: [PallattuChartComponent],
+  imports: [ChartComponent],
   template: '<pallattu-chart-view type="bar" xField="club" yField="budget" [data]="data" />',
 })
 export class BudgetChartComponent {
@@ -179,20 +179,20 @@ export class BudgetChartComponent {
   ];
 }`,
     svelte: `<script lang="ts">
-  import { pallattuChart } from '@pallattu/svelte/charts';
+  import { chart } from '@pallattu/svelte/charts';
   const data = [
     { club: 'Robotics Club', budget: 2400 },
     { club: 'Design Society', budget: 1500 },
   ];
 </script>
 
-<div use:pallattuChart={{ type: 'bar', xField: 'club', yField: 'budget', data }}></div>`,
+<div use:chart={{ type: 'bar', xField: 'club', yField: 'budget', data }}></div>`,
   },
   deck: {
     html: `import '@pallattu/deck/style.css';
-import { PallattuDeck, createDefaultConfig } from '@pallattu/deck';
+import { Deck, createDefaultConfig } from '@pallattu/deck';
 
-new PallattuDeck(document.getElementById('studio')!, {
+new Deck(document.getElementById('studio')!, {
   config: createDefaultConfig({ id: 'campus', title: 'Campus Clubs' }),
   datasets: [{
     id: 'clubs',
@@ -201,14 +201,14 @@ new PallattuDeck(document.getElementById('studio')!, {
   mode: 'edit',
 });`,
     react: `import '@pallattu/deck/style.css';
-import { PallattuDeckView } from '@pallattu/react/deck';
+import { Deck } from '@pallattu/react/deck';
 import { createDefaultConfig } from '@pallattu/deck';
 
 const config = createDefaultConfig({ id: 'campus', title: 'Campus Clubs' });
 
 export function CampusStudio() {
   return (
-    <PallattuDeckView
+    <Deck
       config={config}
       datasets={[{ id: 'clubs', rows: [{ club: 'Robotics Club', members: 48, budget: 2400 }] }]}
       mode="edit"
@@ -217,7 +217,7 @@ export function CampusStudio() {
 }`,
     vue: `<script setup lang="ts">
 import '@pallattu/deck/style.css';
-import { PallattuDeckView } from '@pallattu/vue/deck';
+import { Deck } from '@pallattu/vue/deck';
 import { createDefaultConfig } from '@pallattu/deck';
 
 const config = createDefaultConfig({ id: 'campus', title: 'Campus Clubs' });
@@ -225,16 +225,16 @@ const datasets = [{ id: 'clubs', rows: [{ club: 'Robotics Club', members: 48, bu
 </script>
 
 <template>
-  <PallattuDeckView :config="config" :datasets="datasets" mode="edit" />
+  <Deck :config="config" :datasets="datasets" mode="edit" />
 </template>`,
     angular: `import { Component } from '@angular/core';
-import { PallattuDeckComponent } from '@pallattu/angular/deck';
+import { DeckComponent } from '@pallattu/angular/deck';
 import { createDefaultConfig } from '@pallattu/deck';
 
 @Component({
   selector: 'app-campus-studio',
   standalone: true,
-  imports: [PallattuDeckComponent],
+  imports: [DeckComponent],
   template: '<pallattu-deck-view [config]="config" [datasets]="datasets" mode="edit" />',
 })
 export class CampusStudioComponent {
@@ -244,12 +244,12 @@ export class CampusStudioComponent {
     svelte: `<script lang="ts">
   import '@pallattu/deck/style.css';
   import { createDefaultConfig } from '@pallattu/deck';
-  import { pallattuDeck } from '@pallattu/svelte/deck';
+  import { deck } from '@pallattu/svelte/deck';
 
   const config = createDefaultConfig({ id: 'campus', title: 'Campus Clubs' });
 </script>
 
-<div use:pallattuDeck={{ config, datasets: [{ id: 'clubs', rows: [] }], mode: 'edit' }}></div>`,
+<div use:deck={{ config, datasets: [{ id: 'clubs', rows: [] }], mode: 'edit' }}></div>`,
   },
 };
 
@@ -316,10 +316,10 @@ export function initStartHere(options: StartHereOptions): StartHereController {
   let quickstartPkg: QuickstartPkg = 'table';
   let quickstartFw: QuickstartFw = 'html';
 
-  let activeTable: PallattuTable | null = null;
-  let activeChart: PallattuChart | null = null;
-  let activeDashboardTable: PallattuTable | null = null;
-  let activeDashboardChart: PallattuChart | null = null;
+  let activeTable: Table | null = null;
+  let activeChart: Chart | null = null;
+  let activeDashboardTable: Table | null = null;
+  let activeDashboardChart: Chart | null = null;
 
   function teardownPreview(): void {
     activeTable?.destroy();
@@ -369,9 +369,9 @@ export function initStartHere(options: StartHereOptions): StartHereController {
   function buildTableSnippet(): string {
     const sampleName = datasetId === 'clubs' ? 'Robotics Club' : 'Weather App';
     const keyName = getLabelField();
-    return `import { PallattuTable } from '@pallattu/table';
+    return `import { Table } from '@pallattu/table';
 
-const table = new PallattuTable(document.getElementById('grid')!, {
+const table = new Table(document.getElementById('grid')!, {
   rows: [
     { ${keyName}: '${sampleName}', budget: ${datasetId === 'clubs' ? 2400 : 900}, spent: ${datasetId === 'clubs' ? 1850 : 640} },
     // ...more rows
@@ -394,9 +394,9 @@ const chart = createDonutChart(document.getElementById('chart')!, {
   data: rows,
 });`;
     }
-    return `import { PallattuChart } from '@pallattu/charts';
+    return `import { Chart } from '@pallattu/charts';
 
-const chart = new PallattuChart(document.getElementById('chart')!, {
+const chart = new Chart(document.getElementById('chart')!, {
   type: '${chartType}',
   xField: '${xField}',
   yField: 'budget',${formatLine}
@@ -406,10 +406,10 @@ const chart = new PallattuChart(document.getElementById('chart')!, {
 
   function buildDashboardSnippet(): string {
     const groupField = getGroupField();
-    return `import { PallattuChart, createChartTableSyncAdapter } from '@pallattu/charts';
-import { PallattuTable } from '@pallattu/table';
+    return `import { Chart, createChartTableSyncAdapter } from '@pallattu/charts';
+import { Table } from '@pallattu/table';
 
-const table = new PallattuTable(tableEl, { rows, rowKey: 'id' });
+const table = new Table(tableEl, { rows, rowKey: 'id' });
 const sync = createChartTableSyncAdapter({
   applyTableFilter: (field, value) =>
     table.setColumnFilter(field, value ? { type: 'set', values: [String(value)] } : null),
@@ -417,7 +417,7 @@ const sync = createChartTableSyncAdapter({
   applyChartSelection: (category) => chart.setSelectedCategory(category),
 });
 
-const chart = new PallattuChart(chartEl, {
+const chart = new Chart(chartEl, {
   type: 'bar',
   xField: '${groupField}',
   yField: 'budget',
@@ -590,7 +590,7 @@ const chart = new PallattuChart(chartEl, {
       host.style.height = '240px';
       previewRoot.appendChild(host);
 
-      activeTable = new PallattuTable(host, {
+      activeTable = new Table(host, {
         rows,
         rowKey: 'id',
         columns: buildTableColumns(),
@@ -606,7 +606,7 @@ const chart = new PallattuChart(chartEl, {
       host.style.height = '240px';
       previewRoot.appendChild(host);
 
-      activeChart = new PallattuChart(host, {
+      activeChart = new Chart(host, {
         type: chartType,
         xField: getLabelField(),
         yField: 'budget',
@@ -637,7 +637,7 @@ const chart = new PallattuChart(chartEl, {
         budget,
       }));
 
-      activeDashboardTable = new PallattuTable(tableHost, {
+      activeDashboardTable = new Table(tableHost, {
         rows,
         rowKey: 'id',
         columns: buildTableColumns(),
@@ -664,7 +664,7 @@ const chart = new PallattuChart(chartEl, {
         },
       });
 
-      activeDashboardChart = new PallattuChart(chartHost, {
+      activeDashboardChart = new Chart(chartHost, {
         type: 'bar',
         xField: groupField,
         yField: 'budget',

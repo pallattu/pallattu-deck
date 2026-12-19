@@ -2,13 +2,30 @@ import { createSSRApp, h } from 'vue';
 import { renderToString } from 'vue/server-renderer';
 import { describe, expect, it } from 'vitest';
 import {
+  Chart,
+  Deck,
+  Diff,
+  Flow,
+  Form,
+  Ingest,
+  Query,
+  Schedule,
+  Table,
   PallattuChartView,
   PallattuDeckView,
+  PallattuDiffView,
+  PallattuFlowView,
+  PallattuFormView,
   PallattuIngestView,
+  PallattuQueryView,
   PallattuScheduleView,
   PallattuTableView,
 } from '../src/index.js';
 import {
+  Badge,
+  Switch,
+  Tabs,
+  Toast,
   PallattuAvatarGroupView,
   PallattuAvatarView,
   PallattuBadgeView,
@@ -24,7 +41,9 @@ import {
   PallattuProgressView,
   PallattuSkeletonView,
   PallattuStatStripView,
+  PallattuSwitchView,
   PallattuTabsView,
+  PallattuToastView,
   PallattuTreeView,
 } from '../src/ui.js';
 
@@ -145,5 +164,21 @@ describe('@pallattu/vue SSR rendering', () => {
       const html = await renderToString(createSSRApp({ render: () => vnode }));
       expect(html).toContain(cls);
     }
+  });
+
+  it('exports clean unprefixed Vue components strictly equal to deprecated Pallattu*View aliases', () => {
+    expect(Table).toBe(PallattuTableView);
+    expect(Chart).toBe(PallattuChartView);
+    expect(Deck).toBe(PallattuDeckView);
+    expect(Flow).toBe(PallattuFlowView);
+    expect(Ingest).toBe(PallattuIngestView);
+    expect(Schedule).toBe(PallattuScheduleView);
+    expect(Query).toBe(PallattuQueryView);
+    expect(Diff).toBe(PallattuDiffView);
+    expect(Form).toBe(PallattuFormView);
+    expect(Badge).toBe(PallattuBadgeView);
+    expect(Switch).toBe(PallattuSwitchView);
+    expect(Tabs).toBe(PallattuTabsView);
+    expect(Toast).toBe(PallattuToastView);
   });
 });

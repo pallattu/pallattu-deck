@@ -9,14 +9,14 @@ import {
   type CSSProperties,
   type PropType,
 } from 'vue';
-import { PallattuIngest, type PallattuIngestOptions } from '@pallattu/ingest';
+import { Ingest as IngestController, type IngestOptions } from '@pallattu/ingest';
 
 /** Vue 3 component wrapping standalone `@pallattu/ingest`. */
-export const PallattuIngestView = defineComponent({
-  name: 'PallattuIngestView',
+export const Ingest = defineComponent({
+  name: 'Ingest',
   props: {
     options: {
-      type: Object as PropType<PallattuIngestOptions>,
+      type: Object as PropType<IngestOptions>,
       required: true,
     },
     className: {
@@ -30,11 +30,11 @@ export const PallattuIngestView = defineComponent({
   },
   setup(props, { expose }) {
     const hostRef = ref<HTMLDivElement | null>(null);
-    const instance = shallowRef<PallattuIngest | null>(null);
+    const instance = shallowRef<IngestController | null>(null);
 
     onMounted(() => {
       if (typeof document === 'undefined' || !hostRef.value) return;
-      instance.value = new PallattuIngest(hostRef.value, props.options);
+      instance.value = new IngestController(hostRef.value, props.options);
     });
 
     watch(
@@ -51,7 +51,7 @@ export const PallattuIngestView = defineComponent({
     });
 
     expose({
-      getInstance: (): PallattuIngest | null => instance.value,
+      getInstance: (): IngestController | null => instance.value,
     });
 
     return () =>
@@ -62,3 +62,6 @@ export const PallattuIngestView = defineComponent({
       });
   },
 });
+
+/** @deprecated Use `Ingest` instead. */
+export const PallattuIngestView = Ingest;

@@ -19,7 +19,7 @@ export type {
   UiValidationResult,
 } from './types.js';
 
-export interface PallattuBreadcrumbsOptions extends UiBreadcrumbsSpec {
+export interface BreadcrumbsOptions extends UiBreadcrumbsSpec {
   onNavigate?: (item: UiBreadcrumbItemSpec, index: number) => void;
   onExpand?: () => void;
 }
@@ -29,7 +29,7 @@ export interface UiPaginationChangeEvent {
   pageSize: number;
 }
 
-export interface PallattuPaginationOptions extends UiPaginationSpec {
+export interface PaginationOptions extends UiPaginationSpec {
   onChange?: (event: UiPaginationChangeEvent) => void;
 }
 
@@ -191,12 +191,12 @@ export function renderBreadcrumbsHtml(
   })}><ol class="pui-breadcrumbs-list">${listHtml}</ol></nav>`;
 }
 
-export class PallattuBreadcrumbs {
+export class Breadcrumbs {
   private container: HTMLElement;
-  private options: PallattuBreadcrumbsOptions;
+  private options: BreadcrumbsOptions;
   private expanded = false;
 
-  constructor(container: HTMLElement, options: PallattuBreadcrumbsOptions) {
+  constructor(container: HTMLElement, options: BreadcrumbsOptions) {
     this.container = container;
     this.options = { ...options };
     this.onClickBound = this.onClick.bind(this);
@@ -237,7 +237,7 @@ export class PallattuBreadcrumbs {
     return this.expanded;
   }
 
-  update(nextOptions: Partial<PallattuBreadcrumbsOptions>): void {
+  update(nextOptions: Partial<BreadcrumbsOptions>): void {
     this.options = { ...this.options, ...nextOptions };
     this.render();
   }
@@ -248,18 +248,18 @@ export class PallattuBreadcrumbs {
   }
 }
 
-export class PallattuBreadcrumbsElement extends (typeof HTMLElement !== 'undefined' ? HTMLElement : class {} as typeof HTMLElement) {
+export class BreadcrumbsElement extends (typeof HTMLElement !== 'undefined' ? HTMLElement : class {} as typeof HTMLElement) {
   static get observedAttributes(): string[] {
     return ['max-items', 'theme', 'dir', 'config'];
   }
-  private _ctrl: PallattuBreadcrumbs | null = null;
-  private _opts: PallattuBreadcrumbsOptions | null = null;
-  set options(next: PallattuBreadcrumbsOptions) {
+  private _ctrl: Breadcrumbs | null = null;
+  private _opts: BreadcrumbsOptions | null = null;
+  set options(next: BreadcrumbsOptions) {
     this._opts = next;
     if (this._ctrl) this._ctrl.update(next);
     else if (this.isConnected) this.mount();
   }
-  get options(): PallattuBreadcrumbsOptions | null {
+  get options(): BreadcrumbsOptions | null {
     return this._opts;
   }
   connectedCallback(): void {
@@ -276,20 +276,20 @@ export class PallattuBreadcrumbsElement extends (typeof HTMLElement !== 'undefin
     const rawCfg = this.getAttribute('config');
     const cfg = rawCfg ? parseUiSpec<Partial<UiBreadcrumbsSpec>>(rawCfg) : null;
     const maxAttr = this.getAttribute('max-items');
-    const opts: PallattuBreadcrumbsOptions = {
+    const opts: BreadcrumbsOptions = {
       ...(cfg ?? {}),
       ...(this._opts ?? {}),
       items: this._opts?.items ?? cfg?.items ?? [],
       ...(maxAttr && Number.isInteger(Number(maxAttr)) ? { maxItems: Number(maxAttr) } : {}),
     };
     if (this._ctrl) this._ctrl.update(opts);
-    else this._ctrl = new PallattuBreadcrumbs(this, opts);
+    else this._ctrl = new Breadcrumbs(this, opts);
   }
 }
 
-export function registerPallattuBreadcrumbsElement(tagName = 'pallattu-breadcrumbs'): void {
+export function registerBreadcrumbsElement(tagName = 'pallattu-breadcrumbs'): void {
   if (typeof customElements === 'undefined' || customElements.get(tagName)) return;
-  customElements.define(tagName, PallattuBreadcrumbsElement);
+  customElements.define(tagName, BreadcrumbsElement);
 }
 
 /**
@@ -359,11 +359,11 @@ export function renderPaginationHtml(spec: UiPaginationSpec): string {
   );
 }
 
-export class PallattuPagination {
+export class Pagination {
   private container: HTMLElement;
-  private options: PallattuPaginationOptions;
+  private options: PaginationOptions;
 
-  constructor(container: HTMLElement, options: PallattuPaginationOptions) {
+  constructor(container: HTMLElement, options: PaginationOptions) {
     this.container = container;
     this.options = { ...options };
     this.onClickBound = this.onClick.bind(this);
@@ -421,7 +421,7 @@ export class PallattuPagination {
     this.options.onChange?.({ page: 1, pageSize: nextSize });
   }
 
-  update(nextOptions: Partial<PallattuPaginationOptions>): void {
+  update(nextOptions: Partial<PaginationOptions>): void {
     this.options = { ...this.options, ...nextOptions };
     this.render();
   }
@@ -433,18 +433,18 @@ export class PallattuPagination {
   }
 }
 
-export class PallattuPaginationElement extends (typeof HTMLElement !== 'undefined' ? HTMLElement : class {} as typeof HTMLElement) {
+export class PaginationElement extends (typeof HTMLElement !== 'undefined' ? HTMLElement : class {} as typeof HTMLElement) {
   static get observedAttributes(): string[] {
     return ['page', 'total-pages', 'page-size', 'theme', 'dir', 'config'];
   }
-  private _ctrl: PallattuPagination | null = null;
-  private _opts: PallattuPaginationOptions | null = null;
-  set options(next: PallattuPaginationOptions) {
+  private _ctrl: Pagination | null = null;
+  private _opts: PaginationOptions | null = null;
+  set options(next: PaginationOptions) {
     this._opts = next;
     if (this._ctrl) this._ctrl.update(next);
     else if (this.isConnected) this.mount();
   }
-  get options(): PallattuPaginationOptions | null {
+  get options(): PaginationOptions | null {
     return this._opts;
   }
   connectedCallback(): void {
@@ -466,7 +466,7 @@ export class PallattuPaginationElement extends (typeof HTMLElement !== 'undefine
     const p = this.getAttribute('page');
     const tp = this.getAttribute('total-pages');
     const ps = this.getAttribute('page-size');
-    const opts: PallattuPaginationOptions = {
+    const opts: PaginationOptions = {
       ...(cfg ?? {}),
       ...(this._opts ?? {}),
       page: p && Number.isInteger(Number(p)) ? Number(p) : (this._opts?.page ?? cfg?.page ?? 1),
@@ -474,11 +474,28 @@ export class PallattuPaginationElement extends (typeof HTMLElement !== 'undefine
       ...(ps && Number.isInteger(Number(ps)) ? { pageSize: Number(ps) } : {}),
     };
     if (this._ctrl) this._ctrl.update(opts);
-    else this._ctrl = new PallattuPagination(this, opts);
+    else this._ctrl = new Pagination(this, opts);
   }
 }
 
-export function registerPallattuPaginationElement(tagName = 'pallattu-pagination'): void {
+export function registerPaginationElement(tagName = 'pallattu-pagination'): void {
   if (typeof customElements === 'undefined' || customElements.get(tagName)) return;
-  customElements.define(tagName, PallattuPaginationElement);
+  customElements.define(tagName, PaginationElement);
 }
+
+/** @deprecated Use `Breadcrumbs` instead. */
+export { Breadcrumbs as PallattuBreadcrumbs };
+/** @deprecated Use `BreadcrumbsElement` instead. */
+export { BreadcrumbsElement as PallattuBreadcrumbsElement };
+/** @deprecated Use `registerBreadcrumbsElement` instead. */
+export { registerBreadcrumbsElement as registerPallattuBreadcrumbsElement };
+/** @deprecated Use `Pagination` instead. */
+export { Pagination as PallattuPagination };
+/** @deprecated Use `PaginationElement` instead. */
+export { PaginationElement as PallattuPaginationElement };
+/** @deprecated Use `registerPaginationElement` instead. */
+export { registerPaginationElement as registerPallattuPaginationElement };
+/** @deprecated Use `BreadcrumbsOptions` instead. */
+export type PallattuBreadcrumbsOptions = BreadcrumbsOptions;
+/** @deprecated Use `PaginationOptions` instead. */
+export type PallattuPaginationOptions = PaginationOptions;

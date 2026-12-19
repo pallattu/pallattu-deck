@@ -153,10 +153,12 @@ test.describe('Docs Portal, Interactive Theme Builder, and Quick Search', () => 
       'dev.pallattu:pallattu-pdf'
     );
 
-    // Quick search finds per-product framework adapter docs directly
+    // Quick search finds per-product framework adapter docs by clean and legacy names
     await page.locator('#btn-quick-search').click();
     await expect(page.locator('#quick-search-modal')).toBeVisible();
     await page.locator('#quick-search-input').fill('PallattuIngestComponent');
+    await expect(page.locator('#quick-search-list .qs-item').first()).toContainText('Ingest in Angular');
+    await page.locator('#quick-search-input').fill('IngestComponent');
     await expect(page.locator('#quick-search-list .qs-item').first()).toContainText('Ingest in Angular');
     await page.locator('#quick-search-input').press('Enter');
     await expect(page.locator('#docs-content-root h2')).toHaveText('Ingest in Angular');
@@ -187,9 +189,9 @@ test.describe('Docs Portal, Interactive Theme Builder, and Quick Search', () => 
 
     // Studio embeds Overview | Demos | API Docs | Accessibility tabs right above the canvas
     await page.locator('#tab-studio [data-component-tab="overview"]').click();
-    await expect(page.locator('#tab-studio .inline-fw-quickstart pre')).toContainText('PallattuDeck');
+    await expect(page.locator('#tab-studio .inline-fw-quickstart pre')).toContainText('new Deck');
     await page.locator('#tab-studio .component-overview-pane [data-fw-target="react"]').click();
-    await expect(page.locator('#tab-studio .inline-fw-quickstart pre')).toContainText('PallattuDeckView');
+    await expect(page.locator('#tab-studio .inline-fw-quickstart pre')).toContainText('<Deck');
     await page.locator('#tab-studio .component-overview-pane [data-fw-target="typescript"]').click();
     await page.locator('#tab-studio [data-component-tab="accessibility"]').click();
     await expect(page.locator('#tab-studio .component-a11y-pane')).toBeVisible();
@@ -330,9 +332,9 @@ test.describe('Docs Portal, Interactive Theme Builder, and Quick Search', () => 
     // Studio code toggle
     await page.locator('[data-code-toggle="deck-mount"]').click();
     await expect(page.locator('#studio-code-panel')).toBeVisible();
-    await expect(page.locator('#studio-code-panel pre')).toContainText('PallattuDeck');
+    await expect(page.locator('#studio-code-panel pre')).toContainText('new Deck');
     await page.locator('#studio-code-panel .card-code-tab', { hasText: 'React' }).click();
-    await expect(page.locator('#studio-code-panel pre')).toContainText('PallattuDeckView');
+    await expect(page.locator('#studio-code-panel pre')).toContainText('<Deck');
 
     // Charts tab: Waterfall card code toggle
     await selectProduct(page, 'charts');
@@ -486,9 +488,9 @@ test.describe('Docs Portal, Interactive Theme Builder, and Quick Search', () => 
     expect(page.url()).toContain('#example/standalone-flow-editor');
     const flowEditorCard = page.locator('#standalone-flow-editor').locator('xpath=ancestor::div[contains(@class, "demo-card")]');
     await flowEditorCard.locator('[data-component-tab="api"]').click();
-    await expect(flowEditorCard.locator('.component-api-pane')).toContainText('PallattuFlowEditor');
+    await expect(flowEditorCard.locator('.component-api-pane')).toContainText('FlowEditor');
     await flowEditorCard.locator('.component-api-pane [data-fw-target="web-component"]').click();
-    await expect(flowEditorCard.locator('.inline-fw-import')).toContainText('registerPallattuFlowEditorElement');
+    await expect(flowEditorCard.locator('.inline-fw-import')).toContainText('registerFlowEditorElement');
     await flowEditorCard.locator('.component-api-pane [data-fw-target="typescript"]').click();
 
     // 10. Query product showcase & <pallattu-query> render cleanly
@@ -748,14 +750,14 @@ test.describe('Docs Portal, Interactive Theme Builder, and Quick Search', () => 
     await carouselCard.locator('.component-overview-pane [data-fw-target="react"]').click();
     await expect(carouselCard.locator('.component-overview-pane [data-fw-target="react"]')).toHaveAttribute('aria-pressed', 'true');
     await expect(page.locator('#install-pill-cmd')).toHaveText('npm i @pallattu/react @pallattu/ui');
-    await expect(carouselCard.locator('.inline-fw-quickstart pre')).toContainText('PallattuCarouselView');
+    await expect(carouselCard.locator('.inline-fw-quickstart pre')).toContainText('<Carousel');
     await expect(carouselCard.locator('.inline-fw-quickstart pre')).toContainText('@pallattu/react/ui');
 
     // Navigating to another component (Star Rating) preserves React automatically
     await page.locator('[data-sidebar-product="ui"] [data-scroll-target="standalone-ui-rating"]').click();
     const ratingCard = page.locator('#standalone-ui-rating').locator('xpath=ancestor::div[contains(@class, "demo-card")]');
     await expect(ratingCard.locator('.component-overview-pane [data-fw-target="react"]')).toHaveAttribute('aria-pressed', 'true');
-    await expect(ratingCard.locator('.inline-fw-quickstart pre')).toContainText('PallattuRatingView');
+    await expect(ratingCard.locator('.inline-fw-quickstart pre')).toContainText('<Rating');
 
     // Switch Star Rating to API Docs and cycle Vue, Angular, Svelte, Web Component
     await ratingCard.locator('[data-component-tab="api"]').click();
@@ -769,7 +771,7 @@ test.describe('Docs Portal, Interactive Theme Builder, and Quick Search', () => 
     await expect(ratingCard.locator('.inline-fw-api-section .docs-table')).toContainText('<pallattu-rating-view>');
 
     await ratingCard.locator('.component-api-pane [data-fw-target="svelte"]').click();
-    await expect(ratingCard.locator('.inline-fw-api-section .docs-table')).toContainText('use:pallattuRating');
+    await expect(ratingCard.locator('.inline-fw-api-section .docs-table')).toContainText('use:rating');
 
     await ratingCard.locator('.component-api-pane [data-fw-target="web-component"]').click();
     await expect(ratingCard.locator('.inline-fw-api-section h4')).toContainText('<pallattu-rating>');
@@ -777,7 +779,7 @@ test.describe('Docs Portal, Interactive Theme Builder, and Quick Search', () => 
     // Reload preserves selected framework (Web Component) from localStorage
     await page.goto(`${DEV_BASE}#example/standalone-ui-carousel`);
     await expect(carouselCard.locator('.component-overview-pane [data-fw-target="web-component"]')).toHaveAttribute('aria-pressed', 'true');
-    await expect(carouselCard.locator('.inline-fw-quickstart pre')).toContainText('registerPallattuCarouselElement');
+    await expect(carouselCard.locator('.inline-fw-quickstart pre')).toContainText('registerCarouselElement');
 
     // Try Interactive Demo button switches to Demos tab, ArrowRight switches to API Docs & Accessibility
     await carouselCard.locator('.inline-try-demo-btn').click();
@@ -807,16 +809,16 @@ test.describe('Docs Portal, Interactive Theme Builder, and Quick Search', () => 
     await page.locator('[data-sidebar-product="ui"] [data-scroll-target="standalone-ui-tooltip"]').click();
     const tooltipCard = page.locator('#standalone-ui-tooltip').locator('xpath=ancestor::div[contains(@class, "demo-card")]');
     await tooltipCard.locator('.component-overview-pane [data-fw-target="react"]').click();
-    await expect(tooltipCard.locator('.inline-fw-quickstart pre')).toContainText('PallattuTooltipView');
+    await expect(tooltipCard.locator('.inline-fw-quickstart pre')).toContainText('<Tooltip');
 
     await page.locator('[data-sidebar-product="ui"] [data-scroll-target="standalone-ui-chips"]').click();
     const chipsCard = page.locator('#standalone-ui-chips').locator('xpath=ancestor::div[contains(@class, "demo-card")]');
-    await expect(chipsCard.locator('.inline-fw-quickstart pre')).toContainText('PallattuChipGroupView');
+    await expect(chipsCard.locator('.inline-fw-quickstart pre')).toContainText('<ChipGroup');
 
     // Display primitives (such as Badge) render real React component tags without dangerouslySetInnerHTML
     await page.locator('[data-sidebar-product="ui"] [data-scroll-target="standalone-ui-badge"]').click();
     const badgeCard = page.locator('#standalone-ui-badge').locator('xpath=ancestor::div[contains(@class, "demo-card")]');
-    await expect(badgeCard.locator('.inline-fw-quickstart pre')).toContainText('<PallattuBadgeView');
+    await expect(badgeCard.locator('.inline-fw-quickstart pre')).toContainText('<Badge');
     await expect(badgeCard.locator('.inline-fw-quickstart pre')).toContainText('@pallattu/react/ui');
     await expect(badgeCard.locator('.inline-fw-quickstart pre')).not.toContainText('dangerouslySetInnerHTML');
 

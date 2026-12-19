@@ -1,12 +1,12 @@
-import { PallattuFlowCore, createFlow } from '../flow-core.js';
+import { FlowCore, createFlow } from '../flow-core.js';
 import { timelineFlowRenderer } from '../render-timeline.js';
 import type { FlowTimelineDiagram } from '../types.js';
-import type { PallattuFlowOptions } from '../ui-types.js';
+import type { FlowOptions } from '../ui-types.js';
 
-export type TimelineFlowOptions = Omit<PallattuFlowOptions, 'nodes' | 'edges' | 'timeline'> & {
+export type TimelineFlowOptions = Omit<FlowOptions, 'nodes' | 'edges' | 'timeline'> & {
   timeline: FlowTimelineDiagram;
-  nodes?: PallattuFlowOptions['nodes'];
-  edges?: PallattuFlowOptions['edges'];
+  nodes?: FlowOptions['nodes'];
+  edges?: FlowOptions['edges'];
 };
 
 export const timelineFlowRenderers = [timelineFlowRenderer] as const;
@@ -15,7 +15,7 @@ export const timelineFlowRenderers = [timelineFlowRenderer] as const;
 export function createTimelineFlow(
   container: HTMLElement,
   options: TimelineFlowOptions
-): PallattuFlowCore {
+): FlowCore {
   return createFlow(
     container,
     {
@@ -42,4 +42,4 @@ export type {
   FlowTimelinePeriod,
   FlowTimelineSection,
 } from '../types.js';
-export { PallattuFlowCore, createFlow } from '../flow-core.js';
+export { FlowCore, PallattuFlowCore, createFlow } from '../flow-core.js';

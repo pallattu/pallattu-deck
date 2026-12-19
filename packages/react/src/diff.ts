@@ -1,23 +1,23 @@
 import { createElement, forwardRef, useEffect, useRef, type CSSProperties } from 'react';
-import { PallattuDiff, type PallattuDiffOptions } from '@pallattu/diff';
+import { Diff as DiffController, type DiffOptions } from '@pallattu/diff';
 import { useInstanceRef } from './ref-utils.js';
 
-export interface PallattuDiffViewProps extends PallattuDiffOptions {
+export interface DiffProps extends DiffOptions {
   className?: string;
   style?: CSSProperties;
 }
 
-export const PallattuDiffView = forwardRef<PallattuDiff | null, PallattuDiffViewProps>(
-  function PallattuDiffView(props, ref) {
+export const Diff = forwardRef<DiffController | null, DiffProps>(
+  function Diff(props, ref) {
     const { className, style, ...options } = props;
     const hostRef = useRef<HTMLDivElement | null>(null);
-    const instanceRef = useRef<PallattuDiff | null>(null);
+    const instanceRef = useRef<DiffController | null>(null);
 
     useEffect(() => {
       const host = hostRef.current;
       if (!host) return;
       if (!instanceRef.current) {
-        instanceRef.current = new PallattuDiff(host, options);
+        instanceRef.current = new DiffController(host, options);
       } else {
         instanceRef.current.update(options);
       }
@@ -39,3 +39,9 @@ export const PallattuDiffView = forwardRef<PallattuDiff | null, PallattuDiffView
     });
   }
 );
+
+/** @deprecated Use `DiffProps` instead. */
+export type PallattuDiffViewProps = DiffProps;
+
+/** @deprecated Use `Diff` instead. */
+export const PallattuDiffView = Diff;

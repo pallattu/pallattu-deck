@@ -1,4 +1,4 @@
-import { PallattuSchedule } from './schedule.js';
+import { Schedule } from './schedule.js';
 import type {
   ScheduleDependency,
   ScheduleResource,
@@ -7,13 +7,13 @@ import type {
   ScheduleZoomLevel,
 } from './types.js';
 import type {
-  PallattuScheduleOptions,
+  ScheduleOptions,
   ScheduleDirection,
   ScheduleTaskChangeEvent,
   ScheduleTheme,
 } from './ui-types.js';
 
-export interface PallattuScheduleElementAttributes {
+export interface ScheduleElementAttributes {
   theme?: ScheduleTheme;
   dir?: ScheduleDirection;
   zoom?: ScheduleZoomLevel;
@@ -37,12 +37,12 @@ const VALID_ZOOMS = new Set<ScheduleZoomLevel>(['hour', 'day', 'week', 'month', 
 const BaseElement: typeof HTMLElement =
   typeof HTMLElement !== 'undefined' ? HTMLElement : (class {} as typeof HTMLElement);
 
-function parseJsonOptions(raw: string): Partial<PallattuScheduleOptions> {
+function parseJsonOptions(raw: string): Partial<ScheduleOptions> {
   const parsed = JSON.parse(raw) as unknown;
   if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
     throw new Error('<pallattu-schedule> options JSON must be an object.');
   }
-  return parsed as Partial<PallattuScheduleOptions>;
+  return parsed as Partial<ScheduleOptions>;
 }
 
 function parseBoolAttr(raw: string | null): boolean | undefined {
@@ -53,7 +53,7 @@ function parseBoolAttr(raw: string | null): boolean | undefined {
   return undefined;
 }
 
-export class PallattuScheduleElement extends BaseElement {
+export class ScheduleElement extends BaseElement {
   static observedAttributes = [
     'theme',
     'dir',
@@ -66,23 +66,23 @@ export class PallattuScheduleElement extends BaseElement {
     'options',
   ];
 
-  private _schedule: PallattuSchedule | null = null;
-  private _options: Partial<PallattuScheduleOptions> | undefined;
+  private _schedule: Schedule | null = null;
+  private _options: Partial<ScheduleOptions> | undefined;
   private _resources: ScheduleResource[] | undefined;
   private _tasks: ScheduleTask[] | undefined;
   private _dependencies: ScheduleDependency[] | undefined;
   private _workingHours: ScheduleWorkingHours | undefined;
   private _snapshot: ScheduleReconnectSnapshot | null = null;
 
-  get schedule(): PallattuSchedule | null {
+  get schedule(): Schedule | null {
     return this._schedule;
   }
 
-  get options(): Partial<PallattuScheduleOptions> | undefined {
+  get options(): Partial<ScheduleOptions> | undefined {
     return this._options;
   }
 
-  set options(value: Partial<PallattuScheduleOptions> | string | undefined) {
+  set options(value: Partial<ScheduleOptions> | string | undefined) {
     this._options = typeof value === 'string' ? parseJsonOptions(value) : value;
     this._snapshot = null;
     if (this._schedule) {
@@ -165,7 +165,7 @@ export class PallattuScheduleElement extends BaseElement {
       resolved.showCriticalPath = this._snapshot.showCriticalPath;
     }
 
-    this._schedule = new PallattuSchedule(this, resolved);
+    this._schedule = new Schedule(this, resolved);
     if (this._snapshot?.selectedTaskId) {
       this._schedule.selectTask(this._snapshot.selectedTaskId);
     }
@@ -206,7 +206,7 @@ export class PallattuScheduleElement extends BaseElement {
     return typeof this.getAttribute === 'function' ? this.getAttribute(name) : null;
   }
 
-  private buildResolvedOptions(): PallattuScheduleOptions {
+  private buildResolvedOptions(): ScheduleOptions {
     const base = this._options ?? {};
     const themeAttr = this.readAttr('theme')?.trim();
     const dirAttr = this.readAttr('dir')?.trim();
@@ -251,15 +251,22 @@ export class PallattuScheduleElement extends BaseElement {
   }
 }
 
-export function registerPallattuScheduleElement(tagName = 'pallattu-schedule'): void {
+export function registerScheduleElement(tagName = 'pallattu-schedule'): void {
   if (typeof customElements === 'undefined') return;
   if (!customElements.get(tagName)) {
-    customElements.define(tagName, PallattuScheduleElement);
+    customElements.define(tagName, ScheduleElement);
   }
 }
 
+
+/** @deprecated Use `ScheduleElement` instead. */
+export { ScheduleElement as PallattuScheduleElement };
+/** @deprecated Use `registerScheduleElement` instead. */
+export { registerScheduleElement as registerPallattuScheduleElement };
+/** @deprecated Use `ScheduleElementAttributes` instead. */
+export type PallattuScheduleElementAttributes = ScheduleElementAttributes;
 declare global {
   interface HTMLElementTagNameMap {
-    'pallattu-schedule': PallattuScheduleElement;
+    'pallattu-schedule': ScheduleElement;
   }
 }

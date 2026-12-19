@@ -10,9 +10,9 @@ import {
   type OnChanges,
   type OnDestroy,
 } from '@angular/core';
-import { PallattuFlow, type PallattuFlowOptions } from '@pallattu/flow';
+import { Flow, type FlowOptions } from '@pallattu/flow';
 
-function normalizeFlowUpdateOptions(options: PallattuFlowOptions): Partial<PallattuFlowOptions> {
+function normalizeFlowUpdateOptions(options: FlowOptions): Partial<FlowOptions> {
   return {
     ...options,
     sequence: options.sequence,
@@ -40,11 +40,11 @@ function normalizeFlowUpdateOptions(options: PallattuFlowOptions): Partial<Palla
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: '<div #host style="width:100%"></div>',
 })
-export class PallattuFlowComponent implements AfterViewInit, OnChanges, OnDestroy {
-  @Input() options?: PallattuFlowOptions;
+export class FlowComponent implements AfterViewInit, OnChanges, OnDestroy {
+  @Input() options?: FlowOptions;
   @ViewChild('host', { static: true }) hostRef?: ElementRef<HTMLDivElement>;
 
-  private instance: PallattuFlow | null = null;
+  private instance: Flow | null = null;
 
   constructor(@Optional() private readonly ngZone?: NgZone) {}
 
@@ -67,7 +67,7 @@ export class PallattuFlowComponent implements AfterViewInit, OnChanges, OnDestro
     this.instance = null;
   }
 
-  getInstance(): PallattuFlow | null {
+  getInstance(): Flow | null {
     return this.instance;
   }
 
@@ -83,10 +83,13 @@ export class PallattuFlowComponent implements AfterViewInit, OnChanges, OnDestro
     const opts = this.options;
     this.runOutside(() => {
       if (!this.instance) {
-        this.instance = new PallattuFlow(host, opts);
+        this.instance = new Flow(host, opts);
       } else {
         this.instance.update(opts);
       }
     });
   }
 }
+
+/** @deprecated Use `FlowComponent` instead. */
+export { FlowComponent as PallattuFlowComponent };

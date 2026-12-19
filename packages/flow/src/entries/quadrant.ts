@@ -1,12 +1,12 @@
-import { PallattuFlowCore, createFlow } from '../flow-core.js';
+import { FlowCore, createFlow } from '../flow-core.js';
 import { quadrantFlowRenderer } from '../render-quadrant.js';
 import type { FlowQuadrantDiagram } from '../types.js';
-import type { PallattuFlowOptions } from '../ui-types.js';
+import type { FlowOptions } from '../ui-types.js';
 
-export type QuadrantFlowOptions = Omit<PallattuFlowOptions, 'nodes' | 'edges' | 'quadrant'> & {
+export type QuadrantFlowOptions = Omit<FlowOptions, 'nodes' | 'edges' | 'quadrant'> & {
   quadrant: FlowQuadrantDiagram;
-  nodes?: PallattuFlowOptions['nodes'];
-  edges?: PallattuFlowOptions['edges'];
+  nodes?: FlowOptions['nodes'];
+  edges?: FlowOptions['edges'];
 };
 
 export const quadrantFlowRenderers = [quadrantFlowRenderer] as const;
@@ -15,7 +15,7 @@ export const quadrantFlowRenderers = [quadrantFlowRenderer] as const;
 export function createQuadrantFlow(
   container: HTMLElement,
   options: QuadrantFlowOptions
-): PallattuFlowCore {
+): FlowCore {
   return createFlow(
     container,
     {
@@ -37,4 +37,4 @@ export {
   type QuadrantPointLayout,
 } from '../quadrant.js';
 export type { FlowQuadrantDiagram, FlowQuadrantPoint } from '../types.js';
-export { PallattuFlowCore, createFlow } from '../flow-core.js';
+export { FlowCore, PallattuFlowCore, createFlow } from '../flow-core.js';

@@ -1,23 +1,23 @@
 import { createElement, forwardRef, useEffect, useRef, type CSSProperties } from 'react';
-import { PallattuTable, type TableOptions } from '@pallattu/table';
+import { Table as TableController, type TableOptions } from '@pallattu/table';
 import { useInstanceRef } from './ref-utils.js';
 
-export interface PallattuTableViewProps extends TableOptions {
+export interface TableProps extends TableOptions {
   className?: string;
   style?: CSSProperties;
 }
 
-export const PallattuTableView = forwardRef<PallattuTable | null, PallattuTableViewProps>(
-  function PallattuTableView(props, ref) {
+export const Table = forwardRef<TableController | null, TableProps>(
+  function Table(props, ref) {
     const { className, style, ...options } = props;
     const hostRef = useRef<HTMLDivElement | null>(null);
-    const instanceRef = useRef<PallattuTable | null>(null);
+    const instanceRef = useRef<TableController | null>(null);
 
     useEffect(() => {
       const host = hostRef.current;
       if (!host) return;
       if (!instanceRef.current) {
-        instanceRef.current = new PallattuTable(host, options);
+        instanceRef.current = new TableController(host, options);
       } else {
         instanceRef.current.update(options);
       }
@@ -39,3 +39,9 @@ export const PallattuTableView = forwardRef<PallattuTable | null, PallattuTableV
     });
   }
 );
+
+/** @deprecated Use `TableProps` instead. */
+export type PallattuTableViewProps = TableProps;
+
+/** @deprecated Use `Table` instead. */
+export const PallattuTableView = Table;

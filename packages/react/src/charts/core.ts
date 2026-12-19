@@ -8,7 +8,7 @@ import {
   type RefAttributes,
 } from 'react';
 import {
-  PallattuChartCore,
+  ChartCore as ChartCoreController,
   type ChartOptions,
   type ChartRenderInterceptor,
   type ChartRendererEntry,
@@ -16,36 +16,36 @@ import {
 } from '@pallattu/charts/core';
 import { useInstanceRef } from '../ref-utils.js';
 
-export interface PallattuChartCoreViewProps extends ChartOptions {
+export interface ChartCoreProps extends ChartOptions {
   className?: string;
   style?: CSSProperties;
   renderers?: readonly ChartRendererEntry[];
   interceptors?: readonly ChartRenderInterceptor[];
 }
 
-export type FixedFamilyChartViewProps = Omit<PallattuChartCoreViewProps, 'type' | 'renderers'>;
+export type FixedFamilyChartViewProps = Omit<ChartCoreProps, 'type' | 'renderers'>;
 
 export type VariantFamilyChartViewProps<TType extends ChartType> = Omit<
-  PallattuChartCoreViewProps,
+  ChartCoreProps,
   'type' | 'renderers'
 > & {
   type?: TType;
 };
 
-/** Modular React wrapper around PallattuChartCore with zero root-bundle renderer imports. */
-export const PallattuChartCoreView = forwardRef<
-  PallattuChartCore | null,
-  PallattuChartCoreViewProps
->(function PallattuChartCoreView(props, ref) {
+/** Modular React wrapper around ChartCore with zero root-bundle renderer imports. */
+export const ChartCore = forwardRef<
+  ChartCoreController | null,
+  ChartCoreProps
+>(function ChartCore(props, ref) {
   const { className, style, renderers, interceptors, ...options } = props;
   const hostRef = useRef<HTMLDivElement | null>(null);
-  const instanceRef = useRef<PallattuChartCore | null>(null);
+  const instanceRef = useRef<ChartCoreController | null>(null);
 
   useEffect(() => {
     const host = hostRef.current;
     if (!host) return;
     if (!instanceRef.current) {
-      instanceRef.current = new PallattuChartCore(host, options, {
+      instanceRef.current = new ChartCoreController(host, options, {
         ...(renderers ? { renderers } : {}),
         ...(interceptors ? { interceptors } : {}),
       });
@@ -70,20 +70,26 @@ export const PallattuChartCoreView = forwardRef<
   });
 });
 
-PallattuChartCoreView.displayName = 'PallattuChartCoreView';
+ChartCore.displayName = 'ChartCore';
 
-/** Shared factory binding a chart family renderer array to PallattuChartCoreView. */
+/** @deprecated Use `ChartCoreProps` instead. */
+export type PallattuChartCoreViewProps = ChartCoreProps;
+
+/** @deprecated Use `ChartCore` instead. */
+export const PallattuChartCoreView = ChartCore;
+
+/** Shared factory binding a chart family renderer array to ChartCore. */
 export function createFamilyChartView<TType extends ChartType = ChartType>(
   defaultType: TType,
   renderers: readonly ChartRendererEntry[],
   displayName: string
 ): ForwardRefExoticComponent<
-  VariantFamilyChartViewProps<TType> & RefAttributes<PallattuChartCore | null>
+  VariantFamilyChartViewProps<TType> & RefAttributes<ChartCoreController | null>
 > {
-  const View = forwardRef<PallattuChartCore | null, VariantFamilyChartViewProps<TType>>(
+  const View = forwardRef<ChartCoreController | null, VariantFamilyChartViewProps<TType>>(
     function FamilyChartView(props, ref) {
       const { type, ...rest } = props;
-      return createElement(PallattuChartCoreView, {
+      return createElement(ChartCore, {
         ...rest,
         ref,
         type: type ?? defaultType,

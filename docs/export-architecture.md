@@ -18,7 +18,7 @@ Consumers install one zero-dependency package (`@pallattu/export`, `"dependencie
 - **Layer 1: Isomorphic Browser & Node Subpaths (`@pallattu/export`):** Zero third-party dependencies, zero external binaries, and zero imports from sibling `@pallattu/*` packages:
   - `@pallattu/export/pptx`: Instant OpenXML `.pptx` writer (`exportPptx`, `downloadPptx`) and `.pptx` corporate template filling (`inspectPptxTemplate`, `fillPptxTemplate`).
   - `@pallattu/export/pdf`: Instant ISO 32000 `.pdf` writer and print-ready HTML composer only.
-  - `@pallattu/export`: Full client/isomorphic SDK (`ExportDocument` schema/validation, `renderExportTemplate()`, PPTX + PDF writers, structural `@pallattu/deck` adapter, `PallattuExport` UI, and `<pallattu-export>` Web Component).
+  - `@pallattu/export`: Full client/isomorphic SDK (`ExportDocument` schema/validation, `renderExportTemplate()`, PPTX + PDF writers, structural `@pallattu/deck` adapter, `Export` UI, and `<pallattu-export>` Web Component).
   - `@pallattu/export/schema.json`: Draft 2020-12 JSON Schema for validating payloads across TypeScript and backend services.
 - **Layer 2: Optional Pallattu Deck Adapter & Backend Companion:** Maps a `@pallattu/deck` configuration and live widget outputs (chart PNGs or SVGs from `exportPngDataUrl()` / `exportSvg()`, table rows, KPI summaries, active filters) into an `ExportDocument`, or pairs with `pallattu-export-java` for JVM backends. `@pallattu/export` itself has no knowledge of `@pallattu/deck`.
 

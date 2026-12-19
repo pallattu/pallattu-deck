@@ -85,7 +85,7 @@ export const defaultExportMessages: ExportMessages = {
   errorMissingDocument: 'No ExportDocument is available to export.',
 };
 
-export interface PallattuExportOptions {
+export interface ExportOptions {
   document?: ExportDocument;
   getDocument?: () => ExportDocument;
   defaultFormat?: ExportFormatChoice;
@@ -112,7 +112,7 @@ export interface PallattuExportOptions {
   onPrintPreview?: (html: string, document: ExportDocument) => void;
 }
 
-export interface PallattuExportState {
+export interface ExportState {
   format: ExportFormatChoice;
   mode: ExportDeliveryMode;
   slideAspect: ExportSlideAspect;
@@ -124,3 +124,8 @@ export interface PallattuExportState {
   statusMessage: string;
   errorMessage: string | null;
 }
+
+/** @deprecated Use `ExportOptions` instead. */
+export type PallattuExportOptions = ExportOptions;
+/** @deprecated Use `ExportState` instead. */
+export type PallattuExportState = ExportState;

@@ -10,7 +10,7 @@ npm install @pallattu/export
 
 Subpath entry points are available so consumers can import only the format surface they need:
 
-- `@pallattu/export`: Full SDK (`ExportDocument` creation, validation, serialization, `renderExportTemplate`, PPTX + PDF generation, `.pptx` corporate template filling, `@pallattu/deck` snapshot adapter, `PallattuExport` UI, and `<pallattu-export>`).
+- `@pallattu/export`: Full SDK (`ExportDocument` creation, validation, serialization, `renderExportTemplate`, PPTX + PDF generation, `.pptx` corporate template filling, `@pallattu/deck` snapshot adapter, `Export` UI, and `<pallattu-export>`).
 - `@pallattu/export/pptx`: Zero-dependency OpenXML `.pptx` generator (`exportPptx`, `downloadPptx`) plus existing `.pptx` template inspection and filling (`inspectPptxTemplate`, `fillPptxTemplate`).
 - `@pallattu/export/pdf`: Zero-dependency ISO 32000 `.pdf` generator (`exportPdf`, `exportPdfAsync`, `downloadPdf`, `downloadPdfAsync`), `buildExportPrintHtml()`, and ISO-32000 capability metadata.
 - `@pallattu/export/schema.json`: Draft 2020-12 JSON Schema for validating `ExportDocument` v1 payloads across backends.
@@ -68,9 +68,9 @@ console.log(pptxArtifact.pageCount, pdfArtifact.pageCount, asyncPdfArtifact.byte
 
 ```ts
 import {
-  PallattuExport,
+  Export,
   buildExportDocumentFromDeckSnapshot,
-  registerPallattuExportElement,
+  registerExportElement,
 } from '@pallattu/export';
 
 const doc = buildExportDocumentFromDeckSnapshot({
@@ -83,7 +83,7 @@ const doc = buildExportDocumentFromDeckSnapshot({
 });
 
 // Mount accessible export controls
-const exporter = new PallattuExport(document.getElementById('export-host')!, {
+const exporter = new Export(document.getElementById('export-host')!, {
   document: doc,
   defaultFormat: 'pptx',
   onServerExport: async ({ document: payload, format, signal }) => {
@@ -98,7 +98,7 @@ const exporter = new PallattuExport(document.getElementById('export-host')!, {
 });
 
 // Or register <pallattu-export> custom element
-registerPallattuExportElement();
+registerExportElement();
 ```
 
 ## Key Public Exports
@@ -118,7 +118,7 @@ registerPallattuExportElement();
 | `downloadPdf(doc, options?)` / `downloadPdfAsync(doc, options?)` | Triggers an instant browser `.pdf` file download and returns the `ExportArtifact`. |
 | `buildExportPrintHtml(doc, options?)` | Builds a self-contained HTML5 document with `@page` CSS, `print-color-adjust: exact`, and sanitized inline SVGs. |
 | `buildExportDocumentFromDeckSnapshot(snapshot, options?)` | Structural adapter converting a dashboard snapshot (reading order, KPIs, charts, tables, active filters) into `ExportDocument`. |
-| `PallattuExport` / `PallattuExportElement` / `registerPallattuExportElement()` | Accessible export control UI and `<pallattu-export>` Web Component with keyboard support and `aria-live` status updates. |
+| `Export` / `ExportElement` / `registerExportElement()` | Accessible export control UI and `<pallattu-export>` Web Component with keyboard support and `aria-live` status updates. |
 | `prepareSerializableExportDocument(doc)` / `serializeExportDocument(doc, options?)` / `parseExportDocument(json, options?)` | Portable JSON serialization and round-trip parsing. |
 | `PPTX_CAPABILITIES` / `PDF_CAPABILITIES` | Format standard and runtime capability descriptors. |
 

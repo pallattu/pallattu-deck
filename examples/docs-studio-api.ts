@@ -10,7 +10,7 @@ export const STUDIO_API_PAGES: DocPage[] = [
     keywords: [
       'deck',
       'studio',
-      'PallattuDeck',
+      'Deck',
       'DeckOptions',
       'web component',
       'pallattu-deck',
@@ -29,7 +29,7 @@ export const STUDIO_API_PAGES: DocPage[] = [
           {
             label: 'TypeScript',
             language: 'ts',
-            content: `import { PallattuDeck, createConfigFromTemplate } from '@pallattu/deck';
+            content: `import { Deck, createConfigFromTemplate } from '@pallattu/deck';
 import '@pallattu/deck/style.css';
 
 const config = createConfigFromTemplate('analytics-grid', {
@@ -38,7 +38,7 @@ const config = createConfigFromTemplate('analytics-grid', {
   measureField: 'revenue',
 });
 
-const deck = new PallattuDeck({
+const deck = new Deck({
   config,
   datasets: [{ id: 'sales', rows }],
   mode: 'edit',
@@ -53,15 +53,15 @@ const deck = new PallattuDeck({
             label: 'React',
             language: 'tsx',
             content: `import { useRef } from 'react';
-import { PallattuDeckView } from '@pallattu/react/deck';
-import type { PallattuDeck } from '@pallattu/deck';
+import { Deck } from '@pallattu/react/deck';
+import type { Deck } from '@pallattu/deck';
 import '@pallattu/deck/style.css';
 
 export function AnalyticsStudio({ config, datasets }: { config: any; datasets: any[] }) {
-  const deckRef = useRef<PallattuDeck | null>(null);
+  const deckRef = useRef<Deck | null>(null);
 
   return (
-    <PallattuDeckView
+    <Deck
       ref={deckRef}
       config={config}
       datasets={datasets}
@@ -333,9 +333,9 @@ deck.setPrintPreview(true);       // Preview paginated sheets with repeated head
           label: 'TypeScript',
           language: 'ts',
           content: `import { explainQueryMetric, encodeQuestionToHash, reopenMetricQuestion } from '@pallattu/data';
-import { PallattuDeck } from '@pallattu/deck';
+import { Deck } from '@pallattu/deck';
 
-const deck = new PallattuDeck({
+const deck = new Deck({
   enableExplain: true,
   onExplainDetail: async (ctx, signal) => {
     const rows = await fetchRecordsFromHost(ctx, signal);
@@ -490,7 +490,7 @@ const result = deck.query({
           { name: 'DECK_PATCH_JSON_SCHEMA / QUERY_SPEC_JSON_SCHEMA', type: 'JSON Schema', description: 'Zero-dependency JSON Schema Draft 2020-12 definitions describing safe dashboard patches and data query specs.' },
           { name: 'validateDeckPatch(patch) / previewDeckPatch(config, patch, opts?) / applyDeckPatch(target, patch, opts?)', type: 'patch protocol', description: 'Rejects prototype-pollution keys, executes dry-run config validation + schema/query checks, returns a diff summary, and applies changes atomically with undo support (also deck.previewPatch() / deck.applyPatch()).' },
           { name: 'summarizeConfigDiff(before, after)', type: 'string[]', description: 'Produces human-readable summaries of widget and layout changes before applying a proposal.' },
-          { name: 'compareDeckRevisions(before, after, { diffJson, ignoreKeys? })', type: 'DeckRevisionDiffResult', description: 'Optional revision comparison using @pallattu/diff on supported serialized DeckConfigs (widgets, layout, filters, metadata), returning grouped deltas and jsonDiff for PallattuDiff while keeping storage host-owned.' },
+          { name: 'compareDeckRevisions(before, after, { diffJson, ignoreKeys? })', type: 'DeckRevisionDiffResult', description: 'Optional revision comparison using @pallattu/diff on supported serialized DeckConfigs (widgets, layout, filters, metadata), returning grouped deltas and jsonDiff for Diff while keeping storage host-owned.' },
           { name: 'normalizeDeckRevisionSnapshot(input) / formatDeckRevisionSummary(result)', type: 'DeckConfig / string[]', description: 'Normalizes a revision JSON string or DeckConfig through serializeDeckConfig/parseDeckConfig and formats concise summary lines.' },
         ],
       },

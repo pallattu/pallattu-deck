@@ -1,13 +1,32 @@
 import '@angular/compiler';
 import { describe, expect, it } from 'vitest';
 import {
+  ChartComponent,
+  DeckComponent,
+  DiffComponent,
+  FlowComponent,
+  FormComponent,
+  IngestComponent,
+  QueryComponent,
+  ScheduleComponent,
+  TableComponent,
   PallattuChartComponent,
   PallattuDeckComponent,
+  PallattuDiffComponent,
+  PallattuFlowComponent,
+  PallattuFormComponent,
   PallattuIngestComponent,
+  PallattuQueryComponent,
   PallattuScheduleComponent,
   PallattuTableComponent,
 } from '../dist/index.js';
 import {
+  BadgeComponent,
+  BaseUiComponent,
+  BasePallattuUiComponent,
+  SwitchComponent,
+  TabsComponent,
+  ToastComponent,
   PallattuAvatarComponent,
   PallattuAvatarGroupComponent,
   PallattuBadgeComponent,
@@ -24,6 +43,7 @@ import {
   PallattuProgressComponent,
   PallattuSkeletonComponent,
   PallattuStatStripComponent,
+  PallattuSwitchComponent,
   PallattuTabsComponent,
   PallattuToastComponent,
   PallattuTreeComponent,
@@ -129,5 +149,22 @@ describe('@pallattu/angular compiled adapters & SSR safety', () => {
       tabs.ngOnDestroy();
     }).not.toThrow();
     expect(tabs.getInstance()).toBeNull();
+  });
+
+  it('exports clean unprefixed Angular classes strictly equal to deprecated Pallattu*Component aliases', () => {
+    expect(TableComponent).toBe(PallattuTableComponent);
+    expect(ChartComponent).toBe(PallattuChartComponent);
+    expect(DeckComponent).toBe(PallattuDeckComponent);
+    expect(FlowComponent).toBe(PallattuFlowComponent);
+    expect(IngestComponent).toBe(PallattuIngestComponent);
+    expect(ScheduleComponent).toBe(PallattuScheduleComponent);
+    expect(QueryComponent).toBe(PallattuQueryComponent);
+    expect(DiffComponent).toBe(PallattuDiffComponent);
+    expect(FormComponent).toBe(PallattuFormComponent);
+    expect(BaseUiComponent).toBe(BasePallattuUiComponent);
+    expect(BadgeComponent).toBe(PallattuBadgeComponent);
+    expect(SwitchComponent).toBe(PallattuSwitchComponent);
+    expect(TabsComponent).toBe(PallattuTabsComponent);
+    expect(ToastComponent).toBe(PallattuToastComponent);
   });
 });

@@ -10,7 +10,7 @@ import {
   type OnChanges,
   type OnDestroy,
 } from '@angular/core';
-import { PallattuChart, type ChartOptions } from '@pallattu/charts';
+import { Chart, type ChartOptions } from '@pallattu/charts';
 
 /** Standalone Angular component wrapping `@pallattu/charts`. */
 @Component({
@@ -19,11 +19,11 @@ import { PallattuChart, type ChartOptions } from '@pallattu/charts';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: '<div #host style="width:100%;height:100%"></div>',
 })
-export class PallattuChartComponent implements AfterViewInit, OnChanges, OnDestroy {
+export class ChartComponent implements AfterViewInit, OnChanges, OnDestroy {
   @Input() options?: ChartOptions;
   @ViewChild('host', { static: true }) hostRef?: ElementRef<HTMLDivElement>;
 
-  private instance: PallattuChart | null = null;
+  private instance: Chart | null = null;
 
   constructor(@Optional() private readonly ngZone?: NgZone) {}
 
@@ -46,7 +46,7 @@ export class PallattuChartComponent implements AfterViewInit, OnChanges, OnDestr
     this.instance = null;
   }
 
-  getInstance(): PallattuChart | null {
+  getInstance(): Chart | null {
     return this.instance;
   }
 
@@ -62,10 +62,13 @@ export class PallattuChartComponent implements AfterViewInit, OnChanges, OnDestr
     const opts = this.options;
     this.runOutside(() => {
       if (!this.instance) {
-        this.instance = new PallattuChart(host, opts);
+        this.instance = new Chart(host, opts);
       } else {
         this.instance.update(opts);
       }
     });
   }
 }
+
+/** @deprecated Use `ChartComponent` instead. */
+export { ChartComponent as PallattuChartComponent };

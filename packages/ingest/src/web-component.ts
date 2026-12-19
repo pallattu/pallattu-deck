@@ -12,11 +12,11 @@ import type {
   IngestDirection,
   IngestWizardSnapshot,
   IngestWizardStep,
-  PallattuIngestOptions,
+  IngestOptions,
 } from './ui-types.js';
-import { PallattuIngest } from './wizard.js';
+import { Ingest } from './wizard.js';
 
-export interface PallattuIngestElementAttributes {
+export interface IngestElementAttributes {
   theme?: 'light' | 'dark' | (string & {});
   dir?: IngestDirection;
   'batch-size'?: number | string;
@@ -38,12 +38,12 @@ const DARK_THEME_VARS: Record<string, string> = {
 const BaseElement: typeof HTMLElement =
   typeof HTMLElement !== 'undefined' ? HTMLElement : (class {} as typeof HTMLElement);
 
-function parseJsonOptions(raw: string): Partial<PallattuIngestOptions> {
+function parseJsonOptions(raw: string): Partial<IngestOptions> {
   const parsed = JSON.parse(raw) as unknown;
   if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
     throw new Error('<pallattu-ingest> options JSON must be an object.');
   }
-  return parsed as Partial<PallattuIngestOptions>;
+  return parsed as Partial<IngestOptions>;
 }
 
 function parsePositiveIntAttr(raw: string | null): number | undefined {
@@ -52,7 +52,7 @@ function parsePositiveIntAttr(raw: string | null): number | undefined {
   return Number.isFinite(num) && num >= 0 ? Math.floor(num) : undefined;
 }
 
-export class PallattuIngestElement extends BaseElement {
+export class IngestElement extends BaseElement {
   static observedAttributes = [
     'theme',
     'dir',
@@ -62,15 +62,15 @@ export class PallattuIngestElement extends BaseElement {
     'options',
   ];
 
-  private _ingest: PallattuIngest | null = null;
+  private _ingest: Ingest | null = null;
   private _schema: IngestSchema | undefined;
-  private _options: Partial<PallattuIngestOptions> | undefined;
-  private _onCommit: PallattuIngestOptions['onCommit'] | undefined;
+  private _options: Partial<IngestOptions> | undefined;
+  private _onCommit: IngestOptions['onCommit'] | undefined;
   private _savedSnapshot: IngestWizardSnapshot | undefined;
   private _hasSnapshot = false;
   private _themeName: string | undefined;
 
-  get ingest(): PallattuIngest | null {
+  get ingest(): Ingest | null {
     return this._ingest;
   }
 
@@ -85,11 +85,11 @@ export class PallattuIngestElement extends BaseElement {
     }
   }
 
-  get options(): Partial<PallattuIngestOptions> | undefined {
+  get options(): Partial<IngestOptions> | undefined {
     return this._options;
   }
 
-  set options(value: Partial<PallattuIngestOptions> | string | undefined) {
+  set options(value: Partial<IngestOptions> | string | undefined) {
     this._options = typeof value === 'string' ? parseJsonOptions(value) : value;
     this._hasSnapshot = false;
     if (this._ingest) {
@@ -97,11 +97,11 @@ export class PallattuIngestElement extends BaseElement {
     }
   }
 
-  get onCommit(): PallattuIngestOptions['onCommit'] | undefined {
+  get onCommit(): IngestOptions['onCommit'] | undefined {
     return this._onCommit;
   }
 
-  set onCommit(value: PallattuIngestOptions['onCommit'] | undefined) {
+  set onCommit(value: IngestOptions['onCommit'] | undefined) {
     this._onCommit = value;
     if (this._ingest) {
       this._ingest.update(this.buildResolvedOptions());
@@ -137,7 +137,7 @@ export class PallattuIngestElement extends BaseElement {
     }
     this.applyThemeAttribute();
 
-    this._ingest = new PallattuIngest(this, this.buildResolvedOptions());
+    this._ingest = new Ingest(this, this.buildResolvedOptions());
     if (this._hasSnapshot && this._savedSnapshot) {
       this._ingest.restoreSnapshot(this._savedSnapshot);
     }
@@ -209,7 +209,7 @@ export class PallattuIngestElement extends BaseElement {
     return typeof this.getAttribute === 'function' ? this.getAttribute(name) : null;
   }
 
-  private buildResolvedOptions(): PallattuIngestOptions {
+  private buildResolvedOptions(): IngestOptions {
     const base = this._options ?? {};
     const schema = this._schema ?? base.schema ?? { fields: [] };
     const dirAttr = this.readAttr('dir');
@@ -274,15 +274,22 @@ export class PallattuIngestElement extends BaseElement {
   }
 }
 
-export function registerPallattuIngestElement(tagName = 'pallattu-ingest'): void {
+export function registerIngestElement(tagName = 'pallattu-ingest'): void {
   if (typeof customElements === 'undefined') return;
   if (!customElements.get(tagName)) {
-    customElements.define(tagName, PallattuIngestElement);
+    customElements.define(tagName, IngestElement);
   }
 }
 
+
+/** @deprecated Use `IngestElement` instead. */
+export { IngestElement as PallattuIngestElement };
+/** @deprecated Use `registerIngestElement` instead. */
+export { registerIngestElement as registerPallattuIngestElement };
+/** @deprecated Use `IngestElementAttributes` instead. */
+export type PallattuIngestElementAttributes = IngestElementAttributes;
 declare global {
   interface HTMLElementTagNameMap {
-    'pallattu-ingest': PallattuIngestElement;
+    'pallattu-ingest': IngestElement;
   }
 }

@@ -11,10 +11,13 @@ export {
   type SvgVectorTextPrimitive,
 } from './svg-vector.js';
 export * from './ui-types.js';
-export { PallattuExport } from './ui.js';
+export { Export, PallattuExport } from './ui.js';
 export {
+  ExportElement,
   PallattuExportElement,
+  registerExportElement,
   registerPallattuExportElement,
+  type ExportElementAttributes,
   type PallattuExportElementAttributes,
 } from './web-component.js';
 export {

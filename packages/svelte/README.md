@@ -27,12 +27,12 @@ npm install @pallattu/deck @pallattu/svelte
 
 ## Subpath Entry Points
 
-- `@pallattu/svelte/table`: `pallattuTable` action (`PallattuTableActionParams`)
-- `@pallattu/svelte/charts`: `pallattuChart` action (`PallattuChartActionParams`)
-- `@pallattu/svelte/ingest`: `pallattuIngest` action (`PallattuIngestActionParams`)
-- `@pallattu/svelte/export`: `pallattuExport` action (`PallattuExportActionParams`)
-- `@pallattu/svelte/ui`: `pallattuTabs`, `pallattuAccordion`, `pallattuStepper`, `pallattuDialog`, `pallattuMenu`, `pallattuToast`, `pallattuKanban`, `pallattuCalendar`, `pallattuTimeline`, `pallattuCommand`, `pallattuSplitPane`, `pallattuDatePicker`, `pallattuCombobox`, `pallattuTree` (`Pallattu*ActionParams`)
-- `@pallattu/svelte/deck`: `pallattuDeck` action (`PallattuDeckActionParams`)
+- `@pallattu/svelte/table`: `table` action (`TableActionParams`)
+- `@pallattu/svelte/charts`: `chart` action (`ChartActionParams`)
+- `@pallattu/svelte/ingest`: `ingest` action (`IngestActionParams`)
+- `@pallattu/svelte/export`: `exportPanel` action (`ExportActionParams`)
+- `@pallattu/svelte/ui`: `tabs`, `accordion`, `stepper`, `dialog`, `menu`, `toast`, `kanban`, `calendar`, `timeline`, `command`, `splitPane`, `datePicker`, `combobox`, `tree` (`Pallattu*ActionParams`)
+- `@pallattu/svelte/deck`: `deck` action (`DeckActionParams`)
 - `@pallattu/svelte`: barrel re-exporting all actions and types
 
 ## Quick Start (Svelte 5 Runes)
@@ -41,9 +41,9 @@ Give Table and Chart containers an explicit height so SVG viewports and virtuali
 
 ```svelte
 <script lang="ts">
-  import { pallattuChart } from '@pallattu/svelte/charts';
-  import { pallattuTable } from '@pallattu/svelte/table';
-  import type { PallattuTable } from '@pallattu/table';
+  import { chart } from '@pallattu/svelte/charts';
+  import { table } from '@pallattu/svelte/table';
+  import type { Table } from '@pallattu/table';
 
   const orders = [
     { id: 'ORD-101', region: 'North', revenue: 42000, orders: 120 },
@@ -51,7 +51,7 @@ Give Table and Chart containers an explicit height so SVG viewports and virtuali
   ];
 
   let selectedRegion = $state<string | null>(null);
-  let tableInstance = $state<PallattuTable | null>(null);
+  let tableInstance = $state<Table | null>(null);
 
   let visibleRows = $derived(
     selectedRegion ? orders.filter((row) => row.region === selectedRegion) : orders
@@ -60,7 +60,7 @@ Give Table and Chart containers an explicit height so SVG viewports and virtuali
 
 <div
   style="height: 280px"
-  use:pallattuChart={{
+  use:chart={{
     type: 'bar',
     xField: 'region',
     yField: 'revenue',
@@ -75,7 +75,7 @@ Give Table and Chart containers an explicit height so SVG viewports and virtuali
 
 <div
   style="height: 280px"
-  use:pallattuTable={{
+  use:table={{
     rows: visibleRows,
     rowKey: 'id',
     searchable: true,
@@ -96,11 +96,11 @@ Give Table and Chart containers an explicit height so SVG viewports and virtuali
 
 ```svelte
 <script lang="ts">
-  import { pallattuTabs, pallattuCalendar } from '@pallattu/svelte/ui';
+  import { tabs, calendar } from '@pallattu/svelte/ui';
 </script>
 
-<div use:pallattuTabs={{ items: [{ id: 'a', label: 'Overview', content: 'Ready' }] }}></div>
-<div use:pallattuCalendar={{ view: 'month', focusDate: '2026-05-06', events: [] }}></div>
+<div use:tabs={{ items: [{ id: 'a', label: 'Overview', content: 'Ready' }] }}></div>
+<div use:calendar={{ view: 'month', focusDate: '2026-05-06', events: [] }}></div>
 ```
 
 ## Studio (`@pallattu/svelte/deck`)
@@ -111,14 +111,14 @@ Import `@pallattu/deck/style.css` once in your application root:
 <script lang="ts">
   import '@pallattu/deck/style.css';
   import { createDefaultConfig } from '@pallattu/deck';
-  import { pallattuDeck } from '@pallattu/svelte/deck';
+  import { deck } from '@pallattu/svelte/deck';
 
   let mode = $state<'view' | 'edit'>('view');
   const config = createDefaultConfig({ id: 'sales', title: 'Sales Overview' });
 </script>
 
 <div
-  use:pallattuDeck={{
+  use:deck={{
     config,
     datasets: [{ id: 'orders', rows: [{ region: 'North', revenue: 42000 }] }],
     mode,

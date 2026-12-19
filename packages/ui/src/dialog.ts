@@ -27,20 +27,20 @@ export interface UiDialogCloseEvent {
   returnValue: string;
 }
 
-export interface PallattuDialogOptions extends UiDialogSpec {
+export interface DialogOptions extends UiDialogSpec {
   onOpen?: () => void;
   onClose?: (event: UiDialogCloseEvent) => void;
   onBeforeClose?: () => boolean | void;
 }
 
-export interface PallattuDialogHandle {
+export interface DialogHandle {
   open: () => void;
   close: (returnValue?: string) => void;
   isOpen: () => boolean;
   destroy: () => void;
 }
 
-export interface PallattuDialogElementAttributes {
+export interface DialogElementAttributes {
   theme?: UiTheme;
   dir?: UiDirection;
   variant?: UiDialogVariant;
@@ -231,7 +231,7 @@ export function enhanceDialog(
     onClose?: (event: UiDialogCloseEvent) => void;
     onBeforeClose?: () => boolean | void;
   },
-): PallattuDialogHandle {
+): DialogHandle {
   const dialog = root.matches('dialog[data-pui-dialog]')
     ? (root as HTMLDialogElement)
     : root.querySelector<HTMLDialogElement>('dialog[data-pui-dialog]');
@@ -345,12 +345,12 @@ export function enhanceDialog(
 /**
  * Interactive native <dialog> / drawer controller.
  */
-export class PallattuDialog {
+export class Dialog {
   private readonly container: HTMLElement;
-  private options: PallattuDialogOptions;
-  private handle: PallattuDialogHandle | null = null;
+  private options: DialogOptions;
+  private handle: DialogHandle | null = null;
 
-  constructor(container: HTMLElement, options: PallattuDialogOptions) {
+  constructor(container: HTMLElement, options: DialogOptions) {
     this.container = container;
     this.options = options;
     this.mount();
@@ -382,7 +382,7 @@ export class PallattuDialog {
     return this.handle?.isOpen() ?? false;
   }
 
-  update(nextOptions: Partial<PallattuDialogOptions>): void {
+  update(nextOptions: Partial<DialogOptions>): void {
     const wasOpen = this.isOpen();
     this.options = { ...this.options, ...nextOptions, open: nextOptions.open ?? wasOpen };
     this.mount();
@@ -407,13 +407,13 @@ function parseBoolAttr(raw: string | null): boolean | undefined {
 }
 
 /**
- * SSR-safe Custom Element wrapper for PallattuDialog (<pallattu-dialog>).
+ * SSR-safe Custom Element wrapper for Dialog (<pallattu-dialog>).
  */
-export class PallattuDialogElement extends BaseElement {
+export class DialogElement extends BaseElement {
   static observedAttributes = ['theme', 'dir', 'variant', 'closed-by', 'open', 'config'];
 
-  private _dialog: PallattuDialog | null = null;
-  private _options: Partial<PallattuDialogOptions> | undefined;
+  private _dialog: Dialog | null = null;
+  private _options: Partial<DialogOptions> | undefined;
   private _theme: UiTheme | undefined;
   private _dir: UiDirection | undefined;
   private _variant: UiDialogVariant | undefined;
@@ -421,15 +421,15 @@ export class PallattuDialogElement extends BaseElement {
   private _openAttr: boolean | undefined;
   private _snapshotOpen = false;
 
-  get dialog(): PallattuDialog | null {
+  get dialog(): Dialog | null {
     return this._dialog;
   }
 
-  get options(): Partial<PallattuDialogOptions> | undefined {
+  get options(): Partial<DialogOptions> | undefined {
     return this._options;
   }
 
-  set options(value: Partial<PallattuDialogOptions> | undefined) {
+  set options(value: Partial<DialogOptions> | undefined) {
     this._options = value;
     if (this.isConnected) this.mount();
   }
@@ -470,21 +470,21 @@ export class PallattuDialogElement extends BaseElement {
     } else if (name === 'open') {
       this._openAttr = parseBoolAttr(newValue);
     } else if (name === 'config' && newValue) {
-      this._options = parseUiSpec<Partial<PallattuDialogOptions>>(newValue);
+      this._options = parseUiSpec<Partial<DialogOptions>>(newValue);
     }
     if (this.isConnected) {
       this.mount();
     }
   }
 
-  private resolveOptions(): PallattuDialogOptions | null {
-    let base: Partial<PallattuDialogOptions> = this._options ? { ...this._options } : {};
+  private resolveOptions(): DialogOptions | null {
+    let base: Partial<DialogOptions> = this._options ? { ...this._options } : {};
     if (!base.title) {
       const attrConfig = this.getAttribute('config');
       const scriptEl = this.querySelector('script[type="application/json"]');
       const raw = attrConfig ?? scriptEl?.textContent?.trim();
       if (raw) {
-        base = { ...parseUiSpec<Partial<PallattuDialogOptions>>(raw), ...base };
+        base = { ...parseUiSpec<Partial<DialogOptions>>(raw), ...base };
       }
     }
     if (typeof base.title !== 'string' || typeof base.body !== 'string') return null;
@@ -519,7 +519,7 @@ export class PallattuDialogElement extends BaseElement {
     const resolved = this.resolveOptions();
     if (!resolved) return;
     this._dialog?.destroy();
-    this._dialog = new PallattuDialog(this, resolved);
+    this._dialog = new Dialog(this, resolved);
     this._snapshotOpen = false;
   }
 }
@@ -527,9 +527,22 @@ export class PallattuDialogElement extends BaseElement {
 /**
  * Registers the <pallattu-dialog> Custom Element when running in a browser environment.
  */
-export function registerPallattuDialogElement(tagName = 'pallattu-dialog'): void {
+export function registerDialogElement(tagName = 'pallattu-dialog'): void {
   if (typeof customElements === 'undefined') return;
   if (!customElements.get(tagName)) {
-    customElements.define(tagName, PallattuDialogElement);
+    customElements.define(tagName, DialogElement);
   }
 }
+
+/** @deprecated Use `Dialog` instead. */
+export { Dialog as PallattuDialog };
+/** @deprecated Use `DialogElement` instead. */
+export { DialogElement as PallattuDialogElement };
+/** @deprecated Use `registerDialogElement` instead. */
+export { registerDialogElement as registerPallattuDialogElement };
+/** @deprecated Use `DialogOptions` instead. */
+export type PallattuDialogOptions = DialogOptions;
+/** @deprecated Use `DialogHandle` instead. */
+export type PallattuDialogHandle = DialogHandle;
+/** @deprecated Use `DialogElementAttributes` instead. */
+export type PallattuDialogElementAttributes = DialogElementAttributes;

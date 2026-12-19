@@ -15,9 +15,12 @@ export interface RemarkMdastNode {
   [key: string]: unknown;
 }
 
-export interface RemarkPallattuFlowOptions extends RenderFlowBlockHtmlOptions {
+export interface RemarkFlowOptions extends RenderFlowBlockHtmlOptions {
   languages?: readonly string[];
 }
+
+/** @deprecated Use `RemarkFlowOptions` instead. */
+export type RemarkPallattuFlowOptions = RemarkFlowOptions;
 
 export interface MarkdownItTokenLike {
   info?: string;
@@ -48,9 +51,12 @@ export interface MarkdownItLike {
   };
 }
 
-export interface MarkdownItPallattuFlowOptions extends RenderFlowBlockHtmlOptions {
+export interface MarkdownItFlowOptions extends RenderFlowBlockHtmlOptions {
   languages?: readonly string[];
 }
+
+/** @deprecated Use `MarkdownItFlowOptions` instead. */
+export type MarkdownItPallattuFlowOptions = MarkdownItFlowOptions;
 
 function resolveStaticHtmlMode(
   fenceMode: 'svg' | 'interactive' | 'web-component' | undefined,
@@ -91,7 +97,7 @@ function mergeFenceOptions(
 
 function visitMdastTree(
   node: RemarkMdastNode,
-  options: RemarkPallattuFlowOptions
+  options: RemarkFlowOptions
 ): void {
   if (
     node.type === 'code' &&
@@ -112,17 +118,17 @@ function visitMdastTree(
   }
 }
 
-export function remarkPallattuFlow(
-  options: RemarkPallattuFlowOptions = {}
+export function remarkFlow(
+  options: RemarkFlowOptions = {}
 ): (tree: RemarkMdastNode) => void {
   return (tree: RemarkMdastNode): void => {
     visitMdastTree(tree, options);
   };
 }
 
-export function markdownItPallattuFlow(
+export function markdownItFlow(
   md: MarkdownItLike,
-  options: MarkdownItPallattuFlowOptions = {}
+  options: MarkdownItFlowOptions = {}
 ): void {
   const prevFence = md.renderer.rules.fence;
   md.renderer.rules.fence = (tokens, idx, mdOptions, env, self) => {
@@ -137,3 +143,8 @@ export function markdownItPallattuFlow(
     return self.renderToken(tokens, idx, mdOptions);
   };
 }
+
+/** @deprecated Use `remarkFlow` instead. */
+export { remarkFlow as remarkPallattuFlow };
+/** @deprecated Use `markdownItFlow` instead. */
+export { markdownItFlow as markdownItPallattuFlow };

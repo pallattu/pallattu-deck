@@ -16,8 +16,8 @@ import {
   type ExportDeliveryMode,
   type ExportFormatChoice,
   type ExportMessages,
-  type PallattuExportOptions,
-  type PallattuExportState,
+  type ExportOptions,
+  type ExportState,
 } from './ui-types.js';
 
 function triggerHtmlDownload(html: string, title: string): void {
@@ -42,18 +42,18 @@ function triggerHtmlDownload(html: string, title: string): void {
   }
 }
 
-export class PallattuExport {
+export class Export {
   private readonly container: HTMLElement;
-  private options: PallattuExportOptions;
-  private state: PallattuExportState;
+  private options: ExportOptions;
+  private state: ExportState;
   private rootEl: HTMLDivElement | null = null;
   private abortController: AbortController | null = null;
   private activeRunId = 0;
   private destroyed = false;
 
-  constructor(container: HTMLElement, options: PallattuExportOptions = {}) {
+  constructor(container: HTMLElement, options: ExportOptions = {}) {
     if (!container) {
-      throw new Error('PallattuExport requires a target container element.');
+      throw new Error('Export requires a target container element.');
     }
     this.container = container;
     this.options = { ...options };
@@ -81,11 +81,11 @@ export class PallattuExport {
     return this.options.getDocument ? this.options.getDocument() : (this.options.document ?? null);
   }
 
-  getState(): PallattuExportState {
+  getState(): ExportState {
     return { ...this.state };
   }
 
-  setState(patch: Partial<PallattuExportState>): void {
+  setState(patch: Partial<ExportState>): void {
     if (this.destroyed) return;
     this.state = { ...this.state, ...patch };
     this.render();
@@ -97,7 +97,7 @@ export class PallattuExport {
     this.render();
   }
 
-  update(partial: Partial<PallattuExportOptions>): void {
+  update(partial: Partial<ExportOptions>): void {
     if (this.destroyed) return;
     this.options = { ...this.options, ...partial };
     if (partial.defaultFormat) this.state.format = partial.defaultFormat;
@@ -466,3 +466,6 @@ export class PallattuExport {
     return label;
   }
 }
+
+/** @deprecated Use `Export` instead. */
+export { Export as PallattuExport };

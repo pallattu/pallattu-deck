@@ -391,13 +391,13 @@ for await (const row of streamNdjson<{ id: string; revenue: number }>(apiFetch, 
         id: 'transport-pallattu-adapters',
         heading: 'Structural Adapters for Pallattu Components',
         paragraphs: [
-          '@pallattu/transport keeps zero imports from other @pallattu/* packages and provides structural adapters compatible with PallattuTable.remoteRowSource, DataEngine.registerAsyncSource(), Deck asyncSources, and incremental chart/table updates.',
+          '@pallattu/transport keeps zero imports from other @pallattu/* packages and provides structural adapters compatible with Table.remoteRowSource, DataEngine.registerAsyncSource(), Deck asyncSources, and incremental chart/table updates.',
         ],
         code: {
           label: 'TypeScript',
           language: 'ts',
           content: `import { DataEngine } from '@pallattu/data';
-import { PallattuTable } from '@pallattu/table';
+import { Table } from '@pallattu/table';
 import {
   connectStreamToSink,
   createHttpAsyncQueryAdapter,
@@ -414,7 +414,7 @@ const apiFetch = createTransport({
   retry: { maxRetries: 2 },
 });
 
-const table = new PallattuTable(document.getElementById('grid')!, {
+const table = new Table(document.getElementById('grid')!, {
   columns: [{ key: 'id', label: 'ID' }, { key: 'total', label: 'Total' }],
   remoteRowSource: createHttpRemoteRowSource({
     url: '/orders/blocks',

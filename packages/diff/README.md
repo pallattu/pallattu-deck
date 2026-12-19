@@ -1,6 +1,6 @@
 # @pallattu/diff
 
-Zero-dependency TypeScript structured diff and approval viewer (`PallattuDiff`) and pure diff engine supporting Myers line text diffs, nested JSON/object diffs, keyed tabular dataset diffs, side-by-side and unified modes, keyboard navigation, undo/redo, and selective patch application.
+Zero-dependency TypeScript structured diff and approval viewer (`Diff`) and pure diff engine supporting Myers line text diffs, nested JSON/object diffs, keyed tabular dataset diffs, side-by-side and unified modes, keyboard navigation, undo/redo, and selective patch application.
 
 ## Install
 
@@ -12,10 +12,10 @@ Runs cleanly in modern browsers, Node, Bun, and edge runtimes with `"dependencie
 
 [Try the standalone `@pallattu/diff` starter in StackBlitz](https://stackblitz.com/github/pallattu/pallattu-deck/tree/main/starters/diff).
 
-## Interactive Approval Viewer Quick Start (`PallattuDiff`)
+## Interactive Approval Viewer Quick Start (`Diff`)
 
 ```ts
-import { PallattuDiff, applyTableDiffDecisions, diffTable } from '@pallattu/diff';
+import { Diff, applyTableDiffDecisions, diffTable } from '@pallattu/diff';
 
 const beforeRows = [
   { id: 1, sku: 'A-1', price: 25 },
@@ -28,7 +28,7 @@ const afterRows = [
 
 const diff = diffTable(beforeRows, afterRows, { keyField: 'id' });
 
-const viewer = new PallattuDiff(document.getElementById('diff-host')!, {
+const viewer = new Diff(document.getElementById('diff-host')!, {
   diff,
   layout: 'side-by-side',
   showApprovals: true,
@@ -63,8 +63,8 @@ const mergedJson = applyJsonDiffDecisions({ role: 'viewer' }, jsonDiff, {
 ```html
 <pallattu-diff layout="side-by-side" show-approvals="true"></pallattu-diff>
 <script type="module">
-  import { diffTable, registerPallattuDiffElement } from '@pallattu/diff';
-  registerPallattuDiffElement();
+  import { diffTable, registerDiffElement } from '@pallattu/diff';
+  registerDiffElement();
   const el = document.querySelector('pallattu-diff');
   el.diff = diffTable([{ id: 1, price: 25 }], [{ id: 1, price: 30 }], { keyField: 'id' });
 </script>
@@ -74,7 +74,7 @@ Optional thin adapters are also available from `@pallattu/react/diff`, `@pallatt
 
 ## Key Exports
 
-- **Interactive Viewer & Web Component (`diff.ts`, `web-component.ts`, `render-viewer.ts`, `history.ts`, `ui-styles.ts`)**: `PallattuDiff`, `PallattuDiffElement`, `registerPallattuDiffElement`, `DiffHistoryStack`, `ensureDiffStyles`, `defaultDiffMessages`, `getDiffChangeIds`, `getVisibleDiffChangeIds`.
+- **Interactive Viewer & Web Component (`diff.ts`, `web-component.ts`, `render-viewer.ts`, `history.ts`, `ui-styles.ts`)**: `Diff`, `DiffElement`, `registerDiffElement`, `DiffHistoryStack`, `ensureDiffStyles`, `defaultDiffMessages`, `getDiffChangeIds`, `getVisibleDiffChangeIds`.
 - **Text Diff (`text-diff.ts`)**: `diffText`, `applyTextDiffDecisions`.
 - **JSON Diff (`json-diff.ts`)**: `diffJson`, `applyJsonDiffDecisions`, `isDeepEqual`.
 - **Tabular Diff (`table-diff.ts`)**: `diffTable`, `applyTableDiffDecisions`.

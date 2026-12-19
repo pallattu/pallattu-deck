@@ -1,23 +1,23 @@
 import { createElement, forwardRef, useEffect, useRef, type CSSProperties } from 'react';
-import { PallattuChart, type ChartOptions } from '@pallattu/charts';
+import { Chart as ChartController, type ChartOptions } from '@pallattu/charts';
 import { useInstanceRef } from './ref-utils.js';
 
-export interface PallattuChartViewProps extends ChartOptions {
+export interface ChartProps extends ChartOptions {
   className?: string;
   style?: CSSProperties;
 }
 
-export const PallattuChartView = forwardRef<PallattuChart | null, PallattuChartViewProps>(
-  function PallattuChartView(props, ref) {
+export const Chart = forwardRef<ChartController | null, ChartProps>(
+  function Chart(props, ref) {
     const { className, style, ...options } = props;
     const hostRef = useRef<HTMLDivElement | null>(null);
-    const instanceRef = useRef<PallattuChart | null>(null);
+    const instanceRef = useRef<ChartController | null>(null);
 
     useEffect(() => {
       const host = hostRef.current;
       if (!host) return;
       if (!instanceRef.current) {
-        instanceRef.current = new PallattuChart(host, options);
+        instanceRef.current = new ChartController(host, options);
       } else {
         instanceRef.current.update(options);
       }
@@ -39,3 +39,9 @@ export const PallattuChartView = forwardRef<PallattuChart | null, PallattuChartV
     });
   }
 );
+
+/** @deprecated Use `ChartProps` instead. */
+export type PallattuChartViewProps = ChartProps;
+
+/** @deprecated Use `Chart` instead. */
+export const PallattuChartView = Chart;

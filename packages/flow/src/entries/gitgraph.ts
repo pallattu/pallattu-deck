@@ -1,12 +1,12 @@
-import { PallattuFlowCore, createFlow } from '../flow-core.js';
+import { FlowCore, createFlow } from '../flow-core.js';
 import { gitGraphFlowRenderer } from '../render-gitgraph.js';
 import type { FlowGitGraph } from '../types.js';
-import type { PallattuFlowOptions } from '../ui-types.js';
+import type { FlowOptions } from '../ui-types.js';
 
-export type GitGraphFlowOptions = Omit<PallattuFlowOptions, 'nodes' | 'edges' | 'gitGraph'> & {
+export type GitGraphFlowOptions = Omit<FlowOptions, 'nodes' | 'edges' | 'gitGraph'> & {
   gitGraph: FlowGitGraph;
-  nodes?: PallattuFlowOptions['nodes'];
-  edges?: PallattuFlowOptions['edges'];
+  nodes?: FlowOptions['nodes'];
+  edges?: FlowOptions['edges'];
 };
 
 export const gitGraphFlowRenderers = [gitGraphFlowRenderer] as const;
@@ -15,7 +15,7 @@ export const gitGraphFlowRenderers = [gitGraphFlowRenderer] as const;
 export function createGitGraphFlow(
   container: HTMLElement,
   options: GitGraphFlowOptions
-): PallattuFlowCore {
+): FlowCore {
   return createFlow(
     container,
     {
@@ -43,4 +43,4 @@ export type {
   FlowGitCommitType,
   FlowGitGraph,
 } from '../types.js';
-export { PallattuFlowCore, createFlow } from '../flow-core.js';
+export { FlowCore, PallattuFlowCore, createFlow } from '../flow-core.js';

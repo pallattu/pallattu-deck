@@ -1,4 +1,4 @@
-import { PallattuDiff } from './diff.js';
+import { Diff } from './diff.js';
 import type { AnyDiffResult, DiffApprovalDecision } from './types.js';
 import type {
   DiffDecisionEvent,
@@ -6,10 +6,10 @@ import type {
   DiffLayoutMode,
   DiffTextDirection,
   DiffTheme,
-  PallattuDiffOptions,
+  DiffOptions,
 } from './ui-types.js';
 
-export interface PallattuDiffElementAttributes {
+export interface DiffElementAttributes {
   theme?: DiffTheme;
   dir?: DiffTextDirection;
   layout?: DiffLayoutMode;
@@ -31,12 +31,12 @@ const VALID_FILTERS = new Set<DiffFilterKind>(['all', 'added', 'removed', 'modif
 const BaseElement: typeof HTMLElement =
   typeof HTMLElement !== 'undefined' ? HTMLElement : (class {} as typeof HTMLElement);
 
-function parseJsonOptions(raw: string): Partial<PallattuDiffOptions> {
+function parseJsonOptions(raw: string): Partial<DiffOptions> {
   const parsed = JSON.parse(raw) as unknown;
   if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
     throw new Error('<pallattu-diff> options JSON must be an object.');
   }
-  return parsed as Partial<PallattuDiffOptions>;
+  return parsed as Partial<DiffOptions>;
 }
 
 function parseBoolAttr(raw: string | null): boolean | undefined {
@@ -47,24 +47,24 @@ function parseBoolAttr(raw: string | null): boolean | undefined {
   return undefined;
 }
 
-export class PallattuDiffElement extends BaseElement {
+export class DiffElement extends BaseElement {
   static observedAttributes = ['theme', 'dir', 'layout', 'filter', 'show-approvals', 'options'];
 
-  private _viewer: PallattuDiff | null = null;
-  private _options: Partial<PallattuDiffOptions> | undefined;
+  private _viewer: Diff | null = null;
+  private _options: Partial<DiffOptions> | undefined;
   private _diff: AnyDiffResult | undefined;
   private _decisions: Readonly<Record<string, DiffApprovalDecision>> | undefined;
   private _snapshot: DiffReconnectSnapshot | null = null;
 
-  get viewer(): PallattuDiff | null {
+  get viewer(): Diff | null {
     return this._viewer;
   }
 
-  get options(): Partial<PallattuDiffOptions> | undefined {
+  get options(): Partial<DiffOptions> | undefined {
     return this._options;
   }
 
-  set options(value: Partial<PallattuDiffOptions> | string | undefined) {
+  set options(value: Partial<DiffOptions> | string | undefined) {
     this._options = typeof value === 'string' ? parseJsonOptions(value) : value;
     this._snapshot = null;
     if (this._viewer) {
@@ -125,7 +125,7 @@ export class PallattuDiffElement extends BaseElement {
       resolved.decisions = this._snapshot.decisions;
     }
 
-    this._viewer = new PallattuDiff(this, resolved);
+    this._viewer = new Diff(this, resolved);
   }
 
   disconnectedCallback(): void {
@@ -164,7 +164,7 @@ export class PallattuDiffElement extends BaseElement {
     return typeof this.getAttribute === 'function' ? this.getAttribute(name) : null;
   }
 
-  private buildResolvedOptions(): PallattuDiffOptions {
+  private buildResolvedOptions(): DiffOptions {
     const base = this._options ?? {};
     const themeAttr = this.readAttr('theme')?.trim();
     const dirAttr = this.readAttr('dir')?.trim();
@@ -210,15 +210,22 @@ export class PallattuDiffElement extends BaseElement {
   }
 }
 
-export function registerPallattuDiffElement(tagName = 'pallattu-diff'): void {
+export function registerDiffElement(tagName = 'pallattu-diff'): void {
   if (typeof customElements === 'undefined') return;
   if (!customElements.get(tagName)) {
-    customElements.define(tagName, PallattuDiffElement);
+    customElements.define(tagName, DiffElement);
   }
 }
 
+
+/** @deprecated Use `DiffElement` instead. */
+export { DiffElement as PallattuDiffElement };
+/** @deprecated Use `registerDiffElement` instead. */
+export { registerDiffElement as registerPallattuDiffElement };
+/** @deprecated Use `DiffElementAttributes` instead. */
+export type PallattuDiffElementAttributes = DiffElementAttributes;
 declare global {
   interface HTMLElementTagNameMap {
-    'pallattu-diff': PallattuDiffElement;
+    'pallattu-diff': DiffElement;
   }
 }

@@ -16,7 +16,7 @@ export const FLOW_API_PAGES: DocPage[] = [
       'shapes',
       'er',
       'entity',
-      'PallattuFlow',
+      'Flow',
       'pallattu-flow',
       'autoLayoutFlowGraph',
       'canConnectPorts',
@@ -27,15 +27,15 @@ export const FLOW_API_PAGES: DocPage[] = [
         id: 'flow-quickstart',
         heading: 'Quick Start (Interactive Canvas or Pure Graph Engine)',
         paragraphs: [
-          'Install @pallattu/flow standalone with zero runtime dependencies and zero sibling @pallattu/* imports. Use PallattuFlow for an interactive pan/zoom node canvas, or run the pure graph layout and routing engine directly in Node or browser workers.',
+          'Install @pallattu/flow standalone with zero runtime dependencies and zero sibling @pallattu/* imports. Use Flow for an interactive pan/zoom node canvas, or run the pure graph layout and routing engine directly in Node or browser workers.',
         ],
         codeTabs: [
           {
             label: 'Interactive Canvas',
             language: 'ts',
-            content: `import { PallattuFlow } from '@pallattu/flow';
+            content: `import { Flow } from '@pallattu/flow';
 
-const flow = new PallattuFlow(document.getElementById('flow-host')!, {
+const flow = new Flow(document.getElementById('flow-host')!, {
   direction: 'LR',
   snapToGrid: true,
   showMinimap: true,
@@ -98,8 +98,8 @@ const restored = parseFlowConfig(json);`,
           'Runs without third-party dependencies, DOM globals on import, or eval()/dynamic code generation.',
         ],
         apiRows: [
-          { name: 'PallattuFlow', type: 'Class', description: 'Interactive SVG/DOM canvas with pan/zoom, minimap, alignment guides, port snap, Shift+drag marquee select, undo/redo, keyboard editing, and SVG/PNG export.' },
-          { name: 'PallattuFlowElement', type: 'CustomElement', description: 'SSR-safe <pallattu-flow> Web Component with JSON config slots, live attributes, reconnect snapshot restore, and pf-* custom events.' },
+          { name: 'Flow', type: 'Class', description: 'Interactive SVG/DOM canvas with pan/zoom, minimap, alignment guides, port snap, Shift+drag marquee select, undo/redo, keyboard editing, and SVG/PNG export.' },
+          { name: 'FlowElement', type: 'CustomElement', description: 'SSR-safe <pallattu-flow> Web Component with JSON config slots, live attributes, reconnect snapshot restore, and pf-* custom events.' },
           { name: 'autoLayoutFlowGraph()', type: 'Function', description: 'Cycle-safe Sugiyama-style hierarchical rank assignment, barycenter crossing reduction, and group-aware separation across LR, RL, TB, and BT directions.' },
           { name: 'resolveNodeSize() / sanitizeFlowColor()', type: 'Functions', description: 'Computes field-aware node bounds (such as entity tables) and validates safe CSS/SVG accent colors.' },
           { name: 'canConnectPorts() / detectFlowCycles() / validateFlowGraph()', type: 'Functions', description: 'Typed port compatibility checks, duplicate/self-loop guards, node shape/field validation, and edge style checks.' },
@@ -140,15 +140,15 @@ const restored = parseFlowConfig(json);`,
         id: 'shapes-edges-overview',
         heading: 'Node Shapes, Entity Fields & Edge Semantics',
         paragraphs: [
-          'Every FlowNode supports an optional shape, accent color, and typed ER fields array. Edges support lineStyle, strokeWidth, independent markerStart/markerEnd shapes, and sourceLabel/targetLabel endpoint labels across both PallattuFlow and buildFlowSvgMarkup().',
+          'Every FlowNode supports an optional shape, accent color, and typed ER fields array. Edges support lineStyle, strokeWidth, independent markerStart/markerEnd shapes, and sourceLabel/targetLabel endpoint labels across both Flow and buildFlowSvgMarkup().',
         ],
         codeTabs: [
           {
             label: 'Shapes & ER Card',
             language: 'ts',
-            content: `import { PallattuFlow } from '@pallattu/flow';
+            content: `import { Flow } from '@pallattu/flow';
 
-const flow = new PallattuFlow(document.getElementById('flow')!, {
+const flow = new Flow(document.getElementById('flow')!, {
   nodes: [
     {
       id: 'orders',
@@ -221,7 +221,7 @@ const flow = new PallattuFlow(document.getElementById('flow')!, {
           { name: 'respectGroups / groupGap', type: 'FlowAutoLayoutOptions', description: 'Keep group members contiguous per layer and separate distinct group containers by groupGap (default 48 px).' },
           { name: 'direction', type: "'LR' | 'RL' | 'TB' | 'BT'", description: 'Flow layout orientation; controls default input/output port sides and rank progression.' },
           { name: 'routing', type: "'bezier' | 'orthogonal' | 'straight'", description: 'Per-edge or canvas default routing geometry with obstacle-aware orthogonal routing, parallel/reverse lane separation, and optional manual edge.waypoints bends.' },
-          { name: 'setEdgeWaypoints / addEdgeWaypoint / resetEdgeWaypoints', type: 'PallattuFlow methods', description: 'Adds, moves, removes, or resets manual bend waypoints via pointer drag, keyboard arrows/Delete, or programmatic API with matching SVG output.' },
+          { name: 'setEdgeWaypoints / addEdgeWaypoint / resetEdgeWaypoints', type: 'Flow methods', description: 'Adds, moves, removes, or resets manual bend waypoints via pointer drag, keyboard arrows/Delete, or programmatic API with matching SVG output.' },
           { name: 'dataType / maxConnections', type: 'FlowPort fields', description: 'Enforces typed port compatibility and optional fan-in/fan-out limits during pointer connections.' },
           { name: 'computeAlignmentGuides()', type: 'Function', description: 'Snaps moving node bounds to nearby stationary edges and centers within the configured pixel threshold.' },
         ],
@@ -247,7 +247,7 @@ const flow = new PallattuFlow(document.getElementById('flow')!, {
           {
             label: 'Parse & Render',
             language: 'ts',
-            content: `import { PallattuFlow } from '@pallattu/flow';
+            content: `import { Flow } from '@pallattu/flow';
 import { parseFlowDsl, serializeFlowDsl } from '@pallattu/flow/dsl';
 
 const parsed = parseFlowDsl(\`
@@ -260,7 +260,7 @@ const parsed = parseFlowDsl(\`
   start --> orders --> gate
 \`);
 
-const flow = new PallattuFlow(document.getElementById('flow')!, {
+const flow = new Flow(document.getElementById('flow')!, {
   nodes: parsed.config.nodes,
   edges: parsed.config.edges,
   groups: parsed.config.groups,
@@ -402,15 +402,15 @@ const org = parseFlowDsl(\`
         id: 'flow-fullscreen-api',
         heading: 'Fullscreen Canvas Mode',
         paragraphs: [
-          'Every PallattuFlow instance includes a toolbar fullscreen icon button (enabled by default, configurable via showFullscreen or <pallattu-flow show-fullscreen>). Clicking the icon or calling toggleFullscreen() expands the canvas to an accessible viewport overlay and automatically exits on Escape or toggle.',
+          'Every Flow instance includes a toolbar fullscreen icon button (enabled by default, configurable via showFullscreen or <pallattu-flow show-fullscreen>). Clicking the icon or calling toggleFullscreen() expands the canvas to an accessible viewport overlay and automatically exits on Escape or toggle.',
         ],
         codeTabs: [
           {
             label: 'TypeScript',
             language: 'ts',
-            content: `import { PallattuFlow } from '@pallattu/flow';
+            content: `import { Flow } from '@pallattu/flow';
 
-const flow = new PallattuFlow(container, {
+const flow = new Flow(container, {
   nodes,
   edges,
   showFullscreen: true,
@@ -439,7 +439,7 @@ flow.toggleFullscreen();`,
         id: 'flow-sequence-api',
         heading: 'Sequence Diagrams, Swimlanes & Org Charts',
         paragraphs: [
-          'Pass sequence: FlowSequenceDiagram to PallattuFlow or buildSequenceSvgMarkup() to render lifelines, activation bars, self-calls, alt/opt/loop/par/critical frames with else/and dividers, and positioned notes. Set layoutMode: "swimlane" to align group bands edge-to-edge across ranks, or parse orgchart indented trees for TB reporting charts.',
+          'Pass sequence: FlowSequenceDiagram to Flow or buildSequenceSvgMarkup() to render lifelines, activation bars, self-calls, alt/opt/loop/par/critical frames with else/and dividers, and positioned notes. Set layoutMode: "swimlane" to align group bands edge-to-edge across ranks, or parse orgchart indented trees for TB reporting charts.',
         ],
         codeTabs: [
           {
@@ -475,7 +475,7 @@ const laidOut = autoLayoutFlowGraph(nodes, edges, {
         apiRows: [
           { name: 'layoutSequenceDiagram(sequence)', type: 'Function', description: 'Zero-DOM geometric solver returning participant boxes, lifelines, activation bars, routed messages, frames, notes, and total bounds.' },
           { name: 'buildSequenceSvgMarkup(sequence, options?)', type: 'Function', description: 'Generates standalone light or dark SVG markup directly from a FlowSequenceDiagram object.' },
-          { name: "layoutMode: 'hierarchical' | 'swimlane'", type: 'FlowLayoutMode', description: 'Selects full-band cross-functional lane layout in autoLayoutFlowGraph(), computeGroupBounds(), PallattuFlow, and SVG export.' },
+          { name: "layoutMode: 'hierarchical' | 'swimlane'", type: 'FlowLayoutMode', description: 'Selects full-band cross-functional lane layout in autoLayoutFlowGraph(), computeGroupBounds(), Flow, and SVG export.' },
         ],
       },
     ],
@@ -503,7 +503,7 @@ const laidOut = autoLayoutFlowGraph(nodes, edges, {
         id: 'gitgraph-api-overview',
         heading: 'Git Branch Graph Configuration & Layout',
         paragraphs: [
-          'Pass gitGraph: FlowGitGraph to PallattuFlow or buildGitGraphSvgMarkup(), or parse gitgraph LR / gitgraph TB scripts via @pallattu/flow/dsl using branch, checkout, commit, merge, and cherry-pick commands.',
+          'Pass gitGraph: FlowGitGraph to Flow or buildGitGraphSvgMarkup(), or parse gitgraph LR / gitgraph TB scripts via @pallattu/flow/dsl using branch, checkout, commit, merge, and cherry-pick commands.',
         ],
         codeTabs: [
           {
@@ -571,7 +571,7 @@ const parsed = parseFlowDsl(\`
         id: 'timeline-api-overview',
         heading: 'Timeline Roadmap Configuration & Layout',
         paragraphs: [
-          'Pass timeline: FlowTimelineDiagram to PallattuFlow or buildTimelineSvgMarkup(), or parse timeline scripts via @pallattu/flow/dsl using title, section, and <period> : <event> statements.',
+          'Pass timeline: FlowTimelineDiagram to Flow or buildTimelineSvgMarkup(), or parse timeline scripts via @pallattu/flow/dsl using title, section, and <period> : <event> statements.',
         ],
         codeTabs: [
           {
@@ -638,7 +638,7 @@ const parsed = parseFlowDsl(\`
         id: 'journey-api-overview',
         heading: 'User Journey Configuration & Sentiment Layout',
         paragraphs: [
-          'Pass journey: FlowJourneyDiagram to PallattuFlow or buildJourneySvgMarkup(), or parse journey scripts via @pallattu/flow/dsl using title, section, and <task>: <score 1..5>: <actors> statements.',
+          'Pass journey: FlowJourneyDiagram to Flow or buildJourneySvgMarkup(), or parse journey scripts via @pallattu/flow/dsl using title, section, and <task>: <score 1..5>: <actors> statements.',
         ],
         codeTabs: [
           {
@@ -691,7 +691,7 @@ const parsed = parseFlowDsl(\`
     category: 'API Reference',
     parentTitle: 'Flow API',
     summary:
-      'C4 Context, Container, and Component diagrams parsed via @pallattu/flow/dsl into interactive PallattuFlow nodes, boundary groups, shapes, and sync/async orthogonal relationships.',
+      'C4 Context, Container, and Component diagrams parsed via @pallattu/flow/dsl into interactive Flow nodes, boundary groups, shapes, and sync/async orthogonal relationships.',
     keywords: [
       'c4',
       'c4context',
@@ -718,7 +718,7 @@ const parsed = parseFlowDsl(\`
           {
             label: 'C4 Container DSL',
             language: 'ts',
-            content: `import { PallattuFlow } from '@pallattu/flow';
+            content: `import { Flow } from '@pallattu/flow';
 import { parseFlowDsl, serializeFlowDsl } from '@pallattu/flow/dsl';
 
 const parsed = parseFlowDsl(\`
@@ -739,7 +739,7 @@ const parsed = parseFlowDsl(\`
   rel(api, payment, "Charges card", "REST")
 \`);
 
-const flow = new PallattuFlow(document.getElementById('flow')!, {
+const flow = new Flow(document.getElementById('flow')!, {
   nodes: parsed.config.nodes,
   edges: parsed.config.edges,
   groups: parsed.config.groups,
@@ -797,7 +797,7 @@ const roundTripDsl = serializeFlowDsl({
           {
             label: 'Deploy Topology DSL',
             language: 'ts',
-            content: `import { PallattuFlow } from '@pallattu/flow';
+            content: `import { Flow } from '@pallattu/flow';
 import { parseFlowDsl, serializeFlowDsl } from '@pallattu/flow/dsl';
 
 const parsed = parseFlowDsl(\`
@@ -816,7 +816,7 @@ const parsed = parseFlowDsl(\`
   api_pod --> pg : SQL/TLS
 \`);
 
-const flow = new PallattuFlow(document.getElementById('flow')!, {
+const flow = new Flow(document.getElementById('flow')!, {
   nodes: parsed.config.nodes,
   edges: parsed.config.edges,
   groups: parsed.config.groups,
@@ -845,7 +845,7 @@ const roundTripDsl = serializeFlowDsl({
     category: 'API Reference',
     parentTitle: 'Flow API',
     summary:
-      'Dedicated RFC-style bit-field layout (top bit ruler, row offsets, word wrapping) rendered via PallattuFlow packet option, buildPacketSvgMarkup(), or packet DSL.',
+      'Dedicated RFC-style bit-field layout (top bit ruler, row offsets, word wrapping) rendered via Flow packet option, buildPacketSvgMarkup(), or packet DSL.',
     keywords: [
       'packet',
       'packet-beta',
@@ -860,7 +860,7 @@ const roundTripDsl = serializeFlowDsl({
         id: 'flow-packet-overview',
         heading: 'Bit-Field Layout & Packet DSL',
         paragraphs: [
-          'Pass packet: FlowPacketDiagram to PallattuFlow or buildPacketSvgMarkup(), or author packet scripts via @pallattu/flow/dsl using explicit bit ranges (0-15: "Label"), single-bit flags (106: "URG"), or incremental widths (+16: "Length"). Multi-row wrapping automatically splits fields across configurable 8..64-bit rows.',
+          'Pass packet: FlowPacketDiagram to Flow or buildPacketSvgMarkup(), or author packet scripts via @pallattu/flow/dsl using explicit bit ranges (0-15: "Label"), single-bit flags (106: "URG"), or incremental widths (+16: "Length"). Multi-row wrapping automatically splits fields across configurable 8..64-bit rows.',
         ],
         codeTabs: [
           {
@@ -934,13 +934,13 @@ const parsed = parseFlowDsl(\`
         id: 'flow-bpmn-overview',
         heading: 'BPMN Event Rings, Gateways & Swimlane Pools',
         paragraphs: [
-          'Author BPMN 2.0 diagrams via bpmn DSL scripts or standard PallattuFlow nodes and swimlane groups. Events render semantic BPMN circle strokes (thin start ring, concentric double-ring intermediate/timer/message events, thick 3.5px terminating end/error rings) in both the interactive canvas and buildFlowSvgMarkup().',
+          'Author BPMN 2.0 diagrams via bpmn DSL scripts or standard Flow nodes and swimlane groups. Events render semantic BPMN circle strokes (thin start ring, concentric double-ring intermediate/timer/message events, thick 3.5px terminating end/error rings) in both the interactive canvas and buildFlowSvgMarkup().',
         ],
         codeTabs: [
           {
             label: 'BPMN 2.0 DSL',
             language: 'ts',
-            content: `import { PallattuFlow } from '@pallattu/flow';
+            content: `import { Flow } from '@pallattu/flow';
 import { parseFlowDsl, serializeFlowDsl } from '@pallattu/flow/dsl';
 
 const parsed = parseFlowDsl(\`
@@ -956,7 +956,7 @@ const parsed = parseFlowDsl(\`
   flow(gw1, done, "Yes")
 \`);
 
-const flow = new PallattuFlow(document.getElementById('flow')!, {
+const flow = new Flow(document.getElementById('flow')!, {
   nodes: parsed.config.nodes,
   edges: parsed.config.edges,
   groups: parsed.config.groups,
@@ -1014,7 +1014,7 @@ const roundTripDsl = serializeFlowDsl({
           {
             label: 'Requirement & Block DSL',
             language: 'ts',
-            content: `import { PallattuFlow } from '@pallattu/flow';
+            content: `import { Flow } from '@pallattu/flow';
 import { parseFlowDsl, serializeFlowDsl } from '@pallattu/flow/dsl';
 
 const parsed = parseFlowDsl(\`
@@ -1032,7 +1032,7 @@ const parsed = parseFlowDsl(\`
   ecu_fw - satisfies -> r_heartbeat
 \`);
 
-const flow = new PallattuFlow(document.getElementById('flow')!, {
+const flow = new Flow(document.getElementById('flow')!, {
   nodes: parsed.config.nodes,
   edges: parsed.config.edges,
   groups: parsed.config.groups,
@@ -1068,7 +1068,7 @@ const flow = new PallattuFlow(document.getElementById('flow')!, {
         id: 'flow-quadrant-overview',
         heading: '2x2 Priority Matrix & Quadrant DSL',
         paragraphs: [
-          'Pass quadrant: FlowQuadrantDiagram to PallattuFlow or buildQuadrantSvgMarkup(), or author quadrant/quadrantChart DSL scripts in @pallattu/flow/dsl with custom x-axis/y-axis endpoints, corner quadrant labels (quadrant-1 through quadrant-4), and normalized [x, y] items.',
+          'Pass quadrant: FlowQuadrantDiagram to Flow or buildQuadrantSvgMarkup(), or author quadrant/quadrantChart DSL scripts in @pallattu/flow/dsl with custom x-axis/y-axis endpoints, corner quadrant labels (quadrant-1 through quadrant-4), and normalized [x, y] items.',
         ],
         codeTabs: [
           {
@@ -1105,7 +1105,7 @@ const svg = buildQuadrantSvgMarkup(quadrant, { theme: 'light' });`,
     category: 'API Reference',
     parentTitle: 'Flow API',
     summary:
-      'Actors, system boundaries, oval use-case nodes, and uses/include/extend/generalizes associations parsed via @pallattu/flow/dsl into interactive PallattuFlow graphs.',
+      'Actors, system boundaries, oval use-case nodes, and uses/include/extend/generalizes associations parsed via @pallattu/flow/dsl into interactive Flow graphs.',
     keywords: [
       'usecase',
       'usecaseDiagram',
@@ -1127,7 +1127,7 @@ const svg = buildQuadrantSvgMarkup(quadrant, { theme: 'light' });`,
           {
             label: 'Use-Case DSL',
             language: 'ts',
-            content: `import { PallattuFlow } from '@pallattu/flow';
+            content: `import { Flow } from '@pallattu/flow';
 import { parseFlowDsl } from '@pallattu/flow/dsl';
 
 const parsed = parseFlowDsl(\`
@@ -1141,7 +1141,7 @@ const parsed = parseFlowDsl(\`
   include(uc_checkout, uc_auth)
 \`);
 
-const flow = new PallattuFlow(document.getElementById('flow')!, {
+const flow = new Flow(document.getElementById('flow')!, {
   nodes: parsed.config.nodes,
   edges: parsed.config.edges,
   groups: parsed.config.groups,
@@ -1190,13 +1190,13 @@ const flow = new PallattuFlow(document.getElementById('flow')!, {
         id: 'flow-activity-overview',
         heading: 'Control Nodes, Signal Shapes & Activity Partitions',
         paragraphs: [
-          'Author UML 2.5 Activity diagrams via activity DSL scripts (@pallattu/flow/dsl) or standard PallattuFlow node shapes (circle control nodes, sendSignal convex pentagons, acceptEvent concave notch shapes, and syncBar fork/join bars) across both interactive DOM canvases and standalone SVG export.',
+          'Author UML 2.5 Activity diagrams via activity DSL scripts (@pallattu/flow/dsl) or standard Flow node shapes (circle control nodes, sendSignal convex pentagons, acceptEvent concave notch shapes, and syncBar fork/join bars) across both interactive DOM canvases and standalone SVG export.',
         ],
         codeTabs: [
           {
             label: 'Activity DSL',
             language: 'ts',
-            content: `import { PallattuFlow } from '@pallattu/flow';
+            content: `import { Flow } from '@pallattu/flow';
 import { parseFlowDsl, serializeFlowDsl } from '@pallattu/flow/dsl';
 
 const parsed = parseFlowDsl(\`
@@ -1219,7 +1219,7 @@ const parsed = parseFlowDsl(\`
   ack --> done
 \`);
 
-const flow = new PallattuFlow(document.getElementById('flow')!, {
+const flow = new Flow(document.getElementById('flow')!, {
   nodes: parsed.config.nodes,
   edges: parsed.config.edges,
   groups: parsed.config.groups,
@@ -1271,13 +1271,13 @@ const roundTripDsl = serializeFlowDsl({
         id: 'flow-component-overview',
         heading: 'Components, Border Ports & Ball-and-Socket Interfaces',
         paragraphs: [
-          'Author UML 2.5 Component diagrams via component DSL scripts (@pallattu/flow/dsl) or standard PallattuFlow nodes with icon: "component", stereotype: "component", border ports, and lollipop/socket edge markers across both interactive DOM canvases and SVG export.',
+          'Author UML 2.5 Component diagrams via component DSL scripts (@pallattu/flow/dsl) or standard Flow nodes with icon: "component", stereotype: "component", border ports, and lollipop/socket edge markers across both interactive DOM canvases and SVG export.',
         ],
         codeTabs: [
           {
             label: 'Component DSL',
             language: 'ts',
-            content: `import { PallattuFlow } from '@pallattu/flow';
+            content: `import { Flow } from '@pallattu/flow';
 import { parseFlowDsl, serializeFlowDsl } from '@pallattu/flow/dsl';
 
 const parsed = parseFlowDsl(\`
@@ -1295,7 +1295,7 @@ const parsed = parseFlowDsl(\`
   requires(auth.p_verify, auth_if)
 \`);
 
-const flow = new PallattuFlow(document.getElementById('flow')!, {
+const flow = new Flow(document.getElementById('flow')!, {
   nodes: parsed.config.nodes,
   edges: parsed.config.edges,
   groups: parsed.config.groups,
@@ -1340,13 +1340,13 @@ const roundTripDsl = serializeFlowDsl({
         id: 'flow-object-overview',
         heading: 'Object Instances, Runtime Slots & Snapshot Links',
         paragraphs: [
-          'Author UML 2.5 Object diagrams via object DSL scripts (@pallattu/flow/dsl) or PallattuFlow nodes with shape: "object" and typed FlowObjectSlot[] compartments across both interactive DOM cards and standalone SVG export.',
+          'Author UML 2.5 Object diagrams via object DSL scripts (@pallattu/flow/dsl) or Flow nodes with shape: "object" and typed FlowObjectSlot[] compartments across both interactive DOM cards and standalone SVG export.',
         ],
         codeTabs: [
           {
             label: 'Object Snapshot DSL',
             language: 'ts',
-            content: `import { PallattuFlow } from '@pallattu/flow';
+            content: `import { Flow } from '@pallattu/flow';
 import { parseFlowDsl, serializeFlowDsl } from '@pallattu/flow/dsl';
 
 const parsed = parseFlowDsl(\`
@@ -1364,7 +1364,7 @@ const parsed = parseFlowDsl(\`
   order104 *-- item1 : items
 \`);
 
-const flow = new PallattuFlow(document.getElementById('flow')!, {
+const flow = new Flow(document.getElementById('flow')!, {
   nodes: parsed.config.nodes,
   edges: parsed.config.edges,
   groups: parsed.config.groups,
@@ -1410,13 +1410,13 @@ const roundTripDsl = serializeFlowDsl({
         id: 'flow-package-overview',
         heading: 'Nested Folder Containers, Visibility & Package Dependencies',
         paragraphs: [
-          'Author UML 2.5 Package diagrams via package DSL scripts (@pallattu/flow/dsl) or PallattuFlow nodes (shape: "package") and nested FlowGroup containers (variant: "package", parentGroupId) across both interactive DOM canvases and standalone SVG export.',
+          'Author UML 2.5 Package diagrams via package DSL scripts (@pallattu/flow/dsl) or Flow nodes (shape: "package") and nested FlowGroup containers (variant: "package", parentGroupId) across both interactive DOM canvases and standalone SVG export.',
         ],
         codeTabs: [
           {
             label: 'Package Dependency DSL',
             language: 'ts',
-            content: `import { PallattuFlow } from '@pallattu/flow';
+            content: `import { Flow } from '@pallattu/flow';
 import { parseFlowDsl, serializeFlowDsl } from '@pallattu/flow/dsl';
 
 const parsed = parseFlowDsl(\`
@@ -1433,7 +1433,7 @@ const parsed = parseFlowDsl(\`
   merge(pricing_pkg, orders_pkg)
 \`);
 
-const flow = new PallattuFlow(document.getElementById('flow')!, {
+const flow = new Flow(document.getElementById('flow')!, {
   nodes: parsed.config.nodes,
   edges: parsed.config.edges,
   groups: parsed.config.groups,
@@ -1477,13 +1477,13 @@ const roundTripDsl = serializeFlowDsl({
         id: 'flow-timing-overview',
         heading: 'Lifeline Waveforms, Duration Constraints & Time-Stamped Messages',
         paragraphs: [
-          'Author UML 2.5 Timing diagrams using timing DSL scripts (@pallattu/flow/dsl) or programmatic FlowTimingDiagram configs passed into PallattuFlow, layoutTimingDiagram(), and buildTimingSvgMarkup().',
+          'Author UML 2.5 Timing diagrams using timing DSL scripts (@pallattu/flow/dsl) or programmatic FlowTimingDiagram configs passed into Flow, layoutTimingDiagram(), and buildTimingSvgMarkup().',
         ],
         codeTabs: [
           {
             label: 'Timing Diagram DSL & API',
             language: 'ts',
-            content: `import { PallattuFlow, layoutTimingDiagram, buildTimingSvgMarkup } from '@pallattu/flow';
+            content: `import { Flow, layoutTimingDiagram, buildTimingSvgMarkup } from '@pallattu/flow';
 import { parseFlowDsl } from '@pallattu/flow/dsl';
 
 const parsed = parseFlowDsl(\`
@@ -1507,7 +1507,7 @@ const parsed = parseFlowDsl(\`
 const layout = layoutTimingDiagram(parsed.config.timing!);
 const svg = buildTimingSvgMarkup(parsed.config.timing!, { theme: 'light' });
 
-const flow = new PallattuFlow(document.getElementById('flow')!, {
+const flow = new Flow(document.getElementById('flow')!, {
   nodes: [],
   edges: [],
   timing: parsed.config.timing,
@@ -1544,13 +1544,13 @@ const flow = new PallattuFlow(document.getElementById('flow')!, {
         id: 'flow-communication-overview',
         heading: 'Collaboration Objects & Numbered Message Links',
         paragraphs: [
-          'Author UML 2.5 Communication diagrams via communication DSL scripts (@pallattu/flow/dsl) or PallattuFlow configs with underlined object cards and numbered call/return message edges.',
+          'Author UML 2.5 Communication diagrams via communication DSL scripts (@pallattu/flow/dsl) or Flow configs with underlined object cards and numbered call/return message edges.',
         ],
         codeTabs: [
           {
             label: 'Communication DSL & API',
             language: 'ts',
-            content: `import { PallattuFlow } from '@pallattu/flow';
+            content: `import { Flow } from '@pallattu/flow';
 import { parseFlowDsl } from '@pallattu/flow/dsl';
 
 const parsed = parseFlowDsl(\`
@@ -1565,7 +1565,7 @@ const parsed = parseFlowDsl(\`
   ctrl -.-> cust : 2: confirmation
 \`);
 
-const flow = new PallattuFlow(document.getElementById('flow')!, {
+const flow = new Flow(document.getElementById('flow')!, {
   nodes: parsed.config.nodes,
   edges: parsed.config.edges,
   direction: parsed.config.direction,
@@ -1607,7 +1607,7 @@ const flow = new PallattuFlow(document.getElementById('flow')!, {
           {
             label: 'Interaction Overview DSL & API',
             language: 'ts',
-            content: `import { PallattuFlow } from '@pallattu/flow';
+            content: `import { Flow } from '@pallattu/flow';
 import { parseFlowDsl } from '@pallattu/flow/dsl';
 
 const parsed = parseFlowDsl(\`
@@ -1624,7 +1624,7 @@ const parsed = parseFlowDsl(\`
   audit_ref -> done
 \`);
 
-const flow = new PallattuFlow(document.getElementById('flow')!, {
+const flow = new Flow(document.getElementById('flow')!, {
   nodes: parsed.config.nodes,
   edges: parsed.config.edges,
   direction: parsed.config.direction,
@@ -1661,13 +1661,13 @@ const flow = new PallattuFlow(document.getElementById('flow')!, {
         id: 'flow-composite-overview',
         heading: 'Structured Classifiers, Parts, Boundary Ports & Assembly Links',
         paragraphs: [
-          'Author UML 2.5 Composite Structure diagrams via composite DSL scripts (@pallattu/flow/dsl) or PallattuFlow structured groups (variant: "composite") with internal parts and boundary ports across DOM canvas and standalone SVG export.',
+          'Author UML 2.5 Composite Structure diagrams via composite DSL scripts (@pallattu/flow/dsl) or Flow structured groups (variant: "composite") with internal parts and boundary ports across DOM canvas and standalone SVG export.',
         ],
         codeTabs: [
           {
             label: 'Composite Structure DSL & API',
             language: 'ts',
-            content: `import { PallattuFlow } from '@pallattu/flow';
+            content: `import { Flow } from '@pallattu/flow';
 import { parseFlowDsl } from '@pallattu/flow/dsl';
 
 const parsed = parseFlowDsl(\`
@@ -1686,7 +1686,7 @@ const parsed = parseFlowDsl(\`
   assembly(val.p_out, pricer.p_req, "IPricing")
 \`);
 
-const flow = new PallattuFlow(document.getElementById('flow')!, {
+const flow = new Flow(document.getElementById('flow')!, {
   nodes: parsed.config.nodes,
   edges: parsed.config.edges,
   groups: parsed.config.groups,
@@ -1724,13 +1724,13 @@ const flow = new PallattuFlow(document.getElementById('flow')!, {
         id: 'flow-profile-overview',
         heading: 'Metaclasses, Stereotypes, Tagged Values & Extension Arrows',
         paragraphs: [
-          'Author UML 2.5 Profile diagrams via profile DSL scripts (@pallattu/flow/dsl) or PallattuFlow class cards (stereotype: "metaclass" | "stereotype") and solid filled-triangle extension edges (markerEnd: "filledTriangle").',
+          'Author UML 2.5 Profile diagrams via profile DSL scripts (@pallattu/flow/dsl) or Flow class cards (stereotype: "metaclass" | "stereotype") and solid filled-triangle extension edges (markerEnd: "filledTriangle").',
         ],
         codeTabs: [
           {
             label: 'UML Profile DSL & API',
             language: 'ts',
-            content: `import { PallattuFlow } from '@pallattu/flow';
+            content: `import { Flow } from '@pallattu/flow';
 import { parseFlowDsl } from '@pallattu/flow/dsl';
 
 const parsed = parseFlowDsl(\`
@@ -1745,7 +1745,7 @@ const parsed = parseFlowDsl(\`
   st_entity --|> mc_class : <<extend>>
 \`);
 
-const flow = new PallattuFlow(document.getElementById('flow')!, {
+const flow = new Flow(document.getElementById('flow')!, {
   nodes: parsed.config.nodes,
   edges: parsed.config.edges,
   groups: parsed.config.groups,
@@ -1777,8 +1777,8 @@ const flow = new PallattuFlow(document.getElementById('flow')!, {
       'renderFlowBlocks',
       'parseFlowBlock',
       'parseFlowFenceMeta',
-      'remarkPallattuFlow',
-      'markdownItPallattuFlow',
+      'remarkFlow',
+      'markdownItFlow',
     ],
     sections: [
       {
@@ -1822,7 +1822,7 @@ validate -->|yes| store[(Warehouse)]
         id: 'flow-markdown-renderers',
         heading: 'Headless SVG/HTML, Browser Hydration & Parser Plugins',
         paragraphs: [
-          'Use renderFlowBlockToSvg() and renderFlowBlockToHtml() in Node, Bun, edge workers, or browsers without launching a headless browser. Call renderFlowBlocks() on the client to upgrade rendered <pre><code> blocks into static SVGs or interactive PallattuFlow canvases, or wire remarkPallattuFlow() and markdownItPallattuFlow() directly into build-time docs pipelines.',
+          'Use renderFlowBlockToSvg() and renderFlowBlockToHtml() in Node, Bun, edge workers, or browsers without launching a headless browser. Call renderFlowBlocks() on the client to upgrade rendered <pre><code> blocks into static SVGs or interactive Flow canvases, or wire remarkFlow() and markdownItFlow() directly into build-time docs pipelines.',
         ],
         codeTabs: [
           {
@@ -1838,7 +1838,7 @@ const svg = renderFlowBlockToSvg('sequence\\nactor user\\nservice api\\nuser ->>
   theme: 'light',
 });
 
-// 2. Client-side DOM hydration (static SVG or interactive PallattuFlow canvas)
+// 2. Client-side DOM hydration (static SVG or interactive Flow canvas)
 const result = renderFlowBlocks(document.querySelector('#article'), {
   mode: 'interactive',
   theme: 'auto',
@@ -1850,23 +1850,23 @@ const result = renderFlowBlocks(document.querySelector('#article'), {
             label: 'Remark & markdown-it',
             language: 'ts',
             content: `import {
-  remarkPallattuFlow,
-  markdownItPallattuFlow,
+  remarkFlow,
+  markdownItFlow,
 } from '@pallattu/flow/markdown';
 
 // unified / remark pipeline (Astro, Docusaurus, MDX)
-// processor.use(remarkPallattuFlow, { theme: 'light' });
+// processor.use(remarkFlow, { theme: 'light' });
 
 // markdown-it pipeline (VitePress, Eleventy, VS Code Markdown preview)
-// md.use(markdownItPallattuFlow, { mode: 'svg', theme: 'light' });`,
+// md.use(markdownItFlow, { mode: 'svg', theme: 'light' });`,
           },
         ],
         apiRows: [
           { name: 'renderFlowBlockToSvg(source, options?)', type: 'Headless SVG', description: 'Compiles DSL or JSON directly into standalone SVG markup across all diagram types.' },
           { name: 'renderFlowBlockToHtml(source, options?)', type: 'Headless HTML', description: 'Emits <figure class="pf-md-diagram"> SVG markup or <pallattu-flow> Web Component HTML with XSS-safe escaping and fallback error alerts.' },
-          { name: 'renderFlowBlocks(root?, options?)', type: 'Browser Hydrator', description: 'SSR-safe DOM scanner replacing code blocks with static SVGs or interactive PallattuFlow canvases and returning a destroy() handle.' },
-          { name: 'remarkPallattuFlow(options?)', type: 'Remark Plugin', description: 'Zero-dependency MDAST transformer converting matching code nodes into inline HTML nodes.' },
-          { name: 'markdownItPallattuFlow(md, options?)', type: 'markdown-it Plugin', description: 'Wraps md.renderer.rules.fence to render flow blocks while delegating all other code fences.' },
+          { name: 'renderFlowBlocks(root?, options?)', type: 'Browser Hydrator', description: 'SSR-safe DOM scanner replacing code blocks with static SVGs or interactive Flow canvases and returning a destroy() handle.' },
+          { name: 'remarkFlow(options?)', type: 'Remark Plugin', description: 'Zero-dependency MDAST transformer converting matching code nodes into inline HTML nodes.' },
+          { name: 'markdownItFlow(md, options?)', type: 'markdown-it Plugin', description: 'Wraps md.renderer.rules.fence to render flow blocks while delegating all other code fences.' },
         ],
       },
       {
@@ -1874,12 +1874,12 @@ const result = renderFlowBlocks(document.querySelector('#article'), {
         heading: 'VS Code Markdown Preview Extension (extensions/vscode-flow)',
         paragraphs: [
           'For live preview while authoring Markdown locally in VS Code, the zero-dependency extension in extensions/vscode-flow/ registers markdown.markdownItPlugins and markdown.previewStyles plus a TextMate injection grammar for pallattu-flow and pflow blocks.',
-          'When pallattuFlow.theme is set to "auto" (the default), the extension emits both light and dark SVGs toggled via VS Code theme CSS classes (body.vscode-dark and body.vscode-high-contrast) with zero webview scripts, and automatically refreshes previews when settings change.',
+          'When flow.theme is set to "auto" (the default), the extension emits both light and dark SVGs toggled via VS Code theme CSS classes (body.vscode-dark and body.vscode-high-contrast) with zero webview scripts, and automatically refreshes previews when settings change.',
         ],
         apiRows: [
-          { name: 'pallattuFlow.theme', type: "'auto' | 'light' | 'dark'", description: 'Default theme mode (auto adapts to VS Code light, dark, and high-contrast themes via CSS).' },
-          { name: 'pallattuFlow.languages', type: 'string[]', description: 'Fenced language identifiers rendered in preview (default ["pallattu-flow", "pflow", "pallattu-flow-json"]).' },
-          { name: 'pallattuFlow.padding', type: 'number (16..128)', description: 'Outer SVG padding in pixels around rendered diagrams (default 32).' },
+          { name: 'flow.theme', type: "'auto' | 'light' | 'dark'", description: 'Default theme mode (auto adapts to VS Code light, dark, and high-contrast themes via CSS).' },
+          { name: 'flow.languages', type: 'string[]', description: 'Fenced language identifiers rendered in preview (default ["pallattu-flow", "pflow", "pallattu-flow-json"]).' },
+          { name: 'flow.padding', type: 'number (16..128)', description: 'Outer SVG padding in pixels around rendered diagrams (default 32).' },
         ],
       },
       {
@@ -1887,10 +1887,10 @@ const result = renderFlowBlocks(document.querySelector('#article'), {
         heading: 'Obsidian Code-Block Plugin (extensions/obsidian-flow)',
         paragraphs: [
           'For note-taking inside Obsidian vaults, extensions/obsidian-flow/ provides a zero-dependency plugin registering markdown code-block processors via registerMarkdownCodeBlockProcessor for pallattu-flow, pflow, and pallattu-flow-json blocks.',
-          'Supports static SVG mode (fast, printable) and interactive PallattuFlow canvas mode with automatic ctx.addChild cleanup on note unload, plus automatic light/dark theme detection from body.theme-dark.',
+          'Supports static SVG mode (fast, printable) and interactive Flow canvas mode with automatic ctx.addChild cleanup on note unload, plus automatic light/dark theme detection from body.theme-dark.',
         ],
         apiRows: [
-          { name: 'mode', type: "'svg' | 'interactive'", description: 'Render static SVG markup or an interactive pan/zoom/minimap PallattuFlow canvas.' },
+          { name: 'mode', type: "'svg' | 'interactive'", description: 'Render static SVG markup or an interactive pan/zoom/minimap Flow canvas.' },
           { name: 'theme', type: "'auto' | 'light' | 'dark'", description: 'Auto-detects Obsidian theme-dark vs light or pins a specific SVG/canvas palette.' },
           { name: 'height / padding / languages', type: 'number / number / string[]', description: 'Interactive canvas height (180..1600 px), SVG padding (16..128 px), and registered fence languages.' },
         ],
@@ -1935,11 +1935,11 @@ const result = renderFlowBlocks(document.querySelector('#article'), {
     category: 'API Reference',
     parentTitle: 'Flow API',
     summary:
-      'Complete PallattuFlowOptions, controller methods, PallattuFlowState, keyboard editing, minimap and fullscreen controls, WCAG 2.2 AA contrast tokens, RTL mirroring, SVG/PNG export, and SSR-safe <pallattu-flow> Web Component lifecycle.',
+      'Complete FlowOptions, controller methods, FlowState, keyboard editing, minimap and fullscreen controls, WCAG 2.2 AA contrast tokens, RTL mirroring, SVG/PNG export, and SSR-safe <pallattu-flow> Web Component lifecycle.',
     keywords: [
-      'PallattuFlow',
-      'PallattuFlowOptions',
-      'PallattuFlowState',
+      'Flow',
+      'FlowOptions',
+      'FlowState',
       'pallattu-flow',
       'showMinimap',
       'toggleMinimap',
@@ -1963,9 +1963,9 @@ const result = renderFlowBlocks(document.querySelector('#article'), {
     sections: [
       {
         id: 'flow-canvas-options',
-        heading: 'PallattuFlowOptions & Event Callbacks',
+        heading: 'FlowOptions & Event Callbacks',
         paragraphs: [
-          'Every configuration option and lifecycle callback accepted by new PallattuFlow(container, options) and flow.update(nextOptions).',
+          'Every configuration option and lifecycle callback accepted by new Flow(container, options) and flow.update(nextOptions).',
         ],
         apiRows: [
           { name: 'nodes / edges / groups', type: 'FlowNode[] / FlowEdge[] / FlowGroup[]', description: 'Graph data arrays rendered cleanly in both DOM card mode and standalone SVG export.' },
@@ -1981,13 +1981,13 @@ const result = renderFlowBlocks(document.querySelector('#article'), {
       },
       {
         id: 'flow-controller-methods',
-        heading: 'PallattuFlow Controller Methods & State',
+        heading: 'Flow Controller Methods & State',
         paragraphs: [
-          'Imperative methods exposed on PallattuFlow for dynamic updates, viewport navigation, selection, minimap/fullscreen controls, history, and export.',
+          'Imperative methods exposed on Flow for dynamic updates, viewport navigation, selection, minimap/fullscreen controls, history, and export.',
         ],
         apiRows: [
-          { name: 'update(nextOptions) / getState()', type: 'Methods', description: 'Updates presentation options without disturbing edits when nodes/edges/groups refs stay unchanged, replaces graph state when array refs or specialized payloads change, or returns a cloned PallattuFlowState snapshot.' },
-          { name: '@pallattu/flow vs /core vs /editor', type: 'Entry Points', description: 'Root preloads all renderers; /core + /<family> subpaths isolate per-diagram code with zero global leakage; /editor pre-wires DEFAULT_FLOW_DSL_ADAPTER (root PallattuFlowEditor requires explicit dslAdapter).' },
+          { name: 'update(nextOptions) / getState()', type: 'Methods', description: 'Updates presentation options without disturbing edits when nodes/edges/groups refs stay unchanged, replaces graph state when array refs or specialized payloads change, or returns a cloned FlowState snapshot.' },
+          { name: '@pallattu/flow vs /core vs /editor', type: 'Entry Points', description: 'Root preloads all renderers; /core + /<family> subpaths isolate per-diagram code with zero global leakage; /editor pre-wires DEFAULT_FLOW_DSL_ADAPTER (root FlowEditor requires explicit dslAdapter).' },
           { name: 'setViewport(next) / zoomBy(factor, focal?) / zoomIn() / zoomOut() / fitView(padding?)', type: 'Viewport Methods', description: 'Updates pan/zoom programmatically or fits all nodes and sequence bounds into the viewport.' },
           { name: 'autoLayout(options?) / undo() / redo()', type: 'Editing Methods', description: 'Runs hierarchical/swimlane layout on the current graph (when not in sequence mode) or steps through edit history.' },
           { name: 'selectNodes(ids) / selectEdges(ids) / clearSelection()', type: 'Selection Methods', description: 'Programmatically selects specific nodes/edges or clears selection.' },
@@ -2003,8 +2003,8 @@ const result = renderFlowBlocks(document.querySelector('#article'), {
           'Every node card and toolbar action supports full keyboard operation: Tab to move between nodes, Arrow keys (or Shift+Arrow) to nudge unlocked nodes, Delete/Backspace to remove selection, Ctrl/Cmd+Z / Ctrl/Cmd+Y for undo/redo, +/-/0 for zoom/fitView, and Escape to clear selection or exit fullscreen. Temporary DOM detachment snapshots edits and restores them on reconnection.',
         ],
         apiRows: [
-          { name: 'theme / dir / direction / options', type: 'HTML Attributes', description: 'Reflect palette theme, text direction, layout direction, and serialized JSON PallattuFlowOptions onto <pallattu-flow>.' },
-          { name: 'editable / snap-to-grid / show-grid / show-minimap / show-toolbar / show-fullscreen', type: 'Boolean HTML Attributes', description: 'Declarative boolean attributes matching PallattuFlowOptions ("true" / "false" or empty attribute).' },
+          { name: 'theme / dir / direction / options', type: 'HTML Attributes', description: 'Reflect palette theme, text direction, layout direction, and serialized JSON FlowOptions onto <pallattu-flow>.' },
+          { name: 'editable / snap-to-grid / show-grid / show-minimap / show-toolbar / show-fullscreen', type: 'Boolean HTML Attributes', description: 'Declarative boolean attributes matching FlowOptions ("true" / "false" or empty attribute).' },
           { name: 'pf-change / pf-select / pf-connect / pf-viewport / pf-error', type: 'CustomEvents', description: 'Bubbling composed events emitted by <pallattu-flow> on edits, selection, new links, pan/zoom changes, and errors.' },
         ],
       },
@@ -2016,12 +2016,12 @@ const result = renderFlowBlocks(document.querySelector('#article'), {
     category: 'API Reference',
     parentTitle: 'Flow API',
     summary:
-      'Tree-shakeable subpath entry points (@pallattu/flow/core plus sequence, gitgraph, timeline, journey, packet, quadrant, and timing) paired with PallattuFlowCore and a runtime renderer registry.',
+      'Tree-shakeable subpath entry points (@pallattu/flow/core plus sequence, gitgraph, timeline, journey, packet, quadrant, and timing) paired with FlowCore and a runtime renderer registry.',
     keywords: [
       'core',
       'subpath',
       'modular',
-      'PallattuFlowCore',
+      'FlowCore',
       'createFlow',
       'registerFlowRenderers',
       'sequence',
@@ -2038,7 +2038,7 @@ const result = renderFlowBlocks(document.querySelector('#article'), {
         heading: 'Core Engine vs Per-Family Subpath Entry Points',
         paragraphs: [
           'Standard node/edge flowcharts, state machines, ER schemas, UML class/use-case/activity/component/object/package/communication/interaction/composite/profile diagrams, C4, Deploy, and BPMN all run on @pallattu/flow/core (188.06 kB raw / 42.95 kB gzip ESM closure vs 280.39 kB raw / 71.28 kB gzip full bundle).',
-          'Apps that only need one specialized layout engine can import @pallattu/flow/<diagram> directly or register selected renderers into PallattuFlowCore.',
+          'Apps that only need one specialized layout engine can import @pallattu/flow/<diagram> directly or register selected renderers into FlowCore.',
         ],
         codeTabs: [
           {
@@ -2058,7 +2058,7 @@ const seq = createSequenceFlow(document.getElementById('seq-host')!, {
   },
 });
 
-// Option B: Register selected special renderers globally for PallattuFlowCore / core buildFlowSvgMarkup
+// Option B: Register selected special renderers globally for FlowCore / core buildFlowSvgMarkup
 registerFlowRenderers([sequenceFlowRenderer]);
 const coreFlow = createFlow(document.getElementById('core-host')!, {
   direction: 'LR',
@@ -2069,7 +2069,7 @@ void buildFlowSvgMarkup({ nodes: coreFlow.getState().nodes, edges: coreFlow.getS
           },
         ],
         apiRows: [
-          { name: '@pallattu/flow/core', type: '42.95 kB gzip ESM closure', description: 'Exports PallattuFlowCore, createFlow, buildFlowSvgMarkup, exportFlowPngDataUrl, shapes, layout, routing, and validation with zero specialized diagram renderers.' },
+          { name: '@pallattu/flow/core', type: '42.95 kB gzip ESM closure', description: 'Exports FlowCore, createFlow, buildFlowSvgMarkup, exportFlowPngDataUrl, shapes, layout, routing, and validation with zero specialized diagram renderers.' },
           { name: '@pallattu/flow/sequence', type: '45.84 kB gzip ESM closure', description: 'Exports createSequenceFlow, sequenceFlowRenderer, layoutSequenceDiagram, and buildSequenceSvgMarkup.' },
           { name: '@pallattu/flow/gitgraph, timeline, journey, packet, quadrant, timing', type: 'Per-family subpaths', description: 'Each exports a dedicated create<Diagram>Flow() factory, *FlowRenderer entry, layout helper, and SVG markup builder.' },
           { name: 'registerFlowRenderers / unregisterFlowRenderers / isFlowDiagramRegistered', type: 'Registry API', description: 'Registers or removes specialized diagram renderers globally via Symbol.for("@pallattu/flow/registry/v1").' },
@@ -2086,7 +2086,7 @@ void buildFlowSvgMarkup({ nodes: coreFlow.getState().nodes, edges: coreFlow.getS
     highlights: ['Zero Deck / Studio CSS', 'Shape & Icon Palette', 'Live Property Inspector', 'Bidirectional DSL Sync'],
     keywords: [
       'editor',
-      'PallattuFlowEditor',
+      'FlowEditor',
       'createFlowEditor',
       'pallattu-flow-editor',
       'palette',
@@ -2101,19 +2101,19 @@ void buildFlowSvgMarkup({ nodes: coreFlow.getState().nodes, edges: coreFlow.getS
         id: 'flow-editor-quickstart',
         heading: 'Embed the Standalone Visual Editor',
         paragraphs: [
-          'Import PallattuFlowEditor or <pallattu-flow-editor> from @pallattu/flow/editor. All .pfe-* layout and light/dark theme styles are injected automatically with --pd-* fallback tokens and require zero Deck or Studio CSS.',
+          'Import FlowEditor or <pallattu-flow-editor> from @pallattu/flow/editor. All .pfe-* layout and light/dark theme styles are injected automatically with --pd-* fallback tokens and require zero Deck or Studio CSS.',
           'Palette items support click insertion, pointer drag-and-drop onto the canvas, and Enter/Space keyboard insertion (moving DOM focus directly to the newly inserted node).',
         ],
         code: {
           label: 'TypeScript',
           language: 'ts',
           content: `import {
-  PallattuFlowEditor,
+  FlowEditor,
   DEFAULT_FLOW_PALETTE_ITEMS,
   FLOW_CARDINALITY_PRESETS,
 } from '@pallattu/flow/editor';
 
-const editor = new PallattuFlowEditor(document.getElementById('editor-host')!, {
+const editor = new FlowEditor(document.getElementById('editor-host')!, {
   theme: 'light',
   direction: 'LR',
   initialDsl: \`flow LR
@@ -2141,28 +2141,28 @@ const svgMarkup = editor.exportSvg();`,
         ],
         apiRows: [
           {
-            name: 'PallattuFlowEditor / createFlowEditor',
-            signature: 'new PallattuFlowEditor(container, options?, config?)',
+            name: 'FlowEditor / createFlowEditor',
+            signature: 'new FlowEditor(container, options?, config?)',
             description: 'Mounts the complete standalone visual editor with toolbar, palette, canvas, inspector, and bidirectional DSL pane.',
           },
           {
-            name: '<pallattu-flow-editor> / registerPallattuFlowEditorElement',
+            name: '<pallattu-flow-editor> / registerFlowEditorElement',
             signature: '@pallattu/flow/editor',
             description: 'SSR-safe Custom Element supporting theme, dir, direction, editable, show-palette, show-inspector, and show-dsl attributes plus reconnection state preservation.',
           },
           {
             name: 'updateNode / updateEdge / updateSequence / setEdgeWaypoints',
-            signature: 'PallattuFlowEditor methods',
+            signature: 'FlowEditor methods',
             description: 'Programmatic graph, structured entity/class/sequence, and waypoint mutation APIs recorded on the editor undo/redo stack.',
           },
           {
             name: 'applyDslText / resetDslToLastValid / getDslState',
-            signature: 'PallattuFlowEditor methods',
+            signature: 'FlowEditor methods',
             description: 'Applies DSL text to the canvas with parse error reporting, restores the last valid diagram text, or inspects current sync/error state.',
           },
           {
             name: 'undo / redo / exportSvg / downloadSvg / exportPngDataUrl',
-            signature: 'PallattuFlowEditor methods',
+            signature: 'FlowEditor methods',
             description: 'Connects the underlying FlowHistoryStack and SVG/PNG exporters directly to the editor toolbar and keyboard shortcuts.',
           },
         ],

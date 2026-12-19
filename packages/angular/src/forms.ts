@@ -10,7 +10,7 @@ import {
   type OnChanges,
   type OnDestroy,
 } from '@angular/core';
-import { PallattuForm, type PallattuFormOptions } from '@pallattu/forms';
+import { Form, type FormOptions } from '@pallattu/forms';
 
 /** Standalone Angular component wrapping `@pallattu/forms`. */
 @Component({
@@ -19,11 +19,11 @@ import { PallattuForm, type PallattuFormOptions } from '@pallattu/forms';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: '<div #host style="width:100%"></div>',
 })
-export class PallattuFormComponent implements AfterViewInit, OnChanges, OnDestroy {
-  @Input() options?: PallattuFormOptions;
+export class FormComponent implements AfterViewInit, OnChanges, OnDestroy {
+  @Input() options?: FormOptions;
   @ViewChild('host', { static: true }) hostRef?: ElementRef<HTMLDivElement>;
 
-  private instance: PallattuForm | null = null;
+  private instance: Form | null = null;
 
   constructor(@Optional() private readonly ngZone?: NgZone) {}
 
@@ -46,7 +46,7 @@ export class PallattuFormComponent implements AfterViewInit, OnChanges, OnDestro
     this.instance = null;
   }
 
-  getInstance(): PallattuForm | null {
+  getInstance(): Form | null {
     return this.instance;
   }
 
@@ -62,10 +62,13 @@ export class PallattuFormComponent implements AfterViewInit, OnChanges, OnDestro
     const opts = this.options;
     this.runOutside(() => {
       if (!this.instance) {
-        this.instance = new PallattuForm(host, opts);
+        this.instance = new Form(host, opts);
       } else {
         this.instance.update(opts);
       }
     });
   }
 }
+
+/** @deprecated Use `FormComponent` instead. */
+export { FormComponent as PallattuFormComponent };

@@ -69,6 +69,8 @@ export type {
   FlowTheme,
   FlowTraceDirection,
   FlowViewport,
+  FlowOptions,
+  FlowState,
   PallattuFlowOptions,
   PallattuFlowState,
 } from './ui-types.js';
@@ -281,8 +283,11 @@ export {
   type TimingStateRowLayout,
   type TimingTickLayout,
 } from './timing.js';
-export { PallattuFlow, PallattuFlowCore, createFlow } from './flow.js';
+export { Flow, FlowCore, PallattuFlow, PallattuFlowCore, createFlow } from './flow.js';
 export {
+  FlowElement,
+  registerFlowElement,
+  type FlowElementAttributes,
   PallattuFlowElement,
   registerPallattuFlowElement,
   type PallattuFlowElementAttributes,
@@ -301,17 +306,21 @@ export {
   type FlowCardinalityPreset,
   type FlowDslSyncError,
   type FlowDslSyncState,
+  type FlowEditorAttributes,
   type FlowEditorDslAdapter,
   type FlowEditorDslParseResult,
   type FlowEditorMessages,
+  type FlowEditorOptions,
   type FlowPaletteCategory,
   type FlowPaletteItem,
   type PallattuFlowEditorAttributes,
   type PallattuFlowEditorOptions,
 } from './editor-model.js';
 export { FLOW_EDITOR_STYLE_ID, ensureFlowEditorStyles } from './editor-styles.js';
-export { PallattuFlowEditor, createFlowEditor } from './editor.js';
+export { FlowEditor, PallattuFlowEditor, createFlowEditor } from './editor.js';
 export {
+  FlowEditorElement,
+  registerFlowEditorElement,
   PallattuFlowEditorElement,
   registerPallattuFlowEditorElement,
 } from './editor-web-component.js';

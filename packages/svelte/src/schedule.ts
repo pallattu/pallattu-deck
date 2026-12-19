@@ -1,24 +1,24 @@
-import { PallattuSchedule, type PallattuScheduleOptions } from '@pallattu/schedule';
+import { Schedule, type ScheduleOptions } from '@pallattu/schedule';
 import { isBrowserDom, type InstanceCallback, type SvelteActionReturn } from './types.js';
 
-/** Parameters accepted by the `pallattuSchedule` Svelte action. */
-export type PallattuScheduleActionParams = PallattuScheduleOptions &
-  InstanceCallback<PallattuSchedule>;
+/** Parameters accepted by the `schedule` Svelte action. */
+export type ScheduleActionParams = ScheduleOptions &
+  InstanceCallback<Schedule>;
 
 /**
  * Svelte action mounting a standalone `@pallattu/schedule` timeline onto a container element.
  * SSR-safe: returns no-op lifecycle hooks when `document` is unavailable.
  */
-export function pallattuSchedule(
+export function schedule(
   node: HTMLElement,
-  params: PallattuScheduleActionParams
-): SvelteActionReturn<PallattuScheduleActionParams> {
+  params: ScheduleActionParams
+): SvelteActionReturn<ScheduleActionParams> {
   if (!isBrowserDom()) {
     return {};
   }
 
   let { onInstance, ...initialOptions } = params;
-  const instance = new PallattuSchedule(node, initialOptions);
+  const instance = new Schedule(node, initialOptions);
   onInstance?.(instance);
 
   return {
@@ -36,3 +36,9 @@ export function pallattuSchedule(
     },
   };
 }
+
+/** @deprecated Use `ScheduleActionParams` instead. */
+export type PallattuScheduleActionParams = ScheduleActionParams;
+
+/** @deprecated Use `schedule` instead. */
+export const pallattuSchedule = schedule;

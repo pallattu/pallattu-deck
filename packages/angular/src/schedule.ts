@@ -10,7 +10,7 @@ import {
   type OnChanges,
   type OnDestroy,
 } from '@angular/core';
-import { PallattuSchedule, type PallattuScheduleOptions } from '@pallattu/schedule';
+import { Schedule, type ScheduleOptions } from '@pallattu/schedule';
 
 /** Standalone Angular component wrapping `@pallattu/schedule`. */
 @Component({
@@ -19,11 +19,11 @@ import { PallattuSchedule, type PallattuScheduleOptions } from '@pallattu/schedu
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: '<div #host style="width:100%"></div>',
 })
-export class PallattuScheduleComponent implements AfterViewInit, OnChanges, OnDestroy {
-  @Input() options?: PallattuScheduleOptions;
+export class ScheduleComponent implements AfterViewInit, OnChanges, OnDestroy {
+  @Input() options?: ScheduleOptions;
   @ViewChild('host', { static: true }) hostRef?: ElementRef<HTMLDivElement>;
 
-  private instance: PallattuSchedule | null = null;
+  private instance: Schedule | null = null;
 
   constructor(@Optional() private readonly ngZone?: NgZone) {}
 
@@ -46,7 +46,7 @@ export class PallattuScheduleComponent implements AfterViewInit, OnChanges, OnDe
     this.instance = null;
   }
 
-  getInstance(): PallattuSchedule | null {
+  getInstance(): Schedule | null {
     return this.instance;
   }
 
@@ -62,10 +62,13 @@ export class PallattuScheduleComponent implements AfterViewInit, OnChanges, OnDe
     const opts = this.options;
     this.runOutside(() => {
       if (!this.instance) {
-        this.instance = new PallattuSchedule(host, opts);
+        this.instance = new Schedule(host, opts);
       } else {
         this.instance.update(opts);
       }
     });
   }
 }
+
+/** @deprecated Use `ScheduleComponent` instead. */
+export { ScheduleComponent as PallattuScheduleComponent };

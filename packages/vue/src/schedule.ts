@@ -9,14 +9,14 @@ import {
   type CSSProperties,
   type PropType,
 } from 'vue';
-import { PallattuSchedule, type PallattuScheduleOptions } from '@pallattu/schedule';
+import { Schedule as ScheduleController, type ScheduleOptions } from '@pallattu/schedule';
 
 /** Vue 3 component wrapping standalone `@pallattu/schedule`. */
-export const PallattuScheduleView = defineComponent({
-  name: 'PallattuScheduleView',
+export const Schedule = defineComponent({
+  name: 'Schedule',
   props: {
     options: {
-      type: Object as PropType<PallattuScheduleOptions>,
+      type: Object as PropType<ScheduleOptions>,
       required: true,
     },
     className: {
@@ -30,11 +30,11 @@ export const PallattuScheduleView = defineComponent({
   },
   setup(props, { expose }) {
     const hostRef = ref<HTMLDivElement | null>(null);
-    const instance = shallowRef<PallattuSchedule | null>(null);
+    const instance = shallowRef<ScheduleController | null>(null);
 
     onMounted(() => {
       if (typeof document === 'undefined' || !hostRef.value) return;
-      instance.value = new PallattuSchedule(hostRef.value, props.options);
+      instance.value = new ScheduleController(hostRef.value, props.options);
     });
 
     watch(
@@ -51,7 +51,7 @@ export const PallattuScheduleView = defineComponent({
     });
 
     expose({
-      getInstance: (): PallattuSchedule | null => instance.value,
+      getInstance: (): ScheduleController | null => instance.value,
     });
 
     return () =>
@@ -62,3 +62,6 @@ export const PallattuScheduleView = defineComponent({
       });
   },
 });
+
+/** @deprecated Use `Schedule` instead. */
+export const PallattuScheduleView = Schedule;

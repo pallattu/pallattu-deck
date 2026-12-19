@@ -1,23 +1,23 @@
-import { PallattuExport, type PallattuExportOptions } from '@pallattu/export';
+import { Export, type ExportOptions } from '@pallattu/export';
 import { isBrowserDom, type InstanceCallback, type SvelteActionReturn } from './types.js';
 
-/** Parameters accepted by the `pallattuExport` Svelte action. */
-export type PallattuExportActionParams = PallattuExportOptions & InstanceCallback<PallattuExport>;
+/** Parameters accepted by the `exportPanel` Svelte action. */
+export type ExportActionParams = ExportOptions & InstanceCallback<Export>;
 
 /**
  * Svelte action mounting a standalone `@pallattu/export` panel onto a container element.
  * SSR-safe: returns no-op lifecycle hooks when `document` is unavailable.
  */
-export function pallattuExport(
+export function exportPanel(
   node: HTMLElement,
-  params: PallattuExportActionParams = {}
-): SvelteActionReturn<PallattuExportActionParams> {
+  params: ExportActionParams = {}
+): SvelteActionReturn<ExportActionParams> {
   if (!isBrowserDom()) {
     return {};
   }
 
   let { onInstance, ...initialOptions } = params;
-  const instance = new PallattuExport(node, initialOptions);
+  const instance = new Export(node, initialOptions);
   onInstance?.(instance);
 
   return {
@@ -35,3 +35,9 @@ export function pallattuExport(
     },
   };
 }
+
+/** @deprecated Use `ExportActionParams` instead. */
+export type PallattuExportActionParams = ExportActionParams;
+
+/** @deprecated Use `exportPanel` instead. */
+export const pallattuExport = exportPanel;

@@ -65,12 +65,12 @@ const result = await runBatchCommit(validation.validRows, {
 
 ## Embeddable Wizard UI & Web Component (`I5`)
 
-Mount the accessible 4-step import wizard (`PallattuIngest`) using shared `--pd-*` theme tokens, or embed `<pallattu-ingest>` declaratively:
+Mount the accessible 4-step import wizard (`Ingest`) using shared `--pd-*` theme tokens, or embed `<pallattu-ingest>` declaratively:
 
 ```ts
-import { PallattuIngest, registerPallattuIngestElement } from '@pallattu/ingest';
+import { Ingest, registerIngestElement } from '@pallattu/ingest';
 
-const wizard = new PallattuIngest(document.getElementById('ingest-host')!, {
+const wizard = new Ingest(document.getElementById('ingest-host')!, {
   schema,
   theme: 'light',
   dir: 'ltr',
@@ -85,10 +85,10 @@ const wizard = new PallattuIngest(document.getElementById('ingest-host')!, {
 });
 
 // Or register the Web Component:
-registerPallattuIngestElement();
+registerIngestElement();
 ```
 
-Both `PallattuIngest` and `<pallattu-ingest>` support custom `messages` dictionaries for localization, `dir: 'rtl'`, `theme="dark"`, focus restoration on cell edits, and polite live-region announcements. Thin framework subpaths are also available: `PallattuIngestView` from `@pallattu/react/ingest` or `@pallattu/vue/ingest`, and `PallattuIngestComponent` from `@pallattu/angular/ingest`.
+Both `Ingest` and `<pallattu-ingest>` support custom `messages` dictionaries for localization, `dir: 'rtl'`, `theme="dark"`, focus restoration on cell edits, and polite live-region announcements. Thin framework subpaths are also available: `Ingest` from `@pallattu/react/ingest` or `@pallattu/vue/ingest`, and `IngestComponent` from `@pallattu/angular/ingest`.
 
 ## Key Exports
 
@@ -96,7 +96,7 @@ Both `PallattuIngest` and `<pallattu-ingest>` support custom `messages` dictiona
 - **Column Mapping (`I2`)**: `autoMapColumns`, `applyColumnMappingOverride`, `computeHeaderSimilarity`, `serializeMappingPreset`, `parseMappingPreset`.
 - **Coercion, Validation & Fixes (`I3`)**: `coerceIngestValue`, `validateIngestRows`, `applyIngestCellEdit`, `applyIngestBulkFix`, `exportFailedRowsCsv`.
 - **Batch Upload (`I4`)**: `runBatchCommit`, `mergeServerRejections`.
-- **Wizard UI & Custom Element (`I5`)**: `PallattuIngest`, `PallattuIngestElement`, `registerPallattuIngestElement`, `defaultIngestMessages`, `ensureIngestStyles`.
+- **Wizard UI & Custom Element (`I5`)**: `Ingest`, `IngestElement`, `registerIngestElement`, `defaultIngestMessages`, `ensureIngestStyles`.
 
 ## Privacy & Security
 

@@ -10,7 +10,7 @@ import {
   type OnChanges,
   type OnDestroy,
 } from '@angular/core';
-import { PallattuIngest, type PallattuIngestOptions } from '@pallattu/ingest';
+import { Ingest, type IngestOptions } from '@pallattu/ingest';
 
 /** Standalone Angular component wrapping `@pallattu/ingest`. */
 @Component({
@@ -19,11 +19,11 @@ import { PallattuIngest, type PallattuIngestOptions } from '@pallattu/ingest';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: '<div #host style="width:100%"></div>',
 })
-export class PallattuIngestComponent implements AfterViewInit, OnChanges, OnDestroy {
-  @Input() options?: PallattuIngestOptions;
+export class IngestComponent implements AfterViewInit, OnChanges, OnDestroy {
+  @Input() options?: IngestOptions;
   @ViewChild('host', { static: true }) hostRef?: ElementRef<HTMLDivElement>;
 
-  private instance: PallattuIngest | null = null;
+  private instance: Ingest | null = null;
 
   constructor(@Optional() private readonly ngZone?: NgZone) {}
 
@@ -46,7 +46,7 @@ export class PallattuIngestComponent implements AfterViewInit, OnChanges, OnDest
     this.instance = null;
   }
 
-  getInstance(): PallattuIngest | null {
+  getInstance(): Ingest | null {
     return this.instance;
   }
 
@@ -62,10 +62,13 @@ export class PallattuIngestComponent implements AfterViewInit, OnChanges, OnDest
     const opts = this.options;
     this.runOutside(() => {
       if (!this.instance) {
-        this.instance = new PallattuIngest(host, opts);
+        this.instance = new Ingest(host, opts);
       } else {
         this.instance.update(opts);
       }
     });
   }
 }
+
+/** @deprecated Use `IngestComponent` instead. */
+export { IngestComponent as PallattuIngestComponent };

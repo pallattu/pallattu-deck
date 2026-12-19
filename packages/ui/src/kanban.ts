@@ -61,14 +61,14 @@ export interface UiKanbanRejectEvent {
   reason: UiKanbanMoveReason;
 }
 
-export interface PallattuKanbanOptions extends UiKanbanSpec {
+export interface KanbanOptions extends UiKanbanSpec {
   onCardMove?: (event: UiKanbanMoveEvent) => void;
   onMoveRejected?: (event: UiKanbanRejectEvent) => void;
   onCardSelect?: (card: UiKanbanCardSpec) => void;
   onColumnToggle?: (event: { columnId: string; collapsed: boolean }) => void;
 }
 
-export interface PallattuKanbanElementAttributes {
+export interface KanbanElementAttributes {
   theme?: UiTheme;
   dir?: UiDirection;
   'enforce-wip-limit'?: boolean | string;
@@ -273,9 +273,9 @@ export function renderKanbanHtml(
  * Interactive Kanban board controller with pointer drag-and-drop, keyboard grab-move-drop,
  * single-pointer move buttons, WIP limits, and undo/redo history.
  */
-export class PallattuKanban {
+export class Kanban {
   private readonly container: HTMLElement;
-  private options: PallattuKanbanOptions;
+  private options: KanbanOptions;
   private state: UiKanbanState;
   private history = new KanbanHistoryStack(50);
   private grabbedCardId: string | null = null;
@@ -290,7 +290,7 @@ export class PallattuKanban {
   private hoveredColumnId: string | null = null;
   private announceTimer: ReturnType<typeof setTimeout> | null = null;
 
-  constructor(container: HTMLElement, options: PallattuKanbanOptions) {
+  constructor(container: HTMLElement, options: KanbanOptions) {
     this.container = container;
     this.options = options;
     this.state = createKanbanState(options);
@@ -472,7 +472,7 @@ export class PallattuKanban {
     return result;
   }
 
-  update(nextOptions: Partial<PallattuKanbanOptions>): void {
+  update(nextOptions: Partial<KanbanOptions>): void {
     this.options = { ...this.options, ...nextOptions };
     if (nextOptions.columns || nextOptions.cards) {
       this.state = createKanbanState({
@@ -775,27 +775,27 @@ function parseBoolAttr(raw: string | null): boolean | undefined {
 }
 
 /**
- * SSR-safe Custom Element wrapper for PallattuKanban (<pallattu-kanban>).
+ * SSR-safe Custom Element wrapper for Kanban (<pallattu-kanban>).
  */
-export class PallattuKanbanElement extends BaseElement {
+export class KanbanElement extends BaseElement {
   static observedAttributes = ['theme', 'dir', 'enforce-wip-limit', 'config'];
 
-  private _kanban: PallattuKanban | null = null;
-  private _options: Partial<PallattuKanbanOptions> | undefined;
+  private _kanban: Kanban | null = null;
+  private _options: Partial<KanbanOptions> | undefined;
   private _theme: UiTheme | undefined;
   private _dir: UiDirection | undefined;
   private _enforceWipLimit: boolean | undefined;
   private _snapshot: UiKanbanState | null = null;
 
-  get kanban(): PallattuKanban | null {
+  get kanban(): Kanban | null {
     return this._kanban;
   }
 
-  get options(): Partial<PallattuKanbanOptions> | undefined {
+  get options(): Partial<KanbanOptions> | undefined {
     return this._options;
   }
 
-  set options(value: Partial<PallattuKanbanOptions> | undefined) {
+  set options(value: Partial<KanbanOptions> | undefined) {
     this._options = value;
     if (this.isConnected) this.mount();
   }
@@ -820,21 +820,21 @@ export class PallattuKanbanElement extends BaseElement {
     } else if (name === 'enforce-wip-limit') {
       this._enforceWipLimit = parseBoolAttr(newValue);
     } else if (name === 'config' && newValue) {
-      this._options = parseUiSpec<Partial<PallattuKanbanOptions>>(newValue);
+      this._options = parseUiSpec<Partial<KanbanOptions>>(newValue);
     }
     if (this.isConnected) {
       this.mount();
     }
   }
 
-  private resolveOptions(): PallattuKanbanOptions | null {
-    let base: Partial<PallattuKanbanOptions> = this._options ? { ...this._options } : {};
+  private resolveOptions(): KanbanOptions | null {
+    let base: Partial<KanbanOptions> = this._options ? { ...this._options } : {};
     if (!base.columns) {
       const attrConfig = this.getAttribute('config');
       const scriptEl = this.querySelector('script[type="application/json"]');
       const raw = attrConfig ?? scriptEl?.textContent?.trim();
       if (raw) {
-        base = { ...parseUiSpec<Partial<PallattuKanbanOptions>>(raw), ...base };
+        base = { ...parseUiSpec<Partial<KanbanOptions>>(raw), ...base };
       }
     }
     if (!Array.isArray(base.columns) || base.columns.length === 0 || !Array.isArray(base.cards)) {
@@ -888,7 +888,7 @@ export class PallattuKanbanElement extends BaseElement {
     const resolved = this.resolveOptions();
     if (!resolved) return;
     this._kanban?.destroy();
-    this._kanban = new PallattuKanban(this, resolved);
+    this._kanban = new Kanban(this, resolved);
     this._snapshot = null;
   }
 }
@@ -896,9 +896,20 @@ export class PallattuKanbanElement extends BaseElement {
 /**
  * Registers the <pallattu-kanban> Custom Element when running in a browser environment.
  */
-export function registerPallattuKanbanElement(tagName = 'pallattu-kanban'): void {
+export function registerKanbanElement(tagName = 'pallattu-kanban'): void {
   if (typeof customElements === 'undefined') return;
   if (!customElements.get(tagName)) {
-    customElements.define(tagName, PallattuKanbanElement);
+    customElements.define(tagName, KanbanElement);
   }
 }
+
+/** @deprecated Use `Kanban` instead. */
+export { Kanban as PallattuKanban };
+/** @deprecated Use `KanbanElement` instead. */
+export { KanbanElement as PallattuKanbanElement };
+/** @deprecated Use `registerKanbanElement` instead. */
+export { registerKanbanElement as registerPallattuKanbanElement };
+/** @deprecated Use `KanbanOptions` instead. */
+export type PallattuKanbanOptions = KanbanOptions;
+/** @deprecated Use `KanbanElementAttributes` instead. */
+export type PallattuKanbanElementAttributes = KanbanElementAttributes;

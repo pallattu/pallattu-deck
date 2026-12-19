@@ -1,23 +1,23 @@
-import { PallattuForm, type PallattuFormOptions } from '@pallattu/forms';
+import { Form, type FormOptions } from '@pallattu/forms';
 import { isBrowserDom, type InstanceCallback, type SvelteActionReturn } from './types.js';
 
-/** Parameters accepted by the `pallattuForm` Svelte action. */
-export type PallattuFormActionParams = PallattuFormOptions & InstanceCallback<PallattuForm>;
+/** Parameters accepted by the `form` Svelte action. */
+export type FormActionParams = FormOptions & InstanceCallback<Form>;
 
 /**
  * Svelte action mounting a standalone `@pallattu/forms` renderer onto a container element.
  * SSR-safe: returns no-op lifecycle hooks when `document` is unavailable.
  */
-export function pallattuForm(
+export function form(
   node: HTMLElement,
-  params: PallattuFormActionParams
-): SvelteActionReturn<PallattuFormActionParams> {
+  params: FormActionParams
+): SvelteActionReturn<FormActionParams> {
   if (!isBrowserDom()) {
     return {};
   }
 
   let { onInstance, ...initialOptions } = params;
-  const instance = new PallattuForm(node, initialOptions);
+  const instance = new Form(node, initialOptions);
   onInstance?.(instance);
 
   return {
@@ -35,3 +35,9 @@ export function pallattuForm(
     },
   };
 }
+
+/** @deprecated Use `FormActionParams` instead. */
+export type PallattuFormActionParams = FormActionParams;
+
+/** @deprecated Use `form` instead. */
+export const pallattuForm = form;

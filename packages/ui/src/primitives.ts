@@ -564,11 +564,11 @@ export interface UiSwitchChangeEvent {
   checked: boolean;
 }
 
-export interface PallattuSwitchOptions extends UiSwitchSpec {
+export interface SwitchOptions extends UiSwitchSpec {
   onChange?: (event: UiSwitchChangeEvent) => void;
 }
 
-export interface PallattuSwitchHandle {
+export interface SwitchHandle {
   isChecked: () => boolean;
   setChecked: (checked: boolean) => void;
   toggle: () => boolean;
@@ -578,7 +578,7 @@ export interface PallattuSwitchHandle {
 export function enhanceSwitch(
   root: HTMLElement,
   options?: { onChange?: (event: UiSwitchChangeEvent) => void }
-): PallattuSwitchHandle {
+): SwitchHandle {
   const input = root.matches('input[type="checkbox"]')
     ? (root as HTMLInputElement)
     : root.querySelector<HTMLInputElement>('input[type="checkbox"]');
@@ -606,12 +606,12 @@ export function enhanceSwitch(
   };
 }
 
-export class PallattuSwitch {
+export class Switch {
   private container: HTMLElement;
-  private options: PallattuSwitchOptions;
-  private handle: PallattuSwitchHandle | null = null;
+  private options: SwitchOptions;
+  private handle: SwitchHandle | null = null;
 
-  constructor(container: HTMLElement, options: PallattuSwitchOptions) {
+  constructor(container: HTMLElement, options: SwitchOptions) {
     this.container = container;
     this.options = { ...options };
     this.render();
@@ -639,7 +639,7 @@ export class PallattuSwitch {
     return next;
   }
 
-  update(nextOptions: Partial<PallattuSwitchOptions>): void {
+  update(nextOptions: Partial<SwitchOptions>): void {
     this.options = { ...this.options, ...nextOptions };
     this.render();
   }
@@ -651,18 +651,18 @@ export class PallattuSwitch {
   }
 }
 
-export class PallattuSwitchElement extends (typeof HTMLElement !== 'undefined' ? HTMLElement : class {} as typeof HTMLElement) {
+export class SwitchElement extends (typeof HTMLElement !== 'undefined' ? HTMLElement : class {} as typeof HTMLElement) {
   static get observedAttributes(): string[] {
     return ['label', 'description', 'checked', 'disabled', 'theme', 'dir', 'config'];
   }
-  private _ctrl: PallattuSwitch | null = null;
-  private _opts: PallattuSwitchOptions | null = null;
-  set options(next: PallattuSwitchOptions) {
+  private _ctrl: Switch | null = null;
+  private _opts: SwitchOptions | null = null;
+  set options(next: SwitchOptions) {
     this._opts = next;
     if (this._ctrl) this._ctrl.update(next);
     else if (this.isConnected) this.mount();
   }
-  get options(): PallattuSwitchOptions | null {
+  get options(): SwitchOptions | null {
     return this._opts;
   }
   connectedCallback(): void {
@@ -679,7 +679,7 @@ export class PallattuSwitchElement extends (typeof HTMLElement !== 'undefined' ?
   private mount(): void {
     const rawCfg = this.getAttribute('config');
     const cfg = rawCfg ? parseUiSpec<Partial<UiSwitchSpec>>(rawCfg) : null;
-    const opts: PallattuSwitchOptions = {
+    const opts: SwitchOptions = {
       ...(cfg ?? {}),
       ...(this._opts ?? {}),
       label: this._opts?.label ?? cfg?.label ?? this.getAttribute('label') ?? 'Toggle option',
@@ -690,13 +690,13 @@ export class PallattuSwitchElement extends (typeof HTMLElement !== 'undefined' ?
         : {}),
     };
     if (this._ctrl) this._ctrl.update(opts);
-    else this._ctrl = new PallattuSwitch(this, opts);
+    else this._ctrl = new Switch(this, opts);
   }
 }
 
-export function registerPallattuSwitchElement(tagName = 'pallattu-switch'): void {
+export function registerSwitchElement(tagName = 'pallattu-switch'): void {
   if (typeof customElements === 'undefined' || customElements.get(tagName)) return;
-  customElements.define(tagName, PallattuSwitchElement);
+  customElements.define(tagName, SwitchElement);
 }
 
 /**
@@ -738,7 +738,7 @@ export function renderCodeSnippetHtml(spec: UiCodeSnippetSpec): string {
   );
 }
 
-export interface PallattuCodeSnippetHandle {
+export interface CodeSnippetHandle {
   copy: () => Promise<boolean>;
   destroy: () => void;
 }
@@ -746,7 +746,7 @@ export interface PallattuCodeSnippetHandle {
 export function enhanceCodeSnippet(
   root: HTMLElement,
   options?: { onCopy?: (code: string) => void }
-): PallattuCodeSnippetHandle {
+): CodeSnippetHandle {
   const container = root.matches('[data-pui-snippet]') ? root : root.querySelector<HTMLElement>('[data-pui-snippet]');
   const btn = container?.querySelector<HTMLButtonElement>('[data-pui-copy]') ?? null;
   const live = container?.querySelector<HTMLElement>('[data-pui-copy-live]') ?? null;
@@ -806,16 +806,16 @@ export function enhanceCodeSnippet(
   };
 }
 
-export interface PallattuCodeSnippetOptions extends UiCodeSnippetSpec {
+export interface CodeSnippetOptions extends UiCodeSnippetSpec {
   onCopy?: (code: string) => void;
 }
 
-export class PallattuCodeSnippet {
+export class CodeSnippet {
   private container: HTMLElement;
-  private options: PallattuCodeSnippetOptions;
-  private handle: PallattuCodeSnippetHandle | null = null;
+  private options: CodeSnippetOptions;
+  private handle: CodeSnippetHandle | null = null;
 
-  constructor(container: HTMLElement, options: PallattuCodeSnippetOptions) {
+  constructor(container: HTMLElement, options: CodeSnippetOptions) {
     this.container = container;
     this.options = { ...options };
     this.render();
@@ -832,7 +832,7 @@ export class PallattuCodeSnippet {
     return this.handle ? this.handle.copy() : Promise.resolve(false);
   }
 
-  update(nextOptions: Partial<PallattuCodeSnippetOptions>): void {
+  update(nextOptions: Partial<CodeSnippetOptions>): void {
     this.options = { ...this.options, ...nextOptions };
     this.render();
   }
@@ -844,18 +844,18 @@ export class PallattuCodeSnippet {
   }
 }
 
-export class PallattuCodeSnippetElement extends (typeof HTMLElement !== 'undefined' ? HTMLElement : class {} as typeof HTMLElement) {
+export class CodeSnippetElement extends (typeof HTMLElement !== 'undefined' ? HTMLElement : class {} as typeof HTMLElement) {
   static get observedAttributes(): string[] {
     return ['code', 'label', 'language', 'inline', 'theme', 'dir', 'config'];
   }
-  private _ctrl: PallattuCodeSnippet | null = null;
-  private _opts: PallattuCodeSnippetOptions | null = null;
-  set options(next: PallattuCodeSnippetOptions) {
+  private _ctrl: CodeSnippet | null = null;
+  private _opts: CodeSnippetOptions | null = null;
+  set options(next: CodeSnippetOptions) {
     this._opts = next;
     if (this._ctrl) this._ctrl.update(next);
     else if (this.isConnected) this.mount();
   }
-  get options(): PallattuCodeSnippetOptions | null {
+  get options(): CodeSnippetOptions | null {
     return this._opts;
   }
   connectedCallback(): void {
@@ -871,7 +871,7 @@ export class PallattuCodeSnippetElement extends (typeof HTMLElement !== 'undefin
   private mount(): void {
     const rawCfg = this.getAttribute('config');
     const cfg = rawCfg ? parseUiSpec<Partial<UiCodeSnippetSpec>>(rawCfg) : null;
-    const opts: PallattuCodeSnippetOptions = {
+    const opts: CodeSnippetOptions = {
       ...(cfg ?? {}),
       ...(this._opts ?? {}),
       code: this._opts?.code ?? cfg?.code ?? this.getAttribute('code') ?? '',
@@ -880,13 +880,13 @@ export class PallattuCodeSnippetElement extends (typeof HTMLElement !== 'undefin
       ...(this.hasAttribute('inline') ? { inline: this.getAttribute('inline') !== 'false' } : {}),
     };
     if (this._ctrl) this._ctrl.update(opts);
-    else this._ctrl = new PallattuCodeSnippet(this, opts);
+    else this._ctrl = new CodeSnippet(this, opts);
   }
 }
 
-export function registerPallattuCodeSnippetElement(tagName = 'pallattu-code-snippet'): void {
+export function registerCodeSnippetElement(tagName = 'pallattu-code-snippet'): void {
   if (typeof customElements === 'undefined' || customElements.get(tagName)) return;
-  customElements.define(tagName, PallattuCodeSnippetElement);
+  customElements.define(tagName, CodeSnippetElement);
 }
 
 /**
@@ -965,11 +965,11 @@ export function renderBannerHtml(spec: UiBannerSpec): string {
   );
 }
 
-export interface PallattuBannerOptions extends UiBannerSpec {
+export interface BannerOptions extends UiBannerSpec {
   onDismiss?: () => void;
 }
 
-export interface PallattuBannerHandle {
+export interface BannerHandle {
   dismiss: () => void;
   restore: () => void;
   destroy: () => void;
@@ -978,7 +978,7 @@ export interface PallattuBannerHandle {
 export function enhanceBanner(
   root: HTMLElement,
   options?: { onDismiss?: () => void },
-): PallattuBannerHandle {
+): BannerHandle {
   const banner = root.matches('[data-pui-banner]') ? root : root.querySelector<HTMLElement>('[data-pui-banner]');
   const btn = banner?.querySelector<HTMLButtonElement>('[data-pui-banner-dismiss]') ?? null;
   const live = banner?.querySelector<HTMLElement>('[data-pui-banner-live]') ?? null;
@@ -1005,14 +1005,14 @@ export function enhanceBanner(
   };
 }
 
-export class PallattuBanner {
+export class Banner {
   private container: HTMLElement;
-  private options: PallattuBannerOptions;
-  private handle: PallattuBannerHandle | null = null;
+  private options: BannerOptions;
+  private handle: BannerHandle | null = null;
 
-  constructor(container: HTMLElement | string, options: PallattuBannerOptions) {
+  constructor(container: HTMLElement | string, options: BannerOptions) {
     const el = typeof container === 'string' ? document.querySelector<HTMLElement>(container) : container;
-    if (!el) throw new Error('PallattuBanner: container element not found.');
+    if (!el) throw new Error('Banner: container element not found.');
     this.container = el;
     this.options = { ...options };
     this.render();
@@ -1033,7 +1033,7 @@ export class PallattuBanner {
     this.handle?.restore();
   }
 
-  update(nextOptions: Partial<PallattuBannerOptions>): void {
+  update(nextOptions: Partial<BannerOptions>): void {
     this.options = { ...this.options, ...nextOptions };
     this.render();
   }
@@ -1045,18 +1045,18 @@ export class PallattuBanner {
   }
 }
 
-export class PallattuBannerElement extends (typeof HTMLElement !== 'undefined' ? HTMLElement : class {} as typeof HTMLElement) {
+export class BannerElement extends (typeof HTMLElement !== 'undefined' ? HTMLElement : class {} as typeof HTMLElement) {
   static get observedAttributes(): string[] {
     return ['title', 'message', 'tone', 'dismissible', 'sticky', 'theme', 'dir', 'config'];
   }
-  private _ctrl: PallattuBanner | null = null;
-  private _opts: PallattuBannerOptions | null = null;
-  set options(next: PallattuBannerOptions) {
+  private _ctrl: Banner | null = null;
+  private _opts: BannerOptions | null = null;
+  set options(next: BannerOptions) {
     this._opts = next;
     if (this._ctrl) this._ctrl.update(next);
     else if (this.isConnected) this.mount();
   }
-  get options(): PallattuBannerOptions | null {
+  get options(): BannerOptions | null {
     return this._opts;
   }
   connectedCallback(): void {
@@ -1073,7 +1073,7 @@ export class PallattuBannerElement extends (typeof HTMLElement !== 'undefined' ?
     const rawCfg = this.getAttribute('config');
     const cfg = rawCfg ? parseUiSpec<Partial<UiBannerSpec>>(rawCfg) : null;
     const toneAttr = this.getAttribute('tone');
-    const opts: PallattuBannerOptions = {
+    const opts: BannerOptions = {
       ...(cfg ?? {}),
       ...(this._opts ?? {}),
       message: this._opts?.message ?? cfg?.message ?? this.getAttribute('message') ?? '',
@@ -1083,13 +1083,13 @@ export class PallattuBannerElement extends (typeof HTMLElement !== 'undefined' ?
       ...(this.hasAttribute('sticky') ? { sticky: this.getAttribute('sticky') !== 'false' } : {}),
     };
     if (this._ctrl) this._ctrl.update(opts);
-    else this._ctrl = new PallattuBanner(this, opts);
+    else this._ctrl = new Banner(this, opts);
   }
 }
 
-export function registerPallattuBannerElement(tagName = 'pallattu-banner'): void {
+export function registerBannerElement(tagName = 'pallattu-banner'): void {
   if (typeof customElements === 'undefined' || customElements.get(tagName)) return;
-  customElements.define(tagName, PallattuBannerElement);
+  customElements.define(tagName, BannerElement);
 }
 
 const PrimitiveHtmlElementBase: typeof HTMLElement =
@@ -1156,20 +1156,20 @@ class BasePrimitiveController<TOptions extends object> {
   }
 }
 
-export interface PallattuPrimitiveElement<TOptions> extends HTMLElement {
+export interface PrimitiveElement<TOptions> extends HTMLElement {
   options: TOptions | null;
 }
 
-export interface PallattuPrimitiveElementConstructor<TOptions> {
+export interface PrimitiveElementConstructor<TOptions> {
   readonly observedAttributes: string[];
-  new (): PallattuPrimitiveElement<TOptions>;
+  new (): PrimitiveElement<TOptions>;
 }
 
 function createPrimitiveElementClass<TOptions extends object>(config: {
   observedAttributes: string[];
   createController: (host: HTMLElement, options: TOptions) => BasePrimitiveController<TOptions>;
   resolveOptions: (el: HTMLElement, propOpts: TOptions | null, configOpts: Partial<TOptions> | null) => TOptions;
-}): PallattuPrimitiveElementConstructor<TOptions> {
+}): PrimitiveElementConstructor<TOptions> {
   return class extends PrimitiveHtmlElementBase {
     static get observedAttributes(): string[] {
       return config.observedAttributes;
@@ -1207,18 +1207,18 @@ function createPrimitiveElementClass<TOptions extends object>(config: {
       if (this._ctrl) this._ctrl.update(opts);
       else this._ctrl = config.createController(this, opts);
     }
-  } as unknown as PallattuPrimitiveElementConstructor<TOptions>;
+  } as unknown as PrimitiveElementConstructor<TOptions>;
 }
 
-export type PallattuBadgeOptions = UiBadgeSpec;
-export class PallattuBadge extends BasePrimitiveController<PallattuBadgeOptions> {
-  constructor(container: HTMLElement | string, options: PallattuBadgeOptions) {
-    super(container, options, renderBadgeHtml, 'PallattuBadge');
+export type BadgeOptions = UiBadgeSpec;
+export class Badge extends BasePrimitiveController<BadgeOptions> {
+  constructor(container: HTMLElement | string, options: BadgeOptions) {
+    super(container, options, renderBadgeHtml, 'Badge');
   }
 }
-export const PallattuBadgeElement = createPrimitiveElementClass<PallattuBadgeOptions>({
+export const BadgeElement = createPrimitiveElementClass<BadgeOptions>({
   observedAttributes: ['label', 'tone', 'variant', 'size', 'dot', 'aria-label', 'config'],
-  createController: (host, opts) => new PallattuBadge(host, opts),
+  createController: (host, opts) => new Badge(host, opts),
   resolveOptions: (el, propOpts, cfg) => {
     const tone = el.getAttribute('tone');
     const variant = el.getAttribute('variant');
@@ -1237,19 +1237,19 @@ export const PallattuBadgeElement = createPrimitiveElementClass<PallattuBadgeOpt
     };
   },
 });
-export function registerPallattuBadgeElement(tagName = 'pallattu-badge'): void {
-  registerElementIfSupported(tagName, PallattuBadgeElement);
+export function registerBadgeElement(tagName = 'pallattu-badge'): void {
+  registerElementIfSupported(tagName, BadgeElement);
 }
 
-export type PallattuCalloutOptions = UiCalloutSpec;
-export class PallattuCallout extends BasePrimitiveController<PallattuCalloutOptions> {
-  constructor(container: HTMLElement | string, options: PallattuCalloutOptions) {
-    super(container, options, renderCalloutHtml, 'PallattuCallout');
+export type CalloutOptions = UiCalloutSpec;
+export class Callout extends BasePrimitiveController<CalloutOptions> {
+  constructor(container: HTMLElement | string, options: CalloutOptions) {
+    super(container, options, renderCalloutHtml, 'Callout');
   }
 }
-export const PallattuCalloutElement = createPrimitiveElementClass<PallattuCalloutOptions>({
+export const CalloutElement = createPrimitiveElementClass<CalloutOptions>({
   observedAttributes: ['title', 'body', 'tone', 'role', 'theme', 'dir', 'config'],
-  createController: (host, opts) => new PallattuCallout(host, opts),
+  createController: (host, opts) => new Callout(host, opts),
   resolveOptions: (el, propOpts, cfg) => {
     const title = el.getAttribute('title');
     const tone = el.getAttribute('tone');
@@ -1268,19 +1268,19 @@ export const PallattuCalloutElement = createPrimitiveElementClass<PallattuCallou
     };
   },
 });
-export function registerPallattuCalloutElement(tagName = 'pallattu-callout'): void {
-  registerElementIfSupported(tagName, PallattuCalloutElement);
+export function registerCalloutElement(tagName = 'pallattu-callout'): void {
+  registerElementIfSupported(tagName, CalloutElement);
 }
 
-export type PallattuStatStripOptions = UiStatStripSpec;
-export class PallattuStatStrip extends BasePrimitiveController<PallattuStatStripOptions> {
-  constructor(container: HTMLElement | string, options: PallattuStatStripOptions) {
-    super(container, options, renderStatStripHtml, 'PallattuStatStrip');
+export type StatStripOptions = UiStatStripSpec;
+export class StatStrip extends BasePrimitiveController<StatStripOptions> {
+  constructor(container: HTMLElement | string, options: StatStripOptions) {
+    super(container, options, renderStatStripHtml, 'StatStrip');
   }
 }
-export const PallattuStatStripElement = createPrimitiveElementClass<PallattuStatStripOptions>({
+export const StatStripElement = createPrimitiveElementClass<StatStripOptions>({
   observedAttributes: ['columns', 'aria-label', 'theme', 'dir', 'config'],
-  createController: (host, opts) => new PallattuStatStrip(host, opts),
+  createController: (host, opts) => new StatStrip(host, opts),
   resolveOptions: (el, propOpts, cfg) => {
     const columns = readNumAttr(el, 'columns');
     const ariaLabel = el.getAttribute('aria-label');
@@ -1297,19 +1297,19 @@ export const PallattuStatStripElement = createPrimitiveElementClass<PallattuStat
     };
   },
 });
-export function registerPallattuStatStripElement(tagName = 'pallattu-stat-strip'): void {
-  registerElementIfSupported(tagName, PallattuStatStripElement);
+export function registerStatStripElement(tagName = 'pallattu-stat-strip'): void {
+  registerElementIfSupported(tagName, StatStripElement);
 }
 
-export type PallattuCardOptions = UiCardSpec;
-export class PallattuCard extends BasePrimitiveController<PallattuCardOptions> {
-  constructor(container: HTMLElement | string, options: PallattuCardOptions) {
-    super(container, options, renderCardHtml, 'PallattuCard');
+export type CardOptions = UiCardSpec;
+export class Card extends BasePrimitiveController<CardOptions> {
+  constructor(container: HTMLElement | string, options: CardOptions) {
+    super(container, options, renderCardHtml, 'Card');
   }
 }
-export const PallattuCardElement = createPrimitiveElementClass<PallattuCardOptions>({
+export const CardElement = createPrimitiveElementClass<CardOptions>({
   observedAttributes: ['title', 'subtitle', 'body', 'href', 'tone', 'config'],
-  createController: (host, opts) => new PallattuCard(host, opts),
+  createController: (host, opts) => new Card(host, opts),
   resolveOptions: (el, propOpts, cfg) => {
     const subtitle = el.getAttribute('subtitle');
     const body = el.getAttribute('body');
@@ -1326,19 +1326,19 @@ export const PallattuCardElement = createPrimitiveElementClass<PallattuCardOptio
     };
   },
 });
-export function registerPallattuCardElement(tagName = 'pallattu-card'): void {
-  registerElementIfSupported(tagName, PallattuCardElement);
+export function registerCardElement(tagName = 'pallattu-card'): void {
+  registerElementIfSupported(tagName, CardElement);
 }
 
-export type PallattuCardGridOptions = UiCardGridSpec;
-export class PallattuCardGrid extends BasePrimitiveController<PallattuCardGridOptions> {
-  constructor(container: HTMLElement | string, options: PallattuCardGridOptions) {
-    super(container, options, renderCardGridHtml, 'PallattuCardGrid');
+export type CardGridOptions = UiCardGridSpec;
+export class CardGrid extends BasePrimitiveController<CardGridOptions> {
+  constructor(container: HTMLElement | string, options: CardGridOptions) {
+    super(container, options, renderCardGridHtml, 'CardGrid');
   }
 }
-export const PallattuCardGridElement = createPrimitiveElementClass<PallattuCardGridOptions>({
+export const CardGridElement = createPrimitiveElementClass<CardGridOptions>({
   observedAttributes: ['columns', 'min-column-width', 'aria-label', 'theme', 'dir', 'config'],
-  createController: (host, opts) => new PallattuCardGrid(host, opts),
+  createController: (host, opts) => new CardGrid(host, opts),
   resolveOptions: (el, propOpts, cfg) => {
     const columns = readNumAttr(el, 'columns');
     const minColumnWidth = readNumAttr(el, 'min-column-width');
@@ -1357,19 +1357,19 @@ export const PallattuCardGridElement = createPrimitiveElementClass<PallattuCardG
     };
   },
 });
-export function registerPallattuCardGridElement(tagName = 'pallattu-card-grid'): void {
-  registerElementIfSupported(tagName, PallattuCardGridElement);
+export function registerCardGridElement(tagName = 'pallattu-card-grid'): void {
+  registerElementIfSupported(tagName, CardGridElement);
 }
 
-export type PallattuEmptyStateOptions = UiEmptyStateSpec;
-export class PallattuEmptyState extends BasePrimitiveController<PallattuEmptyStateOptions> {
-  constructor(container: HTMLElement | string, options: PallattuEmptyStateOptions) {
-    super(container, options, renderEmptyStateHtml, 'PallattuEmptyState');
+export type EmptyStateOptions = UiEmptyStateSpec;
+export class EmptyState extends BasePrimitiveController<EmptyStateOptions> {
+  constructor(container: HTMLElement | string, options: EmptyStateOptions) {
+    super(container, options, renderEmptyStateHtml, 'EmptyState');
   }
 }
-export const PallattuEmptyStateElement = createPrimitiveElementClass<PallattuEmptyStateOptions>({
+export const EmptyStateElement = createPrimitiveElementClass<EmptyStateOptions>({
   observedAttributes: ['title', 'description', 'icon', 'theme', 'dir', 'config'],
-  createController: (host, opts) => new PallattuEmptyState(host, opts),
+  createController: (host, opts) => new EmptyState(host, opts),
   resolveOptions: (el, propOpts, cfg) => {
     const description = el.getAttribute('description');
     const icon = el.getAttribute('icon');
@@ -1386,19 +1386,19 @@ export const PallattuEmptyStateElement = createPrimitiveElementClass<PallattuEmp
     };
   },
 });
-export function registerPallattuEmptyStateElement(tagName = 'pallattu-empty-state'): void {
-  registerElementIfSupported(tagName, PallattuEmptyStateElement);
+export function registerEmptyStateElement(tagName = 'pallattu-empty-state'): void {
+  registerElementIfSupported(tagName, EmptyStateElement);
 }
 
-export type PallattuSkeletonOptions = UiSkeletonSpec;
-export class PallattuSkeleton extends BasePrimitiveController<PallattuSkeletonOptions> {
-  constructor(container: HTMLElement | string, options: PallattuSkeletonOptions = {}) {
-    super(container, options, renderSkeletonHtml, 'PallattuSkeleton');
+export type SkeletonOptions = UiSkeletonSpec;
+export class Skeleton extends BasePrimitiveController<SkeletonOptions> {
+  constructor(container: HTMLElement | string, options: SkeletonOptions = {}) {
+    super(container, options, renderSkeletonHtml, 'Skeleton');
   }
 }
-export const PallattuSkeletonElement = createPrimitiveElementClass<PallattuSkeletonOptions>({
+export const SkeletonElement = createPrimitiveElementClass<SkeletonOptions>({
   observedAttributes: ['variant', 'lines', 'rows', 'columns', 'aria-label', 'theme', 'dir', 'config'],
-  createController: (host, opts) => new PallattuSkeleton(host, opts),
+  createController: (host, opts) => new Skeleton(host, opts),
   resolveOptions: (el, propOpts, cfg) => {
     const variant = el.getAttribute('variant');
     const lines = readNumAttr(el, 'lines');
@@ -1422,19 +1422,19 @@ export const PallattuSkeletonElement = createPrimitiveElementClass<PallattuSkele
     };
   },
 });
-export function registerPallattuSkeletonElement(tagName = 'pallattu-skeleton'): void {
-  registerElementIfSupported(tagName, PallattuSkeletonElement);
+export function registerSkeletonElement(tagName = 'pallattu-skeleton'): void {
+  registerElementIfSupported(tagName, SkeletonElement);
 }
 
-export type PallattuProgressOptions = UiProgressSpec;
-export class PallattuProgress extends BasePrimitiveController<PallattuProgressOptions> {
-  constructor(container: HTMLElement | string, options: PallattuProgressOptions = {}) {
-    super(container, options, renderProgressHtml, 'PallattuProgress');
+export type ProgressOptions = UiProgressSpec;
+export class Progress extends BasePrimitiveController<ProgressOptions> {
+  constructor(container: HTMLElement | string, options: ProgressOptions = {}) {
+    super(container, options, renderProgressHtml, 'Progress');
   }
 }
-export const PallattuProgressElement = createPrimitiveElementClass<PallattuProgressOptions>({
+export const ProgressElement = createPrimitiveElementClass<ProgressOptions>({
   observedAttributes: ['label', 'value', 'max', 'indeterminate', 'variant', 'tone', 'show-value', 'aria-label', 'theme', 'dir', 'config'],
-  createController: (host, opts) => new PallattuProgress(host, opts),
+  createController: (host, opts) => new Progress(host, opts),
   resolveOptions: (el, propOpts, cfg) => {
     const label = el.getAttribute('label');
     const value = readNumAttr(el, 'value');
@@ -1462,19 +1462,19 @@ export const PallattuProgressElement = createPrimitiveElementClass<PallattuProgr
     };
   },
 });
-export function registerPallattuProgressElement(tagName = 'pallattu-progress'): void {
-  registerElementIfSupported(tagName, PallattuProgressElement);
+export function registerProgressElement(tagName = 'pallattu-progress'): void {
+  registerElementIfSupported(tagName, ProgressElement);
 }
 
-export type PallattuAvatarOptions = UiAvatarSpec;
-export class PallattuAvatar extends BasePrimitiveController<PallattuAvatarOptions> {
-  constructor(container: HTMLElement | string, options: PallattuAvatarOptions) {
-    super(container, options, renderAvatarHtml, 'PallattuAvatar');
+export type AvatarOptions = UiAvatarSpec;
+export class Avatar extends BasePrimitiveController<AvatarOptions> {
+  constructor(container: HTMLElement | string, options: AvatarOptions) {
+    super(container, options, renderAvatarHtml, 'Avatar');
   }
 }
-export const PallattuAvatarElement = createPrimitiveElementClass<PallattuAvatarOptions>({
+export const AvatarElement = createPrimitiveElementClass<AvatarOptions>({
   observedAttributes: ['name', 'src', 'alt', 'size', 'status', 'tone', 'theme', 'dir', 'config'],
-  createController: (host, opts) => new PallattuAvatar(host, opts),
+  createController: (host, opts) => new Avatar(host, opts),
   resolveOptions: (el, propOpts, cfg) => {
     const src = el.getAttribute('src');
     const alt = el.getAttribute('alt');
@@ -1499,19 +1499,19 @@ export const PallattuAvatarElement = createPrimitiveElementClass<PallattuAvatarO
     };
   },
 });
-export function registerPallattuAvatarElement(tagName = 'pallattu-avatar'): void {
-  registerElementIfSupported(tagName, PallattuAvatarElement);
+export function registerAvatarElement(tagName = 'pallattu-avatar'): void {
+  registerElementIfSupported(tagName, AvatarElement);
 }
 
-export type PallattuAvatarGroupOptions = UiAvatarGroupSpec;
-export class PallattuAvatarGroup extends BasePrimitiveController<PallattuAvatarGroupOptions> {
-  constructor(container: HTMLElement | string, options: PallattuAvatarGroupOptions) {
-    super(container, options, renderAvatarGroupHtml, 'PallattuAvatarGroup');
+export type AvatarGroupOptions = UiAvatarGroupSpec;
+export class AvatarGroup extends BasePrimitiveController<AvatarGroupOptions> {
+  constructor(container: HTMLElement | string, options: AvatarGroupOptions) {
+    super(container, options, renderAvatarGroupHtml, 'AvatarGroup');
   }
 }
-export const PallattuAvatarGroupElement = createPrimitiveElementClass<PallattuAvatarGroupOptions>({
+export const AvatarGroupElement = createPrimitiveElementClass<AvatarGroupOptions>({
   observedAttributes: ['max', 'size', 'aria-label', 'theme', 'dir', 'config'],
-  createController: (host, opts) => new PallattuAvatarGroup(host, opts),
+  createController: (host, opts) => new AvatarGroup(host, opts),
   resolveOptions: (el, propOpts, cfg) => {
     const max = readNumAttr(el, 'max');
     const size = el.getAttribute('size');
@@ -1530,19 +1530,19 @@ export const PallattuAvatarGroupElement = createPrimitiveElementClass<PallattuAv
     };
   },
 });
-export function registerPallattuAvatarGroupElement(tagName = 'pallattu-avatar-group'): void {
-  registerElementIfSupported(tagName, PallattuAvatarGroupElement);
+export function registerAvatarGroupElement(tagName = 'pallattu-avatar-group'): void {
+  registerElementIfSupported(tagName, AvatarGroupElement);
 }
 
-export type PallattuDescriptionListOptions = UiDescriptionListSpec;
-export class PallattuDescriptionList extends BasePrimitiveController<PallattuDescriptionListOptions> {
-  constructor(container: HTMLElement | string, options: PallattuDescriptionListOptions) {
-    super(container, options, renderDescriptionListHtml, 'PallattuDescriptionList');
+export type DescriptionListOptions = UiDescriptionListSpec;
+export class DescriptionList extends BasePrimitiveController<DescriptionListOptions> {
+  constructor(container: HTMLElement | string, options: DescriptionListOptions) {
+    super(container, options, renderDescriptionListHtml, 'DescriptionList');
   }
 }
-export const PallattuDescriptionListElement = createPrimitiveElementClass<PallattuDescriptionListOptions>({
+export const DescriptionListElement = createPrimitiveElementClass<DescriptionListOptions>({
   observedAttributes: ['columns', 'striped', 'compact', 'aria-label', 'theme', 'dir', 'config'],
-  createController: (host, opts) => new PallattuDescriptionList(host, opts),
+  createController: (host, opts) => new DescriptionList(host, opts),
   resolveOptions: (el, propOpts, cfg) => {
     const columns = readNumAttr(el, 'columns');
     const striped = readBoolAttr(el, 'striped');
@@ -1563,19 +1563,19 @@ export const PallattuDescriptionListElement = createPrimitiveElementClass<Pallat
     };
   },
 });
-export function registerPallattuDescriptionListElement(tagName = 'pallattu-description-list'): void {
-  registerElementIfSupported(tagName, PallattuDescriptionListElement);
+export function registerDescriptionListElement(tagName = 'pallattu-description-list'): void {
+  registerElementIfSupported(tagName, DescriptionListElement);
 }
 
-export type PallattuKbdOptions = UiKbdSpec;
-export class PallattuKbd extends BasePrimitiveController<PallattuKbdOptions> {
-  constructor(container: HTMLElement | string, options: PallattuKbdOptions) {
-    super(container, options, renderKbdHtml, 'PallattuKbd');
+export type KbdOptions = UiKbdSpec;
+export class Kbd extends BasePrimitiveController<KbdOptions> {
+  constructor(container: HTMLElement | string, options: KbdOptions) {
+    super(container, options, renderKbdHtml, 'Kbd');
   }
 }
-export const PallattuKbdElement = createPrimitiveElementClass<PallattuKbdOptions>({
+export const KbdElement = createPrimitiveElementClass<KbdOptions>({
   observedAttributes: ['keys', 'separator', 'size', 'theme', 'dir', 'config'],
-  createController: (host, opts) => new PallattuKbd(host, opts),
+  createController: (host, opts) => new Kbd(host, opts),
   resolveOptions: (el, propOpts, cfg) => {
     const keysAttr = el.getAttribute('keys');
     let parsedKeys: string[] | undefined;
@@ -1600,19 +1600,19 @@ export const PallattuKbdElement = createPrimitiveElementClass<PallattuKbdOptions
     };
   },
 });
-export function registerPallattuKbdElement(tagName = 'pallattu-kbd'): void {
-  registerElementIfSupported(tagName, PallattuKbdElement);
+export function registerKbdElement(tagName = 'pallattu-kbd'): void {
+  registerElementIfSupported(tagName, KbdElement);
 }
 
-export type PallattuDividerOptions = UiDividerSpec;
-export class PallattuDivider extends BasePrimitiveController<PallattuDividerOptions> {
-  constructor(container: HTMLElement | string, options: PallattuDividerOptions = {}) {
-    super(container, options, renderDividerHtml, 'PallattuDivider');
+export type DividerOptions = UiDividerSpec;
+export class Divider extends BasePrimitiveController<DividerOptions> {
+  constructor(container: HTMLElement | string, options: DividerOptions = {}) {
+    super(container, options, renderDividerHtml, 'Divider');
   }
 }
-export const PallattuDividerElement = createPrimitiveElementClass<PallattuDividerOptions>({
+export const DividerElement = createPrimitiveElementClass<DividerOptions>({
   observedAttributes: ['label', 'orientation', 'align', 'theme', 'dir', 'config'],
-  createController: (host, opts) => new PallattuDivider(host, opts),
+  createController: (host, opts) => new Divider(host, opts),
   resolveOptions: (el, propOpts, cfg) => {
     const label = el.getAttribute('label');
     const orientation = el.getAttribute('orientation');
@@ -1630,6 +1630,145 @@ export const PallattuDividerElement = createPrimitiveElementClass<PallattuDivide
     };
   },
 });
-export function registerPallattuDividerElement(tagName = 'pallattu-divider'): void {
-  registerElementIfSupported(tagName, PallattuDividerElement);
+export function registerDividerElement(tagName = 'pallattu-divider'): void {
+  registerElementIfSupported(tagName, DividerElement);
 }
+
+/** @deprecated Use `Switch` instead. */
+export { Switch as PallattuSwitch };
+/** @deprecated Use `SwitchElement` instead. */
+export { SwitchElement as PallattuSwitchElement };
+/** @deprecated Use `registerSwitchElement` instead. */
+export { registerSwitchElement as registerPallattuSwitchElement };
+/** @deprecated Use `CodeSnippet` instead. */
+export { CodeSnippet as PallattuCodeSnippet };
+/** @deprecated Use `CodeSnippetElement` instead. */
+export { CodeSnippetElement as PallattuCodeSnippetElement };
+/** @deprecated Use `registerCodeSnippetElement` instead. */
+export { registerCodeSnippetElement as registerPallattuCodeSnippetElement };
+/** @deprecated Use `Banner` instead. */
+export { Banner as PallattuBanner };
+/** @deprecated Use `BannerElement` instead. */
+export { BannerElement as PallattuBannerElement };
+/** @deprecated Use `registerBannerElement` instead. */
+export { registerBannerElement as registerPallattuBannerElement };
+/** @deprecated Use `Badge` instead. */
+export { Badge as PallattuBadge };
+/** @deprecated Use `BadgeElement` instead. */
+export { BadgeElement as PallattuBadgeElement };
+/** @deprecated Use `registerBadgeElement` instead. */
+export { registerBadgeElement as registerPallattuBadgeElement };
+/** @deprecated Use `Callout` instead. */
+export { Callout as PallattuCallout };
+/** @deprecated Use `CalloutElement` instead. */
+export { CalloutElement as PallattuCalloutElement };
+/** @deprecated Use `registerCalloutElement` instead. */
+export { registerCalloutElement as registerPallattuCalloutElement };
+/** @deprecated Use `StatStrip` instead. */
+export { StatStrip as PallattuStatStrip };
+/** @deprecated Use `StatStripElement` instead. */
+export { StatStripElement as PallattuStatStripElement };
+/** @deprecated Use `registerStatStripElement` instead. */
+export { registerStatStripElement as registerPallattuStatStripElement };
+/** @deprecated Use `Card` instead. */
+export { Card as PallattuCard };
+/** @deprecated Use `CardElement` instead. */
+export { CardElement as PallattuCardElement };
+/** @deprecated Use `registerCardElement` instead. */
+export { registerCardElement as registerPallattuCardElement };
+/** @deprecated Use `CardGrid` instead. */
+export { CardGrid as PallattuCardGrid };
+/** @deprecated Use `CardGridElement` instead. */
+export { CardGridElement as PallattuCardGridElement };
+/** @deprecated Use `registerCardGridElement` instead. */
+export { registerCardGridElement as registerPallattuCardGridElement };
+/** @deprecated Use `EmptyState` instead. */
+export { EmptyState as PallattuEmptyState };
+/** @deprecated Use `EmptyStateElement` instead. */
+export { EmptyStateElement as PallattuEmptyStateElement };
+/** @deprecated Use `registerEmptyStateElement` instead. */
+export { registerEmptyStateElement as registerPallattuEmptyStateElement };
+/** @deprecated Use `Skeleton` instead. */
+export { Skeleton as PallattuSkeleton };
+/** @deprecated Use `SkeletonElement` instead. */
+export { SkeletonElement as PallattuSkeletonElement };
+/** @deprecated Use `registerSkeletonElement` instead. */
+export { registerSkeletonElement as registerPallattuSkeletonElement };
+/** @deprecated Use `Progress` instead. */
+export { Progress as PallattuProgress };
+/** @deprecated Use `ProgressElement` instead. */
+export { ProgressElement as PallattuProgressElement };
+/** @deprecated Use `registerProgressElement` instead. */
+export { registerProgressElement as registerPallattuProgressElement };
+/** @deprecated Use `Avatar` instead. */
+export { Avatar as PallattuAvatar };
+/** @deprecated Use `AvatarElement` instead. */
+export { AvatarElement as PallattuAvatarElement };
+/** @deprecated Use `registerAvatarElement` instead. */
+export { registerAvatarElement as registerPallattuAvatarElement };
+/** @deprecated Use `AvatarGroup` instead. */
+export { AvatarGroup as PallattuAvatarGroup };
+/** @deprecated Use `AvatarGroupElement` instead. */
+export { AvatarGroupElement as PallattuAvatarGroupElement };
+/** @deprecated Use `registerAvatarGroupElement` instead. */
+export { registerAvatarGroupElement as registerPallattuAvatarGroupElement };
+/** @deprecated Use `DescriptionList` instead. */
+export { DescriptionList as PallattuDescriptionList };
+/** @deprecated Use `DescriptionListElement` instead. */
+export { DescriptionListElement as PallattuDescriptionListElement };
+/** @deprecated Use `registerDescriptionListElement` instead. */
+export { registerDescriptionListElement as registerPallattuDescriptionListElement };
+/** @deprecated Use `Kbd` instead. */
+export { Kbd as PallattuKbd };
+/** @deprecated Use `KbdElement` instead. */
+export { KbdElement as PallattuKbdElement };
+/** @deprecated Use `registerKbdElement` instead. */
+export { registerKbdElement as registerPallattuKbdElement };
+/** @deprecated Use `Divider` instead. */
+export { Divider as PallattuDivider };
+/** @deprecated Use `DividerElement` instead. */
+export { DividerElement as PallattuDividerElement };
+/** @deprecated Use `registerDividerElement` instead. */
+export { registerDividerElement as registerPallattuDividerElement };
+/** @deprecated Use `SwitchOptions` instead. */
+export type PallattuSwitchOptions = SwitchOptions;
+/** @deprecated Use `SwitchHandle` instead. */
+export type PallattuSwitchHandle = SwitchHandle;
+/** @deprecated Use `CodeSnippetHandle` instead. */
+export type PallattuCodeSnippetHandle = CodeSnippetHandle;
+/** @deprecated Use `CodeSnippetOptions` instead. */
+export type PallattuCodeSnippetOptions = CodeSnippetOptions;
+/** @deprecated Use `BannerOptions` instead. */
+export type PallattuBannerOptions = BannerOptions;
+/** @deprecated Use `BannerHandle` instead. */
+export type PallattuBannerHandle = BannerHandle;
+/** @deprecated Use `PrimitiveElement` instead. */
+export type PallattuPrimitiveElement<TOptions> = PrimitiveElement<TOptions>;
+/** @deprecated Use `PrimitiveElementConstructor` instead. */
+export type PallattuPrimitiveElementConstructor<TOptions> = PrimitiveElementConstructor<TOptions>;
+/** @deprecated Use `BadgeOptions` instead. */
+export type PallattuBadgeOptions = BadgeOptions;
+/** @deprecated Use `CalloutOptions` instead. */
+export type PallattuCalloutOptions = CalloutOptions;
+/** @deprecated Use `StatStripOptions` instead. */
+export type PallattuStatStripOptions = StatStripOptions;
+/** @deprecated Use `CardOptions` instead. */
+export type PallattuCardOptions = CardOptions;
+/** @deprecated Use `CardGridOptions` instead. */
+export type PallattuCardGridOptions = CardGridOptions;
+/** @deprecated Use `EmptyStateOptions` instead. */
+export type PallattuEmptyStateOptions = EmptyStateOptions;
+/** @deprecated Use `SkeletonOptions` instead. */
+export type PallattuSkeletonOptions = SkeletonOptions;
+/** @deprecated Use `ProgressOptions` instead. */
+export type PallattuProgressOptions = ProgressOptions;
+/** @deprecated Use `AvatarOptions` instead. */
+export type PallattuAvatarOptions = AvatarOptions;
+/** @deprecated Use `AvatarGroupOptions` instead. */
+export type PallattuAvatarGroupOptions = AvatarGroupOptions;
+/** @deprecated Use `DescriptionListOptions` instead. */
+export type PallattuDescriptionListOptions = DescriptionListOptions;
+/** @deprecated Use `KbdOptions` instead. */
+export type PallattuKbdOptions = KbdOptions;
+/** @deprecated Use `DividerOptions` instead. */
+export type PallattuDividerOptions = DividerOptions;

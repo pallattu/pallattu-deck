@@ -1,6 +1,6 @@
 import { createElement, forwardRef, useEffect, useRef, type CSSProperties } from 'react';
 import {
-  PallattuDeck,
+  Deck as DeckController,
   type DeckConfig,
   type DeckMode,
   type DeckOptions,
@@ -8,7 +8,7 @@ import {
 } from '@pallattu/deck';
 import { useInstanceRef } from './ref-utils.js';
 
-export interface PallattuDeckViewProps extends DeckOptions {
+export interface DeckProps extends DeckOptions {
   className?: string;
   style?: CSSProperties;
   onChange?: (config: DeckConfig) => void;
@@ -16,8 +16,8 @@ export interface PallattuDeckViewProps extends DeckOptions {
   onFilterChange?: (filters: FilterRule[]) => void;
 }
 
-export const PallattuDeckView = forwardRef<PallattuDeck | null, PallattuDeckViewProps>(
-  function PallattuDeckView(props, ref) {
+export const Deck = forwardRef<DeckController | null, DeckProps>(
+  function Deck(props, ref) {
     const {
       className,
       style,
@@ -33,14 +33,14 @@ export const PallattuDeckView = forwardRef<PallattuDeck | null, PallattuDeckView
     } = props;
 
     const hostRef = useRef<HTMLDivElement | null>(null);
-    const instanceRef = useRef<PallattuDeck | null>(null);
+    const instanceRef = useRef<DeckController | null>(null);
     const callbacksRef = useRef({ onChange, onModeChange, onFilterChange });
     callbacksRef.current = { onChange, onModeChange, onFilterChange };
 
     useEffect(() => {
       const host = hostRef.current;
       if (!host) return;
-      const deck = new PallattuDeck({
+      const deck = new DeckController({
         ...initialOptions,
         mode,
         theme,
@@ -95,3 +95,9 @@ export const PallattuDeckView = forwardRef<PallattuDeck | null, PallattuDeckView
     });
   }
 );
+
+/** @deprecated Use `DeckProps` instead. */
+export type PallattuDeckViewProps = DeckProps;
+
+/** @deprecated Use `Deck` instead. */
+export const PallattuDeckView = Deck;

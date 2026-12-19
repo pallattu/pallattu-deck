@@ -1,4 +1,4 @@
-import { PallattuForm } from './form.js';
+import { Form } from './form.js';
 import { FORMS_SCHEMA_VERSION } from './serialize.js';
 import type { FormDraftPayload, FormSchema } from './types.js';
 import type {
@@ -8,10 +8,10 @@ import type {
   FormSubmitEvent,
   FormTextDirection,
   FormTheme,
-  PallattuFormOptions,
+  FormOptions,
 } from './ui-types.js';
 
-export interface PallattuFormElementAttributes {
+export interface FormElementAttributes {
   theme?: FormTheme;
   dir?: FormTextDirection;
   locale?: string;
@@ -28,19 +28,19 @@ interface FormReconnectSnapshot {
 const BaseElement: typeof HTMLElement =
   typeof HTMLElement !== 'undefined' ? HTMLElement : (class {} as typeof HTMLElement);
 
-function parseJsonConfig(raw: string): Partial<PallattuFormOptions> {
+function parseJsonConfig(raw: string): Partial<FormOptions> {
   const parsed = JSON.parse(raw) as unknown;
   if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
     throw new Error('<pallattu-form> config JSON must be an object.');
   }
   const obj = parsed as Record<string, unknown>;
   if ('schema' in obj && obj.schema && typeof obj.schema === 'object') {
-    return obj as unknown as Partial<PallattuFormOptions>;
+    return obj as unknown as Partial<FormOptions>;
   }
   if ('fields' in obj || 'steps' in obj || 'schemaVersion' in obj) {
     return { schema: obj as unknown as FormSchema };
   }
-  return obj as Partial<PallattuFormOptions>;
+  return obj as Partial<FormOptions>;
 }
 
 function parseBoolAttr(raw: string | null): boolean | undefined {
@@ -57,11 +57,11 @@ function parseIntAttr(raw: string | null): number | undefined {
   return Number.isFinite(parsed) && parsed >= 0 ? parsed : undefined;
 }
 
-export class PallattuFormElement extends BaseElement {
+export class FormElement extends BaseElement {
   static observedAttributes = ['theme', 'dir', 'locale', 'read-only', 'step-index', 'config'];
 
-  private _form: PallattuForm | null = null;
-  private _options: Partial<PallattuFormOptions> | undefined;
+  private _form: Form | null = null;
+  private _options: Partial<FormOptions> | undefined;
   private _schema: FormSchema | undefined;
   private _initialValues: Readonly<Record<string, unknown>> | undefined;
   private _stepIndex: number | undefined;
@@ -73,15 +73,15 @@ export class PallattuFormElement extends BaseElement {
   private _autosaveDebounceMs: number | undefined;
   private _snapshot: FormReconnectSnapshot | null = null;
 
-  get form(): PallattuForm | null {
+  get form(): Form | null {
     return this._form;
   }
 
-  get options(): Partial<PallattuFormOptions> | undefined {
+  get options(): Partial<FormOptions> | undefined {
     return this._options;
   }
 
-  set options(value: Partial<PallattuFormOptions> | string | undefined) {
+  set options(value: Partial<FormOptions> | string | undefined) {
     this._options = typeof value === 'string' ? parseJsonConfig(value) : value;
     this._snapshot = null;
     if (this._form) {
@@ -217,7 +217,7 @@ export class PallattuFormElement extends BaseElement {
       resolved.stepIndex = this._snapshot.stepIndex;
     }
 
-    this._form = new PallattuForm(this, resolved);
+    this._form = new Form(this, resolved);
   }
 
   disconnectedCallback(): void {
@@ -254,7 +254,7 @@ export class PallattuFormElement extends BaseElement {
     return typeof this.getAttribute === 'function' ? this.getAttribute(name) : null;
   }
 
-  private buildResolvedOptions(): PallattuFormOptions {
+  private buildResolvedOptions(): FormOptions {
     const base = this._options ?? {};
     const themeAttr = this.readAttr('theme')?.trim();
     const dirAttr = this.readAttr('dir')?.trim();
@@ -320,15 +320,22 @@ export class PallattuFormElement extends BaseElement {
   }
 }
 
-export function registerPallattuFormElement(tagName = 'pallattu-form'): void {
+export function registerFormElement(tagName = 'pallattu-form'): void {
   if (typeof customElements === 'undefined') return;
   if (!customElements.get(tagName)) {
-    customElements.define(tagName, PallattuFormElement);
+    customElements.define(tagName, FormElement);
   }
 }
 
+
+/** @deprecated Use `FormElement` instead. */
+export { FormElement as PallattuFormElement };
+/** @deprecated Use `registerFormElement` instead. */
+export { registerFormElement as registerPallattuFormElement };
+/** @deprecated Use `FormElementAttributes` instead. */
+export type PallattuFormElementAttributes = FormElementAttributes;
 declare global {
   interface HTMLElementTagNameMap {
-    'pallattu-form': PallattuFormElement;
+    'pallattu-form': FormElement;
   }
 }

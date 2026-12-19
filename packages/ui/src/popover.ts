@@ -19,11 +19,11 @@ export type {
   UiValidationResult,
 } from './types.js';
 
-export interface PallattuPopoverOptions extends UiPopoverSpec {
+export interface PopoverOptions extends UiPopoverSpec {
   onToggle?: (open: boolean) => void;
 }
 
-export interface PallattuPopoverHandle {
+export interface PopoverHandle {
   open: () => void;
   close: () => void;
   toggle: () => void;
@@ -31,11 +31,11 @@ export interface PallattuPopoverHandle {
   destroy: () => void;
 }
 
-export interface PallattuTooltipOptions extends UiTooltipSpec {
+export interface TooltipOptions extends UiTooltipSpec {
   onToggle?: (open: boolean) => void;
 }
 
-export interface PallattuTooltipHandle {
+export interface TooltipHandle {
   show: () => void;
   hide: () => void;
   isOpen: () => boolean;
@@ -226,7 +226,7 @@ export function renderPopoverHtml(spec: UiPopoverSpec): string {
 export function enhancePopover(
   root: HTMLElement,
   options?: { placement?: UiPopoverPlacement; initialOpen?: boolean; onToggle?: (open: boolean) => void }
-): PallattuPopoverHandle {
+): PopoverHandle {
   const wrap = root.matches('[data-pui-popover]') ? root : root.querySelector<HTMLElement>('[data-pui-popover]');
   const trigger = wrap?.querySelector<HTMLButtonElement>('[data-pui-popover-trigger]') ?? null;
   const panel = wrap?.querySelector<HTMLElement>('[data-pui-popover-panel]') ?? null;
@@ -325,12 +325,12 @@ export function enhancePopover(
   };
 }
 
-export class PallattuPopover {
+export class Popover {
   private container: HTMLElement;
-  private options: PallattuPopoverOptions;
-  private handle: PallattuPopoverHandle | null = null;
+  private options: PopoverOptions;
+  private handle: PopoverHandle | null = null;
 
-  constructor(container: HTMLElement, options: PallattuPopoverOptions) {
+  constructor(container: HTMLElement, options: PopoverOptions) {
     this.container = container;
     this.options = { ...options };
     this.render();
@@ -366,7 +366,7 @@ export class PallattuPopover {
     return this.handle?.isOpen() ?? false;
   }
 
-  update(nextOptions: Partial<PallattuPopoverOptions>): void {
+  update(nextOptions: Partial<PopoverOptions>): void {
     this.options = { ...this.options, ...nextOptions };
     this.render();
   }
@@ -378,18 +378,18 @@ export class PallattuPopover {
   }
 }
 
-export class PallattuPopoverElement extends (typeof HTMLElement !== 'undefined' ? HTMLElement : class {} as typeof HTMLElement) {
+export class PopoverElement extends (typeof HTMLElement !== 'undefined' ? HTMLElement : class {} as typeof HTMLElement) {
   static get observedAttributes(): string[] {
     return ['trigger-label', 'title', 'body', 'placement', 'open', 'theme', 'dir', 'config'];
   }
-  private _ctrl: PallattuPopover | null = null;
-  private _opts: PallattuPopoverOptions | null = null;
-  set options(next: PallattuPopoverOptions) {
+  private _ctrl: Popover | null = null;
+  private _opts: PopoverOptions | null = null;
+  set options(next: PopoverOptions) {
     this._opts = next;
     if (this._ctrl) this._ctrl.update(next);
     else if (this.isConnected) this.mount();
   }
-  get options(): PallattuPopoverOptions | null {
+  get options(): PopoverOptions | null {
     return this._opts;
   }
   connectedCallback(): void {
@@ -406,7 +406,7 @@ export class PallattuPopoverElement extends (typeof HTMLElement !== 'undefined' 
   private mount(): void {
     const rawCfg = this.getAttribute('config');
     const cfg = rawCfg ? parseUiSpec<Partial<UiPopoverSpec>>(rawCfg) : null;
-    const opts: PallattuPopoverOptions = {
+    const opts: PopoverOptions = {
       ...(cfg ?? {}),
       ...(this._opts ?? {}),
       triggerLabel: this._opts?.triggerLabel ?? cfg?.triggerLabel ?? this.getAttribute('trigger-label') ?? 'Details',
@@ -415,13 +415,13 @@ export class PallattuPopoverElement extends (typeof HTMLElement !== 'undefined' 
       ...(this.hasAttribute('open') ? { open: this.getAttribute('open') !== 'false' } : {}),
     };
     if (this._ctrl) this._ctrl.update(opts);
-    else this._ctrl = new PallattuPopover(this, opts);
+    else this._ctrl = new Popover(this, opts);
   }
 }
 
-export function registerPallattuPopoverElement(tagName = 'pallattu-popover'): void {
+export function registerPopoverElement(tagName = 'pallattu-popover'): void {
   if (typeof customElements === 'undefined' || customElements.get(tagName)) return;
-  customElements.define(tagName, PallattuPopoverElement);
+  customElements.define(tagName, PopoverElement);
 }
 
 /**
@@ -477,7 +477,7 @@ export function renderTooltipHtml(spec: UiTooltipSpec): string {
 export function enhanceTooltip(
   root: HTMLElement,
   options?: { placement?: UiPopoverPlacement; delayMs?: number; onToggle?: (open: boolean) => void }
-): PallattuTooltipHandle {
+): TooltipHandle {
   const wrap = root.matches('[data-pui-tooltip]') ? root : root.querySelector<HTMLElement>('[data-pui-tooltip]');
   const trigger = wrap?.querySelector<HTMLButtonElement>('[data-pui-tooltip-trigger]') ?? null;
   const bubble = wrap?.querySelector<HTMLElement>('[data-pui-tooltip-bubble]') ?? null;
@@ -639,12 +639,12 @@ export function enhanceTooltip(
   };
 }
 
-export class PallattuTooltip {
+export class Tooltip {
   private container: HTMLElement;
-  private options: PallattuTooltipOptions;
-  private handle: PallattuTooltipHandle | null = null;
+  private options: TooltipOptions;
+  private handle: TooltipHandle | null = null;
 
-  constructor(container: HTMLElement, options: PallattuTooltipOptions) {
+  constructor(container: HTMLElement, options: TooltipOptions) {
     this.container = container;
     this.options = { ...options };
     this.render();
@@ -673,7 +673,7 @@ export class PallattuTooltip {
     return this.handle?.isOpen() ?? false;
   }
 
-  update(nextOptions: Partial<PallattuTooltipOptions>): void {
+  update(nextOptions: Partial<TooltipOptions>): void {
     this.options = { ...this.options, ...nextOptions };
     this.render();
   }
@@ -685,18 +685,18 @@ export class PallattuTooltip {
   }
 }
 
-export class PallattuTooltipElement extends (typeof HTMLElement !== 'undefined' ? HTMLElement : class {} as typeof HTMLElement) {
+export class TooltipElement extends (typeof HTMLElement !== 'undefined' ? HTMLElement : class {} as typeof HTMLElement) {
   static get observedAttributes(): string[] {
     return ['trigger-label', 'content', 'placement', 'toggletip', 'theme', 'dir', 'config'];
   }
-  private _ctrl: PallattuTooltip | null = null;
-  private _opts: PallattuTooltipOptions | null = null;
-  set options(next: PallattuTooltipOptions) {
+  private _ctrl: Tooltip | null = null;
+  private _opts: TooltipOptions | null = null;
+  set options(next: TooltipOptions) {
     this._opts = next;
     if (this._ctrl) this._ctrl.update(next);
     else if (this.isConnected) this.mount();
   }
-  get options(): PallattuTooltipOptions | null {
+  get options(): TooltipOptions | null {
     return this._opts;
   }
   connectedCallback(): void {
@@ -712,7 +712,7 @@ export class PallattuTooltipElement extends (typeof HTMLElement !== 'undefined' 
   private mount(): void {
     const rawCfg = this.getAttribute('config');
     const cfg = rawCfg ? parseUiSpec<Partial<UiTooltipSpec>>(rawCfg) : null;
-    const opts: PallattuTooltipOptions = {
+    const opts: TooltipOptions = {
       ...(cfg ?? {}),
       ...(this._opts ?? {}),
       triggerLabel: this._opts?.triggerLabel ?? cfg?.triggerLabel ?? this.getAttribute('trigger-label') ?? '?',
@@ -720,11 +720,32 @@ export class PallattuTooltipElement extends (typeof HTMLElement !== 'undefined' 
       ...(this.hasAttribute('toggletip') ? { toggletip: this.getAttribute('toggletip') !== 'false' } : {}),
     };
     if (this._ctrl) this._ctrl.update(opts);
-    else this._ctrl = new PallattuTooltip(this, opts);
+    else this._ctrl = new Tooltip(this, opts);
   }
 }
 
-export function registerPallattuTooltipElement(tagName = 'pallattu-tooltip'): void {
+export function registerTooltipElement(tagName = 'pallattu-tooltip'): void {
   if (typeof customElements === 'undefined' || customElements.get(tagName)) return;
-  customElements.define(tagName, PallattuTooltipElement);
+  customElements.define(tagName, TooltipElement);
 }
+
+/** @deprecated Use `Popover` instead. */
+export { Popover as PallattuPopover };
+/** @deprecated Use `PopoverElement` instead. */
+export { PopoverElement as PallattuPopoverElement };
+/** @deprecated Use `registerPopoverElement` instead. */
+export { registerPopoverElement as registerPallattuPopoverElement };
+/** @deprecated Use `Tooltip` instead. */
+export { Tooltip as PallattuTooltip };
+/** @deprecated Use `TooltipElement` instead. */
+export { TooltipElement as PallattuTooltipElement };
+/** @deprecated Use `registerTooltipElement` instead. */
+export { registerTooltipElement as registerPallattuTooltipElement };
+/** @deprecated Use `PopoverOptions` instead. */
+export type PallattuPopoverOptions = PopoverOptions;
+/** @deprecated Use `PopoverHandle` instead. */
+export type PallattuPopoverHandle = PopoverHandle;
+/** @deprecated Use `TooltipOptions` instead. */
+export type PallattuTooltipOptions = TooltipOptions;
+/** @deprecated Use `TooltipHandle` instead. */
+export type PallattuTooltipHandle = TooltipHandle;

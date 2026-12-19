@@ -1,4 +1,4 @@
-import { PallattuFlow } from './flow.js';
+import { Flow } from './flow.js';
 import type {
   FlowEdge,
   FlowGitGraph,
@@ -21,10 +21,10 @@ import type {
   FlowTextDirection,
   FlowTheme,
   FlowViewport,
-  PallattuFlowOptions,
+  FlowOptions,
 } from './ui-types.js';
 
-export interface PallattuFlowElementAttributes {
+export interface FlowElementAttributes {
   theme?: FlowTheme;
   dir?: FlowTextDirection;
   direction?: FlowLayoutDirection;
@@ -61,12 +61,12 @@ const VALID_DIRECTIONS = new Set<FlowLayoutDirection>(['LR', 'RL', 'TB', 'BT']);
 const BaseElement: typeof HTMLElement =
   typeof HTMLElement !== 'undefined' ? HTMLElement : (class {} as typeof HTMLElement);
 
-function parseJsonOptions(raw: string): Partial<PallattuFlowOptions> {
+function parseJsonOptions(raw: string): Partial<FlowOptions> {
   const parsed = JSON.parse(raw) as unknown;
   if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
     throw new Error('<pallattu-flow> options JSON must be an object.');
   }
-  return parsed as Partial<PallattuFlowOptions>;
+  return parsed as Partial<FlowOptions>;
 }
 
 function parseBoolAttr(raw: string | null): boolean | undefined {
@@ -77,7 +77,7 @@ function parseBoolAttr(raw: string | null): boolean | undefined {
   return undefined;
 }
 
-export class PallattuFlowElement extends BaseElement {
+export class FlowElement extends BaseElement {
   static observedAttributes = [
     'theme',
     'dir',
@@ -91,23 +91,23 @@ export class PallattuFlowElement extends BaseElement {
     'options',
   ];
 
-  private _flow: PallattuFlow | null = null;
-  private _options: Partial<PallattuFlowOptions> | undefined;
+  private _flow: Flow | null = null;
+  private _options: Partial<FlowOptions> | undefined;
   private _nodes: FlowNode[] | undefined;
   private _edges: FlowEdge[] | undefined;
   private _groups: FlowGroup[] | undefined;
   private _snapshot: FlowReconnectSnapshot | null = null;
   private _lastFailedOptionsRaw: string | null = null;
 
-  get flow(): PallattuFlow | null {
+  get flow(): Flow | null {
     return this._flow;
   }
 
-  get options(): Partial<PallattuFlowOptions> | undefined {
+  get options(): Partial<FlowOptions> | undefined {
     return this._options;
   }
 
-  set options(value: Partial<PallattuFlowOptions> | string | undefined) {
+  set options(value: Partial<FlowOptions> | string | undefined) {
     if (typeof value === 'string') {
       const parsed = this.tryParseJsonOptions(value);
       if (!parsed) return;
@@ -203,7 +203,7 @@ export class PallattuFlowElement extends BaseElement {
       resolved.viewport = this._snapshot.viewport;
     }
 
-    this._flow = new PallattuFlow(this, resolved);
+    this._flow = new Flow(this, resolved);
     if (this._snapshot) {
       if (this._snapshot.selectedNodeIds.length > 0) {
         this._flow.selectNodes(this._snapshot.selectedNodeIds);
@@ -265,7 +265,7 @@ export class PallattuFlowElement extends BaseElement {
   private tryParseJsonOptions(
     raw: string,
     skipDuplicateFailure = false
-  ): Partial<PallattuFlowOptions> | null {
+  ): Partial<FlowOptions> | null {
     try {
       const parsed = parseJsonOptions(raw);
       this._lastFailedOptionsRaw = null;
@@ -298,7 +298,7 @@ export class PallattuFlowElement extends BaseElement {
     return typeof this.getAttribute === 'function' ? this.getAttribute(name) : null;
   }
 
-  private buildPresentationOptions(): Partial<PallattuFlowOptions> {
+  private buildPresentationOptions(): Partial<FlowOptions> {
     const base = this._options ?? {};
     const themeAttr = this.readAttr('theme')?.trim();
     const dirAttr = this.readAttr('dir')?.trim();
@@ -326,7 +326,7 @@ export class PallattuFlowElement extends BaseElement {
     };
   }
 
-  private buildResolvedOptions(): PallattuFlowOptions {
+  private buildResolvedOptions(): FlowOptions {
     const base = this._options ?? {};
     const presentation = this.buildPresentationOptions();
 
@@ -384,15 +384,22 @@ export class PallattuFlowElement extends BaseElement {
   }
 }
 
-export function registerPallattuFlowElement(tagName = 'pallattu-flow'): void {
+export function registerFlowElement(tagName = 'pallattu-flow'): void {
   if (typeof customElements === 'undefined') return;
   if (!customElements.get(tagName)) {
-    customElements.define(tagName, PallattuFlowElement);
+    customElements.define(tagName, FlowElement);
   }
 }
 
+/** @deprecated Use `FlowElement` instead. */
+export { FlowElement as PallattuFlowElement };
+/** @deprecated Use `registerFlowElement` instead. */
+export { registerFlowElement as registerPallattuFlowElement };
+/** @deprecated Use `FlowElementAttributes` instead. */
+export type PallattuFlowElementAttributes = FlowElementAttributes;
+
 declare global {
   interface HTMLElementTagNameMap {
-    'pallattu-flow': PallattuFlowElement;
+    'pallattu-flow': FlowElement;
   }
 }

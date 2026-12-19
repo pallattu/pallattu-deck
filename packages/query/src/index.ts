@@ -23,7 +23,9 @@ export type {
 
 export type {
   AsyncQueryOptionsLoader,
+  QueryOptions,
   PallattuQueryOptions,
+  QueryState,
   PallattuQueryState,
   QueryChangeAction,
   QueryChangeEvent,
@@ -74,7 +76,7 @@ export {
 
 export { QueryHistoryStack } from './history.js';
 export { QUERY_STYLE_ID, ensureQueryStyles } from './ui-styles.js';
-export { PallattuQuery } from './query.js';
+export { Query, PallattuQuery } from './query.js';
 export {
   createRowFilterPredicate,
   toDataFilterRules,
@@ -86,7 +88,10 @@ export {
   type TableFilterConversionResult,
 } from './adapters.js';
 export {
+  QueryElement,
   PallattuQueryElement,
+  registerQueryElement,
   registerPallattuQueryElement,
+  type QueryElementAttributes,
   type PallattuQueryElementAttributes,
 } from './web-component.js';

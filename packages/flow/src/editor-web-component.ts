@@ -1,9 +1,9 @@
-import { PallattuFlowEditor, type FlowEditorDocumentSnapshot } from './editor.js';
+import { FlowEditor, type FlowEditorDocumentSnapshot } from './editor.js';
 import type {
   FlowDslSyncError,
   FlowDslSyncState,
   FlowEditorDslAdapter,
-  PallattuFlowEditorOptions,
+  FlowEditorOptions,
 } from './editor-model.js';
 import type { FlowCoreConfig } from './flow-registry.js';
 import type { FlowGraphConfig, FlowLayoutDirection } from './types.js';
@@ -28,7 +28,7 @@ function parseBoolAttr(raw: string | null): boolean | undefined {
   return undefined;
 }
 
-function hasExplicitGraphInput(opts: Partial<PallattuFlowEditorOptions> | undefined): boolean {
+function hasExplicitGraphInput(opts: Partial<FlowEditorOptions> | undefined): boolean {
   if (!opts) return false;
   return (
     'nodes' in opts ||
@@ -46,7 +46,7 @@ function hasExplicitGraphInput(opts: Partial<PallattuFlowEditorOptions> | undefi
   );
 }
 
-export class PallattuFlowEditorElement extends BaseElement {
+export class FlowEditorElement extends BaseElement {
   static observedAttributes = [
     'theme',
     'dir',
@@ -57,20 +57,20 @@ export class PallattuFlowEditorElement extends BaseElement {
     'show-dsl',
   ];
 
-  private _editor: PallattuFlowEditor | null = null;
-  private _options: Partial<PallattuFlowEditorOptions> | undefined;
+  private _editor: FlowEditor | null = null;
+  private _options: Partial<FlowEditorOptions> | undefined;
   private _dsl: string | undefined;
   private _snapshot: FlowEditorDocumentSnapshot | null = null;
 
-  get editor(): PallattuFlowEditor | null {
+  get editor(): FlowEditor | null {
     return this._editor;
   }
 
-  get options(): Partial<PallattuFlowEditorOptions> | undefined {
+  get options(): Partial<FlowEditorOptions> | undefined {
     return this._options;
   }
 
-  set options(value: Partial<PallattuFlowEditorOptions> | undefined) {
+  set options(value: Partial<FlowEditorOptions> | undefined) {
     this._options = value;
     if (hasExplicitGraphInput(value)) {
       this._snapshot = null;
@@ -118,7 +118,7 @@ export class PallattuFlowEditorElement extends BaseElement {
           if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
             throw new Error('Expected a JSON object matching PallattuFlowEditorOptions.');
           }
-          this._options = parsed as Partial<PallattuFlowEditorOptions>;
+          this._options = parsed as Partial<FlowEditorOptions>;
         } catch (err) {
           const msg = err instanceof Error ? err.message : String(err);
           const error = new Error(
@@ -158,7 +158,7 @@ export class PallattuFlowEditorElement extends BaseElement {
       delete resolved.initialDsl;
     }
 
-    this._editor = new PallattuFlowEditor(this, resolved, defaults.coreConfig);
+    this._editor = new FlowEditor(this, resolved, defaults.coreConfig);
     if (snap && (snap.dslError !== null || snap.dslText !== this._editor.getDslText())) {
       this._editor.restoreDslDraft(snap.dslText, snap.dslError);
     }
@@ -186,7 +186,7 @@ export class PallattuFlowEditorElement extends BaseElement {
     this.dispatchEvent(new CustomEvent(name, { detail, bubbles: true, composed: true }));
   }
 
-  private buildPresentationOptions(): Partial<PallattuFlowEditorOptions> {
+  private buildPresentationOptions(): Partial<FlowEditorOptions> {
     const base = this._options ?? {};
     const themeAttr = this.readAttr('theme')?.trim() as FlowTheme | undefined;
     const dirAttr = this.readAttr('dir')?.trim() as FlowTextDirection | undefined;
@@ -213,7 +213,7 @@ export class PallattuFlowEditorElement extends BaseElement {
   }
 
   private buildEventBridges(): Pick<
-    PallattuFlowEditorOptions,
+    FlowEditorOptions,
     'onChange' | 'onSelect' | 'onConnect' | 'onDslChange' | 'onDslError' | 'onDirtyChange' | 'onError'
   > {
     return {
@@ -248,10 +248,10 @@ export class PallattuFlowEditorElement extends BaseElement {
     };
   }
 
-  private buildUpdateOptions(defaultAdapter?: FlowEditorDslAdapter): Partial<PallattuFlowEditorOptions> {
+  private buildUpdateOptions(defaultAdapter?: FlowEditorDslAdapter): Partial<FlowEditorOptions> {
     const base = this._options ?? {};
     const presentation = this.buildPresentationOptions();
-    const out: Partial<PallattuFlowEditorOptions> = {
+    const out: Partial<FlowEditorOptions> = {
       ...base,
       ...presentation,
       dslAdapter: base.dslAdapter ?? defaultAdapter,
@@ -263,7 +263,7 @@ export class PallattuFlowEditorElement extends BaseElement {
     return out;
   }
 
-  private buildResolvedOptions(defaultAdapter?: FlowEditorDslAdapter): PallattuFlowEditorOptions {
+  private buildResolvedOptions(defaultAdapter?: FlowEditorDslAdapter): FlowEditorOptions {
     const base = this._options ?? {};
     const presentation = this.buildPresentationOptions();
 
@@ -279,9 +279,9 @@ export class PallattuFlowEditorElement extends BaseElement {
   }
 }
 
-export function registerPallattuFlowEditorElement(
+export function registerFlowEditorElement(
   tagName = 'pallattu-flow-editor',
-  ElementClass: typeof PallattuFlowEditorElement = PallattuFlowEditorElement
+  ElementClass: typeof FlowEditorElement = FlowEditorElement
 ): void {
   if (typeof customElements === 'undefined') return;
   if (!customElements.get(tagName)) {
@@ -289,8 +289,13 @@ export function registerPallattuFlowEditorElement(
   }
 }
 
+/** @deprecated Use `FlowEditorElement` instead. */
+export { FlowEditorElement as PallattuFlowEditorElement };
+/** @deprecated Use `registerFlowEditorElement` instead. */
+export { registerFlowEditorElement as registerPallattuFlowEditorElement };
+
 declare global {
   interface HTMLElementTagNameMap {
-    'pallattu-flow-editor': PallattuFlowEditorElement;
+    'pallattu-flow-editor': FlowEditorElement;
   }
 }

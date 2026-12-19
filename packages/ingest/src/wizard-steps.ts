@@ -8,7 +8,7 @@ import type {
   IngestMessages,
   IngestWizardSnapshot,
   IngestWizardStep,
-  PallattuIngestOptions,
+  IngestOptions,
 } from './ui-types.js';
 
 export interface WizardRenderState extends IngestWizardSnapshot {
@@ -18,7 +18,7 @@ export interface WizardRenderState extends IngestWizardSnapshot {
 }
 
 export interface WizardRenderContext {
-  getOptions: () => PallattuIngestOptions;
+  getOptions: () => IngestOptions;
   getMessages: () => IngestMessages;
   getState: () => WizardRenderState;
   onFileSelected: (file: File) => void;

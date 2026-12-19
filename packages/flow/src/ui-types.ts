@@ -258,7 +258,7 @@ export const defaultFlowMessages: FlowMessages = {
   portLabel: '{direction} port {label}',
 };
 
-export interface PallattuFlowOptions {
+export interface FlowOptions {
   nodes: FlowNode[];
   edges: FlowEdge[];
   groups?: FlowGroup[];
@@ -298,7 +298,7 @@ export interface PallattuFlowOptions {
   onError?: (error: Error) => void;
 }
 
-export interface PallattuFlowState {
+export interface FlowState {
   nodes: FlowNode[];
   edges: FlowEdge[];
   groups: FlowGroup[];
@@ -327,6 +327,11 @@ export interface PallattuFlowState {
   canUndo: boolean;
   canRedo: boolean;
 }
+
+/** @deprecated Use `FlowOptions` instead. */
+export type PallattuFlowOptions = FlowOptions;
+/** @deprecated Use `FlowState` instead. */
+export type PallattuFlowState = FlowState;
 
 export interface FlowSnapshot {
   nodes: FlowNode[];

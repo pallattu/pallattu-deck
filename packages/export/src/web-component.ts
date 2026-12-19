@@ -10,12 +10,12 @@ import type {
   ExportDirection,
   ExportFormatChoice,
   ExportServerResult,
-  PallattuExportOptions,
-  PallattuExportState,
+  ExportOptions,
+  ExportState,
 } from './ui-types.js';
-import { PallattuExport } from './ui.js';
+import { Export } from './ui.js';
 
-export interface PallattuExportElementAttributes {
+export interface ExportElementAttributes {
   theme?: 'light' | 'dark' | (string & {});
   dir?: ExportDirection;
   format?: ExportFormatChoice;
@@ -47,7 +47,7 @@ function parseJsonObject<T>(raw: string, label: string): T {
   return parsed as T;
 }
 
-export class PallattuExportElement extends BaseElement {
+export class ExportElement extends BaseElement {
   static observedAttributes = [
     'theme',
     'dir',
@@ -59,16 +59,16 @@ export class PallattuExportElement extends BaseElement {
     'options',
   ];
 
-  private _exporter: PallattuExport | null = null;
+  private _exporter: Export | null = null;
   private _document: ExportDocument | undefined;
-  private _options: Partial<PallattuExportOptions> | undefined;
-  private _onServerExport: PallattuExportOptions['onServerExport'] | undefined;
-  private _onPrintPreview: PallattuExportOptions['onPrintPreview'] | undefined;
-  private _savedState: PallattuExportState | undefined;
+  private _options: Partial<ExportOptions> | undefined;
+  private _onServerExport: ExportOptions['onServerExport'] | undefined;
+  private _onPrintPreview: ExportOptions['onPrintPreview'] | undefined;
+  private _savedState: ExportState | undefined;
   private _hasSavedState = false;
   private _themeName: string | undefined;
 
-  get exporter(): PallattuExport | null {
+  get exporter(): Export | null {
     return this._exporter;
   }
 
@@ -81,30 +81,30 @@ export class PallattuExportElement extends BaseElement {
     this._exporter?.setDocument(value);
   }
 
-  get options(): Partial<PallattuExportOptions> | undefined {
+  get options(): Partial<ExportOptions> | undefined {
     return this._options;
   }
 
-  set options(value: Partial<PallattuExportOptions> | string | undefined) {
-    this._options = typeof value === 'string' ? parseJsonObject<Partial<PallattuExportOptions>>(value, 'options') : value;
+  set options(value: Partial<ExportOptions> | string | undefined) {
+    this._options = typeof value === 'string' ? parseJsonObject<Partial<ExportOptions>>(value, 'options') : value;
     this._hasSavedState = false;
     this._exporter?.update(this.buildResolvedOptions());
   }
 
-  get onServerExport(): PallattuExportOptions['onServerExport'] | undefined {
+  get onServerExport(): ExportOptions['onServerExport'] | undefined {
     return this._onServerExport;
   }
 
-  set onServerExport(value: PallattuExportOptions['onServerExport'] | undefined) {
+  set onServerExport(value: ExportOptions['onServerExport'] | undefined) {
     this._onServerExport = value;
     this._exporter?.update(this.buildResolvedOptions());
   }
 
-  get onPrintPreview(): PallattuExportOptions['onPrintPreview'] | undefined {
+  get onPrintPreview(): ExportOptions['onPrintPreview'] | undefined {
     return this._onPrintPreview;
   }
 
-  set onPrintPreview(value: PallattuExportOptions['onPrintPreview'] | undefined) {
+  set onPrintPreview(value: ExportOptions['onPrintPreview'] | undefined) {
     this._onPrintPreview = value;
     this._exporter?.update(this.buildResolvedOptions());
   }
@@ -119,7 +119,7 @@ export class PallattuExportElement extends BaseElement {
     if (!this._options && !this._hasSavedState) {
       const optionsAttr = this.readAttr('options')?.trim();
       if (optionsAttr) {
-        this._options = parseJsonObject<Partial<PallattuExportOptions>>(optionsAttr, 'options');
+        this._options = parseJsonObject<Partial<ExportOptions>>(optionsAttr, 'options');
       } else if (typeof this.querySelector === 'function') {
         const scriptSlot = this.querySelector<HTMLScriptElement>('script[type="application/json"]');
         const slotJson = scriptSlot?.textContent?.trim();
@@ -128,7 +128,7 @@ export class PallattuExportElement extends BaseElement {
           if (parsed.version === 1 && Array.isArray(parsed.sections)) {
             this._document = parsed as unknown as ExportDocument;
           } else {
-            this._options = parsed as unknown as Partial<PallattuExportOptions>;
+            this._options = parsed as unknown as Partial<ExportOptions>;
           }
           scriptSlot?.remove();
         }
@@ -141,7 +141,7 @@ export class PallattuExportElement extends BaseElement {
     }
     this.applyThemeAttribute();
 
-    this._exporter = new PallattuExport(this, this.buildResolvedOptions());
+    this._exporter = new Export(this, this.buildResolvedOptions());
     if (this._hasSavedState && this._savedState) {
       this._exporter.setState({ ...this._savedState, busy: false });
     }
@@ -164,7 +164,7 @@ export class PallattuExportElement extends BaseElement {
     }
 
     if (name === 'options' && newValue && newValue.trim()) {
-      this._options = parseJsonObject<Partial<PallattuExportOptions>>(newValue.trim(), 'options');
+      this._options = parseJsonObject<Partial<ExportOptions>>(newValue.trim(), 'options');
       this._hasSavedState = false;
     }
 
@@ -198,7 +198,7 @@ export class PallattuExportElement extends BaseElement {
     return typeof this.getAttribute === 'function' ? this.getAttribute(name) : null;
   }
 
-  private buildResolvedOptions(): PallattuExportOptions {
+  private buildResolvedOptions(): ExportOptions {
     const base = this._options ?? {};
     const doc = this._document ?? base.document;
     const dirAttr = this.readAttr('dir');
@@ -252,15 +252,22 @@ export class PallattuExportElement extends BaseElement {
   }
 }
 
-export function registerPallattuExportElement(tagName = 'pallattu-export'): void {
+export function registerExportElement(tagName = 'pallattu-export'): void {
   if (typeof customElements === 'undefined') return;
   if (!customElements.get(tagName)) {
-    customElements.define(tagName, PallattuExportElement);
+    customElements.define(tagName, ExportElement);
   }
 }
 
+
+/** @deprecated Use `ExportElement` instead. */
+export { ExportElement as PallattuExportElement };
+/** @deprecated Use `registerExportElement` instead. */
+export { registerExportElement as registerPallattuExportElement };
+/** @deprecated Use `ExportElementAttributes` instead. */
+export type PallattuExportElementAttributes = ExportElementAttributes;
 declare global {
   interface HTMLElementTagNameMap {
-    'pallattu-export': PallattuExportElement;
+    'pallattu-export': ExportElement;
   }
 }

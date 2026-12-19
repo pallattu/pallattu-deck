@@ -1,23 +1,23 @@
-import { PallattuChart, type ChartOptions } from '@pallattu/charts';
+import { Chart, type ChartOptions } from '@pallattu/charts';
 import { isBrowserDom, type InstanceCallback, type SvelteActionReturn } from './types.js';
 
-/** Parameters accepted by the `pallattuChart` Svelte action. */
-export type PallattuChartActionParams = ChartOptions & InstanceCallback<PallattuChart>;
+/** Parameters accepted by the `chart` Svelte action. */
+export type ChartActionParams = ChartOptions & InstanceCallback<Chart>;
 
 /**
  * Svelte action mounting a standalone `@pallattu/charts` instance onto a container element.
  * SSR-safe: returns no-op lifecycle hooks when `document` is unavailable.
  */
-export function pallattuChart(
+export function chart(
   node: HTMLElement,
-  params: PallattuChartActionParams
-): SvelteActionReturn<PallattuChartActionParams> {
+  params: ChartActionParams
+): SvelteActionReturn<ChartActionParams> {
   if (!isBrowserDom()) {
     return {};
   }
 
   let { onInstance, ...initialOptions } = params;
-  const instance = new PallattuChart(node, initialOptions);
+  const instance = new Chart(node, initialOptions);
   onInstance?.(instance);
 
   return {
@@ -35,3 +35,9 @@ export function pallattuChart(
     },
   };
 }
+
+/** @deprecated Use `ChartActionParams` instead. */
+export type PallattuChartActionParams = ChartActionParams;
+
+/** @deprecated Use `chart` instead. */
+export const pallattuChart = chart;

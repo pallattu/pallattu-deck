@@ -19,12 +19,12 @@ import {
   type FlowDslSyncState,
   type FlowEditorDslAdapter,
   type FlowEditorMessages,
+  type FlowEditorOptions,
   type FlowPaletteItem,
-  type PallattuFlowEditorOptions,
 } from './editor-model.js';
 import { createFlowEditorPalette, type FlowEditorPaletteHandle } from './editor-palette.js';
 import { ensureFlowEditorStyles } from './editor-styles.js';
-import { PallattuFlowCore } from './flow-core.js';
+import { FlowCore } from './flow-core.js';
 import { hasSpecialDiagram, type FlowCoreConfig } from './flow-registry.js';
 import { cloneFlowConfig, previewFlowJsonImport } from './serialize.js';
 import type {
@@ -37,7 +37,7 @@ import type {
   FlowPoint,
 } from './types.js';
 import { ensureFlowStyles } from './ui-styles.js';
-import type { FlowViewport, PallattuFlowState } from './ui-types.js';
+import type { FlowState, FlowViewport } from './ui-types.js';
 
 export interface FlowEditorDocumentSnapshot {
   lastValidConfig: FlowGraphConfig;
@@ -47,16 +47,16 @@ export interface FlowEditorDocumentSnapshot {
   viewport: FlowViewport;
 }
 
-export class PallattuFlowEditor {
+export class FlowEditor {
   private readonly container: HTMLElement;
   private readonly config: FlowCoreConfig | undefined;
-  private options: PallattuFlowEditorOptions;
+  private options: FlowEditorOptions;
   private readonly root: HTMLElement;
   private readonly body: HTMLElement;
   private readonly canvasHost: HTMLElement;
   private readonly liveRegion: HTMLElement;
 
-  private readonly flow: PallattuFlowCore;
+  private readonly flow: FlowCore;
   private readonly palette: FlowEditorPaletteHandle;
   private readonly inspector: FlowEditorInspectorHandle;
   private readonly dslPane: FlowEditorDslPaneHandle | null = null;
@@ -108,11 +108,11 @@ export class PallattuFlowEditor {
 
   constructor(
     container: HTMLElement,
-    options: PallattuFlowEditorOptions = { nodes: [], edges: [] },
+    options: FlowEditorOptions = { nodes: [], edges: [] },
     config?: FlowCoreConfig
   ) {
     if (typeof document === 'undefined') {
-      throw new Error('PallattuFlowEditor requires a browser DOM environment.');
+      throw new Error('FlowEditor requires a browser DOM environment.');
     }
     this.container = container;
     this.config = config;
@@ -250,7 +250,7 @@ export class PallattuFlowEditor {
     this.attachCanvasDropHandlers();
     center.appendChild(this.canvasHost);
 
-    this.flow = new PallattuFlowCore(
+    this.flow = new FlowCore(
       this.canvasHost,
       {
         ...options,
@@ -906,11 +906,11 @@ export class PallattuFlowEditor {
     this.announce(this.getEditorMessages().dslReset);
   }
 
-  getFlow(): PallattuFlowCore {
+  getFlow(): FlowCore {
     return this.flow;
   }
 
-  getState(): PallattuFlowState {
+  getState(): FlowState {
     return this.flow.getState();
   }
 
@@ -1197,7 +1197,7 @@ export class PallattuFlowEditor {
     }
   }
 
-  update(nextOptions: Partial<PallattuFlowEditorOptions>): void {
+  update(nextOptions: Partial<FlowEditorOptions>): void {
     if (this.destroyed) return;
     const prevAdapter = this.options.dslAdapter;
     this.options = {
@@ -1283,8 +1283,11 @@ export class PallattuFlowEditor {
 
 export function createFlowEditor(
   container: HTMLElement,
-  options?: PallattuFlowEditorOptions,
+  options?: FlowEditorOptions,
   config?: FlowCoreConfig
-): PallattuFlowEditor {
-  return new PallattuFlowEditor(container, options, config);
+): FlowEditor {
+  return new FlowEditor(container, options, config);
 }
+
+/** @deprecated Use `FlowEditor` instead. */
+export { FlowEditor as PallattuFlowEditor };

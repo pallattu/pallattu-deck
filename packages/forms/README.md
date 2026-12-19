@@ -57,10 +57,10 @@ const draftJson = serializeFormDraft({ schemaVersion: 1, formId: 'onboarding', s
 const restored = parseFormDraft(draftJson);
 ```
 
-## Quick Start (`PallattuForm` UI Renderer)
+## Quick Start (`Form` UI Renderer)
 
 ```ts
-import { FORMS_SCHEMA_VERSION, PallattuForm, type FormSchema } from '@pallattu/forms';
+import { FORMS_SCHEMA_VERSION, Form, type FormSchema } from '@pallattu/forms';
 
 const schema: FormSchema = {
   schemaVersion: FORMS_SCHEMA_VERSION,
@@ -93,7 +93,7 @@ const schema: FormSchema = {
   ],
 };
 
-const form = new PallattuForm(document.getElementById('form-root')!, {
+const form = new Form(document.getElementById('form-root')!, {
   schema,
   theme: 'light',
   dir: 'ltr',
@@ -106,9 +106,9 @@ const form = new PallattuForm(document.getElementById('form-root')!, {
 ## `<pallattu-form>` Web Component & Framework Adapters
 
 ```ts
-import { FORMS_SCHEMA_VERSION, registerPallattuFormElement } from '@pallattu/forms';
+import { FORMS_SCHEMA_VERSION, registerFormElement } from '@pallattu/forms';
 
-registerPallattuFormElement();
+registerFormElement();
 const el = document.querySelector('pallattu-form')!;
 el.schema = {
   schemaVersion: FORMS_SCHEMA_VERSION,
@@ -118,15 +118,15 @@ el.addEventListener('pfm-submit', (e) => console.log('Submitted', (e as CustomEv
 ```
 
 Framework wrappers are available via optional subpaths without adding framework dependencies to `@pallattu/forms`:
-- React: `@pallattu/react/forms` (`PallattuFormView`)
-- Vue 3: `@pallattu/vue/forms` (`PallattuFormView`)
-- Angular: `@pallattu/angular/forms` (`PallattuFormComponent`)
-- Svelte: `@pallattu/svelte/forms` (`pallattuForm`)
+- React: `@pallattu/react/forms` (`Form`)
+- Vue 3: `@pallattu/vue/forms` (`Form`)
+- Angular: `@pallattu/angular/forms` (`FormComponent`)
+- Svelte: `@pallattu/svelte/forms` (`form`)
 
 ## Key Exports
 
-- **Web Component (`web-component.ts`)**: `PallattuFormElement`, `registerPallattuFormElement`, `PallattuFormElementAttributes`.
-- **UI Controller (`form.ts`, `render-form.ts`, `ui-styles.ts`)**: `PallattuForm`, `ensureFormStyles`, `FORMS_STYLE_ID`, `defaultFormMessages`, plus `FormTheme`, `FormTextDirection`, `PallattuFormOptions`, `PallattuFormState`.
+- **Web Component (`web-component.ts`)**: `FormElement`, `registerFormElement`, `FormElementAttributes`.
+- **UI Controller (`form.ts`, `render-form.ts`, `ui-styles.ts`)**: `Form`, `ensureFormStyles`, `FORMS_STYLE_ID`, `defaultFormMessages`, plus `FormTheme`, `FormTextDirection`, `FormOptions`, `FormState`.
 - **Conditions (`conditions.ts`)**: `evaluateCondition`, `resolveFieldStates`.
 - **Formatting (`format.ts`)**: `parseLocalizedNumber`, `formatLocalizedNumber`, `formatLocalizedCurrency`.
 - **Validation (`validate.ts`)**: `validateFormSync`, `validateFormAsync`.

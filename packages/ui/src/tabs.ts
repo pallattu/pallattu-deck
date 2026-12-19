@@ -23,17 +23,17 @@ export interface UiTabChangeEvent {
   previousId: string | null;
 }
 
-export interface PallattuTabsOptions extends UiTabsSpec {
+export interface TabsOptions extends UiTabsSpec {
   onChange?: (event: UiTabChangeEvent) => void;
 }
 
-export interface PallattuTabsHandle {
+export interface TabsHandle {
   selectTab: (id: string, focus?: boolean) => void;
   getActiveId: () => string | null;
   destroy: () => void;
 }
 
-export interface PallattuTabsElementAttributes {
+export interface TabsElementAttributes {
   theme?: UiTheme;
   dir?: UiDirection;
   'active-id'?: string;
@@ -180,7 +180,7 @@ export function renderTabsHtml(spec: UiTabsSpec): string {
 export function enhanceTabs(
   root: HTMLElement,
   options?: { onChange?: (event: UiTabChangeEvent) => void },
-): PallattuTabsHandle {
+): TabsHandle {
   const container = root.matches('[data-pui-tabs]')
     ? root
     : (root.querySelector<HTMLElement>('[data-pui-tabs]') ?? root);
@@ -330,12 +330,12 @@ export function enhanceTabs(
 /**
  * Interactive tabs controller wrapping SSR markup and keyboard behavior.
  */
-export class PallattuTabs {
+export class Tabs {
   private readonly container: HTMLElement;
-  private options: PallattuTabsOptions;
-  private handle: PallattuTabsHandle | null = null;
+  private options: TabsOptions;
+  private handle: TabsHandle | null = null;
 
-  constructor(container: HTMLElement, options: PallattuTabsOptions) {
+  constructor(container: HTMLElement, options: TabsOptions) {
     this.container = container;
     this.options = options;
     this.mount();
@@ -358,7 +358,7 @@ export class PallattuTabs {
     this.handle?.selectTab(id, focus);
   }
 
-  update(nextOptions: Partial<PallattuTabsOptions>): void {
+  update(nextOptions: Partial<TabsOptions>): void {
     const preservedId = nextOptions.activeId ?? this.getActiveId() ?? undefined;
     this.options = { ...this.options, ...nextOptions, activeId: preservedId };
     this.mount();
@@ -375,28 +375,28 @@ const BaseElement: typeof HTMLElement =
   typeof HTMLElement !== 'undefined' ? HTMLElement : (class {} as typeof HTMLElement);
 
 /**
- * SSR-safe Custom Element wrapper for PallattuTabs (<pallattu-tabs>).
+ * SSR-safe Custom Element wrapper for Tabs (<pallattu-tabs>).
  */
-export class PallattuTabsElement extends BaseElement {
+export class TabsElement extends BaseElement {
   static observedAttributes = ['theme', 'dir', 'active-id', 'activation', 'config'];
 
-  private _tabs: PallattuTabs | null = null;
-  private _options: Partial<PallattuTabsOptions> | undefined;
+  private _tabs: Tabs | null = null;
+  private _options: Partial<TabsOptions> | undefined;
   private _activeId: string | undefined;
   private _activation: 'automatic' | 'manual' | undefined;
   private _theme: UiTheme | undefined;
   private _dir: UiDirection | undefined;
   private _snapshotActiveId: string | null = null;
 
-  get tabs(): PallattuTabs | null {
+  get tabs(): Tabs | null {
     return this._tabs;
   }
 
-  get options(): Partial<PallattuTabsOptions> | undefined {
+  get options(): Partial<TabsOptions> | undefined {
     return this._options;
   }
 
-  set options(value: Partial<PallattuTabsOptions> | undefined) {
+  set options(value: Partial<TabsOptions> | undefined) {
     this._options = value;
     if (this.isConnected) this.mount();
   }
@@ -423,7 +423,7 @@ export class PallattuTabsElement extends BaseElement {
     } else if (name === 'activation') {
       this._activation = newValue === 'manual' || newValue === 'automatic' ? newValue : undefined;
     } else if (name === 'config' && newValue) {
-      const parsed = parseUiSpec<Partial<PallattuTabsOptions>>(newValue);
+      const parsed = parseUiSpec<Partial<TabsOptions>>(newValue);
       this._options = parsed;
     }
     if (this.isConnected) {
@@ -431,14 +431,14 @@ export class PallattuTabsElement extends BaseElement {
     }
   }
 
-  private resolveOptions(): PallattuTabsOptions | null {
-    let base: Partial<PallattuTabsOptions> = this._options ? { ...this._options } : {};
+  private resolveOptions(): TabsOptions | null {
+    let base: Partial<TabsOptions> = this._options ? { ...this._options } : {};
     if (!base.items) {
       const attrConfig = this.getAttribute('config');
       const scriptEl = this.querySelector('script[type="application/json"]');
       const raw = attrConfig ?? scriptEl?.textContent?.trim();
       if (raw) {
-        base = { ...parseUiSpec<Partial<PallattuTabsOptions>>(raw), ...base };
+        base = { ...parseUiSpec<Partial<TabsOptions>>(raw), ...base };
       }
     }
     if (!Array.isArray(base.items) || base.items.length === 0) return null;
@@ -467,7 +467,7 @@ export class PallattuTabsElement extends BaseElement {
     const resolved = this.resolveOptions();
     if (!resolved) return;
     this._tabs?.destroy();
-    this._tabs = new PallattuTabs(this, resolved);
+    this._tabs = new Tabs(this, resolved);
     this._snapshotActiveId = null;
   }
 }
@@ -475,9 +475,22 @@ export class PallattuTabsElement extends BaseElement {
 /**
  * Registers the <pallattu-tabs> Custom Element when running in a browser environment.
  */
-export function registerPallattuTabsElement(tagName = 'pallattu-tabs'): void {
+export function registerTabsElement(tagName = 'pallattu-tabs'): void {
   if (typeof customElements === 'undefined') return;
   if (!customElements.get(tagName)) {
-    customElements.define(tagName, PallattuTabsElement);
+    customElements.define(tagName, TabsElement);
   }
 }
+
+/** @deprecated Use `Tabs` instead. */
+export { Tabs as PallattuTabs };
+/** @deprecated Use `TabsElement` instead. */
+export { TabsElement as PallattuTabsElement };
+/** @deprecated Use `registerTabsElement` instead. */
+export { registerTabsElement as registerPallattuTabsElement };
+/** @deprecated Use `TabsOptions` instead. */
+export type PallattuTabsOptions = TabsOptions;
+/** @deprecated Use `TabsHandle` instead. */
+export type PallattuTabsHandle = TabsHandle;
+/** @deprecated Use `TabsElementAttributes` instead. */
+export type PallattuTabsElementAttributes = TabsElementAttributes;

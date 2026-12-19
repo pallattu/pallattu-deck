@@ -16,12 +16,12 @@ In an existing React app, install both packages.
 npm install @pallattu/charts @pallattu/react
 ```
 
-Render `RevenueChart` in your app using the recommended per-family import (`@pallattu/react/charts/<family>`). Use `PallattuChartCoreView` from `@pallattu/react/charts/core` to compose custom renderers, or `PallattuChartView` from `@pallattu/react/charts` when rendering arbitrary chart families dynamically. The chart gets its data and options from props and exposes export methods through its ref.
+Render `RevenueChart` in your app using the recommended per-family import (`@pallattu/react/charts/<family>`). Use `ChartCore` from `@pallattu/react/charts/core` to compose custom renderers, or `Chart` from `@pallattu/react/charts` when rendering arbitrary chart families dynamically. The chart gets its data and options from props and exposes export methods through its ref.
 
 ```tsx
 import { useRef, useState } from 'react';
 import { BarChartView } from '@pallattu/react/charts/cartesian';
-import type { PallattuChartCore } from '@pallattu/charts/core';
+import type { ChartCore } from '@pallattu/charts/core';
 
 const data = [
   { quarter: 'Q1', revenue: 42000 },
@@ -29,7 +29,7 @@ const data = [
 ];
 
 export function RevenueChart() {
-  const chartRef = useRef<PallattuChartCore | null>(null);
+  const chartRef = useRef<ChartCore | null>(null);
   const [selectedQuarter, setSelectedQuarter] = useState('');
 
   return (
@@ -60,7 +60,7 @@ Pass new `data` when your React state changes. The wrapper updates and cleans up
 
 ## Quick Start
 
-Importing from the specific `@pallattu/charts/<family>` subpath is the recommended path for standalone charts so your app only bundles the chart family it uses. Use `PallattuChart` from `@pallattu/charts` only when an application renders arbitrary chart types dynamically.
+Importing from the specific `@pallattu/charts/<family>` subpath is the recommended path for standalone charts so your app only bundles the chart family it uses. Use `Chart` from `@pallattu/charts` only when an application renders arbitrary chart types dynamically.
 
 Give the chart a container with a height.
 
@@ -91,7 +91,7 @@ const baseOptions: Omit<ChartOptions, 'type'> = {
   },
 };
 
-// Direct subpath import bundles only the cartesian chart family (use PallattuChart from '@pallattu/charts' for all 33 families).
+// Direct subpath import bundles only the cartesian chart family (use Chart from '@pallattu/charts' for all 33 families).
 const chart = createBarChart(document.querySelector('#chart')!, {
   ...baseOptions,
   type: 'stackedBar',
@@ -110,7 +110,7 @@ chart.destroy();
 
 ## Modular Per-Chart Imports (Tree-Shaking)
 
-Consumers who only need one chart family (such as a donut chart or KPI card) do not need to bundle all 33 renderers. Import from the chart family's subpath (`@pallattu/charts/pie`, `@pallattu/charts/gauge`, `@pallattu/charts/cartesian`, and so on) or compose selected families with `PallattuChartCore` from `@pallattu/charts/core`:
+Consumers who only need one chart family (such as a donut chart or KPI card) do not need to bundle all 33 renderers. Import from the chart family's subpath (`@pallattu/charts/pie`, `@pallattu/charts/gauge`, `@pallattu/charts/cartesian`, and so on) or compose selected families with `ChartCore` from `@pallattu/charts/core`:
 
 ```ts
 // 1. Single-chart subpath factory (~24.09 kB gzip vs ~140.44 kB gzip for the full 33-chart ESM bundle with shared chunks)
@@ -128,26 +128,26 @@ const donut = createDonutChart(document.querySelector('#donut')!, {
 });
 ```
 
-To share one `PallattuChartCore` runtime across multiple selected families (without duplicating shared chunks or pulling in unused renderers like geo presets or Sankey):
+To share one `ChartCore` runtime across multiple selected families (without duplicating shared chunks or pulling in unused renderers like geo presets or Sankey):
 
 ```ts
-import { PallattuChartCore } from '@pallattu/charts/core';
+import { ChartCore } from '@pallattu/charts/core';
 import { pieChartRenderers } from '@pallattu/charts/pie';
 import { gaugeChartRenderers } from '@pallattu/charts/gauge';
 
-const chart = new PallattuChartCore(
+const chart = new ChartCore(
   document.querySelector('#kpi-gauge')!,
   { type: 'gauge', gauge: { value: 84, max: 100, target: 80 }, data: [] },
   { renderers: [...pieChartRenderers, ...gaugeChartRenderers] }
 );
 ```
 
-If `PallattuChartCore` is asked to render an unregistered chart `type`, it displays an inline accessible status message pointing to the matching `@pallattu/charts/<family>` subpath rather than failing silently. Root `import { PallattuChart } from '@pallattu/charts'` continues to preload all 33 chart families, `<canvas>` mode, and facets for full compatibility.
+If `ChartCore` is asked to render an unregistered chart `type`, it displays an inline accessible status message pointing to the matching `@pallattu/charts/<family>` subpath rather than failing silently. Root `import { Chart } from '@pallattu/charts'` continues to preload all 33 chart families, `<canvas>` mode, and facets for full compatibility.
 
 | Subpath | Included `ChartType` values / capabilities | Main exports |
 | --- | --- | --- |
-| `@pallattu/charts` | All 33 chart families + facets + canvas + `<pallattu-chart>` | `PallattuChart`, `PallattuChartCore`, `createChart`, `PallattuChartElement`, `registerPallattuChartElement` |
-| `@pallattu/charts/core` | Registry-based core controller, scales, sync, state, export | `PallattuChartCore`, `createChart`, `registerChartRenderers`, `registerChartInterceptor`, `isChartTypeRegistered`, `getRegisteredChartTypes`, `CHART_PALETTES` |
+| `@pallattu/charts` | All 33 chart families + facets + canvas + `<pallattu-chart>` | `Chart`, `ChartCore`, `createChart`, `ChartElement`, `registerChartElement` |
+| `@pallattu/charts/core` | Registry-based core controller, scales, sync, state, export | `ChartCore`, `createChart`, `registerChartRenderers`, `registerChartInterceptor`, `isChartTypeRegistered`, `getRegisteredChartTypes`, `CHART_PALETTES` |
 | `@pallattu/charts/pie` | `pie`, `donut` | `createPieChart`, `createDonutChart`, `pieChartRenderers` |
 | `@pallattu/charts/kpi` | `kpi` | `createKpiCard`, `kpiChartRenderers` |
 | `@pallattu/charts/cartesian` | `bar`, `stackedBar`, `normalizedStackedBar`, `line`, `area`, `stackedArea`, `normalizedStackedArea`, `combo` | `createBarChart`, `createLineChart`, `createAreaChart`, `createComboChart`, `cartesianChartRenderers`, curve & downsample helpers |
@@ -200,12 +200,12 @@ Register the zero-dependency Custom Element for declarative HTML, server-rendere
   </script>
 </pallattu-chart>
 <script type="module">
-  import { registerPallattuChartElement } from '@pallattu/charts';
-  registerPallattuChartElement();
+  import { registerChartElement } from '@pallattu/charts';
+  registerChartElement();
 </script>
 ```
 
 - **Attributes:** `type`, `x-field`, `y-field`, `size-field`, `value-field`, `value-format`, `theme`, `dir`, `show-legend`, `show-grid`, `interactive-zoom`, `show-navigator`, `crosshair`, `shared-tooltip`, `caption`, `kpi-label`, `kpi-subtext`, `options`
-- **Properties:** `chart` (live `PallattuChart` instance), `data`, `type` / `chartType`, `options`, `state`
+- **Properties:** `chart` (live `Chart` instance), `data`, `type` / `chartType`, `options`, `state`
 - **Events:** `pc-select`, `pc-drill-through`, `pc-state-change`, `pc-range-select`, `pc-point-selection-change`
 - **Reconnect state preservation:** Detaching and reattaching `<pallattu-chart>` snapshots `chart.getState()` and restores `hiddenSeries`, `viewport`, `selectedCategory`, `selectedRange`, and `selectedPointKeys` on reconnect.

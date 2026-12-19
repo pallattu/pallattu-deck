@@ -165,20 +165,20 @@ interface ProductAdapterSpec {
 const PRODUCT_ADAPTER_SPECS: Record<string, ProductAdapterSpec> = {
   studio: {
     pkg: '@pallattu/deck',
-    tsClass: 'PallattuDeck',
+    tsClass: 'Deck',
     optionsType: 'DeckOptions',
-    reactView: 'PallattuDeckView',
+    reactView: 'Deck',
     reactSubpath: '@pallattu/react/deck',
-    vueView: 'PallattuDeckView',
+    vueView: 'Deck',
     vueSubpath: '@pallattu/vue/deck',
-    angularComponent: 'PallattuDeckComponent',
+    angularComponent: 'DeckComponent',
     angularSelector: 'pallattu-deck-view',
     angularSubpath: '@pallattu/angular/deck',
-    svelteAction: 'pallattuDeck',
+    svelteAction: 'deck',
     svelteSubpath: '@pallattu/svelte/deck',
     wcTag: 'pallattu-deck',
-    wcClass: 'PallattuDeckElement',
-    wcRegister: 'registerPallattuDeckElement',
+    wcClass: 'DeckElement',
+    wcRegister: 'registerDeckElement',
     cssImport: "import '@pallattu/deck/style.css';\n",
     sampleOptions: `{
   mode: 'view',
@@ -189,20 +189,20 @@ const PRODUCT_ADAPTER_SPECS: Record<string, ProductAdapterSpec> = {
   },
   table: {
     pkg: '@pallattu/table',
-    tsClass: 'PallattuTable',
+    tsClass: 'Table',
     optionsType: 'TableOptions',
-    reactView: 'PallattuTableView',
+    reactView: 'Table',
     reactSubpath: '@pallattu/react/table',
-    vueView: 'PallattuTableView',
+    vueView: 'Table',
     vueSubpath: '@pallattu/vue/table',
-    angularComponent: 'PallattuTableComponent',
+    angularComponent: 'TableComponent',
     angularSelector: 'pallattu-table-view',
     angularSubpath: '@pallattu/angular/table',
-    svelteAction: 'pallattuTable',
+    svelteAction: 'table',
     svelteSubpath: '@pallattu/svelte/table',
     wcTag: 'pallattu-table',
-    wcClass: 'PallattuTableElement',
-    wcRegister: 'registerPallattuTableElement',
+    wcClass: 'TableElement',
+    wcRegister: 'registerTableElement',
     cssImport: "import '@pallattu/table/style.css';\n",
     sampleOptions: `{
   rows: [{ id: '1', account: 'Northwind', arr: 142000, status: 'Active' }],
@@ -216,20 +216,20 @@ const PRODUCT_ADAPTER_SPECS: Record<string, ProductAdapterSpec> = {
   },
   charts: {
     pkg: '@pallattu/charts',
-    tsClass: 'PallattuChart',
+    tsClass: 'Chart',
     optionsType: 'ChartOptions',
-    reactView: 'PallattuChartView',
+    reactView: 'Chart',
     reactSubpath: '@pallattu/react/charts',
-    vueView: 'PallattuChartView',
+    vueView: 'Chart',
     vueSubpath: '@pallattu/vue/charts',
-    angularComponent: 'PallattuChartComponent',
+    angularComponent: 'ChartComponent',
     angularSelector: 'pallattu-chart-view',
     angularSubpath: '@pallattu/angular/charts',
-    svelteAction: 'pallattuChart',
+    svelteAction: 'chart',
     svelteSubpath: '@pallattu/svelte/charts',
     wcTag: 'pallattu-chart',
-    wcClass: 'PallattuChartElement',
-    wcRegister: 'registerPallattuChartElement',
+    wcClass: 'ChartElement',
+    wcRegister: 'registerChartElement',
     sampleOptions: `{
   type: 'bar',
   xField: 'quarter',
@@ -243,20 +243,20 @@ const PRODUCT_ADAPTER_SPECS: Record<string, ProductAdapterSpec> = {
   },
   ingest: {
     pkg: '@pallattu/ingest',
-    tsClass: 'PallattuIngestWizard',
+    tsClass: 'Ingest',
     optionsType: 'IngestWizardOptions',
-    reactView: 'PallattuIngestView',
+    reactView: 'Ingest',
     reactSubpath: '@pallattu/react/ingest',
-    vueView: 'PallattuIngestView',
+    vueView: 'Ingest',
     vueSubpath: '@pallattu/vue/ingest',
-    angularComponent: 'PallattuIngestComponent',
+    angularComponent: 'IngestComponent',
     angularSelector: 'pallattu-ingest-view',
     angularSubpath: '@pallattu/angular/ingest',
-    svelteAction: 'pallattuIngest',
+    svelteAction: 'ingest',
     svelteSubpath: '@pallattu/svelte/ingest',
     wcTag: 'pallattu-ingest',
-    wcClass: 'PallattuIngestElement',
-    wcRegister: 'registerPallattuIngestElement',
+    wcClass: 'IngestElement',
+    wcRegister: 'registerIngestElement',
     sampleOptions: `{
   schema: {
     fields: [
@@ -269,20 +269,20 @@ const PRODUCT_ADAPTER_SPECS: Record<string, ProductAdapterSpec> = {
   },
   schedule: {
     pkg: '@pallattu/schedule',
-    tsClass: 'PallattuSchedule',
+    tsClass: 'Schedule',
     optionsType: 'ScheduleOptions',
-    reactView: 'PallattuScheduleView',
+    reactView: 'Schedule',
     reactSubpath: '@pallattu/react/schedule',
-    vueView: 'PallattuScheduleView',
+    vueView: 'Schedule',
     vueSubpath: '@pallattu/vue/schedule',
-    angularComponent: 'PallattuScheduleComponent',
+    angularComponent: 'ScheduleComponent',
     angularSelector: 'pallattu-schedule-view',
     angularSubpath: '@pallattu/angular/schedule',
-    svelteAction: 'pallattuSchedule',
+    svelteAction: 'schedule',
     svelteSubpath: '@pallattu/svelte/schedule',
     wcTag: 'pallattu-schedule',
-    wcClass: 'PallattuScheduleElement',
-    wcRegister: 'registerPallattuScheduleElement',
+    wcClass: 'ScheduleElement',
+    wcRegister: 'registerScheduleElement',
     sampleOptions: `{
   resources: [{ id: 'eng', label: 'Platform Team' }],
   tasks: [
@@ -299,20 +299,20 @@ const PRODUCT_ADAPTER_SPECS: Record<string, ProductAdapterSpec> = {
   },
   flow: {
     pkg: '@pallattu/flow',
-    tsClass: 'PallattuFlow',
+    tsClass: 'Flow',
     optionsType: 'FlowOptions',
-    reactView: 'PallattuFlowView',
+    reactView: 'Flow',
     reactSubpath: '@pallattu/react/flow',
-    vueView: 'PallattuFlowView',
+    vueView: 'Flow',
     vueSubpath: '@pallattu/vue/flow',
-    angularComponent: 'PallattuFlowComponent',
+    angularComponent: 'FlowComponent',
     angularSelector: 'pallattu-flow-view',
     angularSubpath: '@pallattu/angular/flow',
-    svelteAction: 'pallattuFlow',
+    svelteAction: 'flow',
     svelteSubpath: '@pallattu/svelte/flow',
     wcTag: 'pallattu-flow',
-    wcClass: 'PallattuFlowElement',
-    wcRegister: 'registerPallattuFlowElement',
+    wcClass: 'FlowElement',
+    wcRegister: 'registerFlowElement',
     sampleOptions: `{
   nodes: [
     { id: 'ingest', label: 'Ingest', x: 40, y: 80, ports: [{ id: 'out', direction: 'out' }] },
@@ -323,20 +323,20 @@ const PRODUCT_ADAPTER_SPECS: Record<string, ProductAdapterSpec> = {
   },
   query: {
     pkg: '@pallattu/query',
-    tsClass: 'PallattuQueryBuilder',
+    tsClass: 'Query',
     optionsType: 'QueryBuilderOptions',
-    reactView: 'PallattuQueryView',
+    reactView: 'Query',
     reactSubpath: '@pallattu/react/query',
-    vueView: 'PallattuQueryView',
+    vueView: 'Query',
     vueSubpath: '@pallattu/vue/query',
-    angularComponent: 'PallattuQueryComponent',
+    angularComponent: 'QueryComponent',
     angularSelector: 'pallattu-query-view',
     angularSubpath: '@pallattu/angular/query',
-    svelteAction: 'pallattuQuery',
+    svelteAction: 'query',
     svelteSubpath: '@pallattu/svelte/query',
     wcTag: 'pallattu-query',
-    wcClass: 'PallattuQueryElement',
-    wcRegister: 'registerPallattuQueryElement',
+    wcClass: 'QueryElement',
+    wcRegister: 'registerQueryElement',
     sampleOptions: `{
   fields: [
     { name: 'region', label: 'Region', type: 'string' },
@@ -347,20 +347,20 @@ const PRODUCT_ADAPTER_SPECS: Record<string, ProductAdapterSpec> = {
   },
   diff: {
     pkg: '@pallattu/diff',
-    tsClass: 'PallattuDiffViewer',
+    tsClass: 'Diff',
     optionsType: 'DiffViewerOptions',
-    reactView: 'PallattuDiffView',
+    reactView: 'Diff',
     reactSubpath: '@pallattu/react/diff',
-    vueView: 'PallattuDiffView',
+    vueView: 'Diff',
     vueSubpath: '@pallattu/vue/diff',
-    angularComponent: 'PallattuDiffComponent',
+    angularComponent: 'DiffComponent',
     angularSelector: 'pallattu-diff-view',
     angularSubpath: '@pallattu/angular/diff',
-    svelteAction: 'pallattuDiff',
+    svelteAction: 'diff',
     svelteSubpath: '@pallattu/svelte/diff',
     wcTag: 'pallattu-diff',
-    wcClass: 'PallattuDiffElement',
-    wcRegister: 'registerPallattuDiffElement',
+    wcClass: 'DiffElement',
+    wcRegister: 'registerDiffElement',
     sampleOptions: `{
   before: { plan: 'Pro', seats: 12 },
   after: { plan: 'Enterprise', seats: 25 },
@@ -369,20 +369,20 @@ const PRODUCT_ADAPTER_SPECS: Record<string, ProductAdapterSpec> = {
   },
   forms: {
     pkg: '@pallattu/forms',
-    tsClass: 'PallattuForm',
+    tsClass: 'Form',
     optionsType: 'FormOptions',
-    reactView: 'PallattuFormView',
+    reactView: 'Form',
     reactSubpath: '@pallattu/react/forms',
-    vueView: 'PallattuFormView',
+    vueView: 'Form',
     vueSubpath: '@pallattu/vue/forms',
-    angularComponent: 'PallattuFormComponent',
+    angularComponent: 'FormComponent',
     angularSelector: 'pallattu-form-view',
     angularSubpath: '@pallattu/angular/forms',
-    svelteAction: 'pallattuForm',
+    svelteAction: 'form',
     svelteSubpath: '@pallattu/svelte/forms',
     wcTag: 'pallattu-form',
-    wcClass: 'PallattuFormElement',
-    wcRegister: 'registerPallattuFormElement',
+    wcClass: 'FormElement',
+    wcRegister: 'registerFormElement',
     sampleOptions: `{
   schema: {
     title: 'Workspace Setup',
@@ -396,8 +396,8 @@ const PRODUCT_ADAPTER_SPECS: Record<string, ProductAdapterSpec> = {
   },
   export: {
     pkg: '@pallattu/export',
-    tsClass: 'PallattuExportPanel',
-    optionsType: 'PallattuExportPanelOptions',
+    tsClass: 'Export',
+    optionsType: 'ExportOptions',
     reactView: '',
     reactSubpath: '',
     vueView: '',
@@ -405,11 +405,11 @@ const PRODUCT_ADAPTER_SPECS: Record<string, ProductAdapterSpec> = {
     angularComponent: '',
     angularSelector: '',
     angularSubpath: '',
-    svelteAction: 'pallattuExport',
+    svelteAction: 'exportPanel',
     svelteSubpath: '@pallattu/svelte/export',
     wcTag: 'pallattu-export',
-    wcClass: 'PallattuExportElement',
-    wcRegister: 'registerPallattuExportElement',
+    wcClass: 'ExportElement',
+    wcRegister: 'registerExportElement',
     sampleOptions: `{
   defaultFormat: 'pptx',
   onExport: (format) => console.log('Export requested:', format),
@@ -471,11 +471,11 @@ export function generateProductQuickstart(
       return {
         label: 'Web Component',
         installCmd: targetMeta.installCmd,
-        code: `import { registerPallattuFlowEditorElement, type PallattuFlowEditorOptions } from '@pallattu/flow/editor';
+        code: `import { registerFlowEditorElement, type FlowEditorOptions } from '@pallattu/flow/editor';
 
-registerPallattuFlowEditorElement();
+registerFlowEditorElement();
 
-const el = document.querySelector<HTMLElement & { options: PallattuFlowEditorOptions }>('pallattu-flow-editor')!;
+const el = document.querySelector<HTMLElement & { options: FlowEditorOptions }>('pallattu-flow-editor')!;
 el.options = {
   theme: 'light',
   editable: true,
@@ -490,9 +490,9 @@ el.options = {
         installCmd: targetMeta.installCmd,
         code:
           snippet?.ts ??
-          `import { PallattuFlowEditor } from '@pallattu/flow/editor';
+          `import { FlowEditor } from '@pallattu/flow/editor';
 
-const editor = new PallattuFlowEditor('#host', {
+const editor = new FlowEditor('#host', {
   theme: 'light',
   editable: true,
   showMinimap: true,
@@ -688,16 +688,16 @@ export function getProductFrameworkApiSection(
     if (framework === 'web-component') {
       return {
         heading: 'Web Component (<pallattu-flow-editor>)',
-        importStatement: `import { PallattuFlowEditorElement, registerPallattuFlowEditorElement } from '@pallattu/flow/editor';`,
+        importStatement: `import { FlowEditorElement, registerFlowEditorElement } from '@pallattu/flow/editor';`,
         rows: [
           {
-            name: 'registerPallattuFlowEditorElement(tagName?)',
+            name: 'registerFlowEditorElement(tagName?)',
             type: "(tagName?: string) => void",
             description: 'SSR-safe custom element registration for <pallattu-flow-editor>.',
           },
           {
             name: 'el.options',
-            type: 'PallattuFlowEditorOptions',
+            type: 'FlowEditorOptions',
             description: 'Updates nodes, edges, theme, minimap, and palette properties.',
           },
           {
@@ -710,16 +710,16 @@ export function getProductFrameworkApiSection(
     }
     return {
       heading: 'TypeScript Visual Flow Editor API',
-      importStatement: `import { PallattuFlowEditor, type PallattuFlowEditorOptions } from '@pallattu/flow/editor';`,
+      importStatement: `import { FlowEditor, type FlowEditorOptions } from '@pallattu/flow/editor';`,
       rows: [
         {
-          name: 'new PallattuFlowEditor(container, options)',
-          type: '(container: HTMLElement | string, options: PallattuFlowEditorOptions) => PallattuFlowEditor',
+          name: 'new FlowEditor(container, options)',
+          type: '(container: HTMLElement | string, options: FlowEditorOptions) => FlowEditor',
           description: 'Mounts the full toolbar, shape palette, DSL pane, inspector, and interactive canvas.',
         },
         {
           name: 'editor.update(nextOptions)',
-          type: '(nextOptions: Partial<PallattuFlowEditorOptions>) => void',
+          type: '(nextOptions: Partial<FlowEditorOptions>) => void',
           description: 'Updates editor options or graph state cleanly in place.',
         },
         {

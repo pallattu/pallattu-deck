@@ -26,17 +26,17 @@ export interface UiStepSelectEvent {
   index: number;
 }
 
-export interface PallattuStepperOptions extends UiStepperSpec {
+export interface StepperOptions extends UiStepperSpec {
   onStepSelect?: (event: UiStepSelectEvent) => void;
 }
 
-export interface PallattuStepperHandle {
+export interface StepperHandle {
   setActiveStep: (id: string) => void;
   getActiveId: () => string | null;
   destroy: () => void;
 }
 
-export interface PallattuStepperElementAttributes {
+export interface StepperElementAttributes {
   theme?: UiTheme;
   dir?: UiDirection;
   'active-id'?: string;
@@ -210,7 +210,7 @@ export function renderStepperHtml(spec: UiStepperSpec): string {
 export function enhanceStepper(
   root: HTMLElement,
   options?: { onStepSelect?: (event: UiStepSelectEvent) => void },
-): PallattuStepperHandle {
+): StepperHandle {
   const container = root.matches('[data-pui-stepper]')
     ? root
     : (root.querySelector<HTMLElement>('[data-pui-stepper]') ?? root);
@@ -270,12 +270,12 @@ export function enhanceStepper(
 /**
  * Interactive stepper controller wrapping SSR progress markup.
  */
-export class PallattuStepper {
+export class Stepper {
   private readonly container: HTMLElement;
-  private options: PallattuStepperOptions;
-  private handle: PallattuStepperHandle | null = null;
+  private options: StepperOptions;
+  private handle: StepperHandle | null = null;
 
-  constructor(container: HTMLElement, options: PallattuStepperOptions) {
+  constructor(container: HTMLElement, options: StepperOptions) {
     this.container = container;
     this.options = options;
     this.mount();
@@ -306,7 +306,7 @@ export class PallattuStepper {
     }
   }
 
-  update(nextOptions: Partial<PallattuStepperOptions>): void {
+  update(nextOptions: Partial<StepperOptions>): void {
     const activeId = nextOptions.activeId ?? this.getActiveId() ?? undefined;
     this.options = { ...this.options, ...nextOptions, activeId };
     this.mount();
@@ -331,13 +331,13 @@ function parseBoolAttr(raw: string | null): boolean | undefined {
 }
 
 /**
- * SSR-safe Custom Element wrapper for PallattuStepper (<pallattu-stepper>).
+ * SSR-safe Custom Element wrapper for Stepper (<pallattu-stepper>).
  */
-export class PallattuStepperElement extends BaseElement {
+export class StepperElement extends BaseElement {
   static observedAttributes = ['theme', 'dir', 'active-id', 'orientation', 'interactive', 'config'];
 
-  private _stepper: PallattuStepper | null = null;
-  private _options: Partial<PallattuStepperOptions> | undefined;
+  private _stepper: Stepper | null = null;
+  private _options: Partial<StepperOptions> | undefined;
   private _activeId: string | undefined;
   private _orientation: 'horizontal' | 'vertical' | undefined;
   private _interactive: boolean | undefined;
@@ -345,15 +345,15 @@ export class PallattuStepperElement extends BaseElement {
   private _dir: UiDirection | undefined;
   private _snapshotActiveId: string | null = null;
 
-  get stepper(): PallattuStepper | null {
+  get stepper(): Stepper | null {
     return this._stepper;
   }
 
-  get options(): Partial<PallattuStepperOptions> | undefined {
+  get options(): Partial<StepperOptions> | undefined {
     return this._options;
   }
 
-  set options(value: Partial<PallattuStepperOptions> | undefined) {
+  set options(value: Partial<StepperOptions> | undefined) {
     this._options = value;
     if (this.isConnected) this.mount();
   }
@@ -382,21 +382,21 @@ export class PallattuStepperElement extends BaseElement {
     } else if (name === 'interactive') {
       this._interactive = parseBoolAttr(newValue);
     } else if (name === 'config' && newValue) {
-      this._options = parseUiSpec<Partial<PallattuStepperOptions>>(newValue);
+      this._options = parseUiSpec<Partial<StepperOptions>>(newValue);
     }
     if (this.isConnected) {
       this.mount();
     }
   }
 
-  private resolveOptions(): PallattuStepperOptions | null {
-    let base: Partial<PallattuStepperOptions> = this._options ? { ...this._options } : {};
+  private resolveOptions(): StepperOptions | null {
+    let base: Partial<StepperOptions> = this._options ? { ...this._options } : {};
     if (!base.steps) {
       const attrConfig = this.getAttribute('config');
       const scriptEl = this.querySelector('script[type="application/json"]');
       const raw = attrConfig ?? scriptEl?.textContent?.trim();
       if (raw) {
-        base = { ...parseUiSpec<Partial<PallattuStepperOptions>>(raw), ...base };
+        base = { ...parseUiSpec<Partial<StepperOptions>>(raw), ...base };
       }
     }
     if (!Array.isArray(base.steps) || base.steps.length === 0) return null;
@@ -426,7 +426,7 @@ export class PallattuStepperElement extends BaseElement {
     const resolved = this.resolveOptions();
     if (!resolved) return;
     this._stepper?.destroy();
-    this._stepper = new PallattuStepper(this, resolved);
+    this._stepper = new Stepper(this, resolved);
     this._snapshotActiveId = null;
   }
 }
@@ -434,9 +434,22 @@ export class PallattuStepperElement extends BaseElement {
 /**
  * Registers the <pallattu-stepper> Custom Element when running in a browser environment.
  */
-export function registerPallattuStepperElement(tagName = 'pallattu-stepper'): void {
+export function registerStepperElement(tagName = 'pallattu-stepper'): void {
   if (typeof customElements === 'undefined') return;
   if (!customElements.get(tagName)) {
-    customElements.define(tagName, PallattuStepperElement);
+    customElements.define(tagName, StepperElement);
   }
 }
+
+/** @deprecated Use `Stepper` instead. */
+export { Stepper as PallattuStepper };
+/** @deprecated Use `StepperElement` instead. */
+export { StepperElement as PallattuStepperElement };
+/** @deprecated Use `registerStepperElement` instead. */
+export { registerStepperElement as registerPallattuStepperElement };
+/** @deprecated Use `StepperOptions` instead. */
+export type PallattuStepperOptions = StepperOptions;
+/** @deprecated Use `StepperHandle` instead. */
+export type PallattuStepperHandle = StepperHandle;
+/** @deprecated Use `StepperElementAttributes` instead. */
+export type PallattuStepperElementAttributes = StepperElementAttributes;

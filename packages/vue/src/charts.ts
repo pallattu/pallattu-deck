@@ -9,11 +9,11 @@ import {
   type CSSProperties,
   type PropType,
 } from 'vue';
-import { PallattuChart, type ChartOptions } from '@pallattu/charts';
+import { Chart as ChartController, type ChartOptions } from '@pallattu/charts';
 
 /** Vue 3 component wrapping standalone `@pallattu/charts`. */
-export const PallattuChartView = defineComponent({
-  name: 'PallattuChartView',
+export const Chart = defineComponent({
+  name: 'Chart',
   props: {
     options: {
       type: Object as PropType<ChartOptions>,
@@ -30,11 +30,11 @@ export const PallattuChartView = defineComponent({
   },
   setup(props, { expose }) {
     const hostRef = ref<HTMLDivElement | null>(null);
-    const instance = shallowRef<PallattuChart | null>(null);
+    const instance = shallowRef<ChartController | null>(null);
 
     onMounted(() => {
       if (typeof document === 'undefined' || !hostRef.value) return;
-      instance.value = new PallattuChart(hostRef.value, props.options);
+      instance.value = new ChartController(hostRef.value, props.options);
     });
 
     watch(
@@ -51,7 +51,7 @@ export const PallattuChartView = defineComponent({
     });
 
     expose({
-      getInstance: (): PallattuChart | null => instance.value,
+      getInstance: (): ChartController | null => instance.value,
     });
 
     return () =>
@@ -62,3 +62,6 @@ export const PallattuChartView = defineComponent({
       });
   },
 });
+
+/** @deprecated Use `Chart` instead. */
+export const PallattuChartView = Chart;

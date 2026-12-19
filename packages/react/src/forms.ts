@@ -1,23 +1,23 @@
 import { createElement, forwardRef, useEffect, useRef, type CSSProperties } from 'react';
-import { PallattuForm, type PallattuFormOptions } from '@pallattu/forms';
+import { Form as FormController, type FormOptions } from '@pallattu/forms';
 import { useInstanceRef } from './ref-utils.js';
 
-export interface PallattuFormViewProps extends PallattuFormOptions {
+export interface FormProps extends FormOptions {
   className?: string;
   style?: CSSProperties;
 }
 
-export const PallattuFormView = forwardRef<PallattuForm | null, PallattuFormViewProps>(
-  function PallattuFormView(props, ref) {
+export const Form = forwardRef<FormController | null, FormProps>(
+  function Form(props, ref) {
     const { className, style, ...options } = props;
     const hostRef = useRef<HTMLDivElement | null>(null);
-    const instanceRef = useRef<PallattuForm | null>(null);
+    const instanceRef = useRef<FormController | null>(null);
 
     useEffect(() => {
       const host = hostRef.current;
       if (!host) return;
       if (!instanceRef.current) {
-        instanceRef.current = new PallattuForm(host, options);
+        instanceRef.current = new FormController(host, options);
       } else {
         instanceRef.current.update(options);
       }
@@ -39,3 +39,9 @@ export const PallattuFormView = forwardRef<PallattuForm | null, PallattuFormView
     });
   }
 );
+
+/** @deprecated Use `FormProps` instead. */
+export type PallattuFormViewProps = FormProps;
+
+/** @deprecated Use `Form` instead. */
+export const PallattuFormView = Form;

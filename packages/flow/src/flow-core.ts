@@ -89,16 +89,16 @@ import {
   type FlowTextDirection,
   type FlowTheme,
   type FlowViewport,
-  type PallattuFlowOptions,
-  type PallattuFlowState,
+  type FlowOptions,
+  type FlowState,
 } from './ui-types.js';
 import { canConnectPorts, validateFlowGraph } from './validate.js';
 
 /** Modular interactive flow engine that resolves specialized diagram renderers from config or the global registry. */
-export class PallattuFlowCore {
+export class FlowCore {
   private readonly container: HTMLElement;
   private readonly instanceRenderers: readonly FlowSpecialRendererEntry[] | undefined;
-  private options: PallattuFlowOptions;
+  private options: FlowOptions;
   private nodes: FlowNode[];
   private edges: FlowEdge[];
   private groups: FlowGroup[];
@@ -171,7 +171,7 @@ export class PallattuFlowCore {
     }
   };
 
-  constructor(container: HTMLElement, options: PallattuFlowOptions, config?: FlowCoreConfig) {
+  constructor(container: HTMLElement, options: FlowOptions, config?: FlowCoreConfig) {
     if (typeof document === 'undefined') {
       throw new Error('PallattuFlowCore requires a browser DOM environment.');
     }
@@ -1293,7 +1293,7 @@ export class PallattuFlowCore {
     this.emitChange(opts.action ?? 'dsl', this.nodes.map((n) => n.id));
   }
 
-  update(nextOptions: Partial<PallattuFlowOptions>): void {
+  update(nextOptions: Partial<FlowOptions>): void {
     if (this.destroyed) return;
     const wasFocusedInside = this.isFocusInsideRoot();
     const prevNodes = this.options.nodes;
@@ -1370,10 +1370,10 @@ export class PallattuFlowCore {
     if (nodesChanged || edgesChanged || groupsChanged || specialChanged) {
       const resolveSpecial = <K extends 'sequence' | 'gitGraph' | 'timeline' | 'journey' | 'packet' | 'quadrant' | 'timing'>(
         key: K,
-        current: PallattuFlowOptions[K]
-      ): PallattuFlowOptions[K] => {
+        current: FlowOptions[K]
+      ): FlowOptions[K] => {
         if (switchedFromSpecialToOrdinary) return undefined;
-        return key in nextOptions ? (nextOptions[key] as PallattuFlowOptions[K]) : current;
+        return key in nextOptions ? (nextOptions[key] as FlowOptions[K]) : current;
       };
       const snap = cloneFlowSnapshot({
         nodes: nextOptions.nodes ?? this.nodes,
@@ -1451,7 +1451,7 @@ export class PallattuFlowCore {
     }
   }
 
-  getState(): PallattuFlowState {
+  getState(): FlowState {
     const snap = cloneFlowSnapshot({
       nodes: this.nodes,
       edges: this.edges,
@@ -2655,11 +2655,14 @@ export class PallattuFlowCore {
   }
 }
 
-/** Factory helper mounting a modular PallattuFlowCore instance with explicit or global renderers. */
+/** Factory helper mounting a modular FlowCore instance with explicit or global renderers. */
 export function createFlow(
   container: HTMLElement,
-  options: PallattuFlowOptions,
+  options: FlowOptions,
   config?: FlowCoreConfig
-): PallattuFlowCore {
-  return new PallattuFlowCore(container, options, config);
+): FlowCore {
+  return new FlowCore(container, options, config);
 }
+
+/** @deprecated Use `FlowCore` instead. */
+export { FlowCore as PallattuFlowCore };

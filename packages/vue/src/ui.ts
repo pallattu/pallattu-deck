@@ -10,98 +10,98 @@ import {
   type PropType,
 } from 'vue';
 import {
-  PallattuAccordion,
-  PallattuAppShell,
-  PallattuAvatar,
-  PallattuAvatarGroup,
-  PallattuBadge,
-  PallattuBanner,
-  PallattuBreadcrumbs,
-  PallattuCalendar,
-  PallattuCallout,
-  PallattuCard,
-  PallattuCardGrid,
-  PallattuCarousel,
-  PallattuChipGroup,
-  PallattuCodeSnippet,
-  PallattuColorPicker,
-  PallattuCombobox,
-  PallattuCommand,
-  PallattuContextMenu,
-  PallattuDatePicker,
-  PallattuDescriptionList,
-  PallattuDialog,
-  PallattuDivider,
-  PallattuEmptyState,
-  PallattuFileUpload,
-  PallattuKanban,
-  PallattuKbd,
-  PallattuMenu,
-  PallattuOtpInput,
-  PallattuPagination,
-  PallattuPopover,
-  PallattuProgress,
-  PallattuRating,
-  PallattuSegmented,
-  PallattuSkeleton,
-  PallattuSlider,
-  PallattuSplitPane,
-  PallattuStatStrip,
-  PallattuStepper,
-  PallattuSwitch,
-  PallattuTabs,
-  PallattuTimeline,
-  PallattuToastRegion,
-  PallattuToolbar,
-  PallattuTooltip,
-  PallattuTransfer,
-  PallattuTree,
-  type PallattuAccordionOptions,
-  type PallattuAppShellOptions,
-  type PallattuAvatarGroupOptions,
-  type PallattuAvatarOptions,
-  type PallattuBadgeOptions,
-  type PallattuBannerOptions,
-  type PallattuBreadcrumbsOptions,
-  type PallattuCalendarOptions,
-  type PallattuCalloutOptions,
-  type PallattuCardGridOptions,
-  type PallattuCardOptions,
-  type PallattuCarouselOptions,
-  type PallattuChipGroupOptions,
-  type PallattuCodeSnippetOptions,
-  type PallattuColorPickerOptions,
-  type PallattuComboboxOptions,
-  type PallattuCommandOptions,
-  type PallattuContextMenuOptions,
-  type PallattuDatePickerOptions,
-  type PallattuDescriptionListOptions,
-  type PallattuDialogOptions,
-  type PallattuDividerOptions,
-  type PallattuEmptyStateOptions,
-  type PallattuFileUploadOptions,
-  type PallattuKanbanOptions,
-  type PallattuKbdOptions,
-  type PallattuMenuOptions,
-  type PallattuOtpInputOptions,
-  type PallattuPaginationOptions,
-  type PallattuPopoverOptions,
-  type PallattuProgressOptions,
-  type PallattuRatingOptions,
-  type PallattuSegmentedOptions,
-  type PallattuSkeletonOptions,
-  type PallattuSliderOptions,
-  type PallattuSplitPaneOptions,
-  type PallattuStatStripOptions,
-  type PallattuStepperOptions,
-  type PallattuSwitchOptions,
-  type PallattuTabsOptions,
-  type PallattuTimelineOptions,
-  type PallattuToastRegionOptions,
-  type PallattuToolbarOptions,
-  type PallattuTooltipOptions,
-  type PallattuTransferOptions,
-  type PallattuTreeOptions,
+  Accordion as AccordionController,
+  AppShell as AppShellController,
+  Avatar as AvatarController,
+  AvatarGroup as AvatarGroupController,
+  Badge as BadgeController,
+  Banner as BannerController,
+  Breadcrumbs as BreadcrumbsController,
+  Calendar as CalendarController,
+  Callout as CalloutController,
+  Card as CardController,
+  CardGrid as CardGridController,
+  Carousel as CarouselController,
+  ChipGroup as ChipGroupController,
+  CodeSnippet as CodeSnippetController,
+  ColorPicker as ColorPickerController,
+  Combobox as ComboboxController,
+  Command as CommandController,
+  ContextMenu as ContextMenuController,
+  DatePicker as DatePickerController,
+  DescriptionList as DescriptionListController,
+  Dialog as DialogController,
+  Divider as DividerController,
+  EmptyState as EmptyStateController,
+  FileUpload as FileUploadController,
+  Kanban as KanbanController,
+  Kbd as KbdController,
+  Menu as MenuController,
+  OtpInput as OtpInputController,
+  Pagination as PaginationController,
+  Popover as PopoverController,
+  Progress as ProgressController,
+  Rating as RatingController,
+  Segmented as SegmentedController,
+  Skeleton as SkeletonController,
+  Slider as SliderController,
+  SplitPane as SplitPaneController,
+  StatStrip as StatStripController,
+  Stepper as StepperController,
+  Switch as SwitchController,
+  Tabs as TabsController,
+  Timeline as TimelineController,
+  ToastRegion as ToastRegionController,
+  Toolbar as ToolbarController,
+  Tooltip as TooltipController,
+  Transfer as TransferController,
+  Tree as TreeController,
+  type AccordionOptions,
+  type AppShellOptions,
+  type AvatarGroupOptions,
+  type AvatarOptions,
+  type BadgeOptions,
+  type BannerOptions,
+  type BreadcrumbsOptions,
+  type CalendarOptions,
+  type CalloutOptions,
+  type CardGridOptions,
+  type CardOptions,
+  type CarouselOptions,
+  type ChipGroupOptions,
+  type CodeSnippetOptions,
+  type ColorPickerOptions,
+  type ComboboxOptions,
+  type CommandOptions,
+  type ContextMenuOptions,
+  type DatePickerOptions,
+  type DescriptionListOptions,
+  type DialogOptions,
+  type DividerOptions,
+  type EmptyStateOptions,
+  type FileUploadOptions,
+  type KanbanOptions,
+  type KbdOptions,
+  type MenuOptions,
+  type OtpInputOptions,
+  type PaginationOptions,
+  type PopoverOptions,
+  type ProgressOptions,
+  type RatingOptions,
+  type SegmentedOptions,
+  type SkeletonOptions,
+  type SliderOptions,
+  type SplitPaneOptions,
+  type StatStripOptions,
+  type StepperOptions,
+  type SwitchOptions,
+  type TabsOptions,
+  type TimelineOptions,
+  type ToastRegionOptions,
+  type ToolbarOptions,
+  type TooltipOptions,
+  type TransferOptions,
+  type TreeOptions,
 } from '@pallattu/ui';
 
 export interface UiLifecycleController<TOptions> {
@@ -168,49 +168,142 @@ function createVueUiView<
   });
 }
 
-export const PallattuTabsView = createVueUiView<PallattuTabs, PallattuTabsOptions>(PallattuTabs, 'PallattuTabsView');
-export const PallattuAccordionView = createVueUiView<PallattuAccordion, PallattuAccordionOptions>(PallattuAccordion, 'PallattuAccordionView');
-export const PallattuStepperView = createVueUiView<PallattuStepper, PallattuStepperOptions>(PallattuStepper, 'PallattuStepperView');
-export const PallattuDialogView = createVueUiView<PallattuDialog, PallattuDialogOptions>(PallattuDialog, 'PallattuDialogView');
-export const PallattuMenuView = createVueUiView<PallattuMenu, PallattuMenuOptions>(PallattuMenu, 'PallattuMenuView');
-export const PallattuToastView = createVueUiView<PallattuToastRegion, PallattuToastRegionOptions>(PallattuToastRegion, 'PallattuToastView');
-export const PallattuKanbanView = createVueUiView<PallattuKanban, PallattuKanbanOptions>(PallattuKanban, 'PallattuKanbanView');
-export const PallattuCalendarView = createVueUiView<PallattuCalendar, PallattuCalendarOptions>(PallattuCalendar, 'PallattuCalendarView');
-export const PallattuTimelineView = createVueUiView<PallattuTimeline, PallattuTimelineOptions>(PallattuTimeline, 'PallattuTimelineView');
-export const PallattuCommandView = createVueUiView<PallattuCommand, PallattuCommandOptions>(PallattuCommand, 'PallattuCommandView');
-export const PallattuSplitPaneView = createVueUiView<PallattuSplitPane, PallattuSplitPaneOptions>(PallattuSplitPane, 'PallattuSplitPaneView');
-export const PallattuDatePickerView = createVueUiView<PallattuDatePicker, PallattuDatePickerOptions>(PallattuDatePicker, 'PallattuDatePickerView');
-export const PallattuComboboxView = createVueUiView<PallattuCombobox, PallattuComboboxOptions>(PallattuCombobox, 'PallattuComboboxView');
-export const PallattuTreeView = createVueUiView<PallattuTree, PallattuTreeOptions>(PallattuTree, 'PallattuTreeView');
-export const PallattuSwitchView = createVueUiView<PallattuSwitch, PallattuSwitchOptions>(PallattuSwitch, 'PallattuSwitchView');
-export const PallattuCodeSnippetView = createVueUiView<PallattuCodeSnippet, PallattuCodeSnippetOptions>(PallattuCodeSnippet, 'PallattuCodeSnippetView');
-export const PallattuPopoverView = createVueUiView<PallattuPopover, PallattuPopoverOptions>(PallattuPopover, 'PallattuPopoverView');
-export const PallattuTooltipView = createVueUiView<PallattuTooltip, PallattuTooltipOptions>(PallattuTooltip, 'PallattuTooltipView');
-export const PallattuSegmentedView = createVueUiView<PallattuSegmented, PallattuSegmentedOptions>(PallattuSegmented, 'PallattuSegmentedView');
-export const PallattuChipGroupView = createVueUiView<PallattuChipGroup, PallattuChipGroupOptions>(PallattuChipGroup, 'PallattuChipGroupView');
-export const PallattuBreadcrumbsView = createVueUiView<PallattuBreadcrumbs, PallattuBreadcrumbsOptions>(PallattuBreadcrumbs, 'PallattuBreadcrumbsView');
-export const PallattuPaginationView = createVueUiView<PallattuPagination, PallattuPaginationOptions>(PallattuPagination, 'PallattuPaginationView');
-export const PallattuSliderView = createVueUiView<PallattuSlider, PallattuSliderOptions>(PallattuSlider, 'PallattuSliderView');
-export const PallattuFileUploadView = createVueUiView<PallattuFileUpload, PallattuFileUploadOptions>(PallattuFileUpload, 'PallattuFileUploadView');
-export const PallattuAppShellView = createVueUiView<PallattuAppShell, PallattuAppShellOptions>(PallattuAppShell, 'PallattuAppShellView');
-export const PallattuBannerView = createVueUiView<PallattuBanner, PallattuBannerOptions>(PallattuBanner, 'PallattuBannerView');
-export const PallattuCarouselView = createVueUiView<PallattuCarousel, PallattuCarouselOptions>(PallattuCarousel, 'PallattuCarouselView');
-export const PallattuToolbarView = createVueUiView<PallattuToolbar, PallattuToolbarOptions>(PallattuToolbar, 'PallattuToolbarView');
-export const PallattuContextMenuView = createVueUiView<PallattuContextMenu, PallattuContextMenuOptions>(PallattuContextMenu, 'PallattuContextMenuView');
-export const PallattuRatingView = createVueUiView<PallattuRating, PallattuRatingOptions>(PallattuRating, 'PallattuRatingView');
-export const PallattuOtpInputView = createVueUiView<PallattuOtpInput, PallattuOtpInputOptions>(PallattuOtpInput, 'PallattuOtpInputView');
-export const PallattuColorPickerView = createVueUiView<PallattuColorPicker, PallattuColorPickerOptions>(PallattuColorPicker, 'PallattuColorPickerView');
-export const PallattuTransferView = createVueUiView<PallattuTransfer, PallattuTransferOptions>(PallattuTransfer, 'PallattuTransferView');
-export const PallattuBadgeView = createVueUiView<PallattuBadge, PallattuBadgeOptions>(PallattuBadge, 'PallattuBadgeView');
-export const PallattuCalloutView = createVueUiView<PallattuCallout, PallattuCalloutOptions>(PallattuCallout, 'PallattuCalloutView');
-export const PallattuStatStripView = createVueUiView<PallattuStatStrip, PallattuStatStripOptions>(PallattuStatStrip, 'PallattuStatStripView');
-export const PallattuCardView = createVueUiView<PallattuCard, PallattuCardOptions>(PallattuCard, 'PallattuCardView');
-export const PallattuCardGridView = createVueUiView<PallattuCardGrid, PallattuCardGridOptions>(PallattuCardGrid, 'PallattuCardGridView');
-export const PallattuEmptyStateView = createVueUiView<PallattuEmptyState, PallattuEmptyStateOptions>(PallattuEmptyState, 'PallattuEmptyStateView');
-export const PallattuSkeletonView = createVueUiView<PallattuSkeleton, PallattuSkeletonOptions>(PallattuSkeleton, 'PallattuSkeletonView');
-export const PallattuProgressView = createVueUiView<PallattuProgress, PallattuProgressOptions>(PallattuProgress, 'PallattuProgressView');
-export const PallattuAvatarView = createVueUiView<PallattuAvatar, PallattuAvatarOptions>(PallattuAvatar, 'PallattuAvatarView');
-export const PallattuAvatarGroupView = createVueUiView<PallattuAvatarGroup, PallattuAvatarGroupOptions>(PallattuAvatarGroup, 'PallattuAvatarGroupView');
-export const PallattuDescriptionListView = createVueUiView<PallattuDescriptionList, PallattuDescriptionListOptions>(PallattuDescriptionList, 'PallattuDescriptionListView');
-export const PallattuKbdView = createVueUiView<PallattuKbd, PallattuKbdOptions>(PallattuKbd, 'PallattuKbdView');
-export const PallattuDividerView = createVueUiView<PallattuDivider, PallattuDividerOptions>(PallattuDivider, 'PallattuDividerView');
+export const Tabs = createVueUiView<TabsController, TabsOptions>(TabsController, 'Tabs');
+export const Accordion = createVueUiView<AccordionController, AccordionOptions>(AccordionController, 'Accordion');
+export const Stepper = createVueUiView<StepperController, StepperOptions>(StepperController, 'Stepper');
+export const Dialog = createVueUiView<DialogController, DialogOptions>(DialogController, 'Dialog');
+export const Menu = createVueUiView<MenuController, MenuOptions>(MenuController, 'Menu');
+export const Toast = createVueUiView<ToastRegionController, ToastRegionOptions>(ToastRegionController, 'Toast');
+export const Kanban = createVueUiView<KanbanController, KanbanOptions>(KanbanController, 'Kanban');
+export const Calendar = createVueUiView<CalendarController, CalendarOptions>(CalendarController, 'Calendar');
+export const Timeline = createVueUiView<TimelineController, TimelineOptions>(TimelineController, 'Timeline');
+export const Command = createVueUiView<CommandController, CommandOptions>(CommandController, 'Command');
+export const SplitPane = createVueUiView<SplitPaneController, SplitPaneOptions>(SplitPaneController, 'SplitPane');
+export const DatePicker = createVueUiView<DatePickerController, DatePickerOptions>(DatePickerController, 'DatePicker');
+export const Combobox = createVueUiView<ComboboxController, ComboboxOptions>(ComboboxController, 'Combobox');
+export const Tree = createVueUiView<TreeController, TreeOptions>(TreeController, 'Tree');
+export const Switch = createVueUiView<SwitchController, SwitchOptions>(SwitchController, 'Switch');
+export const CodeSnippet = createVueUiView<CodeSnippetController, CodeSnippetOptions>(CodeSnippetController, 'CodeSnippet');
+export const Popover = createVueUiView<PopoverController, PopoverOptions>(PopoverController, 'Popover');
+export const Tooltip = createVueUiView<TooltipController, TooltipOptions>(TooltipController, 'Tooltip');
+export const Segmented = createVueUiView<SegmentedController, SegmentedOptions>(SegmentedController, 'Segmented');
+export const ChipGroup = createVueUiView<ChipGroupController, ChipGroupOptions>(ChipGroupController, 'ChipGroup');
+export const Breadcrumbs = createVueUiView<BreadcrumbsController, BreadcrumbsOptions>(BreadcrumbsController, 'Breadcrumbs');
+export const Pagination = createVueUiView<PaginationController, PaginationOptions>(PaginationController, 'Pagination');
+export const Slider = createVueUiView<SliderController, SliderOptions>(SliderController, 'Slider');
+export const FileUpload = createVueUiView<FileUploadController, FileUploadOptions>(FileUploadController, 'FileUpload');
+export const AppShell = createVueUiView<AppShellController, AppShellOptions>(AppShellController, 'AppShell');
+export const Banner = createVueUiView<BannerController, BannerOptions>(BannerController, 'Banner');
+export const Carousel = createVueUiView<CarouselController, CarouselOptions>(CarouselController, 'Carousel');
+export const Toolbar = createVueUiView<ToolbarController, ToolbarOptions>(ToolbarController, 'Toolbar');
+export const ContextMenu = createVueUiView<ContextMenuController, ContextMenuOptions>(ContextMenuController, 'ContextMenu');
+export const Rating = createVueUiView<RatingController, RatingOptions>(RatingController, 'Rating');
+export const OtpInput = createVueUiView<OtpInputController, OtpInputOptions>(OtpInputController, 'OtpInput');
+export const ColorPicker = createVueUiView<ColorPickerController, ColorPickerOptions>(ColorPickerController, 'ColorPicker');
+export const Transfer = createVueUiView<TransferController, TransferOptions>(TransferController, 'Transfer');
+export const Badge = createVueUiView<BadgeController, BadgeOptions>(BadgeController, 'Badge');
+export const Callout = createVueUiView<CalloutController, CalloutOptions>(CalloutController, 'Callout');
+export const StatStrip = createVueUiView<StatStripController, StatStripOptions>(StatStripController, 'StatStrip');
+export const Card = createVueUiView<CardController, CardOptions>(CardController, 'Card');
+export const CardGrid = createVueUiView<CardGridController, CardGridOptions>(CardGridController, 'CardGrid');
+export const EmptyState = createVueUiView<EmptyStateController, EmptyStateOptions>(EmptyStateController, 'EmptyState');
+export const Skeleton = createVueUiView<SkeletonController, SkeletonOptions>(SkeletonController, 'Skeleton');
+export const Progress = createVueUiView<ProgressController, ProgressOptions>(ProgressController, 'Progress');
+export const Avatar = createVueUiView<AvatarController, AvatarOptions>(AvatarController, 'Avatar');
+export const AvatarGroup = createVueUiView<AvatarGroupController, AvatarGroupOptions>(AvatarGroupController, 'AvatarGroup');
+export const DescriptionList = createVueUiView<DescriptionListController, DescriptionListOptions>(DescriptionListController, 'DescriptionList');
+export const Kbd = createVueUiView<KbdController, KbdOptions>(KbdController, 'Kbd');
+export const Divider = createVueUiView<DividerController, DividerOptions>(DividerController, 'Divider');
+
+/** @deprecated Use `Tabs` instead. */
+export const PallattuTabsView = Tabs;
+/** @deprecated Use `Accordion` instead. */
+export const PallattuAccordionView = Accordion;
+/** @deprecated Use `Stepper` instead. */
+export const PallattuStepperView = Stepper;
+/** @deprecated Use `Dialog` instead. */
+export const PallattuDialogView = Dialog;
+/** @deprecated Use `Menu` instead. */
+export const PallattuMenuView = Menu;
+/** @deprecated Use `Toast` instead. */
+export const PallattuToastView = Toast;
+/** @deprecated Use `Kanban` instead. */
+export const PallattuKanbanView = Kanban;
+/** @deprecated Use `Calendar` instead. */
+export const PallattuCalendarView = Calendar;
+/** @deprecated Use `Timeline` instead. */
+export const PallattuTimelineView = Timeline;
+/** @deprecated Use `Command` instead. */
+export const PallattuCommandView = Command;
+/** @deprecated Use `SplitPane` instead. */
+export const PallattuSplitPaneView = SplitPane;
+/** @deprecated Use `DatePicker` instead. */
+export const PallattuDatePickerView = DatePicker;
+/** @deprecated Use `Combobox` instead. */
+export const PallattuComboboxView = Combobox;
+/** @deprecated Use `Tree` instead. */
+export const PallattuTreeView = Tree;
+/** @deprecated Use `Switch` instead. */
+export const PallattuSwitchView = Switch;
+/** @deprecated Use `CodeSnippet` instead. */
+export const PallattuCodeSnippetView = CodeSnippet;
+/** @deprecated Use `Popover` instead. */
+export const PallattuPopoverView = Popover;
+/** @deprecated Use `Tooltip` instead. */
+export const PallattuTooltipView = Tooltip;
+/** @deprecated Use `Segmented` instead. */
+export const PallattuSegmentedView = Segmented;
+/** @deprecated Use `ChipGroup` instead. */
+export const PallattuChipGroupView = ChipGroup;
+/** @deprecated Use `Breadcrumbs` instead. */
+export const PallattuBreadcrumbsView = Breadcrumbs;
+/** @deprecated Use `Pagination` instead. */
+export const PallattuPaginationView = Pagination;
+/** @deprecated Use `Slider` instead. */
+export const PallattuSliderView = Slider;
+/** @deprecated Use `FileUpload` instead. */
+export const PallattuFileUploadView = FileUpload;
+/** @deprecated Use `AppShell` instead. */
+export const PallattuAppShellView = AppShell;
+/** @deprecated Use `Banner` instead. */
+export const PallattuBannerView = Banner;
+/** @deprecated Use `Carousel` instead. */
+export const PallattuCarouselView = Carousel;
+/** @deprecated Use `Toolbar` instead. */
+export const PallattuToolbarView = Toolbar;
+/** @deprecated Use `ContextMenu` instead. */
+export const PallattuContextMenuView = ContextMenu;
+/** @deprecated Use `Rating` instead. */
+export const PallattuRatingView = Rating;
+/** @deprecated Use `OtpInput` instead. */
+export const PallattuOtpInputView = OtpInput;
+/** @deprecated Use `ColorPicker` instead. */
+export const PallattuColorPickerView = ColorPicker;
+/** @deprecated Use `Transfer` instead. */
+export const PallattuTransferView = Transfer;
+/** @deprecated Use `Badge` instead. */
+export const PallattuBadgeView = Badge;
+/** @deprecated Use `Callout` instead. */
+export const PallattuCalloutView = Callout;
+/** @deprecated Use `StatStrip` instead. */
+export const PallattuStatStripView = StatStrip;
+/** @deprecated Use `Card` instead. */
+export const PallattuCardView = Card;
+/** @deprecated Use `CardGrid` instead. */
+export const PallattuCardGridView = CardGrid;
+/** @deprecated Use `EmptyState` instead. */
+export const PallattuEmptyStateView = EmptyState;
+/** @deprecated Use `Skeleton` instead. */
+export const PallattuSkeletonView = Skeleton;
+/** @deprecated Use `Progress` instead. */
+export const PallattuProgressView = Progress;
+/** @deprecated Use `Avatar` instead. */
+export const PallattuAvatarView = Avatar;
+/** @deprecated Use `AvatarGroup` instead. */
+export const PallattuAvatarGroupView = AvatarGroup;
+/** @deprecated Use `DescriptionList` instead. */
+export const PallattuDescriptionListView = DescriptionList;
+/** @deprecated Use `Kbd` instead. */
+export const PallattuKbdView = Kbd;
+/** @deprecated Use `Divider` instead. */
+export const PallattuDividerView = Divider;

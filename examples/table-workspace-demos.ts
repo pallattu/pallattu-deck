@@ -1,4 +1,4 @@
-import { PallattuTable, type TableConditionalFormatRule } from '@pallattu/table';
+import { Table, type TableConditionalFormatRule } from '@pallattu/table';
 
 function mountConditionalFormatDemo(): void {
   const host = document.getElementById('standalone-conditional-format-table');
@@ -63,7 +63,7 @@ function mountConditionalFormatDemo(): void {
   };
 
   const initialRules = buildRules();
-  const table = new PallattuTable(host, {
+  const table = new Table(host, {
     rows,
     rowKey: 'id',
     searchable: true,
@@ -110,7 +110,7 @@ export function mountTableWorkspaceDemos(): void {
       { id: 'FH-4', account: 'Canyon Logistics', region: 'South', arr: 34000, closeDate: '2026-04-05' },
       { id: 'FH-5', account: 'Summit Retail', region: '', arr: 118000, closeDate: '2026-05-14' },
     ];
-    const filtersTable = new PallattuTable(filtersHost, {
+    const filtersTable = new Table(filtersHost, {
       rows,
       rowKey: 'id',
       searchable: true,
@@ -193,7 +193,7 @@ export function mountTableWorkspaceDemos(): void {
         },
       ],
     });
-    const editorsTable = new PallattuTable(editorsHost, buildOptions());
+    const editorsTable = new Table(editorsHost, buildOptions());
 
     const singleClickChk = document.getElementById('chk-rich-single-click') as HTMLInputElement | null;
     singleClickChk?.addEventListener('change', () => {
@@ -224,7 +224,7 @@ export function mountTableWorkspaceDemos(): void {
       { id: 'CR-3', owner: 'Carla', stage: 'Expansion', priority: 'High', quota: 195000 },
       { id: 'CR-4', owner: 'David', stage: 'Active', priority: 'Low', quota: 64000 },
     ];
-    const crudTable = new PallattuTable(crudHost, {
+    const crudTable = new Table(crudHost, {
       rows,
       rowKey: 'id',
       selectable: true,
@@ -327,7 +327,7 @@ export function mountTableWorkspaceDemos(): void {
         { key: 'volume', label: 'Line Vol', width: 108, sortable: false, sparkline: { type: 'line' as const } },
       ],
     });
-    const workspaceTable = new PallattuTable(workspaceHost, buildWorkspaceOpts());
+    const workspaceTable = new Table(workspaceHost, buildWorkspaceOpts());
 
     const displaySelect = document.getElementById('select-workspace-group-display') as HTMLSelectElement | null;
     displaySelect?.addEventListener('change', () => {

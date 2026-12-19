@@ -1,7 +1,7 @@
-import { PallattuFlow, type PallattuFlowOptions } from '@pallattu/flow';
+import { Flow, type FlowOptions } from '@pallattu/flow';
 import { isBrowserDom, type InstanceCallback, type SvelteActionReturn } from './types.js';
 
-function normalizeFlowUpdateOptions(options: PallattuFlowOptions): Partial<PallattuFlowOptions> {
+function normalizeFlowUpdateOptions(options: FlowOptions): Partial<FlowOptions> {
   return {
     ...options,
     sequence: options.sequence,
@@ -22,23 +22,23 @@ function normalizeFlowUpdateOptions(options: PallattuFlowOptions): Partial<Palla
   };
 }
 
-/** Parameters accepted by the `pallattuFlow` Svelte action. */
-export type PallattuFlowActionParams = PallattuFlowOptions & InstanceCallback<PallattuFlow>;
+/** Parameters accepted by the `flow` Svelte action. */
+export type FlowActionParams = FlowOptions & InstanceCallback<Flow>;
 
 /**
  * Svelte action mounting a standalone `@pallattu/flow` canvas onto a container element.
  * SSR-safe: returns no-op lifecycle hooks when `document` is unavailable.
  */
-export function pallattuFlow(
+export function flow(
   node: HTMLElement,
-  params: PallattuFlowActionParams
-): SvelteActionReturn<PallattuFlowActionParams> {
+  params: FlowActionParams
+): SvelteActionReturn<FlowActionParams> {
   if (!isBrowserDom()) {
     return {};
   }
 
   let { onInstance, ...initialOptions } = params;
-  const instance = new PallattuFlow(node, initialOptions);
+  const instance = new Flow(node, initialOptions);
   onInstance?.(instance);
 
   return {
@@ -56,3 +56,9 @@ export function pallattuFlow(
     },
   };
 }
+
+/** @deprecated Use `FlowActionParams` instead. */
+export type PallattuFlowActionParams = FlowActionParams;
+
+/** @deprecated Use `flow` instead. */
+export const pallattuFlow = flow;

@@ -1,23 +1,23 @@
-import { PallattuIngest, type PallattuIngestOptions } from '@pallattu/ingest';
+import { Ingest, type IngestOptions } from '@pallattu/ingest';
 import { isBrowserDom, type InstanceCallback, type SvelteActionReturn } from './types.js';
 
-/** Parameters accepted by the `pallattuIngest` Svelte action. */
-export type PallattuIngestActionParams = PallattuIngestOptions & InstanceCallback<PallattuIngest>;
+/** Parameters accepted by the `ingest` Svelte action. */
+export type IngestActionParams = IngestOptions & InstanceCallback<Ingest>;
 
 /**
  * Svelte action mounting a standalone `@pallattu/ingest` wizard onto a container element.
  * SSR-safe: returns no-op lifecycle hooks when `document` is unavailable.
  */
-export function pallattuIngest(
+export function ingest(
   node: HTMLElement,
-  params: PallattuIngestActionParams
-): SvelteActionReturn<PallattuIngestActionParams> {
+  params: IngestActionParams
+): SvelteActionReturn<IngestActionParams> {
   if (!isBrowserDom()) {
     return {};
   }
 
   let { onInstance, ...initialOptions } = params;
-  const instance = new PallattuIngest(node, initialOptions);
+  const instance = new Ingest(node, initialOptions);
   onInstance?.(instance);
 
   return {
@@ -35,3 +35,9 @@ export function pallattuIngest(
     },
   };
 }
+
+/** @deprecated Use `IngestActionParams` instead. */
+export type PallattuIngestActionParams = IngestActionParams;
+
+/** @deprecated Use `ingest` instead. */
+export const pallattuIngest = ingest;

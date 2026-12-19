@@ -38,10 +38,13 @@ export {
 } from './xlsx-reader.js';
 export { extractZipEntry, readZipEntries, type ZipEntry } from './zip.js';
 export { ensureIngestStyles, INGEST_STYLE_ID } from './ui-styles.js';
-export { PallattuIngest } from './wizard.js';
+export { Ingest, PallattuIngest } from './wizard.js';
 export {
+  IngestElement,
   PallattuIngestElement,
+  registerIngestElement,
   registerPallattuIngestElement,
+  type IngestElementAttributes,
   type PallattuIngestElementAttributes,
 } from './web-component.js';
 export {
@@ -50,6 +53,7 @@ export {
   type IngestMessages,
   type IngestWizardSnapshot,
   type IngestWizardStep,
+  type IngestOptions,
   type PallattuIngestOptions,
 } from './ui-types.js';
 export type {

@@ -16,13 +16,13 @@ import {
   type DiffMessages,
   type DiffTextDirection,
   type DiffTheme,
-  type PallattuDiffOptions,
-  type PallattuDiffState,
+  type DiffOptions,
+  type DiffState,
 } from './ui-types.js';
 
-export class PallattuDiff {
+export class Diff {
   private readonly container: HTMLElement;
-  private options: PallattuDiffOptions;
+  private options: DiffOptions;
   private diff: AnyDiffResult;
   private layout: DiffLayoutMode;
   private filter: DiffFilterKind;
@@ -35,9 +35,9 @@ export class PallattuDiff {
   private readonly onClickBound: (e: MouseEvent) => void;
   private readonly onKeyDownBound: (e: KeyboardEvent) => void;
 
-  constructor(container: HTMLElement, options: PallattuDiffOptions) {
+  constructor(container: HTMLElement, options: DiffOptions) {
     if (typeof document === 'undefined') {
-      throw new Error('PallattuDiff requires a browser DOM environment.');
+      throw new Error('Diff requires a browser DOM environment.');
     }
     this.container = container;
     this.options = { ...options };
@@ -209,7 +209,7 @@ export class PallattuDiff {
     }
   }
 
-  update(nextOptions: Partial<PallattuDiffOptions>): void {
+  update(nextOptions: Partial<DiffOptions>): void {
     if (this.destroyed) return;
     const prevDiff = this.options.diff;
     this.options = { ...this.options, ...nextOptions };
@@ -344,7 +344,7 @@ export class PallattuDiff {
     return { ...this.decisions };
   }
 
-  getState(): PallattuDiffState {
+  getState(): DiffState {
     const counts = this.countStats();
     return {
       diff: cloneDiffValue(this.diff),
@@ -385,3 +385,6 @@ export class PallattuDiff {
     this.container.replaceChildren();
   }
 }
+
+/** @deprecated Use `Diff` instead. */
+export { Diff as PallattuDiff };

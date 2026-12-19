@@ -103,7 +103,7 @@ export const defaultQueryMessages: QueryMessages = {
   clearedAnnouncement: 'Cleared all query rules',
 };
 
-export interface PallattuQueryOptions {
+export interface QueryOptions {
   schema: QueryFieldSchema[];
   ast?: QueryAst;
   theme?: QueryTheme;
@@ -118,7 +118,7 @@ export interface PallattuQueryOptions {
   onError?: (error: Error) => void;
 }
 
-export interface PallattuQueryState {
+export interface QueryState {
   ast: QueryAst;
   viewMode: QueryViewMode;
   valid: boolean;
@@ -127,3 +127,8 @@ export interface PallattuQueryState {
   canUndo: boolean;
   canRedo: boolean;
 }
+
+/** @deprecated Use `QueryOptions` instead. */
+export type PallattuQueryOptions = QueryOptions;
+/** @deprecated Use `QueryState` instead. */
+export type PallattuQueryState = QueryState;

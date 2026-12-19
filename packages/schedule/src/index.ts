@@ -69,6 +69,7 @@ export {
 } from './serialize.js';
 
 export type {
+  ScheduleOptions,
   PallattuScheduleOptions,
   ScheduleDirection,
   ScheduleMessages,
@@ -80,6 +81,11 @@ export type {
 export { defaultScheduleMessages } from './ui-types.js';
 export { SCHEDULE_STYLE_ID, ensureScheduleStyles } from './ui-styles.js';
 export { ScheduleHistoryStack } from './history.js';
-export { PallattuSchedule } from './schedule.js';
-export type { PallattuScheduleElementAttributes } from './web-component.js';
-export { PallattuScheduleElement, registerPallattuScheduleElement } from './web-component.js';
+export { Schedule, PallattuSchedule } from './schedule.js';
+export type { ScheduleElementAttributes, PallattuScheduleElementAttributes } from './web-component.js';
+export {
+  ScheduleElement,
+  PallattuScheduleElement,
+  registerScheduleElement,
+  registerPallattuScheduleElement,
+} from './web-component.js';

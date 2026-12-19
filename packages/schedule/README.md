@@ -87,14 +87,14 @@ const json = serializeScheduleConfig(config);
 const restored = parseScheduleConfig(json);
 ```
 
-## Interactive Timeline View (`PallattuSchedule`, `SC2`)
+## Interactive Timeline View (`Schedule`, `SC2`)
 
 Mount a virtualized interactive Gantt & resource timeline using shared `--pd-*` theme tokens:
 
 ```ts
-import { PallattuSchedule } from '@pallattu/schedule';
+import { Schedule } from '@pallattu/schedule';
 
-const schedule = new PallattuSchedule('#schedule-host', {
+const schedule = new Schedule('#schedule-host', {
   zoom: 'day',
   theme: 'light',
   showCriticalPath: true,
@@ -128,16 +128,16 @@ Register `<pallattu-schedule>` for declarative HTML usage (preserving edited tas
 </pallattu-schedule>
 
 <script type="module">
-  import { registerPallattuScheduleElement } from '@pallattu/schedule';
-  registerPallattuScheduleElement();
+  import { registerScheduleElement } from '@pallattu/schedule';
+  registerScheduleElement();
 </script>
 ```
 
 Thin SSR-safe framework subpath adapters are also available without adding core dependencies:
-- React: `PallattuScheduleView` from `@pallattu/react/schedule`
-- Vue 3: `PallattuScheduleView` from `@pallattu/vue/schedule`
-- Angular: `PallattuScheduleComponent` (`<pallattu-schedule-view>`) from `@pallattu/angular/schedule`
-- Svelte: `pallattuSchedule` action from `@pallattu/svelte/schedule`
+- React: `Schedule` from `@pallattu/react/schedule`
+- Vue 3: `Schedule` from `@pallattu/vue/schedule`
+- Angular: `ScheduleComponent` (`<pallattu-schedule-view>`) from `@pallattu/angular/schedule`
+- Svelte: `schedule` action from `@pallattu/svelte/schedule`
 
 ## Key Exports (`SC1` - `SC3`)
 
@@ -145,8 +145,8 @@ Thin SSR-safe framework subpath adapters are also available without adding core 
 - **Layout & Conflicts (`layout.ts`)**: `packResourceLanes`, `computeScheduleLayout`, `getVisibleResourceRange`, `detectResourceConflicts`.
 - **Dependencies & CPM (`dependencies.ts`, `validate.ts`)**: `validateScheduleData`, `detectDependencyCycles`, `computeCriticalPath`, `cascadeTaskMove`, `computeDependencyConnectors`.
 - **Serialization (`serialize.ts`)**: `SCHEDULE_SCHEMA_VERSION`, `ScheduleConfigError`, `cloneScheduleConfig`, `serializeScheduleConfig`, `parseScheduleConfig`.
-- **Interactive View (`schedule.ts`, `ui-styles.ts`, `ui-types.ts`, `history.ts`)**: `PallattuSchedule`, `ScheduleHistoryStack`, `defaultScheduleMessages`, `ensureScheduleStyles`, `SCHEDULE_STYLE_ID`.
-- **Web Component (`web-component.ts`)**: `PallattuScheduleElement`, `registerPallattuScheduleElement`, `PallattuScheduleElementAttributes`.
+- **Interactive View (`schedule.ts`, `ui-styles.ts`, `ui-types.ts`, `history.ts`)**: `Schedule`, `ScheduleHistoryStack`, `defaultScheduleMessages`, `ensureScheduleStyles`, `SCHEDULE_STYLE_ID`.
+- **Web Component (`web-component.ts`)**: `ScheduleElement`, `registerScheduleElement`, `ScheduleElementAttributes`.
 
 ## Host Integration Boundary
 

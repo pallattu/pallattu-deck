@@ -25,11 +25,11 @@ export interface UiTransferChangeEvent {
   direction: 'to-selected' | 'to-available';
 }
 
-export interface PallattuTransferOptions extends UiTransferSpec {
+export interface TransferOptions extends UiTransferSpec {
   onChange?: (event: UiTransferChangeEvent) => void;
 }
 
-export interface PallattuTransferElementAttributes {
+export interface TransferElementAttributes {
   'available-title'?: string;
   'selected-title'?: string;
   theme?: UiTheme;
@@ -234,17 +234,17 @@ export function renderTransferHtml(
 /**
  * Interactive dual-list Transfer controller supporting search filters and batch transfers.
  */
-export class PallattuTransfer {
+export class Transfer {
   private container: HTMLElement;
-  private options: PallattuTransferOptions;
+  private options: TransferOptions;
   private checkedAvail = new Set<string>();
   private checkedSel = new Set<string>();
   private availQuery = '';
   private selQuery = '';
 
-  constructor(container: HTMLElement | string, options: PallattuTransferOptions) {
+  constructor(container: HTMLElement | string, options: TransferOptions) {
     const el = typeof container === 'string' ? document.querySelector<HTMLElement>(container) : container;
-    if (!el) throw new Error('PallattuTransfer: container element not found.');
+    if (!el) throw new Error('Transfer: container element not found.');
     this.container = el;
     this.options = { ...options, selectedIds: [...(options.selectedIds ?? [])] };
     this.onClick = this.onClick.bind(this);
@@ -343,7 +343,7 @@ export class PallattuTransfer {
     this.render();
   }
 
-  update(nextOptions: Partial<PallattuTransferOptions>): void {
+  update(nextOptions: Partial<TransferOptions>): void {
     this.options = {
       ...this.options,
       ...nextOptions,
@@ -360,18 +360,18 @@ export class PallattuTransfer {
   }
 }
 
-export class PallattuTransferElement extends (typeof HTMLElement !== 'undefined' ? HTMLElement : class {} as typeof HTMLElement) {
+export class TransferElement extends (typeof HTMLElement !== 'undefined' ? HTMLElement : class {} as typeof HTMLElement) {
   static get observedAttributes(): string[] {
     return ['available-title', 'selected-title', 'theme', 'dir', 'config'];
   }
-  private _ctrl: PallattuTransfer | null = null;
-  private _opts: PallattuTransferOptions | null = null;
-  set options(next: PallattuTransferOptions) {
+  private _ctrl: Transfer | null = null;
+  private _opts: TransferOptions | null = null;
+  set options(next: TransferOptions) {
     this._opts = next;
     if (this._ctrl) this._ctrl.update(next);
     else if (this.isConnected) this.mount();
   }
-  get options(): PallattuTransferOptions | null {
+  get options(): TransferOptions | null {
     return this._opts;
   }
   connectedCallback(): void {
@@ -387,7 +387,7 @@ export class PallattuTransferElement extends (typeof HTMLElement !== 'undefined'
   private mount(): void {
     const rawCfg = this.getAttribute('config');
     const cfg = rawCfg ? parseUiSpec<Partial<UiTransferSpec>>(rawCfg) : null;
-    const opts: PallattuTransferOptions = {
+    const opts: TransferOptions = {
       ...(cfg ?? {}),
       ...(this._opts ?? {}),
       items: this._opts?.items ?? cfg?.items ?? [],
@@ -395,11 +395,22 @@ export class PallattuTransferElement extends (typeof HTMLElement !== 'undefined'
       ...(this.getAttribute('selected-title') ? { selectedTitle: this.getAttribute('selected-title')! } : {}),
     };
     if (this._ctrl) this._ctrl.update(opts);
-    else this._ctrl = new PallattuTransfer(this, opts);
+    else this._ctrl = new Transfer(this, opts);
   }
 }
 
-export function registerPallattuTransferElement(tagName = 'pallattu-transfer'): void {
+export function registerTransferElement(tagName = 'pallattu-transfer'): void {
   if (typeof customElements === 'undefined' || customElements.get(tagName)) return;
-  customElements.define(tagName, PallattuTransferElement);
+  customElements.define(tagName, TransferElement);
 }
+
+/** @deprecated Use `Transfer` instead. */
+export { Transfer as PallattuTransfer };
+/** @deprecated Use `TransferElement` instead. */
+export { TransferElement as PallattuTransferElement };
+/** @deprecated Use `registerTransferElement` instead. */
+export { registerTransferElement as registerPallattuTransferElement };
+/** @deprecated Use `TransferOptions` instead. */
+export type PallattuTransferOptions = TransferOptions;
+/** @deprecated Use `TransferElementAttributes` instead. */
+export type PallattuTransferElementAttributes = TransferElementAttributes;

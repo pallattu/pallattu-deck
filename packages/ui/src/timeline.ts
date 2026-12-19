@@ -27,12 +27,12 @@ export interface UiTimelineFilterEvent {
   visibleCount: number;
 }
 
-export interface PallattuTimelineOptions extends UiTimelineSpec {
+export interface TimelineOptions extends UiTimelineSpec {
   onItemSelect?: (detail: UiTimelineSelectEvent) => void;
   onFilterChange?: (detail: UiTimelineFilterEvent) => void;
 }
 
-export interface PallattuTimelineElementAttributes {
+export interface TimelineElementAttributes {
   theme?: UiTheme;
   dir?: UiDirection;
   'active-category'?: string;
@@ -273,9 +273,9 @@ export function renderTimelineHtml(
 /**
  * Interactive controller for @pallattu/ui/timeline supporting category filters and item callbacks.
  */
-export class PallattuTimeline {
+export class Timeline {
   private container: HTMLElement;
-  private options: PallattuTimelineOptions;
+  private options: TimelineOptions;
   private activeCategory: string | null;
   private announcement = '';
   private destroyed = false;
@@ -284,9 +284,9 @@ export class PallattuTimeline {
     this.handleClick(e);
   };
 
-  constructor(target: HTMLElement | string, options: PallattuTimelineOptions) {
+  constructor(target: HTMLElement | string, options: TimelineOptions) {
     const el = typeof target === 'string' ? document.querySelector<HTMLElement>(target) : target;
-    if (!el) throw new Error('PallattuTimeline target element not found.');
+    if (!el) throw new Error('Timeline target element not found.');
     this.container = el;
     this.options = { ...options, items: [...options.items] };
     this.activeCategory = options.activeCategory ?? null;
@@ -354,7 +354,7 @@ export class PallattuTimeline {
   /**
    * Updates timeline items or options and re-renders.
    */
-  public update(next: Partial<PallattuTimelineOptions>): void {
+  public update(next: Partial<TimelineOptions>): void {
     this.options = {
       ...this.options,
       ...next,
@@ -381,20 +381,20 @@ const SsrSafeHTMLElement: typeof HTMLElement =
 /**
  * Custom Element wrapper `<pallattu-timeline>` supporting SSR attributes and reconnect preservation.
  */
-export class PallattuTimelineElement extends SsrSafeHTMLElement {
+export class TimelineElement extends SsrSafeHTMLElement {
   static get observedAttributes(): string[] {
     return ['theme', 'dir', 'active-category', 'config'];
   }
 
-  private _options: PallattuTimelineOptions = { items: [] };
-  private _controller: PallattuTimeline | null = null;
+  private _options: TimelineOptions = { items: [] };
+  private _controller: Timeline | null = null;
   private _preservedCategory: string | null | undefined = undefined;
 
-  public get options(): PallattuTimelineOptions {
+  public get options(): TimelineOptions {
     return this._options;
   }
 
-  public set options(value: PallattuTimelineOptions) {
+  public set options(value: TimelineOptions) {
     this._options = value;
     this._preservedCategory = undefined;
     if (this.isConnected) {
@@ -426,7 +426,7 @@ export class PallattuTimelineElement extends SsrSafeHTMLElement {
     }
   }
 
-  private readSpecFromAttributes(): PallattuTimelineOptions {
+  private readSpecFromAttributes(): TimelineOptions {
     const rawConfig = this.getAttribute('config');
     let parsed: UiTimelineSpec = { items: [] };
     if (rawConfig) {
@@ -464,7 +464,7 @@ export class PallattuTimelineElement extends SsrSafeHTMLElement {
     }
     const spec = this.readSpecFromAttributes();
     this._preservedCategory = undefined;
-    this._controller = new PallattuTimeline(this, {
+    this._controller = new Timeline(this, {
       ...spec,
       onItemSelect: (detail) => {
         spec.onItemSelect?.(detail);
@@ -481,12 +481,23 @@ export class PallattuTimelineElement extends SsrSafeHTMLElement {
 /**
  * Registers `<pallattu-timeline>` once in browsers; safe no-op during SSR.
  */
-export function registerPallattuTimelineElement(tagName = 'pallattu-timeline'): boolean {
+export function registerTimelineElement(tagName = 'pallattu-timeline'): boolean {
   if (typeof customElements === 'undefined' || typeof HTMLElement === 'undefined') {
     return false;
   }
   if (!customElements.get(tagName)) {
-    customElements.define(tagName, PallattuTimelineElement);
+    customElements.define(tagName, TimelineElement);
   }
   return true;
 }
+
+/** @deprecated Use `Timeline` instead. */
+export { Timeline as PallattuTimeline };
+/** @deprecated Use `TimelineElement` instead. */
+export { TimelineElement as PallattuTimelineElement };
+/** @deprecated Use `registerTimelineElement` instead. */
+export { registerTimelineElement as registerPallattuTimelineElement };
+/** @deprecated Use `TimelineOptions` instead. */
+export type PallattuTimelineOptions = TimelineOptions;
+/** @deprecated Use `TimelineElementAttributes` instead. */
+export type PallattuTimelineElementAttributes = TimelineElementAttributes;

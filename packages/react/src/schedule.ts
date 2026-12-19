@@ -1,23 +1,23 @@
 import { createElement, forwardRef, useEffect, useRef, type CSSProperties } from 'react';
-import { PallattuSchedule, type PallattuScheduleOptions } from '@pallattu/schedule';
+import { Schedule as ScheduleController, type ScheduleOptions } from '@pallattu/schedule';
 import { useInstanceRef } from './ref-utils.js';
 
-export interface PallattuScheduleViewProps extends PallattuScheduleOptions {
+export interface ScheduleProps extends ScheduleOptions {
   className?: string;
   style?: CSSProperties;
 }
 
-export const PallattuScheduleView = forwardRef<PallattuSchedule | null, PallattuScheduleViewProps>(
-  function PallattuScheduleView(props, ref) {
+export const Schedule = forwardRef<ScheduleController | null, ScheduleProps>(
+  function Schedule(props, ref) {
     const { className, style, ...options } = props;
     const hostRef = useRef<HTMLDivElement | null>(null);
-    const instanceRef = useRef<PallattuSchedule | null>(null);
+    const instanceRef = useRef<ScheduleController | null>(null);
 
     useEffect(() => {
       const host = hostRef.current;
       if (!host) return;
       if (!instanceRef.current) {
-        instanceRef.current = new PallattuSchedule(host, options);
+        instanceRef.current = new ScheduleController(host, options);
       } else {
         instanceRef.current.update(options);
       }
@@ -39,3 +39,9 @@ export const PallattuScheduleView = forwardRef<PallattuSchedule | null, Pallattu
     });
   }
 );
+
+/** @deprecated Use `ScheduleProps` instead. */
+export type PallattuScheduleViewProps = ScheduleProps;
+
+/** @deprecated Use `Schedule` instead. */
+export const PallattuScheduleView = Schedule;

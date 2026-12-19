@@ -14,14 +14,14 @@ npm install @pallattu/react @pallattu/table react react-dom
 ```
 ```tsx
 import { useRef } from 'react';
-import { PallattuTableView } from '@pallattu/react/table';
-import type { PallattuTable } from '@pallattu/table';
+import { Table } from '@pallattu/react/table';
+import type { Table } from '@pallattu/table';
 
 export function OrdersGrid({ rows }: { rows: Record<string, unknown>[] }) {
-  const tableRef = useRef<PallattuTable | null>(null);
+  const tableRef = useRef<Table | null>(null);
   return (
     <div style={{ height: 420 }}>
-      <PallattuTableView ref={tableRef} rows={rows} rowKey="id" searchable pinnedTotals />
+      <Table ref={tableRef} rows={rows} rowKey="id" searchable pinnedTotals />
     </div>
   );
 }
@@ -36,10 +36,10 @@ npm install @pallattu/react @pallattu/charts react react-dom
 ```tsx
 import { useRef } from 'react';
 import { BarChartView } from '@pallattu/react/charts/cartesian';
-import type { PallattuChartCore } from '@pallattu/charts/core';
+import type { ChartCore } from '@pallattu/charts/core';
 
 export function RevenueChart({ data }: { data: Record<string, unknown>[] }) {
-  const chartRef = useRef<PallattuChartCore | null>(null);
+  const chartRef = useRef<ChartCore | null>(null);
   return (
     <div style={{ height: 320 }}>
       <BarChartView ref={chartRef} xField="quarter" yField="revenue" data={data} />
@@ -48,11 +48,11 @@ export function RevenueChart({ data }: { data: Record<string, unknown>[] }) {
 }
 ```
 
-Import `@pallattu/react/charts/core` (`PallattuChartCoreView`) when composing custom renderer lists or interceptors (`facetsChartInterceptor`, `canvasPlotInterceptor`), or `@pallattu/react/charts` (`PallattuChartView`) only when an app renders arbitrary chart families dynamically:
+Import `@pallattu/react/charts/core` (`ChartCore`) when composing custom renderer lists or interceptors (`facetsChartInterceptor`, `canvasPlotInterceptor`), or `@pallattu/react/charts` (`Chart`) only when an app renders arbitrary chart families dynamically:
 
 | Import Subpath | Exported Components |
 | --- | --- |
-| `@pallattu/react/charts/core` | `PallattuChartCoreView`, `createFamilyChartView` |
+| `@pallattu/react/charts/core` | `ChartCore`, `createFamilyChartView` |
 | `@pallattu/react/charts/cartesian` | `BarChartView`, `LineChartView`, `AreaChartView`, `ComboChartView` |
 | `@pallattu/react/charts/horizontal-bar` | `HorizontalBarChartView`, `DivergingBarChartView` |
 | `@pallattu/react/charts/pie` | `PieChartView`, `DonutChartView` |
@@ -71,7 +71,7 @@ Import `@pallattu/react/charts/core` (`PallattuChartCoreView`) when composing cu
 | `@pallattu/react/charts/calendar` | `CalendarHeatmapChartView` |
 | `@pallattu/react/charts/candlestick` | `CandlestickChartView` |
 | `@pallattu/react/charts/sunburst` | `SunburstChartView` |
-| `@pallattu/react/charts` | `PallattuChartView` (preloads all 33 families) |
+| `@pallattu/react/charts` | `Chart` (preloads all 33 families) |
 
 See the [Charts example](https://github.com/pallattu/pallattu-deck/blob/main/packages/charts/README.md#react-quick-start) for keyboard selection and a download button.
 
@@ -81,8 +81,8 @@ npm install @pallattu/react @pallattu/ingest react react-dom
 ```
 ```tsx
 import { useRef } from 'react';
-import { PallattuIngestView } from '@pallattu/react/ingest';
-import type { IngestSchema, PallattuIngest } from '@pallattu/ingest';
+import { Ingest } from '@pallattu/react/ingest';
+import type { IngestSchema, Ingest } from '@pallattu/ingest';
 
 const schema: IngestSchema = {
   fields: [
@@ -92,9 +92,9 @@ const schema: IngestSchema = {
 };
 
 export function OrdersImporter() {
-  const ingestRef = useRef<PallattuIngest | null>(null);
+  const ingestRef = useRef<Ingest | null>(null);
   return (
-    <PallattuIngestView
+    <Ingest
       ref={ingestRef}
       schema={schema}
       batchSize={200}
@@ -110,7 +110,7 @@ npm install @pallattu/react @pallattu/deck react react-dom
 ```
 ```tsx
 import '@pallattu/deck/style.css';
-import { PallattuDeckView } from '@pallattu/react/deck';
+import { Deck } from '@pallattu/react/deck';
 import { createDefaultConfig } from '@pallattu/deck';
 
 const config = createDefaultConfig({
@@ -135,7 +135,7 @@ const datasets = [{
 
 export function AnalyticsStudio() {
   return (
-    <PallattuDeckView
+    <Deck
       config={config}
       datasets={datasets}
       mode="view"
@@ -152,13 +152,13 @@ See the [Studio example](https://github.com/pallattu/pallattu-deck/blob/main/pac
 npm install @pallattu/react @pallattu/ui react react-dom
 ```
 ```tsx
-import { PallattuTabsView, PallattuCalendarView } from '@pallattu/react/ui';
+import { Tabs, Calendar } from '@pallattu/react/ui';
 
 export function StatusTabs() {
   return (
     <div style={{ display: 'grid', gap: 16 }}>
-      <PallattuTabsView items={[{ id: 'a', label: 'Overview', content: 'Ready' }]} />
-      <PallattuCalendarView view="month" focusDate="2026-05-06" events={[]} />
+      <Tabs items={[{ id: 'a', label: 'Overview', content: 'Ready' }]} />
+      <Calendar view="month" focusDate="2026-05-06" events={[]} />
     </div>
   );
 }
@@ -168,12 +168,12 @@ export function StatusTabs() {
 
 | Subpath | Exported Components |
 | --- | --- |
-| `@pallattu/react/schedule` | `PallattuScheduleView` |
-| `@pallattu/react/flow` | `PallattuFlowView` |
-| `@pallattu/react/query` | `PallattuQueryView` |
-| `@pallattu/react/diff` | `PallattuDiffView` |
-| `@pallattu/react/forms` | `PallattuFormView` |
-| `@pallattu/react/ui` | `PallattuTabsView`, `PallattuAccordionView`, `PallattuStepperView`, `PallattuDialogView`, `PallattuMenuView`, `PallattuToastView`, `PallattuKanbanView`, `PallattuCalendarView`, `PallattuTimelineView`, `PallattuCommandView`, `PallattuSplitPaneView`, `PallattuDatePickerView`, `PallattuComboboxView`, `PallattuTreeView` |
+| `@pallattu/react/schedule` | `Schedule` |
+| `@pallattu/react/flow` | `Flow` |
+| `@pallattu/react/query` | `Query` |
+| `@pallattu/react/diff` | `Diff` |
+| `@pallattu/react/forms` | `Form` |
+| `@pallattu/react/ui` | `Tabs`, `Accordion`, `Stepper`, `Dialog`, `Menu`, `Toast`, `Kanban`, `Calendar`, `Timeline`, `Command`, `SplitPane`, `DatePicker`, `Combobox`, `Tree` |
 
 ## Props and lifecycle
 
@@ -183,7 +183,7 @@ export function StatusTabs() {
 
 ### Instance refs
 
-Each wrapper forwards a ref to its product instance (`PallattuTable`, `PallattuChartCore` / `PallattuChart`, or `PallattuDeck`). Object refs start at `null`, receive the instance after mount, and reset on unmount. Callback refs receive the instance and are detached on replacement or unmount. In React 19, a callback ref can return a cleanup function.
+Each wrapper forwards a ref to its product instance (`Table`, `ChartCore` / `Chart`, or `Deck`). Object refs start at `null`, receive the instance after mount, and reset on unmount. Callback refs receive the instance and are detached on replacement or unmount. In React 19, a callback ref can return a cleanup function.
 
 ### Server rendering
 

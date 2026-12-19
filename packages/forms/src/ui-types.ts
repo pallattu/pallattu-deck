@@ -64,7 +64,7 @@ export interface FormSubmitEvent {
   stepIndex: number;
 }
 
-export interface PallattuFormOptions {
+export interface FormOptions {
   schema: FormSchema;
   initialValues?: Readonly<Record<string, unknown>>;
   stepIndex?: number;
@@ -81,7 +81,7 @@ export interface PallattuFormOptions {
   onError?: (error: Error) => void;
 }
 
-export interface PallattuFormState {
+export interface FormState {
   values: Record<string, unknown>;
   stepIndex: number;
   totalSteps: number;
@@ -91,3 +91,8 @@ export interface PallattuFormState {
   valid: boolean;
   validating: boolean;
 }
+
+/** @deprecated Use `FormOptions` instead. */
+export type PallattuFormOptions = FormOptions;
+/** @deprecated Use `FormState` instead. */
+export type PallattuFormState = FormState;

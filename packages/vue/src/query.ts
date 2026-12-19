@@ -9,14 +9,14 @@ import {
   type CSSProperties,
   type PropType,
 } from 'vue';
-import { PallattuQuery, type PallattuQueryOptions } from '@pallattu/query';
+import { Query as QueryController, type QueryOptions } from '@pallattu/query';
 
 /** Vue 3 component wrapping standalone `@pallattu/query`. */
-export const PallattuQueryView = defineComponent({
-  name: 'PallattuQueryView',
+export const Query = defineComponent({
+  name: 'Query',
   props: {
     options: {
-      type: Object as PropType<PallattuQueryOptions>,
+      type: Object as PropType<QueryOptions>,
       required: true,
     },
     className: {
@@ -30,11 +30,11 @@ export const PallattuQueryView = defineComponent({
   },
   setup(props, { expose }) {
     const hostRef = ref<HTMLDivElement | null>(null);
-    const instance = shallowRef<PallattuQuery | null>(null);
+    const instance = shallowRef<QueryController | null>(null);
 
     onMounted(() => {
       if (typeof document === 'undefined' || !hostRef.value) return;
-      instance.value = new PallattuQuery(hostRef.value, props.options);
+      instance.value = new QueryController(hostRef.value, props.options);
     });
 
     watch(
@@ -51,7 +51,7 @@ export const PallattuQueryView = defineComponent({
     });
 
     expose({
-      getInstance: (): PallattuQuery | null => instance.value,
+      getInstance: (): QueryController | null => instance.value,
     });
 
     return () =>
@@ -62,3 +62,6 @@ export const PallattuQueryView = defineComponent({
       });
   },
 });
+
+/** @deprecated Use `Query` instead. */
+export const PallattuQueryView = Query;

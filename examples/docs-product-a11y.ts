@@ -36,9 +36,9 @@ const GUIDE_SPECS: ProductA11yGuideSpec[] = [
       ['Accessible Widget Titles', 'Set clear title and ariaLabel metadata on dashboard widgets and custom plugins.'],
       ['Durable Error Announcements', 'Surface failed onSave responses through clear live status feedback.'],
     ],
-    exampleCode: `import { PallattuDeck } from '@pallattu/deck';
+    exampleCode: `import { Deck } from '@pallattu/deck';
 
-const deck = new PallattuDeck({
+const deck = new Deck({
   theme: 'light',
   mode: 'edit',
   datasets: [{ id: 'orders', rows }],
@@ -68,9 +68,9 @@ const deck = new PallattuDeck({
       ['Descriptive Column Labels', 'Provide unambiguous column.label values for every column including custom formatters.'],
       ['Custom Editor Labels', 'Ensure custom DOM cell renderers preserve visible text or aria-label attributes.'],
     ],
-    exampleCode: `import { PallattuTable } from '@pallattu/table';
+    exampleCode: `import { Table } from '@pallattu/table';
 
-new PallattuTable('#table-host', {
+new Table('#table-host', {
   rows,
   columns: [
     { key: 'account', label: 'Account', sortable: true },
@@ -101,9 +101,9 @@ new PallattuTable('#table-host', {
       ['Units & Formatting', 'Configure axis.valueFormat or y2Axis.valueFormat so numeric values are unambiguous.'],
       ['Tabular Companion', 'Provide a downloadable CSV or paired table view for dense multi-series reports.'],
     ],
-    exampleCode: `import { PallattuChart } from '@pallattu/charts';
+    exampleCode: `import { Chart } from '@pallattu/charts';
 
-new PallattuChart('#chart-host', {
+new Chart('#chart-host', {
   type: 'bar',
   xField: 'quarter',
   yField: 'revenue',
@@ -130,9 +130,9 @@ new PallattuChart('#chart-host', {
     hostRows: [
       ['Field Validation Messages', 'Provide clear required, type, and pattern constraints on IngestSchema fields.'],
     ],
-    exampleCode: `import { PallattuIngestWizard } from '@pallattu/ingest';
+    exampleCode: `import { Ingest } from '@pallattu/ingest';
 
-new PallattuIngestWizard('#ingest-host', {
+new Ingest('#ingest-host', {
   schema: { fields: [{ key: 'email', type: 'string', required: true }] },
 });`,
   },
@@ -155,9 +155,9 @@ new PallattuIngestWizard('#ingest-host', {
     hostRows: [
       ['Keyboard Rescheduling Form', 'Offer a structured inspector or dialog form if users edit task dates.'],
     ],
-    exampleCode: `import { PallattuSchedule } from '@pallattu/schedule';
+    exampleCode: `import { Schedule } from '@pallattu/schedule';
 
-new PallattuSchedule('#schedule-host', {
+new Schedule('#schedule-host', {
   resources: [{ id: 'r1', label: 'Core Engineering' }],
   tasks,
 });`,
@@ -183,9 +183,9 @@ new PallattuSchedule('#schedule-host', {
     hostRows: [
       ['Descriptive Node & Edge Labels', 'Provide meaningful text labels rather than distinguishing steps by color alone.'],
     ],
-    exampleCode: `import { PallattuFlowEditor } from '@pallattu/flow/editor';
+    exampleCode: `import { FlowEditor } from '@pallattu/flow/editor';
 
-new PallattuFlowEditor('#flow-host', {
+new FlowEditor('#flow-host', {
   theme: 'light',
   editable: true,
   snapToGrid: true,
@@ -210,9 +210,9 @@ new PallattuFlowEditor('#flow-host', {
     hostRows: [
       ['Meaningful Field Names', 'Supply human-readable labels and value hints on query schema fields.'],
     ],
-    exampleCode: `import { PallattuQueryBuilder } from '@pallattu/query';
+    exampleCode: `import { Query } from '@pallattu/query';
 
-new PallattuQueryBuilder('#query-host', {
+new Query('#query-host', {
   fields: [{ name: 'region', label: 'Region', type: 'string' }],
 });`,
   },
@@ -234,9 +234,9 @@ new PallattuQueryBuilder('#query-host', {
     hostRows: [
       ['Announcement on Apply', 'Announce decision counts and conflict summaries when committing reviews.'],
     ],
-    exampleCode: `import { PallattuDiffViewer } from '@pallattu/diff';
+    exampleCode: `import { Diff } from '@pallattu/diff';
 
-new PallattuDiffViewer('#diff-host', {
+new Diff('#diff-host', {
   before,
   after,
   allowReviewDecisions: true,
@@ -261,9 +261,9 @@ new PallattuDiffViewer('#diff-host', {
     hostRows: [
       ['Actionable Validation Text', 'Write clear corrective error messages indicating how to resolve invalid input.'],
     ],
-    exampleCode: `import { PallattuForm } from '@pallattu/forms';
+    exampleCode: `import { Form } from '@pallattu/forms';
 
-new PallattuForm('#form-host', {
+new Form('#form-host', {
   schema: { title: 'Request Access', fields },
 });`,
   },
