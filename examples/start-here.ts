@@ -53,10 +53,28 @@ const PROJECT_ROWS: ProjectRow[] = [
   { id: 'p5', project: 'Campus Map', team: 'Mobile', tasks: 25, budget: 1700, spent: 1390 },
 ];
 
-const INSTALL_COMMANDS: Record<QuickstartPkg, string> = {
-  table: 'npm install @pallattu/table',
-  charts: 'npm install @pallattu/charts',
-  deck: 'npm install @pallattu/deck',
+const INSTALL_COMMANDS: Record<QuickstartPkg, Record<QuickstartFw, string>> = {
+  table: {
+    html: 'npm install @pallattu/table',
+    react: 'npm install @pallattu/table @pallattu/react react react-dom',
+    vue: 'npm install @pallattu/table @pallattu/vue vue',
+    angular: 'npm install @pallattu/table @pallattu/angular @angular/core',
+    svelte: 'npm install @pallattu/table @pallattu/svelte svelte',
+  },
+  charts: {
+    html: 'npm install @pallattu/charts',
+    react: 'npm install @pallattu/charts @pallattu/react react react-dom',
+    vue: 'npm install @pallattu/charts @pallattu/vue vue',
+    angular: 'npm install @pallattu/charts @pallattu/angular @angular/core',
+    svelte: 'npm install @pallattu/charts @pallattu/svelte svelte',
+  },
+  deck: {
+    html: 'npm install @pallattu/deck',
+    react: 'npm install @pallattu/deck @pallattu/react react react-dom',
+    vue: 'npm install @pallattu/deck @pallattu/vue vue',
+    angular: 'npm install @pallattu/deck @pallattu/angular @angular/core',
+    svelte: 'npm install @pallattu/deck @pallattu/svelte svelte',
+  },
 };
 
 const QUICKSTART_SNIPPETS: Record<QuickstartPkg, Record<QuickstartFw, string>> = {
@@ -707,7 +725,7 @@ const chart = new Chart(chartEl, {
   // 2-minute Quickstart switcher
   function renderQuickstart(): void {
     if (installCmdEl) {
-      installCmdEl.textContent = INSTALL_COMMANDS[quickstartPkg];
+      installCmdEl.textContent = INSTALL_COMMANDS[quickstartPkg][quickstartFw];
     }
     if (fwCodeEl) {
       fwCodeEl.textContent = QUICKSTART_SNIPPETS[quickstartPkg][quickstartFw];

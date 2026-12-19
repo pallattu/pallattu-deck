@@ -1248,17 +1248,20 @@ const instance = new ${meta.controller}('#host', options);`,
   }
 
   if (framework === 'react') {
+    const refType = meta.reactView === meta.controller ? `${meta.controller}Instance` : meta.controller;
+    const typeImport =
+      meta.reactView === meta.controller ? `${meta.controller} as ${refType}` : meta.controller;
     return {
       label: 'React (TSX)',
       installCmd: targetMeta.installCmd,
       code: `import { useRef } from 'react';
-import { ${meta.reactView}, type ${meta.controller} } from '@pallattu/react/ui';
-import type { ${meta.optionsType} } from '${meta.subpath}';
+import { ${meta.reactView} } from '@pallattu/react/ui';
+import type { ${typeImport}, ${meta.optionsType} } from '${meta.subpath}';
 
 const options: ${meta.optionsType} = ${meta.sampleOptions};
 
 export function Example() {
-  const ref = useRef<${meta.controller} | null>(null);
+  const ref = useRef<${refType} | null>(null);
   return <${meta.reactView} ref={ref} {...options} />;
 }`,
     };
@@ -1424,9 +1427,12 @@ export function getFrameworkApiSection(
   }
 
   if (framework === 'react') {
+    const refType = meta.reactView === meta.controller ? `${meta.controller}Instance` : meta.controller;
+    const typeImport =
+      meta.reactView === meta.controller ? `${meta.controller} as ${refType}` : meta.controller;
     return {
       heading: 'React Component API (@pallattu/react/ui)',
-      importStatement: `import { ${meta.reactView}, type ${meta.controller} } from '@pallattu/react/ui';`,
+      importStatement: `import { ${meta.reactView} } from '@pallattu/react/ui';\nimport type { ${typeImport} } from '${meta.subpath}';`,
       companionNote: meta.companionNote,
       rows: [
         {
@@ -1436,7 +1442,7 @@ export function getFrameworkApiSection(
         },
         {
           name: 'ref',
-          type: `Ref<${meta.controller} | null>`,
+          type: `Ref<${refType} | null>`,
           description: `Forwards a ref to the underlying ${meta.controller} instance for imperative method calls.`,
         },
         {

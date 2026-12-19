@@ -678,11 +678,21 @@ test.describe('Docs Portal, Interactive Theme Builder, and Quick Search', () => 
     await expect(page.locator('#sh-mini-preview .pt-table-root')).toBeVisible();
     await expect(page.locator('.pd-root')).toHaveCount(1);
 
-    // 2-minute Quickstart switches package and framework snippets
+    // 2-minute Quickstart switches package, install command, and framework snippets
     await page.locator('#sh-quickstart [data-sh-qs-pkg="charts"]').click();
     await expect(page.locator('#sh-install-cmd')).toHaveText('npm install @pallattu/charts');
     await page.locator('#sh-fw-tablist [data-sh-fw="react"]').click();
+    await expect(page.locator('#sh-install-cmd')).toHaveText('npm install @pallattu/charts @pallattu/react react react-dom');
     await expect(page.locator('#sh-fw-code')).toContainText('@pallattu/react/charts');
+    await page.locator('#sh-fw-tablist [data-sh-fw="vue"]').click();
+    await expect(page.locator('#sh-install-cmd')).toHaveText('npm install @pallattu/charts @pallattu/vue vue');
+    await page.locator('#sh-fw-tablist [data-sh-fw="angular"]').click();
+    await expect(page.locator('#sh-install-cmd')).toHaveText('npm install @pallattu/charts @pallattu/angular @angular/core');
+    await page.locator('#sh-fw-tablist [data-sh-fw="svelte"]').click();
+    await expect(page.locator('#sh-install-cmd')).toHaveText('npm install @pallattu/charts @pallattu/svelte svelte');
+    await page.locator('#sh-fw-tablist [data-sh-fw="html"]').click();
+    await page.locator('#sh-quickstart [data-sh-qs-pkg="table"]').click();
+    await expect(page.locator('#sh-install-cmd')).toHaveText('npm install @pallattu/table');
 
     // Key Terms glossary <details> expands cleanly
     const firstTerm = page.locator('#sh-glossary details').first();

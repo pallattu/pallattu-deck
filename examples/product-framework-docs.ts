@@ -540,15 +540,18 @@ const instance = new ${spec.tsClass}('#host', options);`,
   }
 
   if (framework === 'react') {
+    const refType = spec.reactView === spec.tsClass ? `${spec.tsClass}Instance` : spec.tsClass;
+    const typeImport =
+      spec.reactView === spec.tsClass ? `${spec.tsClass} as ${refType}` : spec.tsClass;
     return {
       label: 'React (TSX)',
       installCmd: targetMeta.installCmd,
       code: `${spec.cssImport ?? ''}import { useRef } from 'react';
 import { ${spec.reactView} } from '${spec.reactSubpath}';
-import type { ${spec.tsClass}, ${spec.optionsType} } from '${spec.pkg}';
+import type { ${typeImport}, ${spec.optionsType} } from '${spec.pkg}';
 
 export function Example() {
-  const ref = useRef<${spec.tsClass} | null>(null);
+  const ref = useRef<${refType} | null>(null);
   const options: ${spec.optionsType} = ${spec.sampleOptions};
 
   return <${spec.reactView} ref={ref} {...options} />;
@@ -758,9 +761,12 @@ export function getProductFrameworkApiSection(
   }
 
   if (framework === 'react') {
+    const refType = spec.reactView === spec.tsClass ? `${spec.tsClass}Instance` : spec.tsClass;
+    const typeImport =
+      spec.reactView === spec.tsClass ? `${spec.tsClass} as ${refType}` : spec.tsClass;
     return {
       heading: `React Component API (${spec.reactSubpath})`,
-      importStatement: `import { ${spec.reactView}, type ${spec.tsClass} } from '${spec.reactSubpath}';`,
+      importStatement: `import { ${spec.reactView} } from '${spec.reactSubpath}';\nimport type { ${typeImport} } from '${spec.pkg}';`,
       rows: [
         {
           name: `<${spec.reactView} /> props`,
@@ -769,7 +775,7 @@ export function getProductFrameworkApiSection(
         },
         {
           name: 'ref',
-          type: `Ref<${spec.tsClass} | null>`,
+          type: `Ref<${refType} | null>`,
           description: `Forwards the underlying ${spec.tsClass} controller instance for imperative methods.`,
         },
         {

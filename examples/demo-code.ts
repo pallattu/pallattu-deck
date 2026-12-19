@@ -1491,10 +1491,10 @@ setInterval(() => {
     react: `// npm install @pallattu/table @pallattu/react react react-dom
 import { useEffect, useRef } from 'react';
 import { Table } from '@pallattu/react/table';
-import type { Table } from '@pallattu/table';
+import type { Table as TableInstance } from '@pallattu/table';
 
 export function LiveTickerGrid({ rows }: { rows: Record<string, unknown>[] }) {
-  const ref = useRef<Table | null>(null);
+  const ref = useRef<TableInstance | null>(null);
   useEffect(() => {
     const id = setInterval(() => {
       ref.current?.applyTransaction({ update: [{ symbol: 'PLTU', price: +(142 + Math.random() * 5).toFixed(2) }] });
@@ -1958,7 +1958,7 @@ const wizard = new Ingest(document.getElementById('ingest-host')!, {
     react: `// npm install @pallattu/ingest @pallattu/react react react-dom
 import { useRef } from 'react';
 import { Ingest } from '@pallattu/react/ingest';
-import type { IngestSchema, Ingest } from '@pallattu/ingest';
+import type { IngestSchema, Ingest as IngestInstance } from '@pallattu/ingest';
 
 const schema: IngestSchema = {
   fields: [
@@ -1969,7 +1969,7 @@ const schema: IngestSchema = {
 };
 
 export function OrdersImporter() {
-  const ref = useRef<Ingest | null>(null);
+  const ref = useRef<IngestInstance | null>(null);
   return (
     <Ingest
       ref={ref}
