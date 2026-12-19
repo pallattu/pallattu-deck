@@ -19,6 +19,7 @@ Copy-pasteable recipes for common production workflows across `@pallattu/table`,
 - [17. Import Change Review & Structured Approval Diffs (`@pallattu/diff`)](#17-import-change-review--structured-approval-diffs-pallattudiff)
 - [18. Multi-Step Onboarding Wizard & Draft Persistence (`@pallattu/forms`)](#18-multi-step-onboarding-wizard--draft-persistence-pallattuforms)
 - [20. Single-Chart Subpath Bundle (`@pallattu/charts/pie` + `ChartCore`)](#20-single-chart-subpath-bundle-pallattuchartspie--pallattuchartcore)
+- [45. Flow MCP tools](#45-flow-mcp-tools)
 
 ---
 
@@ -2984,3 +2985,26 @@ new Transfer('#transfer-host', {
 
 
 
+
+## 45. Flow MCP tools
+
+After the [server setup](../extensions/mcp-flow/README.md), run this TypeScript from the server extension with the HTTP server running. Reuse the current source, including any manual edits, on every call.
+
+```ts
+import { Client } from '@modelcontextprotocol/sdk/client/index.js';
+import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js';
+
+const client = new Client({ name: 'flow-example', version: '1' });
+await client.connect(new StreamableHTTPClientTransport(new URL('http://127.0.0.1:8787/mcp')));
+try {
+  const source = 'flow LR\nA[Client] --> B[Service]';
+  const result = await client.callTool({
+    name: 'update_diagram',
+    arguments: { source, before: 'B[Service]', after: 'B[Service] --> C[(Store)]' },
+  });
+  if (result.isError) throw new Error('Check the source and unique match.');
+  console.log(result.structuredContent);
+} finally {
+  await client.close();
+}
+```

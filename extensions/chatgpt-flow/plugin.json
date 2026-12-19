@@ -1,0 +1,27 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "pallattu-flow",
+  "version": "0.1.0",
+  "description": "Create, edit, validate and export diagrams with Pallattu Flow.",
+  "author": { "name": "Jacob George" },
+  "homepage": "https://deck.pallattu.dev",
+  "repository": "https://github.com/pallattu/pallattu-deck",
+  "license": "MIT",
+  "keywords": ["diagrams", "flowcharts", "architecture", "sequence"],
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "Pallattu Flow",
+        "shortDescription": "Create and edit diagrams in a conversation.",
+        "longDescription": "Draw flowcharts, software architecture and sequence diagrams. Edit the source or move nodes, share changes with the chat and download SVG, PNG or Flow JSON.",
+        "category": "Productivity",
+        "websiteURL": "https://deck.pallattu.dev",
+        "defaultPrompt": [
+          "Draw a request from a browser through an API to a database.",
+          "Show a sequence diagram for a successful checkout."
+        ],
+        "brandColor": "#076B61"
+      }
+    }
+  }
+}

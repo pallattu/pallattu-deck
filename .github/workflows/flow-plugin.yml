@@ -1,0 +1,34 @@
+name: Flow plugin
+on:
+  pull_request:
+    paths:
+      - 'extensions/mcp-flow/**'
+      - 'extensions/chatgpt-flow/**'
+      - 'packages/flow/**'
+      - '.github/workflows/flow-plugin.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  integration:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            extensions/mcp-flow/package-lock.json
+      - run: npm ci
+      - run: npm ci --prefix extensions/mcp-flow --ignore-scripts
+      - run: npm run build:flow-plugin
+      - run: npm run test:flow-plugin
+      - run: npm run package:flow-plugin && unzip -t dist-extensions/pallattu-flow-plugin.zip
+        env:
+          PUBLIC_ORIGIN: https://example.org
+          PRIVACY_URL: https://example.org/privacy
+          TERMS_URL: https://example.org/terms

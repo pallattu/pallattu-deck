@@ -2011,6 +2011,43 @@ const result = renderFlowBlocks(document.querySelector('#article'), {
     ],
   },
   {
+    id: 'flow-mcp-api',
+    title: 'Flow MCP and ChatGPT',
+    category: 'API Reference',
+    summary: 'Run the optional diagram server and edit diagrams in a chat.',
+    keywords: ['Flow', 'MCP', 'ChatGPT', 'plugin', 'pflow', 'server', 'stdio'],
+    sections: [
+      {
+        id: 'flow-mcp-start',
+        heading: 'Run the integration from a checkout',
+        paragraphs: [
+          'Use Node.js 22 or newer. The server installs its dependencies separately. The widget bundles Flow and does not fetch remote scripts.',
+        ],
+        code: {
+          label: 'From the repository root',
+          language: 'bash',
+          content: 'npm ci\nnpm ci --prefix extensions/mcp-flow\nnpm run build:flow-plugin\nnpm run start:flow-plugin',
+        },
+      },
+      {
+        id: 'flow-mcp-edit',
+        heading: 'Edit a diagram',
+        paragraphs: [
+          'Connect a compatible client to http://127.0.0.1:8787/mcp locally. For ChatGPT, connect through an HTTPS deployment or a supported tunnel. Ask for a client, API and database. Edit the source, then select Use edits in chat to share your changes.',
+          'The server processes the source supplied with each request. Keep the current source for follow-up edits. Download Flow JSON to preserve positions. Use only endpoints you trust with your diagram data.',
+        ],
+        apiRows: [
+          { name: 'create_diagram', type: 'source', description: 'Generate an editable diagram from DSL or JSON.' },
+          { name: 'render_diagram', type: 'source', description: 'Open existing source.' },
+          { name: 'update_diagram', type: 'source, before, after', description: 'Replace one unambiguous fragment.' },
+          { name: 'validate_diagram', type: 'source', description: 'Check syntax and graph constraints.' },
+          { name: 'convert_diagram', type: 'source, format', description: 'Convert to json or dsl.' },
+          { name: 'export_diagram', type: 'source, format', description: 'Return svg or json content.' },
+        ],
+      },
+    ],
+  },
+  {
     id: 'flow-modular-api',
     title: 'Modular Flow Subpaths & Registry',
     category: 'API Reference',

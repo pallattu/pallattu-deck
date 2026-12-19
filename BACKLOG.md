@@ -8,6 +8,11 @@ The goal is a product family: independently adoptable tables, charts, and an emb
 
 See the [post-v1.6.0 roadmap](#post-v160-roadmap) for current priorities. The earlier milestones record the initial release requirements and completed work.
 
+## Flow integrations
+
+- [x] Build the [stateless MCP server](extensions/mcp-flow/README.md) and [interactive ChatGPT widget](extensions/chatgpt-flow/README.md) with isolated dependencies, local verification and ZIP packaging.
+- [ ] Verify the hosted endpoint in ChatGPT, check downloads and screen reader workflows, and complete publisher review before public distribution.
+
 ---
 
 ## P0: v0.1.0 Release Readiness

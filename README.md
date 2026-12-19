@@ -313,6 +313,10 @@ deck.setDensity('spacious');
 
 Standalone `@pallattu/table` accepts `theme` (`TableThemeTokens`) and `density`, and standalone `@pallattu/charts` accepts `theme` (`ChartThemeOverrides`, including `colors`) and inherits `--pd-chart-1..8` from its host container.
 
+## Flow integrations
+
+Run the [MCP server](extensions/mcp-flow/README.md) over stdio or HTTP. The optional [ChatGPT widget](extensions/chatgpt-flow/README.md) adds an interactive canvas, source editing and downloads. See the [Flow tool recipe](docs/recipes.md#45-flow-mcp-tools). These extensions have an independent build and do not add dependencies to the npm libraries.
+
 ## Development & Verification
 
 ```bash
