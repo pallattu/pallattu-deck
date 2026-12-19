@@ -14,7 +14,7 @@ npm run test:flow-plugin
 node extensions/mcp-flow/src/server.mjs
 ```
 
-Check `GET http://127.0.0.1:8787/healthz`. Connect an MCP client to `http://127.0.0.1:8787/mcp` with Streamable HTTP. POST returns JSON. There is no event stream, GET session or durable state. For stdio use the following client configuration, replacing the absolute checkout path.
+Check `GET http://127.0.0.1:8787/healthz`. Connect an MCP client to `http://127.0.0.1:8787/flow` with Streamable HTTP. POST returns JSON. There is no event stream, GET session or durable state. For stdio use the following client configuration, replacing the absolute checkout path.
 
 ```json
 {
@@ -52,6 +52,8 @@ Use the latest returned source or the user's shared revision for each follow-up.
 
 ## Hosting
 
+See the [Cloudflare Worker](../mcp-worker/README.md) for the shared product host. Node also accepts the original `/mcp` path for existing clients.
+
 Build the widget-enabled container from the root. Override the default command with `--stdio` for local clients. For headless HTTP run the Node entry point without arguments.
 
 ```sh
@@ -59,6 +61,6 @@ docker build -f extensions/mcp-flow/Dockerfile -t pallattu-flow-mcp .
 docker run --rm -p 127.0.0.1:8787:8787 pallattu-flow-mcp
 ```
 
-The Node entry point reads `HOST` (default 127.0.0.1) and `PORT` (default 8787). The container listens on all interfaces. Set `PUBLIC_ORIGIN` to the exact external HTTPS origin, without a trailing slash, and preserve its Host header at the proxy. Only loopback hosts on the listening port and the configured public host are accepted on /mcp. Browser requests with an Origin header must come from the configured origin, ChatGPT or loopback.
+The Node entry point reads `HOST` (default 127.0.0.1) and `PORT` (default 8787). The container listens on all interfaces. Set `PUBLIC_ORIGIN` to the exact external HTTPS origin, without a trailing slash, and preserve its Host header at the proxy. Only loopback hosts on the listening port and the configured public host are accepted on /flow and /mcp. Browser requests with an Origin header must come from the configured origin, ChatGPT or loopback.
 
 This is an anonymous, read-only service. It processes user-supplied diagrams in memory and does not persist them. The tool result returns the source to the client. Before shared deployment, terminate TLS, limit rates and concurrent work, restrict request logging and isolate the process with resource limits. Keep sensitive diagrams on a trusted private deployment. Treat exported SVG as a document and use an image element or sandboxed viewer. HTTP bodies are capped at 256 KiB. Source and normalized JSON are each limited to 49,152 characters. Views allow up to 150 nodes, 300 edges, 50 groups, 30 sequence participants and 200 messages.

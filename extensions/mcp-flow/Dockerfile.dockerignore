@@ -5,6 +5,7 @@
 !packages/
 !packages/**
 !extensions/
+!extensions/mcp-core/**
 !extensions/mcp-flow/**
 !extensions/chatgpt-flow/**
 **/node_modules

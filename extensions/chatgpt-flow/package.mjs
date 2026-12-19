@@ -22,7 +22,7 @@ const mcp = {
   mcpServers: {
     'pallattu-flow': {
       type: 'streamable-http',
-      url: new URL('/mcp', origin).href,
+      url: new URL('/flow', origin).href,
       extensions: { 'com.openai': { auth: { type: 'none' } } },
     },
   },

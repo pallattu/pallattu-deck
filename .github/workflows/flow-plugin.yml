@@ -3,6 +3,10 @@ on:
   pull_request:
     paths:
       - 'extensions/mcp-flow/**'
+      - 'extensions/mcp-core/**'
+      - 'extensions/mcp-worker/**'
+      - '.github/workflows/deploy-mcp.yml'
+      - 'package.json'
       - 'extensions/chatgpt-flow/**'
       - 'packages/flow/**'
       - '.github/workflows/flow-plugin.yml'
@@ -10,6 +14,9 @@ on:
 
 permissions:
   contents: read
+
+env:
+  WRANGLER_SEND_METRICS: "false"
 
 jobs:
   integration:
@@ -27,8 +34,12 @@ jobs:
       - run: npm ci --prefix extensions/mcp-flow --ignore-scripts
       - run: npm run build:flow-plugin
       - run: npm run test:flow-plugin
+      - run: npm run check:mcp-worker
+      - run: npm run test:mcp-worker
       - run: npm run package:flow-plugin && unzip -t dist-extensions/pallattu-flow-plugin.zip
         env:
           PUBLIC_ORIGIN: https://example.org
           PRIVACY_URL: https://example.org/privacy
           TERMS_URL: https://example.org/terms
+      - name: Check the packaged product URL
+        run: unzip -p dist-extensions/pallattu-flow-plugin.zip mcp.json | jq -e '.mcpServers["pallattu-flow"].url == "https://example.org/flow"'

@@ -2033,7 +2033,7 @@ const result = renderFlowBlocks(document.querySelector('#article'), {
         id: 'flow-mcp-edit',
         heading: 'Edit a diagram',
         paragraphs: [
-          'Connect a compatible client to http://127.0.0.1:8787/mcp locally. For ChatGPT, connect through an HTTPS deployment or a supported tunnel. Ask for a client, API and database. Edit the source, then select Use edits in chat to share your changes.',
+          'Connect a compatible client to http://127.0.0.1:8787/flow locally. For ChatGPT, use /flow on the deployed Worker or a supported HTTPS tunnel. Ask for a client, API and database. Edit the source, then select Use edits in chat to share your changes.',
           'The server processes the source supplied with each request. Keep the current source for follow-up edits. Download Flow JSON to preserve positions. Use only endpoints you trust with your diagram data.',
         ],
         apiRows: [

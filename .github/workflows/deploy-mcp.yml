@@ -1,0 +1,46 @@
+name: Deploy Pallattu MCP
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-pallattu-mcp
+  cancel-in-progress: false
+
+env:
+  WRANGLER_SEND_METRICS: "false"
+
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/main'
+    timeout-minutes: 15
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            extensions/mcp-flow/package-lock.json
+      - run: npm ci
+      - run: npm ci --prefix extensions/mcp-flow --ignore-scripts
+      - run: npm run build:flow-plugin
+      - run: npm run test:flow-plugin
+      - run: npm run check:mcp-worker
+      - run: npm run test:mcp-worker
+      - name: Deploy the Worker and custom domain
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          test -n "$CLOUDFLARE_API_TOKEN" && test -n "$CLOUDFLARE_ACCOUNT_ID" || {
+            echo "::error::Set CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID in Actions secrets."
+            exit 1
+          }
+          npm run deploy:mcp-worker
+      - name: Check the public HTTPS endpoint and tools
+        run: node extensions/mcp-flow/tests/worker-smoke.mjs --live
