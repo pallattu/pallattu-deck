@@ -322,7 +322,6 @@ export function createTableDomScaffold(messages: ResolvedTableMessages): TableDo
 
   const liveAnnouncerEl = document.createElement('div');
   liveAnnouncerEl.setAttribute('data-pt-live-announcer', 'true');
-  liveAnnouncerEl.setAttribute('role', 'status');
   liveAnnouncerEl.setAttribute('aria-live', 'polite');
   liveAnnouncerEl.setAttribute('aria-atomic', 'true');
   liveAnnouncerEl.style.cssText =

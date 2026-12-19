@@ -511,6 +511,7 @@ test.describe('Standalone PallattuFlow E2E & WCAG 2.2 AA (@pallattu/flow)', () =
 
     // Restore valid JSON, switch back to Flow DSL tab, and verify round-trip label
     await flowInput.fill(JSON.stringify(parsedJson, null, 2));
+    await expect(flowchartCard.locator('#flow-dsl-status-flowchart')).toContainText('Parsed JSON config');
     await flowchartCard.locator('#btn-flow-tab-dsl-flowchart').click();
     const syncedDsl = await flowInput.inputValue();
     expect(syncedDsl).toContain('flow TB');

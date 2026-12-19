@@ -92,7 +92,9 @@ test.describe('Table workspace demos: filters, rich editors, row CRUD, panels, s
     await page.locator('#quick-search-input').fill('renderCellSparkline');
     await expect(page.locator('#quick-search-list .qs-item').first()).toContainText('Workspace Panels');
     await page.locator('#quick-search-input').press('Enter');
-    await expect(page.locator('#docs-content-root h2')).toHaveText('Workspace Panels, Sparklines & Streaming');
+    await expect(page.locator('[data-inline-doc-id="table-workspace-api"] .inline-docs-title')).toHaveText(
+      'Workspace Panels, Sparklines & Streaming'
+    );
 
     // 6. Toggle dark mode and verify zero console errors
     const themeToggle = page.locator('#btn-theme-toggle');

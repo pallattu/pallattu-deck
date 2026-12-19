@@ -135,10 +135,12 @@ const FLOW_CSS = `
 }
 .pf-toolbar {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   align-items: center;
   gap: 3px;
   padding: 5px 6px;
+  overflow-x: auto;
+  scrollbar-width: thin;
   background: var(--pf-bg-subtle);
   border-bottom: 1px solid var(--pf-border);
   z-index: 4;
@@ -158,6 +160,7 @@ const FLOW_CSS = `
   font-weight: 500;
   cursor: pointer;
   min-height: 26px;
+  flex: 0 0 auto;
   white-space: nowrap;
   display: inline-flex;
   align-items: center;
