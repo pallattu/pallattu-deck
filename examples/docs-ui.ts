@@ -138,6 +138,64 @@ export class DocsController {
   }
 }
 
+export async function copyTextToClipboard(text: string): Promise<boolean> {
+  if (typeof navigator === 'undefined' || !navigator.clipboard?.writeText) {
+    return false;
+  }
+  try {
+    await navigator.clipboard.writeText(text);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export async function copyTextWithFeedback(
+  target: HTMLElement | null,
+  text: string,
+  options?: {
+    defaultLabel?: string;
+    successLabel?: string;
+    failureLabel?: string;
+    durationMs?: number;
+  }
+): Promise<boolean> {
+  if (!target) return false;
+  const defaultLabel = options?.defaultLabel ?? target.textContent ?? 'Copy';
+  const successLabel = options?.successLabel ?? 'Copied!';
+  const failureLabel = options?.failureLabel ?? 'Copy failed';
+  const durationMs = options?.durationMs ?? 1500;
+  const ok = await copyTextToClipboard(text);
+  target.textContent = ok ? successLabel : failureLabel;
+  target.dataset.copyStatus = ok ? 'ok' : 'error';
+  if (!ok) {
+    target.setAttribute('title', 'Clipboard write failed. Select the text and copy manually.');
+  } else {
+    target.removeAttribute('title');
+  }
+  window.setTimeout(() => {
+    target.textContent = defaultLabel;
+    delete target.dataset.copyStatus;
+  }, durationMs);
+  return ok;
+}
+
+export function focusAndHighlightTarget(target: HTMLElement | null): void {
+  if (!target) return;
+  target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  if (!target.hasAttribute('tabindex')) {
+    target.setAttribute('tabindex', '-1');
+  }
+  target.focus({ preventScroll: true });
+  target.classList.remove('qs-target-highlight');
+  // Force reflow so repeat jumps replay the highlight
+  void target.offsetWidth;
+  target.classList.add('qs-target-highlight');
+  window.setTimeout(() => {
+    target.classList.remove('qs-target-highlight');
+  }, 1800);
+}
+
 export function initQuickSearch(options: {
   dialog: HTMLDialogElement;
   input: HTMLInputElement;
@@ -148,6 +206,21 @@ export function initQuickSearch(options: {
   const { dialog, input, list, triggerBtn, entries } = options;
   let filtered: SearchEntry[] = entries;
   let activeIndex = 0;
+  let selectedEntry = false;
+
+  function updateActiveDescendant(): void {
+    const visibleCount = Math.min(filtered.length, 12);
+    if (visibleCount === 0 || activeIndex < 0 || activeIndex >= visibleCount) {
+      input.removeAttribute('aria-activedescendant');
+      return;
+    }
+    const activeId = `qs-option-${activeIndex}`;
+    input.setAttribute('aria-activedescendant', activeId);
+    const activeEl = document.getElementById(activeId);
+    if (activeEl && typeof activeEl.scrollIntoView === 'function') {
+      activeEl.scrollIntoView({ block: 'nearest' });
+    }
+  }
 
   function renderResults(): void {
     list.innerHTML = '';
@@ -156,12 +229,14 @@ export function initQuickSearch(options: {
       empty.className = 'qs-empty';
       empty.textContent = 'No matching docs, APIs, or demos.';
       list.appendChild(empty);
+      input.removeAttribute('aria-activedescendant');
       return;
     }
 
     filtered.slice(0, 12).forEach((entry, idx) => {
       const btn = document.createElement('button');
       btn.type = 'button';
+      btn.id = `qs-option-${idx}`;
       btn.className = `qs-item${idx === activeIndex ? ' active' : ''}`;
       btn.setAttribute('role', 'option');
       btn.setAttribute('aria-selected', String(idx === activeIndex));
@@ -173,11 +248,13 @@ export function initQuickSearch(options: {
         </span>
       `;
       btn.addEventListener('click', () => {
+        selectedEntry = true;
         dialog.close();
         entry.onSelect();
       });
       list.appendChild(btn);
     });
+    updateActiveDescendant();
   }
 
   function updateFilter(): void {
@@ -203,13 +280,24 @@ export function initQuickSearch(options: {
   }
 
   function openSearch(): void {
+    selectedEntry = false;
     if (!dialog.open) {
       dialog.showModal();
     }
+    input.setAttribute('aria-expanded', 'true');
     input.value = '';
     updateFilter();
     requestAnimationFrame(() => input.focus());
   }
+
+  dialog.addEventListener('close', () => {
+    input.setAttribute('aria-expanded', 'false');
+    input.removeAttribute('aria-activedescendant');
+    if (!selectedEntry) {
+      triggerBtn?.focus();
+    }
+    selectedEntry = false;
+  });
 
   triggerBtn?.addEventListener('click', openSearch);
 
@@ -227,6 +315,11 @@ export function initQuickSearch(options: {
   input.addEventListener('input', updateFilter);
 
   input.addEventListener('keydown', (ev) => {
+    if (ev.key === 'Escape') {
+      ev.preventDefault();
+      dialog.close();
+      return;
+    }
     const visibleCount = Math.min(filtered.length, 12);
     if (visibleCount === 0) return;
     if (ev.key === 'ArrowDown') {
@@ -241,6 +334,7 @@ export function initQuickSearch(options: {
       ev.preventDefault();
       const chosen = filtered[activeIndex];
       if (chosen) {
+        selectedEntry = true;
         dialog.close();
         chosen.onSelect();
       }
@@ -351,15 +445,7 @@ export function renderDocSections(
       copyBtn.textContent = 'Copy';
       copyBtn.addEventListener('click', async () => {
         const snippet = tabs[activeTabIndex]?.content ?? '';
-        try {
-          await navigator.clipboard.writeText(snippet);
-        } catch {
-          // Clipboard may be unavailable in non-HTTPS contexts
-        }
-        copyBtn.textContent = 'Copied!';
-        setTimeout(() => {
-          copyBtn.textContent = 'Copy';
-        }, 1400);
+        await copyTextWithFeedback(copyBtn, snippet, { defaultLabel: 'Copy', durationMs: 1400 });
       });
 
       bar.append(tabStrip, copyBtn);
@@ -379,15 +465,7 @@ export function renderDocSections(
       copyBtn.textContent = 'Copy';
       const snippet = sec.code.content;
       copyBtn.addEventListener('click', async () => {
-        try {
-          await navigator.clipboard.writeText(snippet);
-        } catch {
-          // Clipboard may be unavailable in non-HTTPS contexts
-        }
-        copyBtn.textContent = 'Copied!';
-        setTimeout(() => {
-          copyBtn.textContent = 'Copy';
-        }, 1400);
+        await copyTextWithFeedback(copyBtn, snippet, { defaultLabel: 'Copy', durationMs: 1400 });
       });
       bar.append(label, copyBtn);
 

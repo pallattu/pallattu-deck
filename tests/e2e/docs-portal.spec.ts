@@ -163,6 +163,51 @@ test.describe('Docs Portal, Interactive Theme Builder, and Quick Search', () => 
     await page.locator('#quick-search-input').press('Enter');
     await expect(page.locator('#docs-content-root h2')).toHaveText('Ingest in Angular');
     await expect(page.locator('#app-sidebar [data-doc="ingest-angular"]')).toHaveClass(/active/);
+
+    // DOC04: Quick Search input exposes combobox semantics, scrolls active result into view, and restores focus on Escape
+    await page.locator('#btn-quick-search').click();
+    const qsInput = page.locator('#quick-search-input');
+    await expect(qsInput).toHaveAttribute('role', 'combobox');
+    await expect(qsInput).toHaveAttribute('aria-label', 'Search docs, API options, or demos');
+    await expect(qsInput).toHaveAttribute('aria-controls', 'quick-search-list');
+    await qsInput.fill('Table');
+    for (let i = 0; i < 10; i++) {
+      await qsInput.press('ArrowDown');
+    }
+    await expect(qsInput).toHaveAttribute('aria-activedescendant', 'qs-option-10');
+    const scrolledIntoView = await page.evaluate(() => {
+      const list = document.getElementById('quick-search-list');
+      const active = document.getElementById('qs-option-10');
+      if (!list || !active) return false;
+      const listRect = list.getBoundingClientRect();
+      const activeRect = active.getBoundingClientRect();
+      return activeRect.bottom <= listRect.bottom + 2 && activeRect.top >= listRect.top - 2;
+    });
+    expect(scrolledIntoView).toBe(true);
+    await qsInput.press('Escape');
+    await expect(page.locator('#quick-search-modal')).toBeHidden();
+    await expect(page.locator('#btn-quick-search')).toBeFocused();
+
+    // DOC05: Choosing remoteRowSource via keyboard focuses and highlights the landed section
+    await page.locator('#btn-quick-search').click();
+    await qsInput.fill('remoteRowSource');
+    await qsInput.press('Enter');
+    await expect(page.locator('#quick-search-modal')).toBeHidden();
+    await expect(page.locator('#btn-quick-search')).not.toBeFocused();
+    await expect(page.locator('.component-api-pane [tabindex="-1"]:focus, #docs-content-root [tabindex="-1"]:focus').first()).toBeVisible();
+
+    // DOC09: Clipboard write failure reports 'Copy failed' instead of 'Copied!'
+    await page.evaluate(() => {
+      Object.defineProperty(navigator, 'clipboard', {
+        configurable: true,
+        value: {
+          writeText: () => Promise.reject(new Error('Permission denied')),
+        },
+      });
+    });
+    await page.locator('#btn-copy-install').click();
+    await expect(page.locator('#copy-install-status')).toHaveText('Copy failed');
+    await expect(page.locator('#copy-install-status')).toHaveAttribute('data-copy-status', 'error');
   });
 
   test('product sidebars show flat Table, Charts, and Studio API links directly and switch TS/React tabs', async ({

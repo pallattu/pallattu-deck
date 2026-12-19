@@ -4362,6 +4362,11 @@ const table = new PallattuTable(document.querySelector('#table')!, {
           id="quick-search-input"
           class="qs-input"
           type="search"
+          role="combobox"
+          aria-label="Search docs, API options, or demos"
+          aria-autocomplete="list"
+          aria-expanded="false"
+          aria-controls="quick-search-list"
           placeholder="Search docs, API options, or demos..."
           autocomplete="off"
         />

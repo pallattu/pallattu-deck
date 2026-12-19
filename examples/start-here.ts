@@ -4,6 +4,7 @@ import {
   type ChartType,
 } from '@pallattu/charts';
 import { Table, type TableColumn } from '@pallattu/table';
+import { copyTextWithFeedback } from './docs-ui.js';
 
 export interface StartHereOptions {
   onNavigateProduct: (product: string) => void;
@@ -299,15 +300,7 @@ function wireTablistKeyboard(
 
 async function copyWithFeedback(button: HTMLButtonElement | null, text: string, defaultLabel: string): Promise<void> {
   if (!button) return;
-  try {
-    await navigator.clipboard.writeText(text);
-  } catch {
-    // Clipboard access may be blocked in non-HTTPS contexts
-  }
-  button.textContent = 'Copied!';
-  window.setTimeout(() => {
-    button.textContent = defaultLabel;
-  }, 1400);
+  await copyTextWithFeedback(button, text, { defaultLabel, durationMs: 1400 });
 }
 
 export function initStartHere(options: StartHereOptions): StartHereController {

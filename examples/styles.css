@@ -1598,6 +1598,15 @@ dialog.qs-modal::backdrop {
 .qs-item:hover {
   background: var(--accent-soft);
 }
+.qs-target-highlight {
+  outline: 2px solid var(--accent);
+  outline-offset: 4px;
+  border-radius: 6px;
+}
+[data-copy-status="error"] {
+  border-color: #dc2626 !important;
+  color: #dc2626 !important;
+}
 .qs-badge {
   font-size: 10px;
   font-weight: 700;

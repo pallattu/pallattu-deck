@@ -31,7 +31,13 @@ import {
 import { GridInteractionController, type LayoutItem } from '@pallattu/layout';
 import { Table, mountTableAnalysisControls, matchesColumnFilter, type TableColumn, type TableState } from '@pallattu/table';
 import { DOC_PAGES } from './docs-content.js';
-import { DocsController, initQuickSearch, type SearchEntry } from './docs-ui.js';
+import {
+  DocsController,
+  copyTextWithFeedback,
+  focusAndHighlightTarget,
+  initQuickSearch,
+  type SearchEntry,
+} from './docs-ui.js';
 import { attachDemoCodeDrawers } from './demo-code.js';
 import {
   DOC_TO_INLINE_TARGET_MAP,
@@ -212,18 +218,11 @@ function getProductForDoc(docId: string): SiteProduct | null {
 
 // Copy install pill
 document.getElementById('btn-copy-install')?.addEventListener('click', async () => {
-  try {
-    await navigator.clipboard.writeText(activeInstallCommand);
-  } catch {
-    // Ignore clipboard restrictions in non-HTTPS contexts
-  }
   const status = document.getElementById('copy-install-status');
-  if (status) {
-    status.textContent = 'Copied!';
-    setTimeout(() => {
-      status.textContent = 'Copy';
-    }, 1500);
-  }
+  await copyTextWithFeedback(status, activeInstallCommand, {
+    defaultLabel: 'Copy',
+    durationMs: 1500,
+  });
 });
 
 const salesRows = [
@@ -1268,16 +1267,12 @@ const shareBtn = document.getElementById('btn-share-link');
 shareBtn?.addEventListener('click', async () => {
   const hash = encodeConfigToHash(deck.exportConfig());
   history.replaceState(null, '', hash);
-  try {
-    await navigator.clipboard.writeText(window.location.href);
-  } catch {
-    // Clipboard may be unavailable in non-HTTPS contexts
-  }
-  const orig = shareBtn.textContent;
-  shareBtn.textContent = 'Link Copied!';
-  setTimeout(() => {
-    shareBtn.textContent = orig;
-  }, 1500);
+  await copyTextWithFeedback(shareBtn, window.location.href, {
+    defaultLabel: shareBtn.textContent ?? 'Share Link',
+    successLabel: 'Link Copied!',
+    failureLabel: 'Copy failed',
+    durationMs: 1500,
+  });
 });
 
 const BRAND_PRESETS: Record<
@@ -4601,10 +4596,7 @@ function activateDoc(docId: string, sectionId?: string): void {
   }
   if (sectionId) {
     requestAnimationFrame(() => {
-      document.getElementById(`doc-sec-${sectionId}`)?.scrollIntoView({
-        behavior: 'smooth',
-        block: 'start',
-      });
+      focusAndHighlightTarget(document.getElementById(`doc-sec-${sectionId}`));
     });
   } else {
     window.scrollTo({ top: 0, behavior: 'smooth' });

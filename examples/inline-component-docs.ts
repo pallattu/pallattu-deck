@@ -1,5 +1,5 @@
 import { DOC_PAGES, type DocPage, type DocSection } from './docs-content.js';
-import { renderDocHeaderMeta, renderDocSections } from './docs-ui.js';
+import { copyTextWithFeedback, focusAndHighlightTarget, renderDocHeaderMeta, renderDocSections } from './docs-ui.js';
 import { getComponentA11yDoc } from './product-a11y-docs.js';
 import {
   INLINE_DOCS_BY_MOUNT_ID,
@@ -819,7 +819,7 @@ export function initInlineComponentDocs(options: {
         const target = opts.sectionId
           ? document.getElementById(`inline-api-${entry.mountId}-${opts.sectionId}`)
           : entry.apiInner.querySelector<HTMLElement>(`[data-inline-doc-id="${opts.docId}"]`);
-        target?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        focusAndHighlightTarget(target);
       });
     }
   }
@@ -915,15 +915,7 @@ export function initInlineComponentDocs(options: {
 
 function bindCopyButton(btn: HTMLButtonElement, getText: () => string): void {
   btn.addEventListener('click', async () => {
-    try {
-      await navigator.clipboard.writeText(getText());
-    } catch {
-      // Clipboard may be unavailable in non-HTTPS contexts
-    }
-    btn.textContent = 'Copied!';
-    setTimeout(() => {
-      btn.textContent = 'Copy';
-    }, 1400);
+    await copyTextWithFeedback(btn, getText(), { defaultLabel: 'Copy', durationMs: 1400 });
   });
 }
 
