@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { checkFlow } from './check-flow.mjs';
 
@@ -39,3 +40,12 @@ assert.equal(recording.status, 200);
 assert.match(recording.headers.get('content-type'), /^video\/mp4/);
 assert.equal(await recording.blob().then(blob => blob.slice(4, 8).text()), 'ftyp');
 console.log('Verified all four listing pages and the review recording.');
+
+const challengePath = '/.well-known/openai-apps-challenge';
+const proof = await readFile(new URL('../../mcp-worker/public' + challengePath, import.meta.url), 'utf8');
+assert.match(proof, /^[A-Za-z0-9_-]+$/);
+const challenge = await fetch(base + challengePath, { redirect: 'error' });
+assert.equal(challenge.status, 200);
+assert.match(challenge.headers.get('content-type'), /^text\/plain/);
+assert.equal(await challenge.text(), proof);
+console.log('Verified the public OpenAI domain challenge.');
