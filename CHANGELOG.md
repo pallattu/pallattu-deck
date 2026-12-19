@@ -2,6 +2,15 @@
 
 All notable changes to the Pallattu Deck monorepo are documented in this file.
 
+## [1.7.0] - 2026-12-18
+
+- Adopted unprefixed component names across packages, framework adapters, starters, and documentation.
+- Expanded `@pallattu/table` with bulk edit validation and diff preview, concurrent edit conflict resolution with host revisions, full remote export requests (progress, cancel, and retry), cross-field and cross-row async validation, pivot drill-down, scoped Find replacement, column profiling with filter-from-profile actions, reviewable edit history, and saved view overwrite, duplicate, delete, and default controls (T6.1 to T6.9).
+- Hardened `@pallattu/table` across editing, drafts, row replacement and edit ownership, structured operation failures, shared state validation, remote cache preservation, indexed range/rowSpan caching, sparse remote scroll scaling, XLSX sheet name normalization, aligned CSV/TSV/XLSX/Print exports, narrow/touch layout and focus handling (T5.1 to T5.10), and 66 bug fixes covering state sync, selection, pivot, Find, keyboard isolation, and transactions (TB01 to TB66).
+- Expanded `@pallattu/ui` with new primitives, overlays, navigation, slider, file upload, app shell, Kbd, Divider, Banner, Carousel, Toolbar, ContextMenu, Rating, OTP, ColorPicker, and Transfer components, plus unified docs and framework wrappers.
+- Completed `@pallattu/flow` FL13, FL14, and FL15 workflows, routing, structured editing, and Docs Portal updates.
+- Improved Docs Portal onboarding, Quick Search ranking and navigation, deep-link Back/Forward history, clipboard error reporting, component tab/panel ARIA wiring, and accessibility badge scoping.
+
 ## [1.6.0] - 2026-12-16
 
 - Added `@pallattu/ui`: a zero-dependency, SSR-first, JSON-driven UI token and component library with 16 modular subpath entry points (`@pallattu/ui/tokens`, `/primitives`, `/tabs`, `/accordion`, `/stepper`, `/dialog`, `/menu`, `/toast`, `/kanban`, `/calendar`, `/timeline`, `/command`, `/split-pane`, `/date-picker`, `/combobox`, and `/tree`), WCAG 2.2 AA light and dark themes, 14 progressively enhanced interactive controllers with matching `<pallattu-*>` Custom Elements, and live Theme Builder preview parity.

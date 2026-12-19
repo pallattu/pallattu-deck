@@ -9,8 +9,8 @@ authors:
 repository-code: "https://github.com/pallattu/pallattu-deck"
 url: "https://deck.pallattu.dev"
 license: "MIT"
-version: "1.6.0"
-date-released: "2026-12-16"
+version: "1.7.0"
+date-released: "2026-12-18"
 abstract: "A zero-dependency TypeScript product family for embedding interactive virtualized data tables, native SVG charts, and user-editable analytics dashboards into web applications."
 keywords:
   - analytics

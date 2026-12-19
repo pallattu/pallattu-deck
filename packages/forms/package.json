@@ -1,6 +1,6 @@
 {
   "name": "@pallattu/forms",
-  "version": "1.6.0",
+  "version": "1.7.0",
   "description": "Zero-dependency schema-driven enterprise forms and multi-step wizard engine with conditional visibility/disabled rules, repeatable field arrays, locale-aware parsing, sync/async/cross-field validation, dirty tracking, and draft serialization.",
   "type": "module",
   "sideEffects": false,

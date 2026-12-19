@@ -1,6 +1,6 @@
 {
   "name": "@pallattu/query",
-  "version": "1.6.0",
+  "version": "1.7.0",
   "description": "Zero-dependency visual query, filter, and rule builder engine with typed schemas, recursive AST evaluation, parameterized SQL/URL/REST compilers, and JSON serialization.",
   "type": "module",
   "sideEffects": false,

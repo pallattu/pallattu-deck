@@ -1,6 +1,6 @@
 {
   "name": "@pallattu/svelte",
-  "version": "1.6.0",
+  "version": "1.7.0",
   "description": "Optional zero-dependency Svelte action adapters for @pallattu/table, @pallattu/charts, @pallattu/ingest, @pallattu/export, @pallattu/schedule, @pallattu/flow, @pallattu/query, @pallattu/diff, @pallattu/forms, @pallattu/ui, and @pallattu/deck with independent subpath entry points",
   "author": "Jacob George",
   "license": "MIT",

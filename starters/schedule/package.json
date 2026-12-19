@@ -9,7 +9,7 @@
     "preview": "vite preview"
   },
   "dependencies": {
-    "@pallattu/schedule": "^1.6.0"
+    "@pallattu/schedule": "^1.7.0"
   },
   "devDependencies": {
     "typescript": "^5.8.0",

@@ -1,6 +1,6 @@
 {
   "name": "@pallattu/ui",
-  "version": "1.6.0",
+  "version": "1.7.0",
   "description": "Zero-dependency, SSR-first, JSON-driven UI tokens and progressively enhanced app components with WCAG 2.2 AA light/dark themes.",
   "type": "module",
   "sideEffects": false,

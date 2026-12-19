@@ -9,7 +9,7 @@
     "preview": "vite preview"
   },
   "dependencies": {
-    "@pallattu/ui": "^1.6.0"
+    "@pallattu/ui": "^1.7.0"
   },
   "devDependencies": {
     "typescript": "^5.8.0",
