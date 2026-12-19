@@ -314,6 +314,19 @@ test.describe('Docs Portal, Interactive Theme Builder, and Quick Search', () => 
     await expect(page.locator('#tab-studio .component-api-pane')).toContainText(
       'Semantic Modeling, Async Sources & Custom Widgets'
     );
+    // DOC07: Switching Studio away from API clears #docs/studio-* hash
+    await page.locator('#tab-studio [data-component-tab="demos"]').click();
+    expect(page.url()).toContain('#studio');
+    expect(page.url()).not.toContain('#docs/studio-');
+    // DOC08: Back/Forward navigates between deliberate product visits
+    await selectProduct(page, 'table');
+    expect(page.url()).toContain('#table');
+    await selectProduct(page, 'charts');
+    expect(page.url()).toContain('#charts');
+    await page.goBack();
+    await expect(page.locator('body')).toHaveAttribute('data-product', 'table');
+    await page.goForward();
+    await expect(page.locator('body')).toHaveAttribute('data-product', 'charts');
 
     // Switch to Transport in top Products dropdown -> Transport hero, flat examples + inline API tabs, and @pallattu/transport pill
     await selectProduct(page, 'transport');

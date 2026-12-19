@@ -4433,13 +4433,13 @@ function activateTab(target: string, updateHash = true): void {
   if (product === 'ui') void loadUiDemo();
   if (product === 'export') void loadExportDemo();
   if (product === 'layout') initStandaloneLayout();
-  if (updateHash && !window.location.hash.startsWith('#deck=')) {
+  if (updateHash && !isSyncingFromHash && !window.location.hash.startsWith('#deck=')) {
     if (product === 'studio') {
       if (window.location.hash) {
-        window.history.replaceState(null, '', window.location.pathname + window.location.search);
+        navigatePortalHash('#studio');
       }
     } else {
-      window.history.replaceState(null, '', `#${product}`);
+      navigatePortalHash(`#${product}`);
     }
   }
   window.scrollTo({ top: 0 });
@@ -4531,12 +4531,14 @@ function activateExamplePage(
       });
     }
 
-    if (!window.location.hash.startsWith('#deck=')) {
+    if (!isSyncingFromHash && !window.location.hash.startsWith('#deck=')) {
       const nextHash =
-        card.hasAttribute('data-inline-docs') && view !== defaultView
-          ? `#example/${targetId}/${view}`
-          : `#example/${targetId}`;
-      window.history.replaceState(null, '', nextHash);
+        options?.docId && view === 'api'
+          ? `#docs/${options.docId}${options.sectionId ? `/${options.sectionId}` : ''}`
+          : card.hasAttribute('data-inline-docs') && view !== defaultView
+            ? `#example/${targetId}/${view}`
+            : `#example/${targetId}`;
+      navigatePortalHash(nextHash);
     }
   }
   window.scrollTo({ top: 0 });
@@ -4556,13 +4558,17 @@ backToGalleryBtn?.addEventListener('click', () => {
 });
 
 function activateDoc(docId: string, sectionId?: string): void {
+  const docPage = DOC_PAGES.find((p) => p.id === docId);
+  if (docPage) {
+    document.title = `${docPage.title} | Pallattu`;
+  }
   const inlineTarget = DOC_TO_INLINE_TARGET_MAP[docId];
   if (inlineTarget) {
     if (inlineTarget.product === 'studio') {
       activateTab('studio', false);
       inlineComponentDocs.setStudioView('api', { docId, sectionId });
-      if (!window.location.hash.startsWith('#deck=')) {
-        window.history.replaceState(null, '', `#docs/${docId}`);
+      if (!isSyncingFromHash && !window.location.hash.startsWith('#deck=')) {
+        navigatePortalHash(`#docs/${docId}${sectionId ? `/${sectionId}` : ''}`);
       }
       return;
     }
@@ -4591,8 +4597,8 @@ function activateDoc(docId: string, sectionId?: string): void {
   topDocButtons.forEach((b) => b.classList.toggle('active', b.dataset.topDoc === docId));
   tabPanels.forEach((p) => p.classList.toggle('active', p.id === 'tab-docs'));
   docsController?.renderDoc(docId);
-  if (!window.location.hash.startsWith('#deck=')) {
-    window.history.replaceState(null, '', `#docs/${docId}`);
+  if (!isSyncingFromHash && !window.location.hash.startsWith('#deck=')) {
+    navigatePortalHash(`#docs/${docId}${sectionId ? `/${sectionId}` : ''}`);
   }
   if (sectionId) {
     requestAnimationFrame(() => {
@@ -4610,75 +4616,99 @@ docButtons.forEach((btn) => {
   });
 });
 
+let isSyncingFromHash = false;
+const BASE_DOC_TITLE = document.title;
+
+function navigatePortalHash(nextHash: string): void {
+  if (isSyncingFromHash || window.location.hash.startsWith('#deck=')) return;
+  if (window.location.hash !== nextHash) {
+    window.history.pushState(null, '', nextHash);
+  }
+}
+
 // Restore doc, studio template, product tab, or focused example page from URL hash
 function syncDocFromHash(): void {
-  const hash = window.location.hash;
-  if (hash.startsWith('#docs/')) {
-    const docId = hash.slice('#docs/'.length);
-    if (DOC_PAGES.some((p) => p.id === docId)) {
-      activateDoc(docId);
-    }
-  } else if (hash.startsWith('#studio/')) {
-    const tplId = hash.slice('#studio/'.length);
-    if (tplId in STUDIO_TEMPLATES_META) {
-      activateStudioTemplatePage(tplId);
-    }
-  } else if (hash.startsWith('#question=')) {
-    activateStudioTemplatePage('explain-number');
-    deck.openSavedQuestion(hash);
-  } else if (hash.startsWith('#example/')) {
-    const raw = hash.slice('#example/'.length);
-    let targetId = raw;
-    let view: ComponentViewMode | undefined;
-    if (raw.endsWith('/overview')) {
-      targetId = raw.slice(0, -'/overview'.length);
-      view = 'overview';
-    } else if (raw.endsWith('/demos')) {
-      targetId = raw.slice(0, -'/demos'.length);
-      view = 'demos';
-    } else if (raw.endsWith('/api')) {
-      targetId = raw.slice(0, -'/api'.length);
-      view = 'api';
-    } else if (raw.endsWith('/docs')) {
-      targetId = raw.slice(0, -'/docs'.length);
-      view = 'api';
-    } else if (raw.endsWith('/accessibility')) {
-      targetId = raw.slice(0, -'/accessibility'.length);
-      view = 'accessibility';
-    }
-    const matchingBtn = Array.from(jumpButtons).find(
-      (b) => b.dataset.scrollTarget === targetId
-    );
-    if (matchingBtn?.dataset.tabJump) {
-      activateExamplePage(
-        matchingBtn.dataset.tabJump,
-        targetId,
-        matchingBtn.textContent?.trim(),
-        { view }
+  isSyncingFromHash = true;
+  try {
+    const hash = window.location.hash;
+    if (hash.startsWith('#docs/')) {
+      const raw = hash.slice('#docs/'.length);
+      const slashIdx = raw.indexOf('/');
+      const docId = slashIdx >= 0 ? raw.slice(0, slashIdx) : raw;
+      const sectionId = slashIdx >= 0 ? raw.slice(slashIdx + 1) : undefined;
+      if (DOC_PAGES.some((p) => p.id === docId)) {
+        activateDoc(docId, sectionId || undefined);
+      }
+    } else if (hash.startsWith('#studio/')) {
+      const tplId = hash.slice('#studio/'.length);
+      if (tplId in STUDIO_TEMPLATES_META) {
+        activateStudioTemplatePage(tplId);
+      } else if (tplId === 'overview' || tplId === 'api' || tplId === 'accessibility' || tplId === 'demos') {
+        activateTab('studio', false);
+        inlineComponentDocs.setStudioView(tplId);
+      }
+    } else if (hash.startsWith('#question=')) {
+      activateStudioTemplatePage('explain-number');
+      deck.openSavedQuestion(hash);
+    } else if (hash.startsWith('#example/')) {
+      const raw = hash.slice('#example/'.length);
+      let targetId = raw;
+      let view: ComponentViewMode | undefined;
+      if (raw.endsWith('/overview')) {
+        targetId = raw.slice(0, -'/overview'.length);
+        view = 'overview';
+      } else if (raw.endsWith('/demos')) {
+        targetId = raw.slice(0, -'/demos'.length);
+        view = 'demos';
+      } else if (raw.endsWith('/api')) {
+        targetId = raw.slice(0, -'/api'.length);
+        view = 'api';
+      } else if (raw.endsWith('/docs')) {
+        targetId = raw.slice(0, -'/docs'.length);
+        view = 'api';
+      } else if (raw.endsWith('/accessibility')) {
+        targetId = raw.slice(0, -'/accessibility'.length);
+        view = 'accessibility';
+      }
+      const matchingBtn = Array.from(jumpButtons).find(
+        (b) => b.dataset.scrollTarget === targetId
       );
+      if (matchingBtn?.dataset.tabJump) {
+        activateExamplePage(
+          matchingBtn.dataset.tabJump,
+          targetId,
+          matchingBtn.textContent?.trim(),
+          { view }
+        );
+      }
+    } else if (
+      hash === '#table' ||
+      hash === '#charts' ||
+      hash === '#transport' ||
+      hash === '#ingest' ||
+      hash === '#schedule' ||
+      hash === '#flow' ||
+      hash === '#query' ||
+      hash === '#diff' ||
+      hash === '#forms' ||
+      hash === '#ui' ||
+      hash === '#export' ||
+      hash === '#layout' ||
+      hash === '#foundations'
+    ) {
+      activateTab(hash.slice(1), false);
+    } else if (hash === '' || hash === '#studio') {
+      document.title = BASE_DOC_TITLE;
+      activateTab('studio', false);
+      inlineComponentDocs.setStudioView('demos');
     }
-  } else if (
-    hash === '#table' ||
-    hash === '#charts' ||
-    hash === '#transport' ||
-    hash === '#ingest' ||
-    hash === '#schedule' ||
-    hash === '#flow' ||
-    hash === '#query' ||
-    hash === '#diff' ||
-    hash === '#forms' ||
-    hash === '#ui' ||
-    hash === '#export' ||
-    hash === '#layout' ||
-    hash === '#foundations'
-  ) {
-    activateTab(hash.slice(1), false);
-  } else if (hash === '' || hash === '#studio') {
-    setActiveProduct('studio');
+  } finally {
+    isSyncingFromHash = false;
   }
 }
 syncDocFromHash();
 window.addEventListener('hashchange', syncDocFromHash);
+window.addEventListener('popstate', syncDocFromHash);
 
 // Cmd/Ctrl + K Quick Search across Docs, API symbols, and Live Demos
 const qsDialog = document.getElementById('quick-search-modal') as HTMLDialogElement | null;

@@ -135,7 +135,7 @@ export interface InlineComponentDocsController {
   ) => void;
   setStudioView: (
     view: ComponentViewMode,
-    opts?: { docId?: string; sectionId?: string }
+    opts?: { docId?: string; sectionId?: string; syncHash?: boolean }
   ) => void;
   resetStudioToDemos: () => void;
   ensureCardDocsRendered: (mountId: string) => void;
@@ -869,14 +869,22 @@ export function initInlineComponentDocs(options: {
 
   function setStudioView(
     view: ComponentViewMode,
-    opts?: { docId?: string; sectionId?: string }
+    opts?: { docId?: string; sectionId?: string; syncHash?: boolean }
   ): void {
     if (!studioEntry) return;
     applyViewToEntry(studioEntry, view, 'studioView', opts);
+    if (opts?.syncHash !== false && !window.location.hash.startsWith('#deck=')) {
+      if (view !== 'api' && window.location.hash.startsWith('#docs/studio-')) {
+        const nextHash = view === 'demos' ? '#studio' : `#studio/${view}`;
+        if (window.location.hash !== nextHash) {
+          window.history.replaceState(null, '', nextHash);
+        }
+      }
+    }
   }
 
   function resetStudioToDemos(): void {
-    setStudioView('demos');
+    setStudioView('demos', { syncHash: false });
   }
 
   function getCardView(mountId: string): ComponentViewMode {
