@@ -1,0 +1,19 @@
+* { box-sizing: border-box }
+body { margin: auto; padding: 0 5vw; max-width: 1060px; color: #193037; background: #fbfdfa; font: 17px/1.65 system-ui,sans-serif; overflow-wrap: anywhere }
+header,nav,.mark,figure { display:flex; align-items:center; gap: 16px }
+header { padding: 24px 0; justify-content: space-between; flex-wrap: wrap; border-bottom: 1px solid #d0dfdc }
+nav { font-size: 15px; flex-wrap: wrap; column-gap: clamp(11px,3vw,26px) }
+nav a { text-decoration: none }
+nav a[aria-current],a:hover { text-decoration: underline }
+a { color:#04685d; text-underline-offset:4px }
+.mark { gap:10px; font-weight:750; font-size:21px; text-decoration:none }
+main { max-width: 740px; margin: 6vh auto 9vh }
+h1 { font-size:clamp(36px,6vw,60px); line-height:1.07; letter-spacing:-.045em; margin:0 0 24px }
+h2 { font-size:24px; margin:34px 0 8px; letter-spacing:-.025em }
+p { margin:0 0 18px }
+.lead { color:#405961; font-size:20px }
+figure { margin:32px 0; padding:40px 20px; border-radius:20px; background:#e5f4ed; justify-content:center; color:#04685d }
+b { border:1.5px solid; padding:10px 20px; border-radius:9px; background:white }
+i { font:30px/1 system-ui }
+footer { font-size:14px; border-top:1px solid #d0dfdc; padding:24px 0 42px }
+@media (max-width:590px) { figure { flex-direction:column; gap:6px; padding:22px } i { transform:rotate(90deg) } }

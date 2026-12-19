@@ -6,6 +6,7 @@ The `pallattu-mcp` Worker owns `mcp.pallattu.dev`. The [router](../mcp-core/rout
 | --- | --- |
 | `POST /flow` | Streamable HTTP for the six Flow tools and widget |
 | `GET /healthz` | Returns `ok` |
+| `GET /pallattu-flow/` | Public product, support and policy pages with review media under this prefix |
 | Other paths | 404, including `/`, `/mcp` and `/flow/mcp` |
 
 Keep `/` available for a future unified service. To add a product, register its handler under a distinct path in [index.mjs](index.mjs) and test its tools and isolation. Paths such as `/deck`, `/charts` and `/table` have no handlers yet.
@@ -28,7 +29,7 @@ The last command starts a temporary local Worker on port 8787, runs an SDK clien
 ## Deploy from GitHub
 
 1. Check that the Cloudflare account has the active `pallattu.dev` zone and that `mcp.pallattu.dev` is unused. Leave DNS alone. The [custom domain](wrangler.jsonc) provisions DNS and TLS during deployment. The default workers.dev and preview URLs are disabled.
-2. In Cloudflare, create a token using the **Edit Cloudflare Workers** template. Restrict it to the intended account and the `pallattu.dev` zone. Copy the account ID from the account overview.
+2. For the existing Worker, create an account token with **Individual Workers Editor** on `pallattu-mcp` and **Workers Routes Write** on `pallattu.dev`. An account owner must provision the Worker before an individual Worker can be selected. Copy the account ID from the account overview.
 3. In GitHub repository settings, open **Secrets and variables → Actions**. Save `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN` as repository secrets. Never commit a token.
 4. Under **Actions → Deploy Pallattu MCP**, run the [manual workflow](../../.github/workflows/deploy-mcp.yml) on `main`. It builds and tests locally, deploys, then verifies the public endpoint. Merging a change does not deploy it.
 5. If certificate activation takes longer than the verification window, rerun `node extensions/mcp-flow/tests/worker-smoke.mjs --live` after HTTPS is ready. A failed post-deployment check does not roll back the Worker. Check deployment history before retrying.
