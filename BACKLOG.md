@@ -12,6 +12,7 @@ See the [post-v1.6.0 roadmap](#post-v160-roadmap) for current priorities. The ea
 
 - [x] Build the [stateless MCP server](extensions/mcp-flow/README.md) and [interactive ChatGPT widget](extensions/chatgpt-flow/README.md) with isolated dependencies, local verification and ZIP packaging.
 - [x] Add the [Cloudflare Worker](extensions/mcp-worker/README.md), product routing, deployment workflow and end-to-end MCP checks for /flow.
+- [x] Prepare the Flow directory package, publisher pages, test scenarios and local walkthrough.
 - [ ] Verify the hosted endpoint in ChatGPT, check downloads and screen reader workflows, and complete publisher review before public distribution.
 
 ---

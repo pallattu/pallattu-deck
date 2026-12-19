@@ -3,24 +3,41 @@
   "name": "pallattu-flow",
   "version": "0.1.0",
   "description": "Create, edit, validate and export diagrams with Pallattu Flow.",
-  "author": { "name": "Jacob George" },
-  "homepage": "https://deck.pallattu.dev",
+  "author": {
+    "name": "Jacob George",
+    "email": "opensource@pallattu.dev"
+  },
+  "homepage": "https://mcp.pallattu.dev/pallattu-flow/",
   "repository": "https://github.com/pallattu/pallattu-deck",
   "license": "MIT",
-  "keywords": ["diagrams", "flowcharts", "architecture", "sequence"],
+  "keywords": [
+    "diagrams",
+    "flowcharts",
+    "architecture",
+    "sequence"
+  ],
   "extensions": {
     "com.openai": {
       "interface": {
         "displayName": "Pallattu Flow",
-        "shortDescription": "Create and edit diagrams in a conversation.",
-        "longDescription": "Draw flowcharts, software architecture and sequence diagrams. Edit the source or move nodes, share changes with the chat and download SVG, PNG or Flow JSON.",
+        "shortDescription": "Draw and edit diagrams",
+        "longDescription": "Turn a process, system architecture or message exchange into an editable diagram. Move nodes, edit Flow source and choose which revisions to share with the chat. Validate structure and convert between Flow text and JSON. Export SVG or Flow JSON, or download PNG from the editor where supported. Save a copy to keep your work. The service does not maintain a diagram library. Use examples without sensitive information.",
         "category": "Productivity",
-        "websiteURL": "https://deck.pallattu.dev",
+        "websiteURL": "https://mcp.pallattu.dev/pallattu-flow/",
         "defaultPrompt": [
           "Draw a request from a browser through an API to a database.",
           "Show a sequence diagram for a successful checkout."
         ],
-        "brandColor": "#076B61"
+        "brandColor": "#076B61",
+        "developerName": "Jacob George",
+        "supportURL": "https://mcp.pallattu.dev/pallattu-flow/support",
+        "privacyPolicyURL": "https://mcp.pallattu.dev/pallattu-flow/privacy",
+        "termsOfServiceURL": "https://mcp.pallattu.dev/pallattu-flow/terms",
+        "logo": "./assets/flow.png",
+        "composerIcon": "./assets/flow.png"
+      },
+      "publication": {
+        "release_notes": "Initial release with six diagram tools, an interactive editor and SVG, PNG and Flow JSON downloads."
       }
     }
   }

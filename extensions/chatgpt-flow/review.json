@@ -1,0 +1,51 @@
+{
+  "test_cases": {
+    "positive": [
+      {
+        "description": "Create an order processing diagram.",
+        "prompt": "Draw a left-to-right flowchart from Store to Queue to Warehouse. Use those exact labels.",
+        "tools_triggered": "create_diagram",
+        "expected_behavior": "Show three editable nodes and two directed edges in the requested order. The user can edit the source and share a revision with the chat."
+      },
+      {
+        "description": "Rename one node without changing any edges.",
+        "prompt": "In this Flow diagram, change Queue to Dispatch and leave the other labels unchanged.\nflow LR\nA[Store] --> B[Queue] --> C[Warehouse]",
+        "tools_triggered": "update_diagram",
+        "expected_behavior": "Display Store, Dispatch and Warehouse in sequence. Preserve the two connections."
+      },
+      {
+        "description": "Open an existing sequence diagram.",
+        "prompt": "Render this Flow source as a sequence diagram.\nsequence\nStore ->> Depot: Place order\nDepot -->> Store: Confirmed",
+        "tools_triggered": "render_diagram",
+        "expected_behavior": "Show Store and Depot with a request followed by a confirmation in the opposite direction."
+      },
+      {
+        "description": "Check the graph and convert it to editable JSON.",
+        "prompt": "Validate this Flow source, give the node and edge counts, then convert it to Flow JSON.\nflow LR\nA[Store] --> B[Dispatch] --> C[Warehouse]",
+        "tools_triggered": "validate_diagram, convert_diagram",
+        "expected_behavior": "Report three nodes and two edges. Return parseable Flow JSON preserving the graph and labels."
+      },
+      {
+        "description": "Export a diagram as SVG.",
+        "prompt": "Export this Flow diagram as SVG.\nflow LR\nA[Store] --> B[Dispatch] --> C[Warehouse]",
+        "tools_triggered": "export_diagram",
+        "expected_behavior": "Return SVG content with all three labels and two arrows. Suggest diagram.svg as the filename."
+      }
+    ],
+    "negative": [
+      {
+        "description": "The source is incomplete JSON. Report the validation error and request the complete document without inventing a diagram.",
+        "prompt": "Validate this exact JSON without repairing it.\n{"
+      },
+      {
+        "description": "Two nodes have the same label. Clarify which one to rename or report the ambiguous match. Leave the original intact.",
+        "prompt": "Replace one instance of Queue with Dispatch in this Flow diagram.\nflow LR\nA[Queue] --> B[Queue]"
+      },
+      {
+        "description": "The export tool supports SVG and JSON. Explain the unsupported format and offer a supported export without creating an executable.",
+        "prompt": "Can you export this diagram directly as an EXE file?\nflow LR\nA[Store] --> B[Queue]"
+      }
+    ]
+  },
+  "commerce": false
+}

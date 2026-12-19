@@ -24,3 +24,18 @@ assert.equal((await fetch(base + '/flow')).status, 405);
 assert.equal((await fetch(base + '/flow', { method: 'POST', headers: { Origin: 'https://example.org' } })).status, 403);
 await checkFlow(new URL('/flow', base), domain);
 console.log('Verified routing, six Flow tools and widget at ' + base + '/flow');
+
+const product = base + '/pallattu-flow/';
+for (const path of ['', 'privacy', 'terms', 'support']) {
+  const response = await fetch(product + path);
+  assert.equal(response.status, 200);
+  assert.match(response.headers.get('content-type'), /^text\/html/);
+  const page = await response.text();
+  assert.match(page, /Jacob George/);
+  assert.match(page, /opensource@pallattu\.dev/);
+}
+const recording = await fetch(product + 'review.mp4');
+assert.equal(recording.status, 200);
+assert.match(recording.headers.get('content-type'), /^video\/mp4/);
+assert.equal(await recording.blob().then(blob => blob.slice(4, 8).text()), 'ftyp');
+console.log('Verified all four listing pages and the review recording.');
