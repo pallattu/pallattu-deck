@@ -746,6 +746,16 @@ test.describe('Docs Portal, Interactive Theme Builder, and Quick Search', () => 
     await page.locator('#sh-fw-tablist [data-sh-fw="html"]').click();
     await page.locator('#sh-quickstart [data-sh-qs-pkg="table"]').click();
     await expect(page.locator('#sh-install-cmd')).toHaveText('npm install @pallattu/table');
+    // DOC13: Flow and UI Kit quickstart paths
+    await page.locator('#sh-quickstart [data-sh-qs-pkg="flow"]').click();
+    await expect(page.locator('#sh-install-cmd')).toHaveText('npm install @pallattu/flow');
+    await expect(page.locator('#sh-fw-code')).toContainText("from '@pallattu/flow'");
+    await page.locator('#sh-quickstart [data-sh-qs-pkg="ui"]').click();
+    await expect(page.locator('#sh-install-cmd')).toHaveText('npm install @pallattu/ui');
+    await expect(page.locator('#sh-fw-code')).toContainText("from '@pallattu/ui/tabs'");
+    await page.locator('#sh-fw-tablist [data-sh-fw="react"]').click();
+    await expect(page.locator('#sh-install-cmd')).toHaveText('npm install @pallattu/ui @pallattu/react react react-dom');
+    await expect(page.locator('#sh-fw-code')).toContainText("from '@pallattu/react/ui'");
 
     // Key Terms glossary <details> expands cleanly
     const firstTerm = page.locator('#sh-glossary details').first();
@@ -863,6 +873,29 @@ test.describe('Docs Portal, Interactive Theme Builder, and Quick Search', () => 
     await expect(carouselCard.locator('.inline-a11y-badges')).toContainText('Target: WCAG 2.2 AA');
     await expect(carouselCard.locator('.inline-a11y-scope')).toContainText('release target');
     await expect(carouselCard.locator('.inline-a11y-kbd').first()).toBeVisible();
+
+    // DOC12: All four component tabs have aria-controls pointing to existing panel IDs
+    const tabLinks = await carouselCard.locator('[data-component-tab]').evaluateAll((tabs) =>
+      tabs.map((tab) => {
+        const controls = tab.getAttribute('aria-controls');
+        const panel = controls ? document.getElementById(controls) : null;
+        return {
+          mode: tab.getAttribute('data-component-tab'),
+          hasControls: Boolean(controls),
+          panelExists: Boolean(panel),
+          labelledByMatches:
+            tab.getAttribute('data-component-tab') === 'demos'
+              ? true
+              : panel?.getAttribute('aria-labelledby') === tab.id,
+        };
+      })
+    );
+    expect(tabLinks).toEqual([
+      { mode: 'overview', hasControls: true, panelExists: true, labelledByMatches: true },
+      { mode: 'demos', hasControls: true, panelExists: true, labelledByMatches: true },
+      { mode: 'api', hasControls: true, panelExists: true, labelledByMatches: true },
+      { mode: 'accessibility', hasControls: true, panelExists: true, labelledByMatches: true },
+    ]);
 
     // Back button returns to gallery with cards back on Demos
     await page.locator('#btn-back-to-gallery').click();

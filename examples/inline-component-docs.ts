@@ -240,6 +240,7 @@ export function initInlineComponentDocs(options: {
       btn.id = `${prefixId}-${spec.mode}`;
       btn.className = 'component-tab';
       btn.setAttribute('role', 'tab');
+      btn.setAttribute('aria-controls', `${prefixId}-panel-${spec.mode}`);
       btn.dataset.componentTab = spec.mode;
       const isInitial = spec.mode === 'demos';
       btn.setAttribute('aria-selected', String(isInitial));
@@ -247,6 +248,11 @@ export function initInlineComponentDocs(options: {
       if (isInitial) btn.setAttribute('focusgroupstart', '');
       btn.textContent = spec.label;
       btn.addEventListener('click', () => onSelect(spec.mode));
+      btn.addEventListener('focus', () => {
+        if (typeof btn.scrollIntoView === 'function') {
+          btn.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+        }
+      });
       tabButtons[spec.mode] = btn;
       orderedButtons.push(btn);
       tablist.appendChild(btn);
@@ -707,9 +713,10 @@ export function initInlineComponentDocs(options: {
     );
     headerEl.insertAdjacentElement('afterend', viewBar);
 
-    const overviewPane = createDocPane('component-overview-pane', `cmp-tab-${mountId}-overview`);
-    const apiPane = createDocPane('component-api-pane', `cmp-tab-${mountId}-api`);
-    const a11yPane = createDocPane('component-a11y-pane', `cmp-tab-${mountId}-accessibility`);
+    const overviewPane = createDocPane('component-overview-pane', `cmp-tab-${mountId}-overview`, `cmp-tab-${mountId}-panel-overview`);
+    const apiPane = createDocPane('component-api-pane', `cmp-tab-${mountId}-api`, `cmp-tab-${mountId}-panel-api`);
+    const a11yPane = createDocPane('component-a11y-pane', `cmp-tab-${mountId}-accessibility`, `cmp-tab-${mountId}-panel-accessibility`);
+    tabButtons.demos.setAttribute('aria-controls', mountId);
 
     overviewPane.addEventListener('beforematch', () => {
       if (registry.get(mountId)?.view !== 'overview') {
@@ -762,9 +769,10 @@ export function initInlineComponentDocs(options: {
     viewBar.classList.add('studio-inline-tabs-bar');
     studioPanel.insertBefore(viewBar, studioAnchor);
 
-    const overviewPane = createDocPane('component-overview-pane', 'studio-tab-overview');
-    const apiPane = createDocPane('component-api-pane', 'studio-tab-api');
-    const a11yPane = createDocPane('component-a11y-pane', 'studio-tab-accessibility');
+    const overviewPane = createDocPane('component-overview-pane', 'studio-tab-overview', 'studio-tab-panel-overview');
+    const apiPane = createDocPane('component-api-pane', 'studio-tab-api', 'studio-tab-panel-api');
+    const a11yPane = createDocPane('component-a11y-pane', 'studio-tab-accessibility', 'studio-tab-panel-accessibility');
+    tabButtons.demos.setAttribute('aria-controls', 'deck-mount');
 
     studioPanel.insertBefore(overviewPane, studioAnchor);
     studioPanel.insertBefore(apiPane, studioAnchor);
@@ -925,8 +933,9 @@ function bindCopyButton(btn: HTMLButtonElement, getText: () => string): void {
   });
 }
 
-function createDocPane(className: string, labelledBy: string): HTMLElement {
+function createDocPane(className: string, labelledBy: string, panelId?: string): HTMLElement {
   const pane = document.createElement('div');
+  if (panelId) pane.id = panelId;
   pane.className = className;
   pane.setAttribute('role', 'tabpanel');
   pane.setAttribute('aria-labelledby', labelledBy);

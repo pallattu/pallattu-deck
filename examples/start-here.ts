@@ -17,7 +17,7 @@ export interface StartHereController {
 
 type SandboxMode = 'table' | 'chart' | 'dashboard';
 type DatasetId = 'clubs' | 'projects';
-type QuickstartPkg = 'table' | 'charts' | 'deck';
+type QuickstartPkg = 'table' | 'charts' | 'deck' | 'flow' | 'ui';
 type QuickstartFw = 'html' | 'react' | 'vue' | 'angular' | 'svelte';
 
 interface ClubRow extends Record<string, unknown> {
@@ -75,6 +75,20 @@ const INSTALL_COMMANDS: Record<QuickstartPkg, Record<QuickstartFw, string>> = {
     vue: 'npm install @pallattu/deck @pallattu/vue vue',
     angular: 'npm install @pallattu/deck @pallattu/angular @angular/core',
     svelte: 'npm install @pallattu/deck @pallattu/svelte svelte',
+  },
+  flow: {
+    html: 'npm install @pallattu/flow',
+    react: 'npm install @pallattu/flow @pallattu/react react react-dom',
+    vue: 'npm install @pallattu/flow @pallattu/vue vue',
+    angular: 'npm install @pallattu/flow @pallattu/angular @angular/core',
+    svelte: 'npm install @pallattu/flow @pallattu/svelte svelte',
+  },
+  ui: {
+    html: 'npm install @pallattu/ui',
+    react: 'npm install @pallattu/ui @pallattu/react react react-dom',
+    vue: 'npm install @pallattu/ui @pallattu/vue vue',
+    angular: 'npm install @pallattu/ui @pallattu/angular @angular/core',
+    svelte: 'npm install @pallattu/ui @pallattu/svelte svelte',
   },
 };
 
@@ -269,6 +283,139 @@ export class CampusStudioComponent {
 </script>
 
 <div use:deck={{ config, datasets: [{ id: 'clubs', rows: [] }], mode: 'edit' }}></div>`,
+  },
+  flow: {
+    html: `import { Flow } from '@pallattu/flow';
+
+const flow = new Flow(document.getElementById('flow')!, {
+  nodes: [
+    { id: 'ingest', label: 'Ingest', x: 40, y: 80 },
+    { id: 'store', label: 'Warehouse', x: 260, y: 80 },
+  ],
+  edges: [{ id: 'e1', sourceNodeId: 'ingest', targetNodeId: 'store' }],
+});
+
+// Clean up on teardown: flow.destroy();`,
+    react: `import { Flow } from '@pallattu/react/flow';
+
+export function PipelineDiagram() {
+  return (
+    <Flow
+      nodes={[
+        { id: 'ingest', label: 'Ingest', x: 40, y: 80 },
+        { id: 'store', label: 'Warehouse', x: 260, y: 80 },
+      ]}
+      edges={[{ id: 'e1', sourceNodeId: 'ingest', targetNodeId: 'store' }]}
+    />
+  );
+}`,
+    vue: `<script setup lang="ts">
+import { Flow } from '@pallattu/vue/flow';
+const nodes = [
+  { id: 'ingest', label: 'Ingest', x: 40, y: 80 },
+  { id: 'store', label: 'Warehouse', x: 260, y: 80 },
+];
+const edges = [{ id: 'e1', sourceNodeId: 'ingest', targetNodeId: 'store' }];
+</script>
+
+<template>
+  <Flow :nodes="nodes" :edges="edges" />
+</template>`,
+    angular: `import { Component } from '@angular/core';
+import { FlowComponent } from '@pallattu/angular/flow';
+
+@Component({
+  selector: 'app-pipeline-diagram',
+  standalone: true,
+  imports: [FlowComponent],
+  template: '<pallattu-flow-view [options]="options" />',
+})
+export class PipelineDiagramComponent {
+  options = {
+    nodes: [
+      { id: 'ingest', label: 'Ingest', x: 40, y: 80 },
+      { id: 'store', label: 'Warehouse', x: 260, y: 80 },
+    ],
+    edges: [{ id: 'e1', sourceNodeId: 'ingest', targetNodeId: 'store' }],
+  };
+}`,
+    svelte: `<script lang="ts">
+  import { flow } from '@pallattu/svelte/flow';
+  const options = {
+    nodes: [
+      { id: 'ingest', label: 'Ingest', x: 40, y: 80 },
+      { id: 'store', label: 'Warehouse', x: 260, y: 80 },
+    ],
+    edges: [{ id: 'e1', sourceNodeId: 'ingest', targetNodeId: 'store' }],
+  };
+</script>
+
+<div use:flow={options}></div>`,
+  },
+  ui: {
+    html: `import { Tabs } from '@pallattu/ui/tabs';
+
+const tabs = new Tabs(document.getElementById('tabs')!, {
+  items: [
+    { id: 'overview', label: 'Overview', content: 'Project summary' },
+    { id: 'activity', label: 'Activity', content: 'Recent updates' },
+  ],
+});
+
+// Clean up on teardown: tabs.destroy();`,
+    react: `import { Tabs } from '@pallattu/react/ui';
+
+export function ProjectTabs() {
+  return (
+    <Tabs
+      items={[
+        { id: 'overview', label: 'Overview', content: 'Project summary' },
+        { id: 'activity', label: 'Activity', content: 'Recent updates' },
+      ]}
+    />
+  );
+}`,
+    vue: `<script setup lang="ts">
+import { Tabs } from '@pallattu/vue/ui';
+const options = {
+  items: [
+    { id: 'overview', label: 'Overview', content: 'Project summary' },
+    { id: 'activity', label: 'Activity', content: 'Recent updates' },
+  ],
+};
+</script>
+
+<template>
+  <Tabs :options="options" />
+</template>`,
+    angular: `import { Component } from '@angular/core';
+import { TabsComponent } from '@pallattu/angular/ui';
+
+@Component({
+  selector: 'app-project-tabs',
+  standalone: true,
+  imports: [TabsComponent],
+  template: '<pallattu-tabs-view [options]="options" />',
+})
+export class ProjectTabsComponent {
+  options = {
+    items: [
+      { id: 'overview', label: 'Overview', content: 'Project summary' },
+      { id: 'activity', label: 'Activity', content: 'Recent updates' },
+    ],
+  };
+}`,
+    svelte: `<script lang="ts">
+  import { tabs } from '@pallattu/svelte/ui';
+  const options = {
+    items: [
+      { id: 'overview', label: 'Overview', content: 'Project summary' },
+      { id: 'activity', label: 'Activity', content: 'Recent updates' },
+    ],
+  };
+</script>
+
+<div use:tabs={options}></div>`,
   },
 };
 

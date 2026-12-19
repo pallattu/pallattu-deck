@@ -2193,6 +2193,8 @@ dialog.qs-modal::backdrop {
   flex-wrap: nowrap;
   flex: 1 1 auto;
   min-width: 0;
+  scrollbar-width: thin;
+  scroll-padding-inline: 8px;
 }
 @media (max-width: 640px) {
   .component-view-bar {
