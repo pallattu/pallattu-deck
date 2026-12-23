@@ -4,6 +4,8 @@
   --pd-bg: #f8fafc;
   --pd-surface: #ffffff;
   --pd-surface-subtle: #f1f5f9;
+  --pd-surface-raised: #ffffff;
+  --pd-surface-overlay: #ffffff;
   --pd-border: #cbd5e1;
   --pd-border-strong: #94a3b8;
   --pd-text: #0f172a;
@@ -34,6 +36,8 @@
   --pd-bg: #090d16;
   --pd-surface: #0f172a;
   --pd-surface-subtle: #1e293b;
+  --pd-surface-raised: #162033;
+  --pd-surface-overlay: #1e293b;
   --pd-border: #334155;
   --pd-border-strong: #475569;
   --pd-text: #f8fafc;
@@ -135,6 +139,7 @@
   grid-row: auto !important;
   width: auto !important;
   height: auto !important;
+  background: var(--pd-surface-overlay) !important;
   box-shadow: 0 24px 64px rgba(0, 0, 0, 0.35) !important;
 }
 
@@ -144,7 +149,7 @@
   justify-content: space-between;
   gap: 12px;
   padding: 12px 16px;
-  background: var(--pd-surface);
+  background: var(--pd-surface-raised);
   border-bottom: 1px solid var(--pd-border);
 }
 
@@ -834,7 +839,7 @@
   position: relative;
   display: flex;
   flex-direction: column;
-  background: var(--pd-surface);
+  background: var(--pd-surface-raised);
   border: 1px solid var(--pd-border);
   border-radius: var(--pd-radius);
   box-shadow: var(--pd-shadow);
@@ -1185,7 +1190,7 @@
 .pd-explain-drawer {
   width: min(560px, 95vw);
   height: 100%;
-  background: var(--pd-surface);
+  background: var(--pd-surface-overlay);
   color: var(--pd-text);
   border-left: 1px solid var(--pd-border);
   box-shadow: -8px 0 32px rgba(15, 23, 42, 0.18);
@@ -1286,6 +1291,12 @@
   font-weight: 800;
   letter-spacing: -0.02em;
   color: var(--pd-text);
+  font-variant-numeric: tabular-nums;
+}
+
+.pd-explain-metric,
+[data-pd-save-status] {
+  font-variant-numeric: tabular-nums;
 }
 
 .pd-explain-meta {

@@ -330,6 +330,8 @@ export interface ChartThemeOverrides {
   background?: string;
   surface?: string;
   surfaceSubtle?: string;
+  surfaceRaised?: string;
+  surfaceOverlay?: string;
   text?: string;
   textMuted?: string;
   border?: string;

@@ -144,6 +144,8 @@ export interface UiThemeTokens {
   bg: string;
   surface: string;
   surfaceSubtle: string;
+  surfaceRaised: string;
+  surfaceOverlay: string;
   border: string;
   borderStrong: string;
   text: string;
@@ -178,6 +180,8 @@ export interface UiHostPaletteInput {
   canvas?: string;
   surface?: string;
   surfaceSubtle?: string;
+  surfaceRaised?: string;
+  surfaceOverlay?: string;
   text?: string;
   muted?: string;
   border?: string;

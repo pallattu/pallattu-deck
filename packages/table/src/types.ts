@@ -867,6 +867,8 @@ export interface TableThemeTokens {
   bg?: string;
   surface?: string;
   surfaceSubtle?: string;
+  surfaceRaised?: string;
+  surfaceOverlay?: string;
   border?: string;
   text?: string;
   textMuted?: string;

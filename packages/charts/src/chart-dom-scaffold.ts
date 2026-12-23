@@ -54,6 +54,10 @@ const CHART_BASE_STYLE_CSS = `
     padding-top: 6px;
     font-size: 12px;
   }
+  .pc-chart-canvas svg text,
+  .pc-kpi-value {
+    font-variant-numeric: tabular-nums;
+  }
   .pc-chart-tooltip {
     position: absolute;
     pointer-events: none;
@@ -63,6 +67,7 @@ const CHART_BASE_STYLE_CSS = `
     background: rgba(15, 23, 42, 0.92);
     color: #f8fafc;
     font-size: 12px;
+    font-variant-numeric: tabular-nums;
     line-height: 1.4;
     max-width: calc(100% - 16px);
     box-sizing: border-box;
@@ -99,6 +104,7 @@ const CHART_BASE_STYLE_CSS = `
     padding: 2px 7px;
     font-size: 10px;
     font-weight: 600;
+    font-variant-numeric: tabular-nums;
     border-radius: 4px;
     border: 1px solid var(--pd-border, #cbd5e1);
     background: var(--pd-surface-subtle, #f1f5f9);
@@ -303,6 +309,8 @@ export function applyChartThemeOverrides(
   setProp('--pd-bg', t.bg);
   setProp('--pd-surface', t.surface ?? t.background);
   setProp('--pd-surface-subtle', t.surfaceSubtle);
+  setProp('--pd-surface-raised', t.surfaceRaised);
+  setProp('--pd-surface-overlay', t.surfaceOverlay);
   setProp('--pd-text', t.text);
   setProp('--pd-text-muted', t.textMuted);
   setProp('--pd-border', t.border);

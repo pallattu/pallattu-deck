@@ -14,6 +14,7 @@ export function renderKpiCard(ctx: ChartRenderContext): void {
   wrap.style.gap = '4px';
 
   const valueEl = document.createElement('div');
+  valueEl.className = 'pc-kpi-value';
   valueEl.style.fontSize = '30px';
   valueEl.style.fontWeight = '700';
   valueEl.style.letterSpacing = '-0.02em';
@@ -23,14 +24,16 @@ export function renderKpiCard(ctx: ChartRenderContext): void {
 
   if (ctx.options.kpiLabel) {
     const labelEl = document.createElement('div');
+    labelEl.className = 'pc-kpi-label';
     labelEl.style.fontSize = '13px';
-    labelEl.style.color = 'var(--pd-text-muted, #64748b)';
+    labelEl.style.color = 'var(--pd-text-muted, #475569)';
     labelEl.textContent = ctx.options.kpiLabel;
     wrap.appendChild(labelEl);
   }
 
   if (ctx.options.kpiSubtext) {
     const subEl = document.createElement('div');
+    subEl.className = 'pc-kpi-subtext';
     subEl.style.fontSize = '12px';
     subEl.style.color = '#10b981';
     subEl.style.fontWeight = '500';

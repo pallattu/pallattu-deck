@@ -7,6 +7,8 @@ const TOKEN_CSS_VAR_MAP: Array<[keyof Omit<DeckThemeTokens, 'chartColors'>, stri
   ['bg', '--pd-bg'],
   ['surface', '--pd-surface'],
   ['surfaceSubtle', '--pd-surface-subtle'],
+  ['surfaceRaised', '--pd-surface-raised'],
+  ['surfaceOverlay', '--pd-surface-overlay'],
   ['border', '--pd-border'],
   ['text', '--pd-text'],
   ['textMuted', '--pd-text-muted'],

@@ -108,10 +108,15 @@ const BASE_STYLE_CSS = `
   .pt-table-count {
     font-size: 12px;
     color: var(--pd-text-muted, #475569);
+    font-variant-numeric: tabular-nums;
   }
   .pt-table-selection-summary {
     font-size: 12px;
     color: var(--pd-accent, #1d4ed8);
+    font-variant-numeric: tabular-nums;
+  }
+  .pt-table-cell-numeric {
+    font-variant-numeric: tabular-nums;
   }
   .pt-table-edit-banner {
     align-items: center;
@@ -153,14 +158,14 @@ const BASE_STYLE_CSS = `
     position: sticky;
     top: 0;
     z-index: 4;
-    background: var(--pd-surface-subtle, #f1f5f9);
+    background: var(--pd-surface-raised, var(--pd-surface-subtle, #f1f5f9));
   }
   .pt-table-group-header {
-    background: var(--pd-surface-subtle, #f1f5f9);
+    background: var(--pd-surface-raised, var(--pd-surface-subtle, #f1f5f9));
   }
   .pt-table-header {
     display: flex;
-    background: var(--pd-surface-subtle, #f1f5f9);
+    background: var(--pd-surface-raised, var(--pd-surface-subtle, #f1f5f9));
     border-bottom: 1px solid var(--pd-border, #cbd5e1);
     font-weight: 600;
   }
@@ -187,7 +192,8 @@ const BASE_STYLE_CSS = `
     align-items: center;
     font-weight: 600;
     font-size: 12px;
-    background: var(--pd-surface-subtle, #f1f5f9);
+    font-variant-numeric: tabular-nums;
+    background: var(--pd-surface-raised, var(--pd-surface-subtle, #f1f5f9));
     border-top: 1px solid var(--pd-border, #cbd5e1);
     position: sticky;
     bottom: 0;
@@ -212,6 +218,7 @@ const BASE_STYLE_CSS = `
     border: 1px solid var(--pd-border, #cbd5e1);
     background: var(--pd-surface-subtle, #f1f5f9);
     font-size: 12px;
+    font-variant-numeric: tabular-nums;
     color: var(--pd-text, #0f172a);
   }
   .pt-table-remote-banner {
@@ -251,7 +258,14 @@ const BASE_STYLE_CSS = `
     gap: 10px;
     padding-top: 8px;
     font-size: 12px;
+    font-variant-numeric: tabular-nums;
     color: var(--pd-text-muted, #475569);
+  }
+  [data-pt-header-menu],
+  [data-pt-columns-menu],
+  [data-pt-context-menu],
+  [data-pt-filter-popover] {
+    background: var(--pd-surface-overlay, var(--pd-surface, #ffffff));
   }
   .pt-table-pinned-records {
     max-height: 35%;

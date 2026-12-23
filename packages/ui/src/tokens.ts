@@ -8,6 +8,8 @@ export const UI_TOKENS_LIGHT: Readonly<UiThemeTokens> = Object.freeze({
   bg: '#f8fafc',
   surface: '#ffffff',
   surfaceSubtle: '#f1f5f9',
+  surfaceRaised: '#ffffff',
+  surfaceOverlay: '#ffffff',
   border: '#cbd5e1',
   borderStrong: '#94a3b8',
   text: '#0f172a',
@@ -42,6 +44,8 @@ export const UI_TOKENS_DARK: Readonly<UiThemeTokens> = Object.freeze({
   bg: '#090d16',
   surface: '#0f172a',
   surfaceSubtle: '#1e293b',
+  surfaceRaised: '#162033',
+  surfaceOverlay: '#1e293b',
   border: '#334155',
   borderStrong: '#475569',
   text: '#f8fafc',
@@ -76,6 +80,8 @@ export const UI_TOKEN_CSS_MAP: Readonly<Record<keyof UiThemeTokens, string>> = O
   bg: '--pd-bg',
   surface: '--pd-surface',
   surfaceSubtle: '--pd-surface-subtle',
+  surfaceRaised: '--pd-surface-raised',
+  surfaceOverlay: '--pd-surface-overlay',
   border: '--pd-border',
   borderStrong: '--pd-border-strong',
   text: '--pd-text',
@@ -153,6 +159,8 @@ export function mapHostPaletteToTokens(
   assignSanitized(out, 'bg', palette.canvas);
   assignSanitized(out, 'surface', palette.surface);
   assignSanitized(out, 'surfaceSubtle', palette.surfaceSubtle);
+  assignSanitized(out, 'surfaceRaised', palette.surfaceRaised);
+  assignSanitized(out, 'surfaceOverlay', palette.surfaceOverlay);
   assignSanitized(out, 'text', palette.text);
   assignSanitized(out, 'textMuted', palette.muted);
   assignSanitized(out, 'border', palette.border);
@@ -206,6 +214,8 @@ const UI_BASE_CSS = `
   --pui-bg: var(--pd-bg, ${UI_TOKENS_LIGHT.bg});
   --pui-surface: var(--pd-surface, ${UI_TOKENS_LIGHT.surface});
   --pui-surface-subtle: var(--pd-surface-subtle, ${UI_TOKENS_LIGHT.surfaceSubtle});
+  --pui-surface-raised: var(--pd-surface-raised, ${UI_TOKENS_LIGHT.surfaceRaised});
+  --pui-surface-overlay: var(--pd-surface-overlay, ${UI_TOKENS_LIGHT.surfaceOverlay});
   --pui-border: var(--pd-border, ${UI_TOKENS_LIGHT.border});
   --pui-border-strong: var(--pd-border-strong, ${UI_TOKENS_LIGHT.borderStrong});
   --pui-text: var(--pd-text, ${UI_TOKENS_LIGHT.text});
@@ -252,6 +262,8 @@ const UI_BASE_CSS = `
   --pui-bg: var(--pd-bg, ${UI_TOKENS_DARK.bg});
   --pui-surface: var(--pd-surface, ${UI_TOKENS_DARK.surface});
   --pui-surface-subtle: var(--pd-surface-subtle, ${UI_TOKENS_DARK.surfaceSubtle});
+  --pui-surface-raised: var(--pd-surface-raised, ${UI_TOKENS_DARK.surfaceRaised});
+  --pui-surface-overlay: var(--pd-surface-overlay, ${UI_TOKENS_DARK.surfaceOverlay});
   --pui-border: var(--pd-border, ${UI_TOKENS_DARK.border});
   --pui-border-strong: var(--pd-border-strong, ${UI_TOKENS_DARK.borderStrong});
   --pui-text: var(--pd-text, ${UI_TOKENS_DARK.text});
@@ -502,6 +514,7 @@ const UI_BASE_CSS = `
   font-size: 24px;
   font-weight: 700;
   line-height: 1.2;
+  font-variant-numeric: tabular-nums;
 }
 .pui-stat-delta {
   display: inline-flex;
@@ -571,7 +584,7 @@ const UI_BASE_CSS = `
   border-radius: var(--pui-radius);
   border: 1px solid var(--pui-border);
   border-top: 3px solid var(--pui-tone-border, var(--pui-border));
-  background: var(--pui-surface);
+  background: var(--pui-surface-raised);
   color: var(--pui-text);
   box-shadow: var(--pui-shadow-sm);
 }
@@ -908,7 +921,7 @@ button.pui-step-trigger:disabled {
 dialog.pui-dialog {
   border: 1px solid var(--pui-border);
   border-radius: var(--pui-radius-lg);
-  background: var(--pui-surface);
+  background: var(--pui-surface-overlay);
   color: var(--pui-text);
   box-shadow: var(--pui-shadow-md);
   padding: 0;
@@ -994,7 +1007,7 @@ dialog.pui-dialog--drawer-start {
 .pui-menu-popover {
   border: 1px solid var(--pui-border);
   border-radius: var(--pui-radius);
-  background: var(--pui-surface);
+  background: var(--pui-surface-overlay);
   color: var(--pui-text);
   box-shadow: var(--pui-shadow-md);
   padding: 4px;
@@ -1133,7 +1146,7 @@ dialog.pui-dialog--drawer-start {
   border-radius: var(--pui-radius);
   border: 1px solid var(--pui-tone-border, var(--pui-border));
   border-inline-start-width: 4px;
-  background: var(--pui-surface);
+  background: var(--pui-surface-overlay);
   color: var(--pui-text);
   box-shadow: var(--pui-shadow-md);
 }
@@ -1560,6 +1573,7 @@ dialog.pui-dialog--drawer-start {
   font: inherit;
   font-size: 12px;
   font-weight: 700;
+  font-variant-numeric: tabular-nums;
   min-width: 26px;
   min-height: 26px;
   padding: 2px 6px;
@@ -1887,7 +1901,7 @@ dialog.pui-dialog--drawer-start {
   padding: 0;
   border: 1px solid var(--pui-border-strong);
   border-radius: var(--pui-radius-lg);
-  background: var(--pui-surface);
+  background: var(--pui-surface-overlay);
   color: var(--pui-text);
   box-shadow: var(--pui-shadow-md);
   flex-direction: column;
@@ -2658,7 +2672,7 @@ dialog.pui-dialog--drawer-start {
 .pui-tooltip-bubble {
   border: 1px solid var(--pui-border);
   border-radius: var(--pui-radius-sm);
-  background: var(--pui-surface);
+  background: var(--pui-surface-overlay);
   color: var(--pui-text);
   box-shadow: var(--pui-shadow-md);
   padding: 12px 14px;
@@ -2837,6 +2851,7 @@ dialog.pui-dialog--drawer-start {
   align-items: center;
   justify-content: space-between;
   gap: 10px;
+  font-variant-numeric: tabular-nums;
 }
 .pui-pagination-list {
   display: flex;
@@ -3593,6 +3608,7 @@ input[type="range"].pui-rating::-moz-range-thumb {
   font-family: var(--pui-font-mono);
   font-size: 1.25rem;
   font-weight: 700;
+  font-variant-numeric: tabular-nums;
   letter-spacing: 0.35em;
   text-align: center;
 }

@@ -39,6 +39,8 @@ const DARK_THEME_VARS: Record<string, string> = {
   '--pd-bg': '#090d16',
   '--pd-surface': '#0f172a',
   '--pd-surface-subtle': '#1e293b',
+  '--pd-surface-raised': '#162033',
+  '--pd-surface-overlay': '#1e293b',
   '--pd-border': '#334155',
   '--pd-border-strong': '#475569',
   '--pd-text': '#f8fafc',

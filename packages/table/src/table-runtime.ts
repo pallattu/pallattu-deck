@@ -781,6 +781,8 @@ export function applyTableThemeAndDensity(rt: TableRuntime): void {
   setProp('--pd-bg', t.bg);
   setProp('--pd-surface', t.surface);
   setProp('--pd-surface-subtle', t.surfaceSubtle);
+  setProp('--pd-surface-raised', t.surfaceRaised);
+  setProp('--pd-surface-overlay', t.surfaceOverlay);
   setProp('--pd-border', t.border);
   setProp('--pd-text', t.text);
   setProp('--pd-text-muted', t.textMuted);

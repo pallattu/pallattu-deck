@@ -715,6 +715,16 @@ function renderTableViewportInner(ctx: TableViewportContext): void {
       }
 
       const raw = draft ? draft.draftValue : getTableCellValue(actionRow, col);
+      const vfType = typeof col.valueFormat === 'object' && col.valueFormat !== null ? col.valueFormat.type : col.valueFormat;
+      const isNumericCell =
+        col.align === 'right' ||
+        vfType === 'number' ||
+        vfType === 'currency' ||
+        vfType === 'percent' ||
+        typeof raw === 'number';
+      if (isNumericCell) {
+        cell.classList.add('pt-table-cell-numeric');
+      }
       const cfEval = evaluateCellConditionalFormat(
         actionRow,
         col,

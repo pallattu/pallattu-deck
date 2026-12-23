@@ -12,6 +12,8 @@
   --pd-bg: #f8fafc;
   --pd-surface: #ffffff;
   --pd-surface-subtle: #f1f5f9;
+  --pd-surface-raised: #ffffff;
+  --pd-surface-overlay: #ffffff;
   --pd-border: #cbd5e1;
   --pd-border-strong: #94a3b8;
   --pd-text: #0f172a;
@@ -37,6 +39,8 @@ body.dark {
   --pd-bg: #090d16;
   --pd-surface: #0f172a;
   --pd-surface-subtle: #1e293b;
+  --pd-surface-raised: #162033;
+  --pd-surface-overlay: #1e293b;
   --pd-border: #334155;
   --pd-border-strong: #475569;
   --pd-text: #f8fafc;

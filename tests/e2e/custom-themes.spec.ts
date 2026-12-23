@@ -240,4 +240,113 @@ test.describe('Custom Themes across Table, Charts, Studio, and Demo', () => {
     expect(result.shadowTableStyles).toBe(1);
     expect(result.shadowChartStyles).toBe(1);
   });
+
+  test('applies tabular-nums typography and 4-level dark tonal surface ladder', async ({
+    page,
+  }) => {
+    await page.goto(DEV_BASE);
+    await page.waitForSelector('.pd-root');
+
+    const result = await page.evaluate(async () => {
+      const [{ Table }, { Chart }, { injectUiStyles, renderStatStripHtml }] = await Promise.all([
+        import('/packages/table/src/index.ts'),
+        import('/packages/charts/src/index.ts'),
+        import('/packages/ui/src/index.ts'),
+      ]);
+
+      injectUiStyles(document);
+      const host = document.createElement('div');
+      host.style.cssText = 'position:fixed;left:0;top:0;width:640px;background:#fff;z-index:9999;';
+      document.body.appendChild(host);
+
+      const tableEl = document.createElement('div');
+      tableEl.style.height = '200px';
+      host.appendChild(tableEl);
+      const table = new Table(tableEl, {
+        rows: [
+          { id: '1', name: 'Alpha', amount: 1200 },
+          { id: '2', name: 'Beta', amount: 2400 },
+        ],
+        columns: [
+          { key: 'name', label: 'Name', width: 120 },
+          { key: 'amount', label: 'Amount', width: 120, align: 'right', valueFormat: 'currency', aggFunc: 'sum' },
+        ],
+        pinnedTotals: true,
+      });
+
+      const kpiEl = document.createElement('div');
+      kpiEl.style.cssText = 'width:240px;height:120px;';
+      host.appendChild(kpiEl);
+      const kpi = new Chart(kpiEl, {
+        type: 'kpi',
+        yField: 'amount',
+        valueFormat: 'currency',
+        kpiLabel: 'Revenue',
+        data: [{ amount: 3600 }],
+      });
+
+      const barEl = document.createElement('div');
+      barEl.style.cssText = 'width:320px;height:180px;';
+      host.appendChild(barEl);
+      const bar = new Chart(barEl, {
+        type: 'bar',
+        xField: 'q',
+        yField: 'v',
+        data: [{ q: 'Q1', v: 10 }, { q: 'Q2', v: 20 }],
+      });
+
+      const uiEl = document.createElement('div');
+      uiEl.innerHTML = renderStatStripHtml({
+        items: [{ label: 'ARR', value: '$124,000' }],
+      });
+      host.appendChild(uiEl);
+
+      const numCell = tableEl.querySelector('.pt-table-cell-numeric') as HTMLElement | null;
+      const totalsRow = tableEl.querySelector('[data-pt-totals-row="true"]') as HTMLElement | null;
+      const kpiValue = kpiEl.querySelector('.pc-kpi-value') as HTMLElement | null;
+      const svgText = barEl.querySelector('svg text') as SVGElement | null;
+      const statVal = uiEl.querySelector('.pui-stat-value') as HTMLElement | null;
+
+      // Dark tonal surface progression check on Deck root
+      const deckRoot = document.querySelector('#deck-mount .pd-root') as HTMLElement;
+      const prevTheme = deckRoot.getAttribute('data-theme');
+      deckRoot.setAttribute('data-theme', 'dark');
+      const deckStyle = getComputedStyle(deckRoot);
+      const ladder = {
+        bg: deckStyle.getPropertyValue('--pd-bg').trim().toLowerCase(),
+        surface: deckStyle.getPropertyValue('--pd-surface').trim().toLowerCase(),
+        surfaceRaised: deckStyle.getPropertyValue('--pd-surface-raised').trim().toLowerCase(),
+        surfaceOverlay: deckStyle.getPropertyValue('--pd-surface-overlay').trim().toLowerCase(),
+      };
+      if (prevTheme) deckRoot.setAttribute('data-theme', prevTheme);
+      else deckRoot.removeAttribute('data-theme');
+
+      const out = {
+        tableCellFvn: numCell ? getComputedStyle(numCell).fontVariantNumeric : '',
+        totalsFvn: totalsRow ? getComputedStyle(totalsRow).fontVariantNumeric : '',
+        kpiFvn: kpiValue ? getComputedStyle(kpiValue).fontVariantNumeric : '',
+        svgTextFvn: svgText ? getComputedStyle(svgText).fontVariantNumeric : '',
+        statFvn: statVal ? getComputedStyle(statVal).fontVariantNumeric : '',
+        ladder,
+      };
+
+      table.destroy();
+      kpi.destroy();
+      bar.destroy();
+      host.remove();
+      return out;
+    });
+
+    expect(result.tableCellFvn).toContain('tabular-nums');
+    expect(result.totalsFvn).toContain('tabular-nums');
+    expect(result.kpiFvn).toContain('tabular-nums');
+    expect(result.svgTextFvn).toContain('tabular-nums');
+    expect(result.statFvn).toContain('tabular-nums');
+    expect(result.ladder).toEqual({
+      bg: '#090d16',
+      surface: '#0f172a',
+      surfaceRaised: '#162033',
+      surfaceOverlay: '#1e293b',
+    });
+  });
 });

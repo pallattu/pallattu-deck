@@ -67,6 +67,8 @@ const CANONICAL_LIGHT = {
   bg: '#f8fafc',
   surface: '#ffffff',
   surfaceSubtle: '#f1f5f9',
+  surfaceRaised: '#ffffff',
+  surfaceOverlay: '#ffffff',
   border: '#cbd5e1',
   text: '#0f172a',
   textMuted: '#475569',
@@ -78,6 +80,8 @@ const CANONICAL_DARK = {
   bg: '#090d16',
   surface: '#0f172a',
   surfaceSubtle: '#1e293b',
+  surfaceRaised: '#162033',
+  surfaceOverlay: '#1e293b',
   border: '#334155',
   text: '#f8fafc',
   textMuted: '#cbd5e1',
@@ -102,6 +106,8 @@ describe('Workspace --pd-* design token parity (UX1.1)', () => {
     expect(extractCssVar(deckLight, '--pd-bg')).toBe(CANONICAL_LIGHT.bg);
     expect(extractCssVar(deckLight, '--pd-surface')).toBe(CANONICAL_LIGHT.surface);
     expect(extractCssVar(deckLight, '--pd-surface-subtle')).toBe(CANONICAL_LIGHT.surfaceSubtle);
+    expect(extractCssVar(deckLight, '--pd-surface-raised')).toBe(CANONICAL_LIGHT.surfaceRaised);
+    expect(extractCssVar(deckLight, '--pd-surface-overlay')).toBe(CANONICAL_LIGHT.surfaceOverlay);
     expect(extractCssVar(deckLight, '--pd-border')).toBe(CANONICAL_LIGHT.border);
     expect(extractCssVar(deckLight, '--pd-text')).toBe(CANONICAL_LIGHT.text);
     expect(extractCssVar(deckLight, '--pd-text-muted')).toBe(CANONICAL_LIGHT.textMuted);
@@ -111,6 +117,8 @@ describe('Workspace --pd-* design token parity (UX1.1)', () => {
     expect(extractCssVar(deckDark, '--pd-bg')).toBe(CANONICAL_DARK.bg);
     expect(extractCssVar(deckDark, '--pd-surface')).toBe(CANONICAL_DARK.surface);
     expect(extractCssVar(deckDark, '--pd-surface-subtle')).toBe(CANONICAL_DARK.surfaceSubtle);
+    expect(extractCssVar(deckDark, '--pd-surface-raised')).toBe(CANONICAL_DARK.surfaceRaised);
+    expect(extractCssVar(deckDark, '--pd-surface-overlay')).toBe(CANONICAL_DARK.surfaceOverlay);
     expect(extractCssVar(deckDark, '--pd-border')).toBe(CANONICAL_DARK.border);
     expect(extractCssVar(deckDark, '--pd-text')).toBe(CANONICAL_DARK.text);
     expect(extractCssVar(deckDark, '--pd-text-muted')).toBe(CANONICAL_DARK.textMuted);
@@ -123,6 +131,8 @@ describe('Workspace --pd-* design token parity (UX1.1)', () => {
     expect(extractCssVar(demoLight, '--pd-bg')).toBe(CANONICAL_LIGHT.bg);
     expect(extractCssVar(demoLight, '--pd-surface')).toBe(CANONICAL_LIGHT.surface);
     expect(extractCssVar(demoLight, '--pd-surface-subtle')).toBe(CANONICAL_LIGHT.surfaceSubtle);
+    expect(extractCssVar(demoLight, '--pd-surface-raised')).toBe(CANONICAL_LIGHT.surfaceRaised);
+    expect(extractCssVar(demoLight, '--pd-surface-overlay')).toBe(CANONICAL_LIGHT.surfaceOverlay);
     expect(extractCssVar(demoLight, '--pd-border')).toBe(CANONICAL_LIGHT.border);
     expect(extractCssVar(demoLight, '--pd-text')).toBe(CANONICAL_LIGHT.text);
     expect(extractCssVar(demoLight, '--pd-text-muted')).toBe(CANONICAL_LIGHT.textMuted);
@@ -132,6 +142,8 @@ describe('Workspace --pd-* design token parity (UX1.1)', () => {
     expect(extractCssVar(demoDark, '--pd-bg')).toBe(CANONICAL_DARK.bg);
     expect(extractCssVar(demoDark, '--pd-surface')).toBe(CANONICAL_DARK.surface);
     expect(extractCssVar(demoDark, '--pd-surface-subtle')).toBe(CANONICAL_DARK.surfaceSubtle);
+    expect(extractCssVar(demoDark, '--pd-surface-raised')).toBe(CANONICAL_DARK.surfaceRaised);
+    expect(extractCssVar(demoDark, '--pd-surface-overlay')).toBe(CANONICAL_DARK.surfaceOverlay);
     expect(extractCssVar(demoDark, '--pd-border')).toBe(CANONICAL_DARK.border);
     expect(extractCssVar(demoDark, '--pd-text')).toBe(CANONICAL_DARK.text);
     expect(extractCssVar(demoDark, '--pd-text-muted')).toBe(CANONICAL_DARK.textMuted);
@@ -145,6 +157,8 @@ describe('Workspace --pd-* design token parity (UX1.1)', () => {
       expect(darkVars['--pd-bg'], file).toBe(CANONICAL_DARK.bg);
       expect(darkVars['--pd-surface'], file).toBe(CANONICAL_DARK.surface);
       expect(darkVars['--pd-surface-subtle'], file).toBe(CANONICAL_DARK.surfaceSubtle);
+      expect(darkVars['--pd-surface-raised'], file).toBe(CANONICAL_DARK.surfaceRaised);
+      expect(darkVars['--pd-surface-overlay'], file).toBe(CANONICAL_DARK.surfaceOverlay);
       expect(darkVars['--pd-border'], file).toBe(CANONICAL_DARK.border);
       expect(darkVars['--pd-text'], file).toBe(CANONICAL_DARK.text);
       expect(darkVars['--pd-text-muted'], file).toBe(CANONICAL_DARK.textMuted);
@@ -189,9 +203,13 @@ describe('Workspace --pd-* design token parity (UX1.1)', () => {
       expect(contrastRatio(t.text, t.bg), `${mode} text/bg`).toBeGreaterThanOrEqual(4.5);
       expect(contrastRatio(t.text, t.surface), `${mode} text/surface`).toBeGreaterThanOrEqual(4.5);
       expect(contrastRatio(t.text, t.surfaceSubtle), `${mode} text/surfaceSubtle`).toBeGreaterThanOrEqual(4.5);
+      expect(contrastRatio(t.text, t.surfaceRaised), `${mode} text/surfaceRaised`).toBeGreaterThanOrEqual(4.5);
+      expect(contrastRatio(t.text, t.surfaceOverlay), `${mode} text/surfaceOverlay`).toBeGreaterThanOrEqual(4.5);
       expect(contrastRatio(t.textMuted, t.bg), `${mode} muted/bg`).toBeGreaterThanOrEqual(4.5);
       expect(contrastRatio(t.textMuted, t.surface), `${mode} muted/surface`).toBeGreaterThanOrEqual(4.5);
       expect(contrastRatio(t.textMuted, t.surfaceSubtle), `${mode} muted/surfaceSubtle`).toBeGreaterThanOrEqual(4.5);
+      expect(contrastRatio(t.textMuted, t.surfaceRaised), `${mode} muted/surfaceRaised`).toBeGreaterThanOrEqual(4.5);
+      expect(contrastRatio(t.textMuted, t.surfaceOverlay), `${mode} muted/surfaceOverlay`).toBeGreaterThanOrEqual(4.5);
       expect(contrastRatio('#ffffff', t.accent), `${mode} white/accent`).toBeGreaterThanOrEqual(4.5);
     }
   });
