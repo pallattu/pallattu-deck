@@ -32,7 +32,6 @@ import {
 import {
   DEFAULT_VIEWPORT,
   clampViewport,
-  isFullViewport,
   normalizeChartState,
   panViewport,
   zoomViewport,
@@ -716,9 +715,6 @@ export class ChartCore {
 
   private finalizeRenderUi(): void {
     const psCfg = resolvePointSelectionConfig(this.options.pointSelection);
-    const isZoomed =
-      (this.options.interactiveZoom || this.options.showNavigator) &&
-      !isFullViewport(this.viewport);
     if (psCfg.enabled) {
       this.selectionLiveEl.setAttribute('role', 'status');
       this.selectionLiveEl.setAttribute('aria-live', 'polite');
@@ -730,11 +726,9 @@ export class ChartCore {
     if (psCfg.enabled && this.selectedPointKeys.size > 0) {
       const baseLabel = this.options.messages?.clearSelection ?? 'Clear selection';
       this.clearSelectionBtn.textContent = `${baseLabel} (${this.selectedPointKeys.size})`;
-      this.clearSelectionBtn.style.right = isZoomed ? '96px' : '8px';
       this.clearSelectionBtn.style.display = 'inline-block';
     } else if (this.options.brushSelection && this.selectedRange !== null) {
       this.clearSelectionBtn.textContent = this.options.messages?.clearSelection ?? 'Clear selection';
-      this.clearSelectionBtn.style.right = isZoomed ? '96px' : '8px';
       this.clearSelectionBtn.style.display = 'inline-block';
     } else {
       this.clearSelectionBtn.style.display = 'none';

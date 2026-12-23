@@ -13,7 +13,9 @@ describe('Chart @layer pallattu scaffold styles (UX1.2)', () => {
     expect(scaffoldSrc).toContain('export function ensureChartBaseStyles(');
     expect(scaffoldSrc).toContain('data-pc-base-styles="true"');
     expect(scaffoldSrc).toContain('rootNode instanceof ShadowRoot ? rootNode : document.head');
+    expect(scaffoldSrc).toContain('.pc-chart-overlay-actions');
     expect(coreSrc).toContain('ensureChartBaseStyles(this.rootEl);');
+    expect(coreSrc).not.toContain("style.right = isZoomed ? '96px'");
 
     const createFn = scaffoldSrc.slice(scaffoldSrc.indexOf('export function createChartDomScaffold('));
     expect(createFn).not.toContain('rootEl.style.fontFamily');

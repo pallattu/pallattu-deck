@@ -7,6 +7,7 @@ export interface ChartDomScaffold {
   navigatorEl: HTMLElement;
   legendEl: HTMLElement;
   tooltipEl: HTMLElement;
+  overlayActionsEl: HTMLElement;
   resetZoomBtn: HTMLButtonElement;
   clearSelectionBtn: HTMLButtonElement;
   selectionLiveEl: HTMLElement;
@@ -74,11 +75,21 @@ const CHART_BASE_STYLE_CSS = `
     overflow-wrap: anywhere;
     box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
   }
-  .pc-chart-overlay-btn {
+  .pc-chart-overlay-actions {
     position: absolute;
     top: 6px;
-    right: 8px;
+    inset-inline-end: 8px;
     z-index: 25;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 6px;
+    max-width: calc(100% - 16px);
+    pointer-events: none;
+  }
+  .pc-chart-overlay-btn {
+    pointer-events: auto;
     padding: 2px 8px;
     font-size: 11px;
     font-weight: 600;
@@ -87,6 +98,10 @@ const CHART_BASE_STYLE_CSS = `
     background: var(--pd-surface, #ffffff);
     color: var(--pd-text, #0f172a);
     cursor: pointer;
+  }
+  .pc-chart-overlay-btn:focus-visible {
+    outline: 2px solid var(--pd-accent, #1d4ed8);
+    outline-offset: 2px;
   }
   .pc-chart-selection-live {
     position: absolute;
@@ -253,13 +268,17 @@ export function createChartDomScaffold(callbacks: ChartDomCallbacks): ChartDomSc
   downsampleBadgeEl.setAttribute('data-pc-downsample-badge', 'true');
   downsampleBadgeEl.style.display = 'none';
 
+  const overlayActionsEl = document.createElement('div');
+  overlayActionsEl.className = 'pc-chart-overlay-actions';
+  overlayActionsEl.setAttribute('data-pc-overlay-actions', 'true');
+  overlayActionsEl.append(clearSelectionBtn, resetZoomBtn);
+
   rootEl.append(
     canvasEl,
     navigatorEl,
     legendEl,
     downsampleBadgeEl,
-    clearSelectionBtn,
-    resetZoomBtn,
+    overlayActionsEl,
     selectionLiveEl,
     tooltipEl
   );
@@ -270,6 +289,7 @@ export function createChartDomScaffold(callbacks: ChartDomCallbacks): ChartDomSc
     navigatorEl,
     legendEl,
     tooltipEl,
+    overlayActionsEl,
     resetZoomBtn,
     clearSelectionBtn,
     selectionLiveEl,

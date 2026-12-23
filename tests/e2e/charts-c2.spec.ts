@@ -155,3 +155,79 @@ test('C2: zoom/pan, reset, navigator, crosshair, shared tooltip, annotations, dr
   expect(result.stateChangeCount).toBeGreaterThanOrEqual(3);
   expect(errors).toEqual([]);
 });
+
+test('UX3.1: zoomed + selected overlay buttons sit in a non-overlapping flex cluster and stay keyboard focusable', async ({
+  page,
+}) => {
+  await page.goto('http://127.0.0.1:4173');
+  await page.waitForSelector('.pd-root');
+
+  const result = await page.evaluate(async () => {
+    const { Chart } = await import('/packages/charts/src/index.ts');
+    const host = document.createElement('div');
+    host.style.cssText = 'position:fixed;left:0;top:0;width:480px;height:280px;background:#fff;z-index:9999;';
+    document.body.appendChild(host);
+
+    const chart = new Chart(host, {
+      type: 'bar',
+      xField: 'm',
+      yField: 'v',
+      data: [
+        { m: 'Jan', v: 10 },
+        { m: 'Feb', v: 20 },
+        { m: 'Mar', v: 15 },
+        { m: 'Apr', v: 25 },
+      ],
+      interactiveZoom: true,
+      pointSelection: { enabled: true },
+      messages: {
+        clearSelection: 'Clear all selected data points',
+        resetZoom: 'Reset chart zoom',
+      },
+      initialState: {
+        viewport: { start: 0.1, end: 0.7 },
+        selectedPointKeys: ['0', '1'],
+      },
+    });
+
+    const clearBtn = host.querySelector('[data-pc-clear-selection="true"]') as HTMLButtonElement;
+    const resetBtn = host.querySelector('[data-pc-reset-zoom="true"]') as HTMLButtonElement;
+    const r1 = clearBtn.getBoundingClientRect();
+    const r2 = resetBtn.getBoundingClientRect();
+    const overlaps = !(
+      r1.right <= r2.left ||
+      r1.left >= r2.right ||
+      r1.bottom <= r2.top ||
+      r1.top >= r2.bottom
+    );
+
+    clearBtn.focus();
+    const clearFocused = document.activeElement === clearBtn;
+    const clearOutline = getComputedStyle(clearBtn).outlineStyle;
+    resetBtn.focus();
+    const resetFocused = document.activeElement === resetBtn;
+
+    const out = {
+      clearVisible: r1.width > 0 && r1.height > 0,
+      resetVisible: r2.width > 0 && r2.height > 0,
+      overlaps,
+      clearFocused,
+      clearOutline,
+      resetFocused,
+      inCluster: Boolean(
+        clearBtn.closest('[data-pc-overlay-actions="true"]') &&
+          resetBtn.closest('[data-pc-overlay-actions="true"]')
+      ),
+    };
+    chart.destroy();
+    host.remove();
+    return out;
+  });
+
+  expect(result.inCluster).toBe(true);
+  expect(result.clearVisible).toBe(true);
+  expect(result.resetVisible).toBe(true);
+  expect(result.overlaps).toBe(false);
+  expect(result.clearFocused).toBe(true);
+  expect(result.resetFocused).toBe(true);
+});
