@@ -17,6 +17,13 @@ export interface ModularChartsVerificationResult {
   domCleanedOnUnmount: boolean;
 }
 
+async function waitForCondition(predicate: () => boolean, timeoutMs = 2000): Promise<void> {
+  const deadline = Date.now() + timeoutMs;
+  while (!predicate() && Date.now() < deadline) {
+    await new Promise((r) => setTimeout(r, 20));
+  }
+}
+
 export async function runModularChartsVerification(): Promise<ModularChartsVerificationResult> {
   const host = document.createElement('div');
   host.id = 'modular-react-charts-host';
@@ -96,7 +103,15 @@ export async function runModularChartsVerification(): Promise<ModularChartsVerif
 
   const root = createRoot(host);
   root.render(createElement(StrictMode, null, createElement(ModularApp)));
-  await new Promise((r) => setTimeout(r, 80));
+  await waitForCondition(
+    () =>
+      latestDonut !== null &&
+      latestBar !== null &&
+      latestGauge !== null &&
+      host.querySelectorAll('#modular-donut-wrap svg[role="img"] path').length >= 3 &&
+      host.querySelectorAll('#modular-bar-wrap svg[role="img"] rect[rx="3"]').length >= 2 &&
+      Boolean(host.querySelector('#modular-gauge-wrap [data-pc-gauge-value="true"]')?.textContent?.trim())
+  );
 
   const donutSliceCount = host.querySelectorAll('#modular-donut-wrap svg[role="img"] path').length;
   const barRectCountBeforeUpdate = host.querySelectorAll('#modular-bar-wrap svg[role="img"] rect[rx="3"]').length;
@@ -106,11 +121,19 @@ export async function runModularChartsVerification(): Promise<ModularChartsVerif
   const hasBarState = Boolean(latestBar?.getState().viewport);
 
   updateBarsFn();
-  await new Promise((r) => setTimeout(r, 60));
+  await waitForCondition(
+    () => host.querySelectorAll('#modular-bar-wrap svg[role="img"] rect[rx="3"]').length === 3
+  );
   const barRectCountAfterUpdate = host.querySelectorAll('#modular-bar-wrap svg[role="img"] rect[rx="3"]').length;
 
   root.unmount();
-  await new Promise((r) => setTimeout(r, 40));
+  await waitForCondition(
+    () =>
+      latestDonut === null &&
+      latestBar === null &&
+      latestGauge === null &&
+      host.querySelectorAll('.pc-chart-root').length === 0
+  );
   const refsNullAfterUnmount = latestDonut === null && latestBar === null && latestGauge === null;
   const domCleanedOnUnmount = host.querySelectorAll('.pc-chart-root').length === 0;
   host.remove();
