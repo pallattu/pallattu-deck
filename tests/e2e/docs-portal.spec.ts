@@ -29,7 +29,7 @@ test.describe('Docs Portal, Interactive Theme Builder, and Quick Search', () => 
 
     // Navigate to Theming & Builder
     await page.locator('[data-doc="theming-api"]').click();
-    await expect(page.locator('#docs-content-root h2')).toHaveText('Theming & Brand Builder');
+    await expect(page.locator('#docs-content-root h2').first()).toHaveText('Theming & Brand Builder');
     await expect(page.locator('#docs-theme-builder-host .tb-preview-chart svg')).toBeVisible();
     await expect(page.locator('#docs-theme-builder-host .pt-table-root')).toBeVisible();
     await expect(page.locator('#docs-theme-builder-host .tb-preview-ui .pui-callout')).toBeVisible();
@@ -1085,6 +1085,50 @@ test('UX5.2: Reference Operations App demo mounts all 7 packages via Quick Searc
   await app.locator('.pui-shell-nav-link', { hasText: 'Overview' }).click();
   await expect(app.locator('.pt-table-root')).toBeVisible();
   await expect(app.locator('.pc-chart-root')).toBeVisible();
+
+  expect(errors).toEqual([]);
+});
+
+test('UX5.3: upgraded Theme Builder renders WCAG contrast gauges, OKLCH pairs, presets, and 5-package preview', async ({
+  page,
+}) => {
+  const errors: string[] = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  page.on('console', (entry) => {
+    if (entry.type() === 'error') errors.push(entry.text());
+  });
+
+  await page.goto(`${DEV_BASE}#docs/theming-api`);
+  const builder = page.locator('.tb-shell');
+  await expect(builder).toBeVisible();
+
+  // Live WCAG contrast gauges render with numeric ratios
+  const contrastPanel = builder.locator('[data-tb-contrast="true"]');
+  await expect(contrastPanel.locator('.tb-contrast-chip')).toHaveCount(3);
+  await expect(contrastPanel).toContainText(':1');
+
+  // Curated presets update controls
+  await builder.locator('[data-tb-preset="editorial-warm"]').click();
+  await expect(builder.locator('[data-tb="name"]')).toHaveValue('editorial-warm');
+  await builder.locator('[data-tb-preset="high-contrast"]').click();
+  await expect(builder.locator('[data-tb="name"]')).toHaveValue('high-contrast');
+  await builder.locator('[data-tb-preset="compact-fintech"]').click();
+  await expect(builder.locator('[data-tb="density"]')).toHaveValue('compact');
+
+  // One-click OKLCH Light + Dark pair generation & Dark preview mode
+  await builder.locator('[data-tb-action="generate-pair"]').click();
+  await expect(builder.locator('[data-tb-code]')).toContainText('[data-theme="dark"]');
+  await builder.locator('[data-tb-mode="dark"]').click();
+  await expect(builder.locator('.tb-preview')).toHaveAttribute('data-theme', 'dark');
+  await expect(contrastPanel).toContainText('AA');
+
+  // All 5 packages mount inside the live preview
+  const preview = builder.locator('.tb-preview');
+  await expect(preview.locator('.pc-chart-root')).toBeVisible();
+  await expect(preview.locator('.pt-table-root')).toBeVisible();
+  await expect(preview.locator('.pui-surface').first()).toBeVisible();
+  await expect(preview.locator('.pf-root')).toBeVisible();
+  await expect(preview.locator('.pfm-root')).toBeVisible();
 
   expect(errors).toEqual([]);
 });
