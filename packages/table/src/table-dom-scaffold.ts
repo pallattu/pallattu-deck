@@ -10,6 +10,7 @@ export interface TableDomScaffold {
   filterChipsEl: HTMLElement;
   pivotPanelEl: HTMLElement;
   rowEditBarEl: HTMLElement;
+  bulkActionBarEl: HTMLElement;
   countEl: HTMLElement;
   summaryEl: HTMLElement;
   editBannerEl: HTMLElement;
@@ -106,6 +107,67 @@ const BASE_STYLE_CSS = `
     border-radius: 6px;
     font-size: 12px;
     color: var(--pd-text, #0f172a);
+  }
+  .pt-table-bulk-bar {
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 6px 10px;
+    margin-bottom: 6px;
+    border-radius: 6px;
+    border: 1px solid var(--pd-accent, #1d4ed8);
+    background: var(--pd-surface-raised, var(--pd-surface-subtle, #f1f5f9));
+    font-size: 12px;
+    color: var(--pd-text, #0f172a);
+    box-shadow: var(--pd-shadow-sm, 0 1px 2px rgba(15, 23, 42, 0.06));
+  }
+  .pt-table-bulk-count {
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    color: var(--pd-accent, #1d4ed8);
+  }
+  .pt-table-bulk-actions {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+  }
+  .pt-table-bulk-btn {
+    appearance: none;
+    padding: 3px 10px;
+    border-radius: 5px;
+    border: 1px solid var(--pd-border, #cbd5e1);
+    background: var(--pd-surface, #ffffff);
+    color: var(--pd-text, #0f172a);
+    font: inherit;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .pt-table-bulk-btn--primary {
+    background: var(--pd-accent, #1d4ed8);
+    border-color: var(--pd-accent, #1d4ed8);
+    color: var(--pd-accent-contrast, #ffffff);
+  }
+  .pt-table-bulk-btn--danger {
+    color: #b91c1c;
+    border-color: rgba(220, 38, 38, 0.4);
+  }
+  .pt-table-scroller[data-pt-scroll-top="true"] .pt-table-header-wrap {
+    box-shadow: 0 2px 6px rgba(15, 23, 42, 0.1);
+  }
+  .pt-table-scroller[data-pt-scroll-start="true"] [data-pt-pin-edge="start"] {
+    box-shadow: 4px 0 8px -2px rgba(15, 23, 42, 0.14);
+  }
+  .pt-table-scroller[data-pt-scroll-end="true"] [data-pt-pin-edge="end"] {
+    box-shadow: -4px 0 8px -2px rgba(15, 23, 42, 0.14);
+  }
+  .pt-table-root[dir="rtl"] .pt-table-scroller[data-pt-scroll-start="true"] [data-pt-pin-edge="start"] {
+    box-shadow: -4px 0 8px -2px rgba(15, 23, 42, 0.14);
+  }
+  .pt-table-root[dir="rtl"] .pt-table-scroller[data-pt-scroll-end="true"] [data-pt-pin-edge="end"] {
+    box-shadow: 4px 0 8px -2px rgba(15, 23, 42, 0.14);
   }
   .pt-table-count {
     font-size: 12px;
@@ -287,6 +349,7 @@ const BASE_STYLE_CSS = `
   [data-pt-pagination] select,
   [data-pt-draft-bar] button,
   [data-pt-row-edit-bar] button,
+  [data-pt-bulk-bar] button,
   [data-pt-edit-banner] button,
   [data-pt-remote-banner] button,
   [data-pt-remote-export-banner] button,
@@ -353,6 +416,7 @@ const BASE_STYLE_CSS = `
     [data-pt-pagination] select,
     [data-pt-draft-bar] button,
     [data-pt-row-edit-bar] button,
+    [data-pt-bulk-bar] button,
     [data-pt-edit-banner] button,
     [data-pt-remote-banner] button,
     [data-pt-remote-export-banner] button,
@@ -439,6 +503,13 @@ export function createTableDomScaffold(messages: ResolvedTableMessages): TableDo
   rowEditBarEl.setAttribute('data-pt-row-edit-bar', 'true');
   rowEditBarEl.setAttribute('role', 'status');
   rowEditBarEl.style.display = 'none';
+
+  const bulkActionBarEl = document.createElement('div');
+  bulkActionBarEl.className = 'pt-table-bulk-bar';
+  bulkActionBarEl.setAttribute('data-pt-bulk-bar', 'true');
+  bulkActionBarEl.setAttribute('role', 'region');
+  bulkActionBarEl.setAttribute('aria-label', 'Bulk actions');
+  bulkActionBarEl.style.display = 'none';
 
   const countEl = document.createElement('span');
   countEl.className = 'pt-table-count';
@@ -559,6 +630,7 @@ export function createTableDomScaffold(messages: ResolvedTableMessages): TableDo
     filterChipsEl,
     pivotPanelEl,
     rowEditBarEl,
+    bulkActionBarEl,
     draftBarEl,
     editBannerEl,
     remoteBannerEl,
@@ -578,6 +650,7 @@ export function createTableDomScaffold(messages: ResolvedTableMessages): TableDo
     filterChipsEl,
     pivotPanelEl,
     rowEditBarEl,
+    bulkActionBarEl,
     countEl,
     summaryEl,
     editBannerEl,

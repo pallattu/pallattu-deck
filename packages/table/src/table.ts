@@ -8,6 +8,7 @@ import { RemoteRowModel } from './remote-row-model.js';
 import { serializeRemoteQueryParams } from './remote-view.js';
 import { getTableRowKey } from './row-model.js';
 import { createTableDomScaffold, ensureTableBaseStyles } from './table-dom-scaffold.js';
+import { syncTableScrollShadows } from './table-scroll-shadows.js';
 import {
   addTableRow,
   announceTableStatus,
@@ -340,6 +341,7 @@ export class Table {
           this.hooks.renderHeader();
           this.hooks.renderTotalsRow();
         }
+        syncTableScrollShadows(this.rt.dom.scrollerEl);
         this.hooks.renderVisibleRows();
       });
       this.resizeObserver.observe(this.rt.dom.scrollerEl);

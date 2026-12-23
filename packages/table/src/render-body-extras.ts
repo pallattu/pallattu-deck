@@ -2,6 +2,7 @@ import { trailingColumnFlex } from './column-sizing.js';
 import { formatTableCellValue } from './format.js';
 import type { ResolvedTableMessages } from './messages.js';
 import { getTableRowKey, type DisplayRow } from './row-model.js';
+import { resolvePinEdge } from './table-scroll-shadows.js';
 import type { TableColumn, TableOptions, TableRow, TableRowSelectionMode } from './types.js';
 
 export function applyPinnedBodyCellStyle(
@@ -14,6 +15,8 @@ export function applyPinnedBodyCellStyle(
 ): void {
   const pinnedLeft = leftOffsets.get(colKey);
   const pinnedRight = rightOffsets.get(colKey);
+  const edge = resolvePinEdge(colKey, leftOffsets, rightOffsets);
+  if (edge) cell.setAttribute('data-pt-pin-edge', edge);
   if (pinnedLeft !== undefined) {
     cell.style.position = 'sticky';
     cell.style.insetInlineStart = `${pinnedLeft}px`;

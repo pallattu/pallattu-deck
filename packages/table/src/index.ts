@@ -144,6 +144,8 @@ export type {
   TableAggFunc,
   TableAsyncTransactionResult,
   TableBatchSaveResult,
+  TableBulkAction,
+  TableBulkActionContext,
   TableBatchValidationContext,
   TableBatchValidationResult,
   TableBatchValidator,

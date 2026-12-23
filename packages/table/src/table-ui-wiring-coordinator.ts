@@ -45,8 +45,10 @@ import {
   enforceTableSelectionRules,
   isTableRowSelected,
   openTableFindReplace,
+  syncTableBulkActionBar,
   syncTableFindReplacePanelUi,
 } from './table-selection-find-coordinator.js';
+import { syncTableScrollShadows } from './table-scroll-shadows.js';
 import {
   findAdjacentEditableTableCell,
   renderTableBodySection,
@@ -194,6 +196,8 @@ export function syncTablePanelsUi(rt: TableRuntime, hooks: TableCoordinatorHooks
     },
   });
   syncTableFindReplacePanelUi(rt, hooks);
+  syncTableBulkActionBar(rt, hooks);
+  syncTableScrollShadows(rt.dom.scrollerEl);
 }
 
 export function closeTablePopups(rt: TableRuntime): void {

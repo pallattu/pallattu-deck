@@ -17,6 +17,7 @@ import {
   formatRemoteExportScopeSummary,
 } from './remote-export.js';
 import { renderRemoteExportBanner } from './remote-export-banner.js';
+import { syncTableScrollShadows } from './table-scroll-shadows.js';
 import { computeColumnWindow, type ColumnWindow, type RemoteQueryParams } from './remote-row-model.js';
 import {
   buildRemoteDisplayRows,
@@ -687,6 +688,7 @@ export function handleTableScrollEvent(rt: TableRuntime, hooks: TableCoordinator
       hooks.renderHeader();
     }
   }
+  syncTableScrollShadows(rt.dom.scrollerEl);
   ensureVisibleTableRemoteBlocks(rt);
   hooks.renderVisibleRows(false);
 }

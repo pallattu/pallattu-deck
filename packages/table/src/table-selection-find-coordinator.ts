@@ -52,12 +52,70 @@ import type {
   TableSelectionSummary,
 } from './types.js';
 
+export function syncTableBulkActionBar(
+  rt: TableRuntime,
+  hooks: TableCoordinatorHooks
+): void {
+  const barEl = rt.dom.bulkActionBarEl;
+  const actions = rt.options.bulkActions;
+  if (!actions || actions.length === 0 || !rt.options.selectable) {
+    barEl.style.display = 'none';
+    barEl.replaceChildren();
+    return;
+  }
+  const selectedCount = getTableSelectedCount(rt, false);
+  const minCount = rt.options.bulkActionMinSelection ?? 2;
+  if (selectedCount < minCount) {
+    barEl.style.display = 'none';
+    barEl.replaceChildren();
+    return;
+  }
+  const countEl = document.createElement('span');
+  countEl.className = 'pt-table-bulk-count';
+  countEl.textContent = `${selectedCount} selected`;
+
+  const btnsWrap = document.createElement('div');
+  btnsWrap.className = 'pt-table-bulk-actions';
+
+  for (const action of actions) {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'pt-table-bulk-btn';
+    if (action.tone === 'primary') btn.classList.add('pt-table-bulk-btn--primary');
+    if (action.tone === 'danger') btn.classList.add('pt-table-bulk-btn--danger');
+    btn.setAttribute('data-pt-bulk-action', action.id);
+    btn.textContent = action.label;
+    btn.addEventListener('click', () => {
+      void action.onAction({
+        selectedRowKeys: getTableEffectiveSelectedRowKeys(rt),
+        selectedCount: getTableSelectedCount(rt, false),
+        descriptor: getTableSelectionDescriptor(rt, hooks, false),
+      });
+    });
+    btnsWrap.appendChild(btn);
+  }
+
+  const clearBtn = document.createElement('button');
+  clearBtn.type = 'button';
+  clearBtn.className = 'pt-table-bulk-btn';
+  clearBtn.setAttribute('data-pt-bulk-clear', 'true');
+  clearBtn.textContent = 'Clear selection';
+  clearBtn.addEventListener('click', () => {
+    clearTableSelection(rt, hooks);
+  });
+  btnsWrap.appendChild(clearBtn);
+
+  barEl.replaceChildren(countEl, btnsWrap);
+  barEl.style.display = 'flex';
+}
+
 export function emitTableSelectionChange(
   rt: TableRuntime,
   hooks: TableCoordinatorHooks,
   enforce = true
 ): void {
   if (enforce) enforceTableSelectionRules(rt);
+  syncTableBulkActionBar(rt, hooks);
   if (rt.options.onSelectionChange) {
     rt.options.onSelectionChange(getTableSelectedRows(rt, false));
   }

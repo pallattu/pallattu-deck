@@ -879,6 +879,19 @@ export interface TableThemeTokens {
   shadow?: string;
 }
 
+export interface TableBulkActionContext {
+  selectedRowKeys: string[];
+  selectedCount: number;
+  descriptor: TableSelectionDescriptor;
+}
+
+export interface TableBulkAction {
+  id: string;
+  label: string;
+  tone?: 'default' | 'primary' | 'danger';
+  onAction: (ctx: TableBulkActionContext) => void | Promise<void>;
+}
+
 export interface TableOptions {
   rows: TableRow[];
   columns?: TableColumn[];
@@ -982,6 +995,10 @@ export interface TableOptions {
   allowRowAdd?: boolean;
   /** Show a Delete Selected toolbar button and enable table.deleteRows(). */
   allowRowDelete?: boolean;
+  /** Optional contextual bulk actions shown in a floating bar when multiple rows are selected. */
+  bulkActions?: TableBulkAction[];
+  /** Minimum selected row count before showing the contextual bulk-action bar (default 2). */
+  bulkActionMinSelection?: number;
   /** Factory for new rows created via the Add Row control. */
   createEmptyRow?: () => TableRow;
   onRowAdd?: (row: TableRow) => boolean | void | Promise<boolean | void>;

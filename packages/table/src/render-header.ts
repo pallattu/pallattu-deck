@@ -1,5 +1,6 @@
 import { buildHeaderGroupTiers } from './column-groups.js';
 import { trailingColumnFlex } from './column-sizing.js';
+import { resolvePinEdge } from './table-scroll-shadows.js';
 import { attachHeaderDragReorder } from './header-interactions.js';
 import type { ResolvedTableMessages } from './messages.js';
 import type { ColumnWindow } from './remote-row-model.js';
@@ -72,6 +73,8 @@ function applyPinnedStyle(
 ): void {
   const pinnedLeft = leftOffsets.get(colKey);
   const pinnedRight = rightOffsets.get(colKey);
+  const edge = resolvePinEdge(colKey, leftOffsets, rightOffsets);
+  if (edge) cell.setAttribute('data-pt-pin-edge', edge);
   if (pinnedLeft !== undefined) {
     cell.style.position = 'sticky';
     cell.style.insetInlineStart = `${pinnedLeft}px`;
