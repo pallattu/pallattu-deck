@@ -29,4 +29,12 @@ describe('Table @layer pallattu scaffold styles (UX1.2)', () => {
     expect(src).toContain('container-name: pt-table;');
     expect(src).toContain('@container pt-table (max-width: 520px)');
   });
+
+  it('expands interactive touch targets under @media (pointer: coarse) (UX4.2)', () => {
+    const src = readFileSync(resolve(REPO_ROOT, 'packages/table/src/table-dom-scaffold.ts'), 'utf8');
+    expect(src).toContain('@media (pointer: coarse)');
+    expect(src).toContain('.pt-col-resize-handle');
+    expect(src).toContain('[data-pt-row-drag-handle]');
+    expect(src).toContain('min-height: 40px;');
+  });
 });

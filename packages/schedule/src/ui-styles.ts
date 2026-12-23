@@ -351,6 +351,15 @@ const SCHEDULE_CSS = `
   background: var(--ps-bar-locked);
   cursor: default;
 }
+@media (pointer: coarse) {
+  .ps-btn {
+    min-height: 40px;
+    min-width: 40px;
+  }
+  .ps-bar-handle {
+    width: 18px;
+  }
+}
 `;
 
 export function ensureScheduleStyles(target?: Document | ShadowRoot): void {

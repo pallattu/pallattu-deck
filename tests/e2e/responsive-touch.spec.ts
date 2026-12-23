@@ -208,3 +208,154 @@ test.describe('Embedded container queries (UX4.1)', () => {
     expect(errors).toEqual([]);
   });
 });
+
+test.describe('Coarse-pointer touch target expansion (UX4.2)', () => {
+  test('expands interactive controls and resize handles under pointer: coarse while keeping desktop compact', async ({
+    browser,
+  }) => {
+    const measure = async (ctxOptions: {
+      viewport: { width: number; height: number };
+      hasTouch: boolean;
+      isMobile: boolean;
+    }) => {
+      const context = await browser.newContext(ctxOptions);
+      const page = await context.newPage();
+      const errors: string[] = [];
+      page.on('console', (msg) => {
+        if (msg.type() === 'error') errors.push(msg.text());
+      });
+      page.on('pageerror', (err) => errors.push(err.message));
+
+      await page.goto(DEV_BASE);
+      await page.waitForSelector('.pd-root');
+
+      const data = await page.evaluate(async () => {
+        const [{ Deck, createDefaultConfig }, { PallattuTable }, { PallattuChart }, { injectUiStyles }] =
+          await Promise.all([
+            import('/packages/deck/src/index.ts'),
+            import('/packages/table/src/index.ts'),
+            import('/packages/charts/src/index.ts'),
+            import('/packages/ui/src/index.ts'),
+          ]);
+
+        injectUiStyles();
+        const host = document.createElement('div');
+        host.style.cssText =
+          'position:fixed;inset:0;z-index:9999;background:var(--bg,#f8fafc);overflow:auto;padding:12px;';
+        document.body.appendChild(host);
+
+        const deckHost = document.createElement('div');
+        host.appendChild(deckHost);
+        const deck = new Deck({
+          mode: 'edit',
+          config: createDefaultConfig({
+            title: 'Touch Check',
+            widgets: [
+              {
+                id: 'w1',
+                type: 'kpi',
+                title: 'Revenue',
+                position: { x: 0, y: 0, w: 6, h: 2 },
+                datasetId: 'sales',
+                options: { valueField: 'revenue', aggregation: 'sum' },
+              },
+            ],
+          }),
+          datasets: [{ id: 'sales', name: 'Sales', rows: [{ revenue: 100 }] }],
+        });
+        deck.mount(deckHost);
+
+        const tableHost = document.createElement('div');
+        tableHost.style.cssText = 'height:240px;margin-top:12px;';
+        host.appendChild(tableHost);
+        const table = new PallattuTable(tableHost, {
+          rows: [{ id: '1', name: 'Alpha', amount: 100 }],
+          columns: [
+            { key: 'name', label: 'Name' },
+            { key: 'amount', label: 'Amount' },
+          ],
+          searchable: true,
+          pagination: { pageSize: 10 },
+        });
+
+        const chartHost = document.createElement('div');
+        chartHost.style.cssText = 'height:220px;margin-top:12px;';
+        host.appendChild(chartHost);
+        const chart = new PallattuChart(chartHost, {
+          type: 'bar',
+          data: [
+            { label: 'Q1', values: { rev: 120 } },
+            { label: 'Q2', values: { rev: 180 } },
+          ],
+          series: [{ key: 'rev', label: 'Revenue' }],
+          interactiveZoom: true,
+          initialState: { viewport: { start: 0, end: 0.5 } },
+        });
+
+        const uiBtn = document.createElement('button');
+        uiBtn.type = 'button';
+        uiBtn.className = 'pui-btn';
+        uiBtn.textContent = 'UI Action';
+        const uiWrap = document.createElement('div');
+        uiWrap.className = 'pui-surface';
+        uiWrap.appendChild(uiBtn);
+        host.appendChild(uiWrap);
+
+        await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+
+        const deckBtn = deckHost.querySelector<HTMLElement>('.pd-btn')!;
+        const deckResize = deckHost.querySelector<HTMLElement>('.pd-widget-resize')!;
+        const tableColResize = tableHost.querySelector<HTMLElement>('.pt-col-resize-handle')!;
+        const tablePageBtn = tableHost.querySelector<HTMLElement>('[data-pt-pagination] button')!;
+        const chartOverlayBtn = chartHost.querySelector<HTMLElement>('[data-pc-reset-zoom]')!;
+
+        const res = {
+          coarse: window.matchMedia('(pointer: coarse)').matches,
+          deckBtnHeight: deckBtn.getBoundingClientRect().height,
+          deckResizeWidth: deckResize.getBoundingClientRect().width,
+          deckResizeHeight: deckResize.getBoundingClientRect().height,
+          tableColResizeWidth: tableColResize.getBoundingClientRect().width,
+          tablePageBtnHeight: tablePageBtn.getBoundingClientRect().height,
+          chartOverlayBtnHeight: chartOverlayBtn.getBoundingClientRect().height,
+          uiBtnHeight: uiBtn.getBoundingClientRect().height,
+        };
+
+        deck.destroy();
+        table.destroy();
+        chart.destroy();
+        host.remove();
+        return res;
+      });
+
+      await context.close();
+      expect(errors).toEqual([]);
+      return data;
+    };
+
+    const mobile = await measure({
+      viewport: { width: 390, height: 844 },
+      hasTouch: true,
+      isMobile: true,
+    });
+    const desktop = await measure({
+      viewport: { width: 1280, height: 800 },
+      hasTouch: false,
+      isMobile: false,
+    });
+
+    expect(mobile.coarse).toBe(true);
+    expect(mobile.deckBtnHeight).toBeGreaterThanOrEqual(40);
+    expect(mobile.deckResizeWidth).toBeGreaterThanOrEqual(40);
+    expect(mobile.deckResizeHeight).toBeGreaterThanOrEqual(40);
+    expect(mobile.tableColResizeWidth).toBeGreaterThanOrEqual(20);
+    expect(mobile.tablePageBtnHeight).toBeGreaterThanOrEqual(40);
+    expect(mobile.chartOverlayBtnHeight).toBeGreaterThanOrEqual(40);
+    expect(mobile.uiBtnHeight).toBeGreaterThanOrEqual(40);
+
+    expect(desktop.coarse).toBe(false);
+    expect(desktop.deckResizeWidth).toBeLessThan(24);
+    expect(desktop.tableColResizeWidth).toBeLessThan(12);
+    expect(desktop.tablePageBtnHeight).toBeLessThan(40);
+    expect(desktop.uiBtnHeight).toBeLessThan(40);
+  });
+});

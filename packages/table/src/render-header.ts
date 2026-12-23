@@ -496,11 +496,11 @@ export function renderTableHeader(ctx: TableHeaderContext): void {
     }
 
     const resizer = document.createElement('div');
+    resizer.className = 'pt-col-resize-handle';
     resizer.dataset.ptColResize = 'true';
     resizer.style.position = 'absolute';
     resizer.style.top = '0';
     resizer.style.insetInlineEnd = '0';
-    resizer.style.width = '6px';
     resizer.style.height = '100%';
     resizer.style.cursor = 'col-resize';
     resizer.addEventListener('dblclick', (ev) => {

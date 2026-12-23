@@ -1920,6 +1920,27 @@
     width: min(300px, calc(100cqi - 16px));
   }
 }
+
+@media (pointer: coarse) {
+  .pd-btn,
+  .pd-btn-mini,
+  .pd-widget-action,
+  .pd-widget-remove,
+  .pd-page-tab,
+  .pd-inspector-tab,
+  .pd-filter-pill-remove {
+    min-height: 40px;
+    min-width: 40px;
+  }
+  .pd-select,
+  .pd-input {
+    min-height: 40px;
+  }
+  .pd-widget-resize {
+    width: 40px;
+    height: 40px;
+  }
+}
 }
 
 

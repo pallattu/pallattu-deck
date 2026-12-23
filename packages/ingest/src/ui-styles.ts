@@ -281,6 +281,16 @@ const INGEST_CSS = `
   gap: 8px;
   align-items: center;
 }
+@media (pointer: coarse) {
+  .pi-btn,
+  .pi-step-pill {
+    min-height: 40px;
+    min-width: 40px;
+  }
+  .pi-cell-input {
+    min-height: 40px;
+  }
+}
 `;
 
 export function ensureIngestStyles(doc: Document | null | undefined): void {

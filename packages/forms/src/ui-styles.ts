@@ -254,6 +254,17 @@ const FORMS_CSS = `
     text-align: center;
   }
 }
+@media (pointer: coarse) {
+  .pfm-btn,
+  .pfm-step-pill {
+    min-height: 40px;
+    min-width: 40px;
+  }
+  .pfm-input,
+  .pfm-select {
+    min-height: 40px;
+  }
+}
 `;
 
 export function ensureFormStyles(target?: Document | ShadowRoot): void {

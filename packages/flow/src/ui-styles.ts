@@ -1521,6 +1521,19 @@ const FLOW_CSS = `
   stroke: var(--pf-accent);
   stroke-width: 1.5px;
 }
+@media (pointer: coarse) {
+  .pf-btn,
+  .pf-btn-icon,
+  .pf-group-collapse-btn {
+    min-height: 40px;
+    min-width: 40px;
+  }
+  .pf-resize-handle,
+  .pf-edge-handle {
+    width: 28px;
+    height: 28px;
+  }
+}
 `;
 
 export function ensureFlowStyles(target?: Document | ShadowRoot): void {

@@ -194,6 +194,19 @@ const CHART_BASE_STYLE_CSS = `
       font-size: 10px;
     }
   }
+  @media (pointer: coarse) {
+    .pc-chart-overlay-btn {
+      min-height: 40px;
+      min-width: 40px;
+      padding: 6px 12px;
+      font-size: 12px;
+    }
+    .pc-chart-legend button,
+    .pc-chart-legend [role="button"] {
+      min-height: 40px;
+      padding: 6px 10px;
+    }
+  }
 }
 `.trim();
 

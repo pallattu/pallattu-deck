@@ -201,6 +201,12 @@ const DIFF_CSS = `
   padding: 12px;
   text-align: center;
 }
+@media (pointer: coarse) {
+  .pdiff-btn {
+    min-height: 40px;
+    min-width: 40px;
+  }
+}
 `;
 
 export function ensureDiffStyles(target?: Document | ShadowRoot): void {

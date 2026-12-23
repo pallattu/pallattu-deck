@@ -133,4 +133,13 @@ describe('@pallattu/ui design tokens and theme CSS', () => {
     expect(css).toContain('container-name: pui-cal;');
     expect(css).toContain('@container pui-cal (max-width: 640px)');
   });
+
+  it('expands interactive touch targets under @media (pointer: coarse) (UX4.2)', () => {
+    const css = getUiBaseCss();
+    expect(css).toContain('@media (pointer: coarse)');
+    expect(css).toContain('.pui-btn');
+    expect(css).toContain('.pui-page-btn');
+    expect(css).toContain('.pui-dp-day');
+    expect(css).toContain('min-block-size: 40px;');
+  });
 });

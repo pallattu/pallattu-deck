@@ -3463,6 +3463,32 @@ dialog.pui-dialog--drawer-start {
 }
 @media (pointer: coarse) {
   .pui-toolbar-btn { min-inline-size: 40px; min-block-size: 40px; }
+  .pui-btn,
+  .pui-tab,
+  .pui-accordion-summary,
+  .pui-step-trigger,
+  .pui-page-btn,
+  .pui-cal-view-btn,
+  .pui-cal-day-btn,
+  .pui-dp-day,
+  .pui-shell-nav-link,
+  .pui-shell-group-btn,
+  .pui-transfer-item {
+    min-inline-size: 40px;
+    min-block-size: 40px;
+  }
+  .pui-split-handle {
+    min-inline-size: 24px;
+    min-block-size: 24px;
+  }
+  .pui-slider-input::-webkit-slider-thumb {
+    width: 28px;
+    height: 28px;
+  }
+  .pui-slider-input::-moz-range-thumb {
+    width: 28px;
+    height: 28px;
+  }
 }
 @media (hover: hover) {
   .pui-toolbar-btn:hover:not([aria-disabled="true"]) { background: var(--pui-surface-subtle); }

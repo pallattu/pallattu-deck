@@ -33,4 +33,11 @@ describe('Chart @layer pallattu scaffold styles (UX1.2)', () => {
     expect(scaffoldSrc).toContain('container-name: pc-chart;');
     expect(scaffoldSrc).toContain('@container pc-chart (max-width: 420px)');
   });
+
+  it('expands overlay and legend touch targets under @media (pointer: coarse) (UX4.2)', () => {
+    const scaffoldSrc = readFileSync(resolve(REPO_ROOT, 'packages/charts/src/chart-dom-scaffold.ts'), 'utf8');
+    expect(scaffoldSrc).toContain('@media (pointer: coarse)');
+    expect(scaffoldSrc).toContain('.pc-chart-overlay-btn');
+    expect(scaffoldSrc).toContain('min-height: 40px;');
+  });
 });

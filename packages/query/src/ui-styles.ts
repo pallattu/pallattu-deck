@@ -211,6 +211,18 @@ const QUERY_CSS = `
   color: var(--pq-danger);
   font-size: 12px;
 }
+@media (pointer: coarse) {
+  .pq-btn,
+  .pq-drag-handle,
+  .pq-chip-remove {
+    min-height: 40px;
+    min-width: 40px;
+  }
+  .pq-input,
+  .pq-select {
+    min-height: 40px;
+  }
+}
 `;
 
 export function ensureQueryStyles(target?: Document | ShadowRoot): void {

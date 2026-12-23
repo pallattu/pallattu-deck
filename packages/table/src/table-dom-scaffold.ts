@@ -343,6 +343,37 @@ const BASE_STYLE_CSS = `
       flex-direction: column;
     }
   }
+  .pt-col-resize-handle {
+    width: 6px;
+  }
+  @media (pointer: coarse) {
+    .pt-table-controls button,
+    .pt-table-controls summary,
+    [data-pt-pagination] button,
+    [data-pt-pagination] select,
+    [data-pt-draft-bar] button,
+    [data-pt-row-edit-bar] button,
+    [data-pt-edit-banner] button,
+    [data-pt-remote-banner] button,
+    [data-pt-remote-export-banner] button,
+    [data-pt-filter-chips] button,
+    [data-pt-group-panel] button,
+    [data-pt-header-menu] button,
+    [data-pt-columns-menu] button,
+    [data-pt-context-menu] button,
+    [data-pt-filter-popover] button,
+    [data-pt-filter-popover] select,
+    [data-pt-find-replace-panel] button,
+    [data-pt-find-replace-panel] select,
+    [data-pt-header-menu-btn],
+    [data-pt-row-drag-handle] {
+      min-height: 40px;
+      min-width: 40px;
+    }
+    .pt-col-resize-handle {
+      width: 20px;
+    }
+  }
 }
 `.trim();
 
