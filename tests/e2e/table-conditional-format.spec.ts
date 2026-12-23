@@ -69,6 +69,7 @@ test.describe('Declarative Conditional Formatting Rules (@pallattu/table & Studi
     const tableCard = page.locator('[data-widget-id="tpl-ops-table"]');
     await expect(tableCard).toBeVisible();
     await tableCard.locator('.pd-widget-header').click();
+    await page.locator('[data-pd-inspector-tab="style"]').click();
 
     const cfSection = page.locator('.pd-cf-section');
     await cfSection.scrollIntoViewIfNeeded();

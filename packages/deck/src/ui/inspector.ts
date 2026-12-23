@@ -18,10 +18,37 @@ import {
 } from './inspector-actions.js';
 import {
   AGG_OPS,
-  appendChartInspectorControls,
+  appendChartDataControls,
+  appendChartInteractionControls,
+  appendChartStyleControls,
 } from './inspector-chart.js';
 import { appendModelingControls } from './inspector-modeling.js';
-import { appendTableInspectorControls } from './inspector-table.js';
+import {
+  appendTableDataControls,
+  appendTableInteractionControls,
+  appendTableStyleControls,
+} from './inspector-table.js';
+
+type InspectorTabId = 'data' | 'style' | 'interactions';
+
+const INSPECTOR_TABS: ReadonlyArray<{ id: InspectorTabId; label: string }> = [
+  { id: 'data', label: 'Data' },
+  { id: 'style', label: 'Style' },
+  { id: 'interactions', label: 'Interactions' },
+];
+
+const inspectorTabState = new WeakMap<HTMLElement, InspectorTabId>();
+let nextInspectorId = 0;
+const inspectorIdMap = new WeakMap<HTMLElement, number>();
+
+function getInspectorPrefix(container: HTMLElement): string {
+  let id = inspectorIdMap.get(container);
+  if (id === undefined) {
+    id = ++nextInspectorId;
+    inspectorIdMap.set(container, id);
+  }
+  return `pd-insp-${id}`;
+}
 
 export interface InspectorCallbacks {
   datasets: RegisteredDataset[];
@@ -84,12 +111,16 @@ export function renderInspector(
   container.innerHTML = '';
 
   if (!widget) {
+    inspectorTabState.delete(container);
     container.style.display = 'none';
     return;
   }
 
   container.dataset.pdInspectorWidgetId = widget.id;
   container.style.display = 'flex';
+
+  const activeTab: InspectorTabId = inspectorTabState.get(container) ?? 'data';
+  const idPrefix = getInspectorPrefix(container);
 
   const header = document.createElement('div');
   header.className = 'pd-inspector-header';
@@ -107,10 +138,9 @@ export function renderInspector(
 
   header.append(heading, closeBtn);
 
-  const form = document.createElement('div');
-  form.className = 'pd-inspector-body';
-
-  // Title
+  // Title stays visible above tabs across all sections
+  const titleBar = document.createElement('div');
+  titleBar.className = 'pd-inspector-title-bar';
   const titleInput = document.createElement('input');
   titleInput.type = 'text';
   titleInput.className = 'pd-input';
@@ -118,7 +148,77 @@ export function renderInspector(
   titleInput.addEventListener('change', () => {
     callbacks.onUpdate(widget.id, { title: titleInput.value });
   });
-  form.appendChild(createFieldGroup('Title', titleInput));
+  titleBar.appendChild(createFieldGroup('Title', titleInput));
+
+  // Accessible progressive-disclosure tablist
+  const tablist = document.createElement('div');
+  tablist.className = 'pd-inspector-tabs';
+  tablist.setAttribute('role', 'tablist');
+  tablist.setAttribute('aria-label', 'Widget settings sections');
+  tablist.dataset.pdInspectorTabs = 'true';
+
+  const dataPanel = document.createElement('div');
+  const stylePanel = document.createElement('div');
+  const interactionsPanel = document.createElement('div');
+  const panels: Record<InspectorTabId, HTMLElement> = {
+    data: dataPanel,
+    style: stylePanel,
+    interactions: interactionsPanel,
+  };
+  const tabButtons: HTMLButtonElement[] = [];
+
+  const activateTab = (nextTab: InspectorTabId, focusBtn = false): void => {
+    inspectorTabState.set(container, nextTab);
+    for (let i = 0; i < INSPECTOR_TABS.length; i += 1) {
+      const tab = INSPECTOR_TABS[i]!;
+      const btn = tabButtons[i]!;
+      const selected = tab.id === nextTab;
+      btn.setAttribute('aria-selected', selected ? 'true' : 'false');
+      btn.tabIndex = selected ? 0 : -1;
+      panels[tab.id].hidden = !selected;
+      if (selected && focusBtn) btn.focus();
+    }
+  };
+
+  for (let i = 0; i < INSPECTOR_TABS.length; i += 1) {
+    const tab = INSPECTOR_TABS[i]!;
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'pd-inspector-tab';
+    btn.id = `${idPrefix}-tab-${tab.id}`;
+    btn.setAttribute('role', 'tab');
+    btn.setAttribute('aria-controls', `${idPrefix}-panel-${tab.id}`);
+    btn.setAttribute('aria-selected', tab.id === activeTab ? 'true' : 'false');
+    btn.tabIndex = tab.id === activeTab ? 0 : -1;
+    btn.dataset.pdInspectorTab = tab.id;
+    btn.textContent = tab.label;
+    btn.addEventListener('click', () => activateTab(tab.id));
+    btn.addEventListener('keydown', (ev) => {
+      let nextIdx = -1;
+      if (ev.key === 'ArrowRight') nextIdx = (i + 1) % INSPECTOR_TABS.length;
+      else if (ev.key === 'ArrowLeft') nextIdx = (i - 1 + INSPECTOR_TABS.length) % INSPECTOR_TABS.length;
+      else if (ev.key === 'Home') nextIdx = 0;
+      else if (ev.key === 'End') nextIdx = INSPECTOR_TABS.length - 1;
+      if (nextIdx >= 0) {
+        ev.preventDefault();
+        activateTab(INSPECTOR_TABS[nextIdx]!.id, true);
+      }
+    });
+    tabButtons.push(btn);
+    tablist.appendChild(btn);
+
+    const panel = panels[tab.id];
+    panel.className = 'pd-inspector-panel';
+    panel.id = `${idPrefix}-panel-${tab.id}`;
+    panel.setAttribute('role', 'tabpanel');
+    panel.setAttribute('aria-labelledby', btn.id);
+    panel.dataset.pdInspectorPanel = tab.id;
+    panel.hidden = tab.id !== activeTab;
+  }
+
+  const form = document.createElement('div');
+  form.className = 'pd-inspector-body';
+  form.append(dataPanel, stylePanel, interactionsPanel);
 
   const activeDatasetId = widget.query?.datasetId ?? widget.datasetId ?? callbacks.datasets[0]?.id ?? '';
   const activeDataset = callbacks.datasets.find((d) => d.id === activeDatasetId);
@@ -159,19 +259,32 @@ export function renderInspector(
           }
         }
       );
-      form.appendChild(createFieldGroup('Dataset', datasetSelect));
+      dataPanel.appendChild(createFieldGroup('Dataset', datasetSelect));
     }
   }
 
   if (widget.type === 'chart' && activeDataset) {
-    appendChartInspectorControls(form, widget, activeDataset, callbacks.onUpdate, {
+    appendChartDataControls(dataPanel, widget, activeDataset, callbacks.onUpdate, {
       createFieldGroup,
       createSelect,
     });
+    appendChartStyleControls(stylePanel, widget, callbacks.onUpdate, {
+      createFieldGroup,
+      createSelect,
+    });
+    appendChartInteractionControls(interactionsPanel, widget, callbacks.onUpdate);
   }
 
   if (widget.type === 'table' && activeDataset) {
-    appendTableInspectorControls(form, widget, activeDataset, callbacks, {
+    appendTableDataControls(dataPanel, widget, activeDataset, callbacks, {
+      createFieldGroup,
+      createSelect,
+    });
+    appendTableStyleControls(stylePanel, widget, activeDataset, callbacks, {
+      createFieldGroup,
+      createSelect,
+    });
+    appendTableInteractionControls(interactionsPanel, widget, callbacks, {
       createFieldGroup,
       createSelect,
     });
@@ -268,7 +381,7 @@ export function renderInspector(
       });
 
       cfContainer.append(nameInput, leftSel, opSel, rightSel, addCfBtn);
-      form.appendChild(createFieldGroup('Computed Fields', cfContainer));
+      dataPanel.appendChild(createFieldGroup('Computed Fields', cfContainer));
     }
   }
 
@@ -292,7 +405,7 @@ export function renderInspector(
         options: { yField: alias },
       });
     });
-    form.appendChild(createFieldGroup('Metric Field', fieldSelect));
+    dataPanel.appendChild(createFieldGroup('Metric Field', fieldSelect));
 
     const opSelect = createSelect(AGG_OPS, currentOp, (nextOp) => {
       const alias = currentField === '*' ? 'count' : currentField;
@@ -304,7 +417,7 @@ export function renderInspector(
         options: { yField: alias },
       });
     });
-    form.appendChild(createFieldGroup('Aggregation', opSelect));
+    dataPanel.appendChild(createFieldGroup('Aggregation', opSelect));
 
     const subInput = document.createElement('input');
     subInput.type = 'text';
@@ -313,7 +426,7 @@ export function renderInspector(
     subInput.addEventListener('change', () => {
       callbacks.onUpdate(widget.id, { options: { kpiLabel: subInput.value } });
     });
-    form.appendChild(createFieldGroup('Subtitle', subInput));
+    dataPanel.appendChild(createFieldGroup('Subtitle', subInput));
   }
 
   if (widget.type === 'text') {
@@ -324,11 +437,11 @@ export function renderInspector(
     textarea.addEventListener('change', () => {
       callbacks.onUpdate(widget.id, { options: { content: textarea.value } });
     });
-    form.appendChild(createFieldGroup('Content', textarea));
+    dataPanel.appendChild(createFieldGroup('Content', textarea));
   }
 
   if (activeDataset) {
-    appendModelingControls(form, {
+    appendModelingControls(dataPanel, {
       widget,
       activeDataset,
       datasets: callbacks.datasets,
@@ -340,7 +453,7 @@ export function renderInspector(
   }
 
   appendActionsAndConditionsControls(
-    form,
+    interactionsPanel,
     {
       container,
       widget,
@@ -399,7 +512,7 @@ export function renderInspector(
     pbLabel.append(pbCheck, pbText);
     compSection.appendChild(pbLabel);
 
-    form.appendChild(compSection);
+    stylePanel.appendChild(compSection);
   }
 
   const footer = document.createElement('div');
@@ -423,5 +536,18 @@ export function renderInspector(
   deleteBtn.addEventListener('click', () => callbacks.onRemove(widget.id));
   footer.appendChild(deleteBtn);
 
-  container.append(header, form, footer);
+  if (stylePanel.childElementCount === 0) {
+    const emptyStyle = document.createElement('div');
+    emptyStyle.className = 'pd-inspector-empty';
+    emptyStyle.textContent = 'No additional style settings for this widget.';
+    stylePanel.appendChild(emptyStyle);
+  }
+  if (interactionsPanel.childElementCount === 0) {
+    const emptyInteractions = document.createElement('div');
+    emptyInteractions.className = 'pd-inspector-empty';
+    emptyInteractions.textContent = 'No interaction settings for this widget.';
+    interactionsPanel.appendChild(emptyInteractions);
+  }
+
+  container.append(header, titleBar, tablist, form, footer);
 }

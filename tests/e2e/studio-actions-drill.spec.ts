@@ -258,6 +258,7 @@ test.describe('Studio: Configurable dashboard actions and drill paths', () => {
     const host = page.locator('#studio-inspector-action-host');
     await host.scrollIntoViewIfNeeded();
     await host.locator('.pd-widget[data-widget-id="w-rev"] .pd-widget-header').click();
+    await host.locator('[data-pd-inspector-tab="interactions"]').click();
 
     await expect(page.locator('[data-pd-actions-section="true"]')).toBeVisible();
     await page.locator('[data-pd-action-label="true"]').fill('Inspect Orders');

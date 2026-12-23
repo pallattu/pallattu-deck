@@ -179,6 +179,7 @@ test.describe('Studio: Page composition, narrow layouts, and paginated output', 
 
     // Check Inspector Section & Pagination block
     await host.locator('[data-widget-id="comp-kpi"]').click();
+    await host.locator('[data-pd-inspector-tab="style"]').click();
     await expect(host.locator('[data-pd-composition-section="true"]')).toBeVisible();
     await expect(host.locator('[data-pd-widget-section="true"]')).toHaveValue('sec-summary');
     await host.getByRole('button', { name: 'Done Editing' }).click();

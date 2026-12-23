@@ -63,6 +63,7 @@ test.describe('S1 Studio visual authoring from a blank dashboard', () => {
     // 4. Add Table widget and enable column filters visually
     await pickWidget('table');
     await expect(page.locator('#s1-blank-host section.pd-widget')).toHaveCount(4);
+    await page.locator('#s1-blank-host [data-pd-inspector-tab="interactions"]').click();
     await page.locator('#s1-blank-host .pd-inspector').getByLabel('Enable Column Filters').check();
 
     // 5. Add a shared Region filter control via "+ Add Filter" UI

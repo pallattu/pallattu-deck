@@ -618,8 +618,8 @@ function appendTypeSpecificChartControls(
   }
 }
 
-/** Renders chart type, axis, series, formatting, and analytical controls in the Studio Inspector. */
-export function appendChartInspectorControls(
+/** Renders chart type, axis bindings, series split, aggregation, and family-specific data controls. */
+export function appendChartDataControls(
   form: HTMLElement,
   widget: WidgetConfig,
   activeDataset: RegisteredDataset,
@@ -725,6 +725,17 @@ export function appendChartInspectorControls(
     form.appendChild(hint);
   }
 
+  appendTypeSpecificChartControls(form, widget, currentType, fieldOptions, onUpdate, helpers);
+}
+
+/** Renders chart formatting, palette, trendline, reference line, and axis style controls. */
+export function appendChartStyleControls(
+  form: HTMLElement,
+  widget: WidgetConfig,
+  onUpdate: OnWidgetUpdate,
+  helpers: TableInspectorUiHelpers
+): void {
+  const { createFieldGroup, createSelect } = helpers;
   const fmtSelect = createSelect(
     VALUE_FORMATS,
     typeof widget.options?.valueFormat === 'string' ? widget.options.valueFormat : 'compact',
@@ -741,18 +752,6 @@ export function appendChartInspectorControls(
 
   appendCheckbox(form, 'Show Trendline (Line / Area / Scatter)', Boolean(widget.options?.showTrendline), null, (v) =>
     onUpdate(widget.id, { options: { showTrendline: v } })
-  );
-
-  appendTypeSpecificChartControls(form, widget, currentType, fieldOptions, onUpdate, helpers);
-
-  appendCheckbox(form, 'Interactive Zoom & Pan', Boolean(widget.options?.interactiveZoom), 'data-pd-opt-interactiveZoom', (v) =>
-    onUpdate(widget.id, { options: { interactiveZoom: v } })
-  );
-  appendCheckbox(form, 'Brush Range Selection', Boolean(widget.options?.brushSelection), 'data-pd-opt-brushSelection', (v) =>
-    onUpdate(widget.id, { options: { brushSelection: v } })
-  );
-  appendCheckbox(form, 'Shared Multi-Series Tooltip', Boolean(widget.options?.sharedTooltip), 'data-pd-opt-sharedTooltip', (v) =>
-    onUpdate(widget.id, { options: { sharedTooltip: v } })
   );
 
   const refInput = document.createElement('input');
@@ -796,4 +795,34 @@ export function appendChartInspectorControls(
     (nextType) => onUpdate(widget.id, { options: { xAxis: { ...currentXAxis, type: nextType || undefined } } })
   );
   form.appendChild(createFieldGroup('X-Axis Scale', xAxisTypeSelect));
+}
+
+/** Renders chart zoom, brush selection, and shared tooltip interaction controls. */
+export function appendChartInteractionControls(
+  form: HTMLElement,
+  widget: WidgetConfig,
+  onUpdate: OnWidgetUpdate
+): void {
+  appendCheckbox(form, 'Interactive Zoom & Pan', Boolean(widget.options?.interactiveZoom), 'data-pd-opt-interactiveZoom', (v) =>
+    onUpdate(widget.id, { options: { interactiveZoom: v } })
+  );
+  appendCheckbox(form, 'Brush Range Selection', Boolean(widget.options?.brushSelection), 'data-pd-opt-brushSelection', (v) =>
+    onUpdate(widget.id, { options: { brushSelection: v } })
+  );
+  appendCheckbox(form, 'Shared Multi-Series Tooltip', Boolean(widget.options?.sharedTooltip), 'data-pd-opt-sharedTooltip', (v) =>
+    onUpdate(widget.id, { options: { sharedTooltip: v } })
+  );
+}
+
+/** Renders chart type, axis, series, formatting, and analytical controls in the Studio Inspector. */
+export function appendChartInspectorControls(
+  form: HTMLElement,
+  widget: WidgetConfig,
+  activeDataset: RegisteredDataset,
+  onUpdate: OnWidgetUpdate,
+  helpers: TableInspectorUiHelpers
+): void {
+  appendChartDataControls(form, widget, activeDataset, onUpdate, helpers);
+  appendChartStyleControls(form, widget, onUpdate, helpers);
+  appendChartInteractionControls(form, widget, onUpdate);
 }

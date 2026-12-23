@@ -243,6 +243,7 @@ test.describe('Studio: Typed parameters and conditional presentation', () => {
       'Hidden in view mode'
     );
     await detailCard.click();
+    await host.locator('[data-pd-inspector-tab="interactions"]').click();
     await expect(host.locator('[data-pd-visibility-section="true"]')).toBeVisible();
     await expect(host.locator('[data-pd-visibility-param="true"]')).toHaveValue('showDetail');
     await host.getByRole('button', { name: 'Done Editing' }).click();

@@ -90,4 +90,58 @@ test.describe('Studio UX improvements (UX2)', () => {
     expect(addedPageId).toBe('p2');
     expect(errors).toEqual([]);
   });
+
+  test('UX2.2: Studio Inspector organizes controls into keyboard-accessible tabs and preserves active tab across updates', async ({
+    page,
+  }) => {
+    const errors: string[] = [];
+    page.on('console', (msg) => {
+      if (msg.type() === 'error') errors.push(msg.text());
+    });
+    page.on('pageerror', (err) => errors.push(err.message));
+
+    await page.goto(DEV_BASE);
+    await page.waitForSelector('.pd-root');
+
+    await page.locator('[data-pd-focus-key="mode"]').click();
+    await page.locator('.pd-widget-header').first().click();
+
+    const inspector = page.locator('.pd-inspector');
+    await expect(inspector).toBeVisible();
+    const dataTab = inspector.locator('[data-pd-inspector-tab="data"]');
+    const styleTab = inspector.locator('[data-pd-inspector-tab="style"]');
+    const interTab = inspector.locator('[data-pd-inspector-tab="interactions"]');
+
+    await expect(dataTab).toHaveAttribute('aria-selected', 'true');
+    await expect(inspector.locator('[data-pd-inspector-panel="data"]')).toBeVisible();
+    await expect(inspector.locator('[data-pd-inspector-panel="style"]')).toBeHidden();
+
+    // Keyboard ArrowRight / End / Home navigation
+    await dataTab.focus();
+    await page.keyboard.press('ArrowRight');
+    await expect(styleTab).toBeFocused();
+    await expect(styleTab).toHaveAttribute('aria-selected', 'true');
+    await expect(inspector.locator('[data-pd-inspector-panel="style"]')).toBeVisible();
+
+    await page.keyboard.press('End');
+    await expect(interTab).toBeFocused();
+    await expect(interTab).toHaveAttribute('aria-selected', 'true');
+
+    await page.keyboard.press('ArrowLeft');
+    await expect(styleTab).toBeFocused();
+    await expect(styleTab).toHaveAttribute('aria-selected', 'true');
+
+    // Editing title keeps Style tab active after re-render
+    const titleInput = inspector.locator('.pd-inspector-title-bar input[type="text"]');
+    await titleInput.fill('Updated KPI Title');
+    await titleInput.dispatchEvent('change');
+    await expect(styleTab).toHaveAttribute('aria-selected', 'true');
+
+    // Closing and reopening inspector resets tab to Data
+    await inspector.locator('.pd-inspector-close').click();
+    await expect(inspector).toBeHidden();
+    await page.locator('.pd-widget-header').first().click();
+    await expect(inspector.locator('[data-pd-inspector-tab="data"]')).toHaveAttribute('aria-selected', 'true');
+    expect(errors).toEqual([]);
+  });
 });

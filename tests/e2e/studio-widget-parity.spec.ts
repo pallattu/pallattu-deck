@@ -251,6 +251,7 @@ test('Studio table widget supports Inspector toggles, filterPopovers, headerMenu
   const inspector = page.locator('#table-parity-host .pd-inspector');
   await expect(inspector).toBeVisible();
   await inspector.getByLabel('Drag-to-Group Bar').check();
+  await inspector.locator('[data-pd-inspector-tab="style"]').click();
   await inspector.getByLabel('Bottom Status Bar').check();
 
   await expect(widgetEl.locator('[data-pt-group-panel="true"]')).toBeVisible();

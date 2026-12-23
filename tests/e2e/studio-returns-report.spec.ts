@@ -135,6 +135,7 @@ test('analyst builds monthly distinct-order returns report from blank Studio UI,
   await studio.locator('[data-pd-expr-add]').click();
 
   // Set Value Format = percent and Y-Axis Title = Return Rate
+  await studio.locator('[data-pd-inspector-tab="style"]').click();
   await studio
     .locator('.pd-inspector .pd-inspector-field', { hasText: 'Value Format' })
     .locator('select')
@@ -149,6 +150,7 @@ test('analyst builds monthly distinct-order returns report from blank Studio UI,
     .dispatchEvent('change');
 
   // 7. Label the March spike via Chart Annotations UI
+  await studio.locator('[data-pd-inspector-tab="data"]').click();
   await studio.locator('[data-pd-ann-axis]').selectOption('x');
   await studio.locator('[data-pd-ann-value]').fill('2026-03');
   await studio.locator('[data-pd-ann-label]').fill('March spike');

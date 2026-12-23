@@ -795,6 +795,64 @@
   display: inline-flex !important;
 }
 
+.pd-inspector-title-bar {
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--pd-border);
+}
+
+.pd-inspector-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  border-bottom: 1px solid var(--pd-border);
+  background: var(--pd-surface-subtle);
+}
+
+.pd-inspector-tab {
+  appearance: none;
+  border: none;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  color: var(--pd-text-muted);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  padding: 9px 6px;
+  cursor: pointer;
+  transition: color 0.15s ease, border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.pd-inspector-tab:hover {
+  color: var(--pd-text);
+  background: var(--pd-surface);
+}
+
+.pd-inspector-tab[aria-selected="true"] {
+  color: var(--pd-accent);
+  border-bottom-color: var(--pd-accent);
+  background: var(--pd-surface);
+}
+
+.pd-inspector-tab:focus-visible {
+  outline: 2px solid var(--pd-accent, #1d4ed8);
+  outline-offset: -2px;
+}
+
+.pd-inspector-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.pd-inspector-panel[hidden] {
+  display: none;
+}
+
+.pd-inspector-empty {
+  font-size: 12px;
+  color: var(--pd-text-muted);
+  padding: 6px 2px;
+}
+
 .pd-inspector-body {
   flex: 1;
   display: flex;

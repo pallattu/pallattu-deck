@@ -26,8 +26,41 @@ const EDIT_MODES = [
   { value: 'row', label: 'Full Row' },
 ];
 
-/** Renders table grouping, panel, editing, and column visibility controls in the Studio Inspector. */
-export function appendTableInspectorControls(
+function makeTableToggle(
+  form: HTMLElement,
+  widget: WidgetConfig,
+  callbacks: TableInspectorCallbacks,
+  labelText: string,
+  optionKey: string,
+  defaultVal: boolean
+): void {
+  const wrap = document.createElement('label');
+  wrap.className = 'pd-multiselect-item';
+  const chk = document.createElement('input');
+  chk.type = 'checkbox';
+  const raw = widget.options?.[optionKey];
+  chk.checked =
+    typeof raw === 'boolean'
+      ? raw
+      : raw !== undefined && raw !== null && typeof raw === 'object'
+        ? true
+        : defaultVal;
+  chk.addEventListener('change', () => {
+    if (!chk.checked) {
+      callbacks.onUpdate(widget.id, { options: { [optionKey]: false } });
+      return;
+    }
+    const nextVal = raw && typeof raw === 'object' ? raw : true;
+    callbacks.onUpdate(widget.id, { options: { [optionKey]: nextVal } });
+  });
+  const text = document.createElement('span');
+  text.textContent = labelText;
+  wrap.append(chk, text);
+  form.appendChild(wrap);
+}
+
+/** Renders table grouping, pivot, and visible column data controls in the Studio Inspector. */
+export function appendTableDataControls(
   form: HTMLElement,
   widget: WidgetConfig,
   activeDataset: RegisteredDataset,
@@ -75,59 +108,9 @@ export function appendTableInspectorControls(
   });
   form.appendChild(createFieldGroup('Group Display Style', groupDisplaySelect));
 
-  const currentEditMode =
-    typeof widget.options?.editMode === 'string' &&
-    EDIT_MODES.some((m) => m.value === widget.options?.editMode)
-      ? String(widget.options.editMode)
-      : 'immediate';
-  const editModeSelect = createSelect(EDIT_MODES, currentEditMode, (nextMode) => {
-    callbacks.onUpdate(widget.id, { options: { editMode: nextMode } });
-  });
-  form.appendChild(createFieldGroup('Edit Mode', editModeSelect));
-
-  const makeToggle = (labelText: string, optionKey: string, defaultVal: boolean) => {
-    const wrap = document.createElement('label');
-    wrap.className = 'pd-multiselect-item';
-    const chk = document.createElement('input');
-    chk.type = 'checkbox';
-    const raw = widget.options?.[optionKey];
-    chk.checked =
-      typeof raw === 'boolean'
-        ? raw
-        : raw !== undefined && raw !== null && typeof raw === 'object'
-          ? true
-          : defaultVal;
-    chk.addEventListener('change', () => {
-      if (!chk.checked) {
-        callbacks.onUpdate(widget.id, { options: { [optionKey]: false } });
-        return;
-      }
-      const nextVal = raw && typeof raw === 'object' ? raw : true;
-      callbacks.onUpdate(widget.id, { options: { [optionKey]: nextVal } });
-    });
-    const text = document.createElement('span');
-    text.textContent = labelText;
-    wrap.append(chk, text);
-    form.appendChild(wrap);
-  };
-
-  makeToggle('Enable Search', 'searchable', true);
-  makeToggle('Enable Column Filters', 'columnFilters', false);
-  makeToggle('Filter Popovers & Chips', 'filterPopovers', false);
-  makeToggle('Column Header Menus', 'headerMenus', false);
-  makeToggle('Drag Reorder Columns', 'columnDragReorder', false);
-  makeToggle('Enable Row Selection', 'selectable', false);
-  makeToggle('Pinned Totals Footer', 'pinnedTotals', false);
-  makeToggle('Drag-to-Group Bar', 'groupPanel', false);
-  makeToggle('Group Subtotal Footers', 'groupIncludeFooter', false);
-  makeToggle('Dockable Side Bar', 'sideBar', false);
-  makeToggle('Bottom Status Bar', 'statusBar', false);
-  makeToggle('Interactive Pivot Mode', 'pivotable', false);
-  makeToggle('Editable Cells', 'editable', false);
-  makeToggle('Allow Row Add', 'allowRowAdd', false);
-  makeToggle('Allow Row Delete', 'allowRowDelete', false);
-  makeToggle('Drag Reorder Rows', 'rowDragReorder', false);
-  makeToggle('Cell Change Flash', 'enableCellChangeFlash', false);
+  makeTableToggle(form, widget, callbacks, 'Drag-to-Group Bar', 'groupPanel', false);
+  makeTableToggle(form, widget, callbacks, 'Group Subtotal Footers', 'groupIncludeFooter', false);
+  makeTableToggle(form, widget, callbacks, 'Interactive Pivot Mode', 'pivotable', false);
 
   // Column visibility selector (preserves all existing column definitions and order)
   const existingCols = Array.isArray(widget.options?.columns)
@@ -186,6 +169,70 @@ export function appendTableInspectorControls(
     colsWrap.appendChild(item);
   }
   form.appendChild(createFieldGroup('Visible Columns', colsWrap));
+}
 
+/** Renders table presentation and conditional formatting controls in the Studio Inspector. */
+export function appendTableStyleControls(
+  form: HTMLElement,
+  widget: WidgetConfig,
+  activeDataset: RegisteredDataset,
+  callbacks: TableInspectorCallbacks,
+  helpers: TableInspectorUiHelpers
+): void {
+  makeTableToggle(form, widget, callbacks, 'Pinned Totals Footer', 'pinnedTotals', false);
+  makeTableToggle(form, widget, callbacks, 'Dockable Side Bar', 'sideBar', false);
+  makeTableToggle(form, widget, callbacks, 'Bottom Status Bar', 'statusBar', false);
+  makeTableToggle(form, widget, callbacks, 'Cell Change Flash', 'enableCellChangeFlash', false);
+
+  const allFields = [
+    ...activeDataset.schema.map((f) => ({ key: f.name, label: f.label ?? f.name })),
+    ...(widget.query?.computedFields ?? []).map((cf) => ({
+      key: cf.as,
+      label: cf.label ?? cf.as,
+    })),
+  ];
   appendTableConditionalFormatControls(form, widget, allFields, callbacks, helpers);
+}
+
+/** Renders table editing, filtering, selection, and drag interaction controls in the Studio Inspector. */
+export function appendTableInteractionControls(
+  form: HTMLElement,
+  widget: WidgetConfig,
+  callbacks: TableInspectorCallbacks,
+  helpers: TableInspectorUiHelpers
+): void {
+  const { createFieldGroup, createSelect } = helpers;
+  const currentEditMode =
+    typeof widget.options?.editMode === 'string' &&
+    EDIT_MODES.some((m) => m.value === widget.options?.editMode)
+      ? String(widget.options.editMode)
+      : 'immediate';
+  const editModeSelect = createSelect(EDIT_MODES, currentEditMode, (nextMode) => {
+    callbacks.onUpdate(widget.id, { options: { editMode: nextMode } });
+  });
+  form.appendChild(createFieldGroup('Edit Mode', editModeSelect));
+
+  makeTableToggle(form, widget, callbacks, 'Enable Search', 'searchable', true);
+  makeTableToggle(form, widget, callbacks, 'Enable Column Filters', 'columnFilters', false);
+  makeTableToggle(form, widget, callbacks, 'Filter Popovers & Chips', 'filterPopovers', false);
+  makeTableToggle(form, widget, callbacks, 'Column Header Menus', 'headerMenus', false);
+  makeTableToggle(form, widget, callbacks, 'Drag Reorder Columns', 'columnDragReorder', false);
+  makeTableToggle(form, widget, callbacks, 'Enable Row Selection', 'selectable', false);
+  makeTableToggle(form, widget, callbacks, 'Editable Cells', 'editable', false);
+  makeTableToggle(form, widget, callbacks, 'Allow Row Add', 'allowRowAdd', false);
+  makeTableToggle(form, widget, callbacks, 'Allow Row Delete', 'allowRowDelete', false);
+  makeTableToggle(form, widget, callbacks, 'Drag Reorder Rows', 'rowDragReorder', false);
+}
+
+/** Renders table grouping, panel, editing, and column visibility controls in the Studio Inspector. */
+export function appendTableInspectorControls(
+  form: HTMLElement,
+  widget: WidgetConfig,
+  activeDataset: RegisteredDataset,
+  callbacks: TableInspectorCallbacks,
+  helpers: TableInspectorUiHelpers
+): void {
+  appendTableDataControls(form, widget, activeDataset, callbacks, helpers);
+  appendTableStyleControls(form, widget, activeDataset, callbacks, helpers);
+  appendTableInteractionControls(form, widget, callbacks, helpers);
 }
