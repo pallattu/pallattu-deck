@@ -3,9 +3,11 @@ import type { DataEngine } from '@pallattu/data';
 import { GridInteractionController, computeResponsiveColumns, type LayoutItem } from '@pallattu/layout';
 import { buildDefaultWidgetInput } from './action-executor.js';
 import type { DeckDataFacade } from './deck-data-facade.js';
+import { getWidgetsOnPage } from './deck-dependency-ops.js';
 import { applyDeckPreviewLayout, buildDeckLayoutItems, renderDeckWidgetsGrid, type DeckWidgetHostDeps } from './deck-widget-host.js';
 import type { EventEmitter } from './events.js';
 import type { ExplainController } from './explain-controller.js';
+import type { RemoveParameterOptions } from './parameters.js';
 import type { SaveCoordinator } from './save-coordinator.js';
 import type { DeckStore } from './store.js';
 import { createConfigFromTemplate, type DashboardTemplateId } from './templates.js';
@@ -72,7 +74,7 @@ export interface DeckMountHost {
   onSetParameterValue: (paramId: string, value: DeckParameterValue) => void;
   onResetParameters: () => void;
   onAddParameter: (param: DeckParameterConfig) => DeckParameterConfig;
-  onRemoveParameter: (paramId: string) => boolean;
+  onRemoveParameter: (paramId: string, options?: RemoveParameterOptions) => boolean;
   onAddSection: (section: DeckSectionConfig) => DeckSectionConfig;
   onToggleSectionCollapsed: (sectionId: string) => boolean;
   onMoveWidgetInNarrowLayout: (widgetId: string, delta: -1 | 1) => void;
@@ -304,16 +306,39 @@ export class DeckMountController {
     this.expandBackdropEl = null;
     if (!prevId) return;
     const mounted = this.mountedWidgets.get(prevId);
-    if (!mounted) return;
-    mounted.cardEl.removeAttribute('role');
-    mounted.cardEl.removeAttribute('aria-modal');
-    mounted.cardEl.removeAttribute('aria-label');
-    syncExpandButton(mounted, false);
-    if (restoreFocus) {
-      if (prevTrigger && prevTrigger.isConnected) prevTrigger.focus();
-      else mounted.cardEl.querySelector<HTMLButtonElement>('.pd-widget-expand')?.focus();
+    if (mounted) {
+      mounted.cardEl.removeAttribute('role');
+      mounted.cardEl.removeAttribute('aria-modal');
+      mounted.cardEl.removeAttribute('aria-label');
+      syncExpandButton(mounted, false);
+      requestAnimationFrame(() => mounted.instance?.resize?.());
     }
-    requestAnimationFrame(() => mounted.instance?.resize?.());
+    if (!restoreFocus) return;
+    if (prevTrigger && prevTrigger.isConnected) {
+      prevTrigger.focus();
+      return;
+    }
+    if (mounted && mounted.cardEl.isConnected) {
+      mounted.cardEl.querySelector<HTMLButtonElement>('.pd-widget-expand')?.focus();
+      return;
+    }
+    const active = typeof document !== 'undefined' ? document.activeElement : null;
+    if (
+      active instanceof HTMLElement &&
+      active !== document.body &&
+      this.dom?.rootEl.contains(active)
+    ) {
+      return;
+    }
+    const activePageId = this.host.getActivePageId();
+    const fallback =
+      (activePageId
+        ? this.dom?.pageTabsEl.querySelector<HTMLElement>(`[data-pd-page-id="${activePageId}"]`)
+        : null) ??
+      this.dom?.gridEl.querySelector<HTMLElement>('section.pd-widget') ??
+      this.dom?.toolbarEl?.querySelector<HTMLElement>('[data-pd-focus-key="mode"]') ??
+      this.dom?.rootEl;
+    fallback?.focus();
   }
 
   resizeMountedWidgetsAsync(): void {
@@ -322,7 +347,10 @@ export class DeckMountController {
     });
   }
 
-  toLayoutItems(): LayoutItem[] { return buildDeckLayoutItems(this.host.store.getConfig()); }
+  toLayoutItems(pageId?: string | null): LayoutItem[] {
+    const resolvedPageId = pageId !== undefined ? pageId : this.host.getActivePageId();
+    return buildDeckLayoutItems(this.host.store.getConfig(), resolvedPageId);
+  }
 
   announce(message: string): void {
     if (!this.dom) return;
@@ -413,13 +441,17 @@ export class DeckMountController {
         if (prevId) this.mountedWidgets.get(prevId)?.cardEl.focus();
       },
     });
+    if (this.expandedWidgetId && !this.mountedWidgets.has(this.expandedWidgetId)) {
+      this.collapseExpandedWidget(true);
+    }
   }
 
   renderToolbar(config: DeckConfig, mode: DeckMode): void {
     if (!this.dom?.toolbarEl) return;
     const selectedWidgetId = this.host.store.getState().selectedWidgetId;
+    const pageWidgets = getWidgetsOnPage(config, this.host.getActivePageId());
     const selectedWidget = selectedWidgetId
-      ? config.widgets.find((w) => w.id === selectedWidgetId) ?? null
+      ? pageWidgets.find((w) => w.id === selectedWidgetId) ?? null
       : null;
     renderDeckToolbar(
       this.dom.toolbarEl,
@@ -487,6 +519,7 @@ export class DeckMountController {
       getRegistry: () => this.host.registry,
       getMode: () => this.host.store.getMode(),
       getConfig: () => this.host.store.getConfig(),
+      getActivePageId: () => this.host.getActivePageId(),
       getSelectedWidgetId: () => this.host.store.getState().selectedWidgetId,
       getGridEl: () => this.dom?.gridEl ?? null,
       getLayoutViewport: this.host.getLayoutViewport,

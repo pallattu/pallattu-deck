@@ -244,7 +244,7 @@ export function renderDeckWorkspace(deps: DeckRenderWorkspaceDeps): void {
 
   const selectedWidget =
     mode === 'edit' && selectedWidgetId
-      ? config.widgets.find((w) => w.id === selectedWidgetId) ?? null
+      ? pageWidgets.find((w) => w.id === selectedWidgetId) ?? null
       : null;
 
   if (deps.formulaBarEl && !deps.skipInspector) {

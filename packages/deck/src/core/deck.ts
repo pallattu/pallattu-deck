@@ -62,6 +62,7 @@ import { diagnoseDeckConfig, type DeckDiagnostic } from './diagnostics.js';
 import { EventEmitter, type EventHandler } from './events.js';
 import type { DeckExplainDetailProvider, DeckOpenAnalysisEvent } from './explain.js';
 import { ExplainController } from './explain-controller.js';
+import type { RemoveParameterOptions } from './parameters.js';
 import { SaveCoordinator } from './save-coordinator.js';
 import { DeckStore } from './store.js';
 import type {
@@ -229,7 +230,7 @@ export class Deck {
       onSetParameterValue: (id, v) => this.setParameterValue(id, v),
       onResetParameters: () => this.resetParameters(),
       onAddParameter: (p) => this.addParameter(p),
-      onRemoveParameter: (id) => this.removeParameter(id),
+      onRemoveParameter: (id, opts) => this.removeParameter(id, opts),
       onAddSection: (s) => this.addSection(s),
       onToggleSectionCollapsed: (id) => this.toggleSectionCollapsed(id),
       onMoveWidgetInNarrowLayout: (id, delta) => this.moveWidgetInNarrowLayout(id, delta),
@@ -467,7 +468,9 @@ export class Deck {
   setParameterValues(values: Record<string, DeckParameterValue>): void { setDeckParameterValues(this.getCompositionHost(), values); }
   resetParameters(): void { resetDeckParameters(this.getCompositionHost()); }
   addParameter(param: DeckParameterConfig): DeckParameterConfig { return addDeckParameter(this.getCompositionHost(), param); }
-  removeParameter(id: string): boolean { return removeDeckParameter(this.getCompositionHost(), id); }
+  removeParameter(id: string, options?: RemoveParameterOptions): boolean {
+    return removeDeckParameter(this.getCompositionHost(), id, options);
+  }
 
   getSections(): DeckSectionConfig[] { return cloneConfig(this.store.getConfig().sections ?? []); }
   addSection(section: DeckSectionConfig): DeckSectionConfig { return addDeckSection(this.getCompositionHost(), section); }
@@ -652,10 +655,11 @@ export class Deck {
       events: this.events,
       dataEngine: this.dataEngine,
       registry: this.registry,
-      toLayoutItems: () => this.mountController.toLayoutItems(),
+      toLayoutItems: (pageId) => this.mountController.toLayoutItems(pageId),
       getActivePageId: () => this.getActivePageId(),
       getExpandedWidgetId: () => this.mountController.getExpandedWidgetId(),
       collapseExpandedWidget: (restoreFocus) => this.mountController.collapseExpandedWidget(restoreFocus),
+      deleteWidgetState: (widgetId) => { this.widgetStates.delete(widgetId); },
       setFilters: (filters) => this.setFilters(filters),
       clearNavigationStack: () => { this.navigationStack = []; },
       filterNavigationStack: (pred) => { this.navigationStack = this.navigationStack.filter(pred); },
@@ -687,6 +691,7 @@ export class Deck {
     return {
       getConfig: () => this.store.getConfig(),
       getActivePageId: () => this.getActivePageId(),
+      getSelectedWidgetId: () => this.store.getState().selectedWidgetId,
       getParameterValues: () => this.getParameterValues(),
       getBookmarks: () => this.getBookmarks(),
       getActiveBookmarkId: () => this.getActiveBookmarkId(),
@@ -701,6 +706,7 @@ export class Deck {
         this.events.emit('bookmarkChange', bmEvent);
         this.onBookmarkChange?.(bmEvent);
       },
+      emitWidgetSelect: (widgetId) => this.events.emit('widgetSelect', { widgetId }),
       emitFilterChange: (filters) => this.events.emit('filterChange', { filters }),
       emitParameterChange: (values) => {
         const paramPayload = { values };
@@ -717,6 +723,7 @@ export class Deck {
     return {
       getConfig: () => this.store.getConfig(),
       getActivePageId: () => this.getActivePageId(),
+      getSelectedWidgetId: () => this.store.getState().selectedWidgetId,
       getNavigationStack: () => this.getNavigationStack(),
       popNavigationEntry: () => this.navigationStack.pop(),
       clearNavigationStack: () => { this.navigationStack = []; },
@@ -725,6 +732,7 @@ export class Deck {
       getDrillBarEl: () => this.mountController.getDrillBarEl(),
       getPageTabsEl: () => this.mountController.getPageTabsEl(),
       getMountedWidgets: () => this.mountController.getMountedWidgets(),
+      emitWidgetSelect: (widgetId) => this.events.emit('widgetSelect', { widgetId }),
       emitFilterChange: (filters) => this.events.emit('filterChange', { filters }),
       emitNavigationChange: (stack, activePageId) => this.events.emit('navigationChange', { stack, activePageId }),
       emitChange: () => this.events.emit('change', { config: this.store.getConfig() }),
@@ -736,10 +744,12 @@ export class Deck {
     return {
       getConfig: () => this.store.getConfig(),
       getActivePageId: () => this.getActivePageId(),
+      getSelectedWidgetId: () => this.store.getState().selectedWidgetId,
       getNavigationStack: () => this.getNavigationStack(),
       pushNavigationEntry: (entry) => this.navigationStack.push(entry),
       setFilters: (filters) => this.setFilters(filters),
       setActivePageWithFilters: (pageId, filters) => this.store.setActivePage(pageId, filters),
+      emitWidgetSelect: (widgetId) => this.events.emit('widgetSelect', { widgetId }),
       emitFilterChange: (filters) => this.events.emit('filterChange', { filters }),
       emitNavigationChange: (activePageId) =>
         this.events.emit('navigationChange', { stack: this.getNavigationStack(), activePageId }),

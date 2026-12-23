@@ -2,6 +2,11 @@ import { validateQuerySpecAgainstSchemas } from '@pallattu/data';
 import { findFirstAvailablePosition, type LayoutItem } from '@pallattu/layout';
 import { cloneConfig } from './config.js';
 import { validateDeckConfig } from './config-validation.js';
+import {
+  computeConfigAfterPageRemoval,
+  getWidgetsOnPage,
+  pruneWidgetDependencies,
+} from './deck-dependency-ops.js';
 import { diagnoseDeckConfig, type DeckDiagnostic } from './diagnostics.js';
 import { summarizeConfigDiff, type NaturalLanguageTargetDeck } from './nl-authoring.js';
 import type {
@@ -242,12 +247,21 @@ function executeOperations(
           errors.push(`Cannot addWidget "${op.widget.id}": duplicate widget id.`);
           break;
         }
+        const activePageId =
+          draft.pages && draft.pages.length > 0
+            ? (draft.activePageId &&
+                draft.pages.some((p) => p.id === draft.activePageId)
+                ? draft.activePageId
+                : draft.pages[0]!.id)
+            : undefined;
+        const targetPageId = op.widget.pageId ?? activePageId;
         const defSize = defaultWidgetSize(op.widget.type);
         const slot =
           op.widget.position ??
           (() => {
+            const pageWidgets = getWidgetsOnPage(draft, targetPageId ?? null);
             const pos = findFirstAvailablePosition(
-              toLayoutItems(draft.widgets),
+              toLayoutItems(pageWidgets),
               defSize.w,
               defSize.h,
               draft.layout.columns
@@ -257,6 +271,7 @@ function executeOperations(
         draft.widgets.push(
           cloneConfig({
             ...op.widget,
+            ...(targetPageId ? { pageId: targetPageId } : {}),
             title: op.widget.title ?? op.widget.id,
             position: slot,
           }) as WidgetConfig
@@ -283,10 +298,17 @@ function executeOperations(
 
       case 'removeWidget': {
         const before = draft.widgets.length;
-        draft.widgets = draft.widgets.filter((w) => w.id !== op.widgetId);
-        if (draft.widgets.length === before) {
+        if (!draft.widgets.some((w) => w.id === op.widgetId) && before === draft.widgets.length) {
           errors.push(`Cannot removeWidget "${op.widgetId}": widget not found.`);
+          break;
         }
+        const deps = pruneWidgetDependencies(draft, new Set([op.widgetId]));
+        draft.widgets = draft.widgets.filter((w) => w.id !== op.widgetId);
+        draft.filters = deps.filters;
+        if (deps.actions !== undefined) draft.actions = deps.actions;
+        if (deps.comments !== undefined) draft.comments = deps.comments;
+        if (deps.narrowLayout !== undefined) draft.narrowLayout = deps.narrowLayout;
+        if (deps.bookmarks !== undefined) draft.bookmarks = deps.bookmarks;
         break;
       }
 
@@ -317,17 +339,23 @@ function executeOperations(
       }
 
       case 'removePage': {
-        const pages = draft.pages ?? [];
-        const nextPages = pages.filter((p) => p.id !== op.pageId);
-        if (nextPages.length === pages.length) {
-          errors.push(`Cannot removePage "${op.pageId}": page not found.`);
+        const removal = computeConfigAfterPageRemoval(draft, op.pageId);
+        if (!removal) {
+          errors.push(
+            `Cannot removePage "${op.pageId}": page not found or cannot remove the last page.`
+          );
           break;
         }
-        draft.pages = nextPages;
-        draft.widgets = draft.widgets.filter((w) => w.pageId !== op.pageId);
-        if (draft.activePageId === op.pageId) {
-          draft.activePageId = nextPages[0]?.id;
-        }
+        const next = removal.nextConfig;
+        draft.pages = next.pages;
+        draft.activePageId = next.activePageId;
+        draft.widgets = next.widgets;
+        draft.filters = next.filters;
+        if (next.sections !== undefined) draft.sections = next.sections;
+        if (next.actions !== undefined) draft.actions = next.actions;
+        if (next.comments !== undefined) draft.comments = next.comments;
+        if (next.narrowLayout !== undefined) draft.narrowLayout = next.narrowLayout;
+        if (next.bookmarks !== undefined) draft.bookmarks = next.bookmarks;
         break;
       }
 

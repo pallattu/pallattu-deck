@@ -10,11 +10,15 @@ import {
 } from './deck-state-helpers.js';
 import type { EventEmitter } from './events.js';
 import {
+  cleanupParameterReferences,
   evaluateVisibilityRule,
+  findParameterReferences,
   getParameterDisplayLabel,
   resolveParameterValues,
   resolveWidgetWithParameters,
+  rewriteParameterReferences,
   validateParameterValue,
+  type RemoveParameterOptions,
 } from './parameters.js';
 import { buildParameterUpdates } from './deck-state-helpers.js';
 import type { DeckStore } from './store.js';
@@ -125,18 +129,60 @@ export function addDeckParameter(
   return cloneConfig(param);
 }
 
-export function removeDeckParameter(host: DeckCompositionHost, id: string): boolean {
-  const removed = host.store.removeParameter(id);
-  if (removed) {
-    const payload = {
-      parameterId: id,
-      values: getDeckParameterValues(host.store.getConfig()),
-    };
-    host.events.emit('parameterChange', payload);
-    host.onParameterChange?.(payload);
-    host.events.emit('change', { config: host.store.getConfig() });
+export function removeDeckParameter(
+  host: DeckCompositionHost,
+  id: string,
+  options?: RemoveParameterOptions
+): boolean {
+  const cfg = host.store.getConfig();
+  const exists = (cfg.parameters ?? []).some((p) => p.id === id);
+  if (!exists) return false;
+
+  const refs = findParameterReferences(cfg, id);
+  if (refs.length > 0 && !options?.replaceWith && !options?.cleanupReferences) {
+    const targets = Array.from(new Set(refs.map((r) => `${r.targetLabel} (${r.path})`))).join(', ');
+    throw new Error(
+      `Cannot remove parameter "${id}" because it is referenced by: ${targets}. Provide replaceWith or cleanupReferences: true.`
+    );
   }
-  return removed;
+
+  if (refs.length > 0) {
+    let nextConfig: DeckConfig;
+    if (options?.replaceWith) {
+      if (
+        options.replaceWith === id ||
+        !(cfg.parameters ?? []).some((p) => p.id === options.replaceWith)
+      ) {
+        throw new Error(
+          `Replacement parameter "${options.replaceWith}" does not exist or matches "${id}".`
+        );
+      }
+      nextConfig = rewriteParameterReferences(cfg, id, options.replaceWith);
+    } else {
+      const resolvedVal = resolveParameterValues(cfg.parameters, cfg.parameterValues)[id];
+      nextConfig = cleanupParameterReferences(cfg, id, resolvedVal);
+    }
+    const nextParams = (nextConfig.parameters ?? []).filter((p) => p.id !== id);
+    const nextValues = { ...(nextConfig.parameterValues ?? {}) };
+    delete nextValues[id];
+    nextConfig = {
+      ...nextConfig,
+      parameters: nextParams,
+      parameterValues: nextValues,
+    };
+    host.store.replaceConfig(nextConfig, true);
+  } else {
+    host.store.removeParameter(id);
+  }
+
+  const payload = {
+    parameterId: id,
+    values: getDeckParameterValues(host.store.getConfig()),
+  };
+  host.events.emit('parameterChange', payload);
+  host.onParameterChange?.(payload);
+  host.events.emit('change', { config: host.store.getConfig() });
+  return true;
 }
 
 export function addDeckSection(

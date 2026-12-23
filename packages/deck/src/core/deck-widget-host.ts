@@ -1,6 +1,7 @@
 import type { LayoutItem } from '@pallattu/layout';
 import { computeKeyboardNudgeLayout } from './action-executor.js';
 import type { PaginatedSheet } from './composition.js';
+import { getWidgetsOnPage, resolveEffectivePageId } from './deck-dependency-ops.js';
 import type { DashboardTemplateId } from './templates.js';
 import type {
   DeckConfig,
@@ -28,6 +29,7 @@ export interface DeckWidgetHostDeps {
   getRegistry: () => WidgetRegistry;
   getMode: () => DeckMode;
   getConfig: () => DeckConfig;
+  getActivePageId?: () => string | null;
   getSelectedWidgetId: () => string | null;
   getGridEl: () => HTMLElement | null;
   getLayoutViewport: () => DeckLayoutViewport;
@@ -81,8 +83,15 @@ export function applyDeckGridPosition(cardEl: HTMLElement, widget: WidgetConfig)
   cardEl.style.gridRow = `${y + 1} / span ${h}`;
 }
 
-export function buildDeckLayoutItems(config: DeckConfig): LayoutItem[] {
-  return config.widgets.map((widget) => ({
+export function buildDeckLayoutItems(
+  config: DeckConfig,
+  pageId?: string | null
+): LayoutItem[] {
+  const targetPageId =
+    pageId !== undefined
+      ? pageId
+      : resolveEffectivePageId(config, config.activePageId ?? null);
+  return getWidgetsOnPage(config, targetPageId).map((widget) => ({
     id: widget.id,
     x: widget.position.x,
     y: widget.position.y,
@@ -114,8 +123,12 @@ export function nudgeDeckWidgetByKeyboard(
   resize: boolean
 ): void {
   const config = deps.getConfig();
+  const targetWidget = config.widgets.find((w) => w.id === widgetId);
+  if (!targetWidget) return;
+  const pageId = resolveEffectivePageId(config, targetWidget.pageId ?? null);
+  const pageWidgets = getWidgetsOnPage(config, pageId);
   const result = computeKeyboardNudgeLayout(
-    config.widgets,
+    pageWidgets,
     widgetId,
     config.layout.columns,
     dx,
@@ -275,7 +288,7 @@ export function renderDeckWidgetsGrid(
     previewSheets,
     mountedWidgets: deps.getMountedWidgets(),
     widgetStates: deps.getWidgetStates(),
-    layoutItems: buildDeckLayoutItems(config),
+    layoutItems: buildDeckLayoutItems(config, deps.getActivePageId?.() ?? undefined),
     ensureMountedWidgetCard: (entry, opts) =>
       ensureDeckMountedWidgetCard(deps, entry, mode, selectedWidgetId, opts),
     applyGridPosition: (cardEl, widget) => applyDeckGridPosition(cardEl, widget),

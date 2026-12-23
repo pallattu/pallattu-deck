@@ -1,4 +1,5 @@
 import { validateDeckConfig } from './config-validation.js';
+import { findParameterReferences } from './parameters.js';
 import { getRegisteredTheme } from './themes.js';
 import type { DeckConfig, FieldSchema } from './types.js';
 
@@ -9,6 +10,7 @@ export interface DeckDiagnostic {
     | 'MISSING_DATASET'
     | 'UNKNOWN_FIELD'
     | 'UNKNOWN_PAGE'
+    | 'UNKNOWN_PARAMETER'
     | 'UNREGISTERED_THEME'
     | 'OVERLAPPING_WIDGETS';
   path: string;
@@ -45,7 +47,20 @@ export function diagnoseDeckConfig(
         suggestion: 'Fix the schema error before loading or serializing this DeckConfig.',
       });
     }
-    return diagnostics;
+    const paramIds = new Set((config.parameters ?? []).map((p) => p.id));
+  for (const ref of findParameterReferences(config)) {
+    if (!paramIds.has(ref.parameterId)) {
+      diagnostics.push({
+        severity: 'error',
+        code: 'UNKNOWN_PARAMETER',
+        path: ref.path,
+        message: `Target "${ref.targetLabel}" (${ref.targetId}) references unknown parameter "${ref.parameterId}".`,
+        suggestion: `Define parameter "${ref.parameterId}" or remove/replace the reference at ${ref.path}.`,
+      });
+    }
+  }
+
+  return diagnostics;
   }
 
   if (
@@ -148,6 +163,19 @@ export function diagnoseDeckConfig(
           });
         }
       }
+    }
+  }
+
+  const paramIds = new Set((config.parameters ?? []).map((p) => p.id));
+  for (const ref of findParameterReferences(config)) {
+    if (!paramIds.has(ref.parameterId)) {
+      diagnostics.push({
+        severity: 'error',
+        code: 'UNKNOWN_PARAMETER',
+        path: ref.path,
+        message: `Target "${ref.targetLabel}" (${ref.targetId}) references unknown parameter "${ref.parameterId}".`,
+        suggestion: `Define parameter "${ref.parameterId}" or remove/replace the reference at ${ref.path}.`,
+      });
     }
   }
 

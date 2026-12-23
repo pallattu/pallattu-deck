@@ -234,7 +234,12 @@ export function renderParameterBar(
       rmBtn.setAttribute('data-pd-param-remove', param.id);
       rmBtn.setAttribute('aria-label', `Remove parameter ${param.label}`);
       rmBtn.addEventListener('click', () => {
-        callbacks.onRemoveParameter?.(param.id);
+        try {
+          callbacks.onRemoveParameter?.(param.id);
+          showError(null);
+        } catch (err) {
+          showError(err instanceof Error ? err.message : String(err));
+        }
       });
       group.appendChild(rmBtn);
     }

@@ -21,6 +21,7 @@ import type { MountedWidget } from '../ui/widget-card.js';
 export interface DeckBookmarksDeps {
   getConfig: () => DeckConfig;
   getActivePageId: () => string | null;
+  getSelectedWidgetId?: () => string | null;
   getParameterValues: () => Record<string, DeckParameterValue>;
   getBookmarks: () => DeckBookmarkConfig[];
   getActiveBookmarkId: () => string | null;
@@ -39,6 +40,7 @@ export interface DeckBookmarksDeps {
     bookmarks: DeckBookmarkConfig[];
     activeBookmarkId: string | null;
   }) => void;
+  emitWidgetSelect?: (widgetId: string | null) => void;
   emitFilterChange: (filters: FilterRule[]) => void;
   emitParameterChange: (values: Record<string, DeckParameterValue>) => void;
   emitNavigationChange: (stack: DeckNavigationEntry[], activePageId: string | null) => void;
@@ -49,6 +51,7 @@ export interface DeckBookmarksDeps {
 export interface DeckNavigationDeps {
   getConfig: () => DeckConfig;
   getActivePageId: () => string | null;
+  getSelectedWidgetId?: () => string | null;
   getNavigationStack: () => DeckNavigationEntry[];
   popNavigationEntry: () => DeckNavigationEntry | undefined;
   clearNavigationStack: () => void;
@@ -57,6 +60,7 @@ export interface DeckNavigationDeps {
   getDrillBarEl: () => HTMLElement | null;
   getPageTabsEl: () => HTMLElement | null;
   getMountedWidgets: () => Map<string, MountedWidget>;
+  emitWidgetSelect?: (widgetId: string | null) => void;
   emitFilterChange: (filters: FilterRule[]) => void;
   emitNavigationChange: (stack: DeckNavigationEntry[], activePageId: string | null) => void;
   emitChange: () => void;
@@ -129,12 +133,17 @@ export function executeApplyBookmark(
     }
   }
 
+  const prevSelected = deps.getSelectedWidgetId?.() ?? null;
   deps.applyBookmarkStoreState(
     nextActivePageId,
     nextFilters,
     bookmark.id,
     nextParameterValues
   );
+  const nextSelected = deps.getSelectedWidgetId?.() ?? null;
+  if (prevSelected !== nextSelected) {
+    deps.emitWidgetSelect?.(nextSelected);
+  }
 
   if (nextWidgetStates !== null) {
     for (const [wId, mounted] of mountedWidgets.entries()) {
@@ -222,7 +231,12 @@ export function executeNavigateBack(
     entry.fromPageId !== null && Boolean(cfg.pages?.some((p) => p.id === entry.fromPageId));
   const targetPageId = hasOriginPage ? entry.fromPageId! : '';
 
+  const prevSelected = deps.getSelectedWidgetId?.() ?? null;
   deps.setActivePageStore(targetPageId, nextFilters);
+  const nextSelected = deps.getSelectedWidgetId?.() ?? null;
+  if (prevSelected !== nextSelected) {
+    deps.emitWidgetSelect?.(nextSelected);
+  }
   const nextActiveId = deps.getActivePageId();
   deps.emitFilterChange(nextFilters);
   deps.emitNavigationChange(deps.getNavigationStack(), nextActiveId);
@@ -255,7 +269,12 @@ export function executeResetNavigationPath(deps: DeckNavigationDeps): void {
   const hasRootPage =
     rootEntry.fromPageId !== null &&
     Boolean(cfg.pages?.some((p) => p.id === rootEntry.fromPageId));
+  const prevSelected = deps.getSelectedWidgetId?.() ?? null;
   deps.setActivePageStore(hasRootPage ? rootEntry.fromPageId! : '', nextFilters);
+  const nextSelected = deps.getSelectedWidgetId?.() ?? null;
+  if (prevSelected !== nextSelected) {
+    deps.emitWidgetSelect?.(nextSelected);
+  }
   const nextActiveId = deps.getActivePageId();
   deps.emitFilterChange(nextFilters);
   deps.emitNavigationChange([], nextActiveId);

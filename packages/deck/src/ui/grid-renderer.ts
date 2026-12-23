@@ -117,15 +117,43 @@ export function renderDeckGrid(
     gridEl.contains(document.activeElement)
       ? document.activeElement
       : null;
+  const focusedSectionToggleId = focusedEl?.getAttribute('data-pd-section-toggle') ?? null;
 
   const commitGridChildren = (node: Node): void => {
     gridEl.replaceChildren(node);
     if (focusedEl && focusedEl.isConnected && document.activeElement !== focusedEl) {
       focusedEl.focus({ preventScroll: true });
+    } else if (focusedSectionToggleId) {
+      const nextToggle = gridEl.querySelector<HTMLElement>(
+        `[data-pd-section-toggle="${focusedSectionToggleId}"]`
+      );
+      nextToggle?.focus({ preventScroll: true });
     }
   };
 
-  const resolvedMap = new Map(resolvedWidgets.map((r) => [r.widget.id, r]));
+  // DK13: Only widgets belonging to visible groups should render across desktop and narrow views.
+  const visibleGroupWidgetIds = new Set<string>();
+  for (const g of visibleGroups) {
+    for (const w of g.widgets) visibleGroupWidgetIds.add(w.id);
+  }
+  const effectiveResolvedWidgets = resolvedWidgets.filter((r) =>
+    visibleGroupWidgetIds.has(r.widget.id)
+  );
+  const resolvedMap = new Map(effectiveResolvedWidgets.map((r) => [r.widget.id, r]));
+  const hasSections = visibleGroups.some((g) => g.section !== null);
+  const collapsedSectionIds = new Set(
+    visibleGroups.filter((g) => g.section?.collapsed).map((g) => g.section!.id)
+  );
+  const isNarrowMode =
+    effectiveColumns === 1 &&
+    (Boolean(config.narrowLayout?.length) || layoutViewport === 'narrow');
+
+  const narrowCandidateWidgets =
+    mode === 'view'
+      ? effectiveResolvedWidgets
+          .filter((r) => !r.widget.sectionId || !collapsedSectionIds.has(r.widget.sectionId))
+          .map((r) => r.widget)
+      : effectiveResolvedWidgets.map((r) => r.widget);
 
   const activeRenderedIds = new Set<string>();
   if (printPreview) {
@@ -134,25 +162,19 @@ export function renderDeckGrid(
         for (const w of g.widgets) activeRenderedIds.add(w.id);
       }
     }
-  } else if (
-    effectiveColumns === 1 &&
-    (Boolean(config.narrowLayout?.length) || layoutViewport === 'narrow')
-  ) {
-    const narrowItems = resolveNarrowLayout(
-      resolvedWidgets.map((r) => r.widget),
-      config.narrowLayout
-    );
+  } else if (isNarrowMode) {
+    const narrowItems = resolveNarrowLayout(narrowCandidateWidgets, config.narrowLayout);
     for (const item of narrowItems) {
       if (mode === 'view' && item.hiddenOnNarrow) continue;
       activeRenderedIds.add(item.widget.id);
     }
-  } else if (visibleGroups.some((g) => g.section !== null) && effectiveColumns > 1) {
+  } else if (hasSections) {
     for (const g of visibleGroups) {
       if (g.section?.collapsed && mode === 'view') continue;
       for (const w of g.widgets) activeRenderedIds.add(w.id);
     }
   } else {
-    for (const r of resolvedWidgets) activeRenderedIds.add(r.widget.id);
+    for (const r of effectiveResolvedWidgets) activeRenderedIds.add(r.widget.id);
   }
 
   for (const [id, mounted] of mountedWidgets.entries()) {
@@ -167,7 +189,7 @@ export function renderDeckGrid(
     }
   }
 
-  if (resolvedWidgets.length === 0) {
+  if (effectiveResolvedWidgets.length === 0 && !hasSections) {
     gridEl.classList.remove('pd-grid-composed');
     const emptyEl = document.createElement('div');
     emptyEl.className = 'pd-empty';
@@ -313,22 +335,53 @@ export function renderDeckGrid(
     return;
   }
 
-  // Path B: Narrow-Screen Layout (custom order & optional narrow hiding)
-  if (
-    effectiveColumns === 1 &&
-    (Boolean(config.narrowLayout?.length) || layoutViewport === 'narrow')
-  ) {
+  // Path B: Narrow-Screen Layout (keeps flat cross-section narrowLayout order and renders section toggles in View)
+  if (isNarrowMode) {
     gridEl.classList.remove('pd-grid-composed');
-    const narrowItems = resolveNarrowLayout(
-      resolvedWidgets.map((r) => r.widget),
-      config.narrowLayout
-    );
+    const narrowItems = resolveNarrowLayout(narrowCandidateWidgets, config.narrowLayout);
     const visibleItems =
       mode === 'view' ? narrowItems.filter((item) => !item.hiddenOnNarrow) : narrowItems;
+
+    const collapsibleSectionsById = new Map<string, DeckSectionConfig>();
+    const renderedSectionStubIds = new Set<string>();
+    const createNarrowSectionStub = (section: DeckSectionConfig): HTMLElement => {
+      const stub = document.createElement('div');
+      stub.className = 'pd-section pd-section-narrow-toggle';
+      if (section.collapsed) stub.classList.add('pd-section-collapsed');
+      stub.setAttribute('data-pd-section-id', section.id);
+      stub.style.gridColumn = '1 / span 1';
+      stub.appendChild(createSectionHeaderEl(section, params.onToggleSectionCollapsed));
+      return stub;
+    };
+
+    if (mode === 'view' && hasSections) {
+      const visibleWidgetSectionIds = new Set(
+        visibleItems.map((it) => it.widget.sectionId).filter((id): id is string => Boolean(id))
+      );
+      for (const g of visibleGroups) {
+        if (!g.section?.collapsible) continue;
+        collapsibleSectionsById.set(g.section.id, g.section);
+        if (g.section.collapsed || !visibleWidgetSectionIds.has(g.section.id)) {
+          frag.appendChild(createNarrowSectionStub(g.section));
+          renderedSectionStubIds.add(g.section.id);
+        }
+      }
+    }
 
     visibleItems.forEach((item, idx) => {
       const entry = resolvedMap.get(item.widget.id);
       if (!entry) return;
+      if (
+        mode === 'view' &&
+        item.widget.sectionId &&
+        !renderedSectionStubIds.has(item.widget.sectionId)
+      ) {
+        const sec = collapsibleSectionsById.get(item.widget.sectionId);
+        if (sec) {
+          frag.appendChild(createNarrowSectionStub(sec));
+          renderedSectionStubIds.add(sec.id);
+        }
+      }
       const mounted = params.ensureMountedWidgetCard(entry, {
         isNarrowEdit: mode === 'edit',
         hiddenOnNarrow: item.hiddenOnNarrow,
@@ -344,9 +397,8 @@ export function renderDeckGrid(
     return;
   }
 
-  // Path C: Sectioned Desktop Layout
-  const hasSections = visibleGroups.some((g) => g.section !== null);
-  if (hasSections && effectiveColumns > 1) {
+  // Path C: Sectioned Layout (desktop multi-column or auto-width single column)
+  if (hasSections) {
     gridEl.classList.add('pd-grid-composed');
 
     for (const group of visibleGroups) {
@@ -429,7 +481,7 @@ export function renderDeckGrid(
     )
   );
 
-  for (const entry of resolvedWidgets) {
+  for (const entry of effectiveResolvedWidgets) {
     const mounted = params.ensureMountedWidgetCard(entry);
     const placed = layoutMap.get(entry.widget.id);
     if (placed) {

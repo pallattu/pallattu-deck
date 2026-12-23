@@ -6,6 +6,7 @@ import {
   parseDeckConfig,
   validateDeckConfig,
 } from './config.js';
+import { computeConfigAfterPageRemoval } from './deck-dependency-ops.js';
 import type { EventEmitter } from './events.js';
 import type { DeckStore } from './store.js';
 import type { WidgetRegistry } from '../widgets/registry.js';
@@ -31,10 +32,11 @@ export interface DeckMutationHost {
   events: EventEmitter<DeckEventMap>;
   dataEngine: DataEngine;
   registry: WidgetRegistry;
-  toLayoutItems: () => LayoutItem[];
+  toLayoutItems: (pageId?: string | null) => LayoutItem[];
   getActivePageId: () => string | null;
   getExpandedWidgetId: () => string | null;
   collapseExpandedWidget: (restoreFocus: boolean) => void;
+  deleteWidgetState: (widgetId: string) => void;
   setFilters: (filters: FilterRule[]) => void;
   clearNavigationStack: () => void;
   filterNavigationStack: (predicate: (entry: DeckNavigationEntry) => boolean) => void;
@@ -127,20 +129,25 @@ export function addDeckWidget(
   host: DeckMutationHost,
   widget: Omit<WidgetConfig, 'position'> & { position?: WidgetConfig['position'] }
 ): WidgetConfig {
+  const targetPageId = widget.pageId ?? host.getActivePageId() ?? undefined;
   let position = widget.position;
   if (!position) {
     const def = host.registry.get(widget.type);
     const w = def?.defaultSize?.w ?? 4;
     const h = def?.defaultSize?.h ?? 3;
     const slot = findFirstAvailablePosition(
-      host.toLayoutItems(),
+      host.toLayoutItems(targetPageId ?? null),
       w,
       h,
       host.store.getConfig().layout.columns
     );
     position = { x: slot.x, y: slot.y, w, h };
   }
-  const added = host.store.addWidget({ ...widget, position });
+  const added = host.store.addWidget({
+    ...widget,
+    ...(targetPageId ? { pageId: targetPageId } : {}),
+    position,
+  });
   host.events.emit('widgetAdd', { widget: added });
   host.events.emit('change', { config: host.store.getConfig() });
   return added;
@@ -161,10 +168,20 @@ export function removeDeckWidget(host: DeckMutationHost, widgetId: string): bool
   if (host.getExpandedWidgetId() === widgetId) {
     host.collapseExpandedWidget(false);
   }
+  const prevFiltersJson = JSON.stringify(host.store.getConfig().filters);
+  const prevSelected = host.store.getSelectedWidgetId();
   const removed = host.store.removeWidget(widgetId);
   if (removed) {
+    host.deleteWidgetState(widgetId);
+    const nextCfg = host.store.getConfig();
+    if (prevSelected !== host.store.getSelectedWidgetId()) {
+      host.events.emit('widgetSelect', { widgetId: host.store.getSelectedWidgetId() });
+    }
+    if (JSON.stringify(nextCfg.filters) !== prevFiltersJson) {
+      host.events.emit('filterChange', { filters: nextCfg.filters });
+    }
     host.events.emit('widgetRemove', { widgetId });
-    host.events.emit('change', { config: host.store.getConfig() });
+    host.events.emit('change', { config: nextCfg });
   }
   return removed;
 }
@@ -177,14 +194,16 @@ export function duplicateDeckWidget(
   if (!source) return null;
   const copy = cloneConfig(source);
   const id = `${source.type}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 5)}`;
+  const targetPageId = copy.pageId ?? host.getActivePageId() ?? undefined;
   const pos = findFirstAvailablePosition(
-    host.toLayoutItems(),
+    host.toLayoutItems(targetPageId ?? null),
     copy.position.w,
     copy.position.h,
     host.store.getConfig().layout.columns
   );
   const created = addDeckWidget(host, {
     ...copy,
+    ...(targetPageId ? { pageId: targetPageId } : {}),
     id,
     title: `${source.title} (Copy)`,
     position: { ...copy.position, ...pos },
@@ -307,7 +326,12 @@ export function setActiveDeckPage(host: DeckMutationHost, pageId: string): void 
   const cfg = host.store.getConfig();
   if (!cfg.pages || !cfg.pages.some((p) => p.id === pageId)) return;
   if (cfg.activePageId === pageId) return;
+  const prevSelected = host.store.getSelectedWidgetId();
   host.store.setActivePage(pageId);
+  const nextSelected = host.store.getSelectedWidgetId();
+  if (prevSelected !== nextSelected) {
+    host.events.emit('widgetSelect', { widgetId: nextSelected });
+  }
   host.events.emit('navigationChange', {
     stack: host.getNavigationStack(),
     activePageId: pageId,
@@ -317,6 +341,7 @@ export function setActiveDeckPage(host: DeckMutationHost, pageId: string): void 
 
 export function addDeckPage(host: DeckMutationHost, title: string): DeckPageConfig {
   const cfg = host.store.getConfig();
+  const prevSelected = host.store.getSelectedWidgetId();
   const existingPages = cfg.pages ? [...cfg.pages] : [{ id: 'page-1', title: 'Page 1' }];
   const page: DeckPageConfig = {
     id: `page-${Date.now().toString(36)}-${existingPages.length + 1}`,
@@ -334,39 +359,36 @@ export function addDeckPage(host: DeckMutationHost, title: string): DeckPageConf
     },
     true
   );
+  if (prevSelected !== host.store.getSelectedWidgetId()) {
+    host.events.emit('widgetSelect', { widgetId: host.store.getSelectedWidgetId() });
+  }
   host.events.emit('change', { config: host.store.getConfig() });
   return page;
 }
 
 export function removeDeckPage(host: DeckMutationHost, pageId: string): boolean {
   const cfg = host.store.getConfig();
-  if (!cfg.pages || cfg.pages.length <= 1) return false;
-  const nextPages = cfg.pages.filter((p) => p.id !== pageId);
-  if (nextPages.length === cfg.pages.length) return false;
-  const nextActive = cfg.activePageId === pageId ? nextPages[0]!.id : cfg.activePageId;
-  const nextWidgets = cfg.widgets.filter((w) => w.pageId !== pageId);
-  const nextActions = cfg.actions
-    ? cfg.actions.filter((a) => a.targetPageId !== pageId)
-    : undefined;
-  const nextBookmarks = cfg.bookmarks
-    ? cfg.bookmarks.map((bm) => (bm.activePageId === pageId ? { ...bm, activePageId: null } : bm))
-    : undefined;
+  const removal = computeConfigAfterPageRemoval(cfg, pageId);
+  if (!removal) return false;
+
+  const prevSelected = host.store.getSelectedWidgetId();
+  const prevFiltersJson = JSON.stringify(cfg.filters);
   host.filterNavigationStack((entry) => entry.toPageId !== pageId && entry.fromPageId !== pageId);
-  host.store.replaceConfig(
-    {
-      ...cfg,
-      pages: nextPages,
-      activePageId: nextActive,
-      widgets: nextWidgets,
-      ...(nextActions !== undefined ? { actions: nextActions } : {}),
-      ...(nextBookmarks !== undefined ? { bookmarks: nextBookmarks } : {}),
-    },
-    true
-  );
+  for (const wId of removal.removedWidgetIds) {
+    host.deleteWidgetState(wId);
+  }
+  host.store.replaceConfig(removal.nextConfig, true);
+  const nextCfg = host.store.getConfig();
+  if (prevSelected !== host.store.getSelectedWidgetId()) {
+    host.events.emit('widgetSelect', { widgetId: host.store.getSelectedWidgetId() });
+  }
+  if (JSON.stringify(nextCfg.filters) !== prevFiltersJson) {
+    host.events.emit('filterChange', { filters: nextCfg.filters });
+  }
   host.events.emit('navigationChange', {
     stack: host.getNavigationStack(),
-    activePageId: nextActive ?? null,
+    activePageId: nextCfg.activePageId ?? null,
   });
-  host.events.emit('change', { config: host.store.getConfig() });
+  host.events.emit('change', { config: nextCfg });
   return true;
 }

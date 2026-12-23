@@ -17,10 +17,12 @@ import type {
 export interface ActionExecutionDeps {
   getConfig: () => DeckConfig;
   getActivePageId: () => string | null;
+  getSelectedWidgetId?: () => string | null;
   getNavigationStack: () => DeckNavigationEntry[];
   pushNavigationEntry: (entry: DeckNavigationEntry) => void;
   setFilters: (filters: FilterRule[]) => void;
   setActivePageWithFilters: (pageId: string, filters: FilterRule[]) => void;
+  emitWidgetSelect?: (widgetId: string | null) => void;
   emitFilterChange: (filters: FilterRule[]) => void;
   emitNavigationChange: (activePageId: string) => void;
   emitChange: () => void;
@@ -111,8 +113,13 @@ export function executeDeckAction(
       parameterSummary: summary,
       resetBehavior: action.resetBehavior ?? 'restoreOrigin',
     };
+    const prevSelected = deps.getSelectedWidgetId?.() ?? null;
     deps.pushNavigationEntry(entry);
     deps.setActivePageWithFilters(targetPage.id, nextFilters);
+    const nextSelected = deps.getSelectedWidgetId?.() ?? null;
+    if (prevSelected !== nextSelected) {
+      deps.emitWidgetSelect?.(nextSelected);
+    }
     deps.emitFilterChange(nextFilters);
     deps.emitNavigationChange(targetPage.id);
     deps.emitChange();

@@ -84,6 +84,7 @@ export {
   PARAM_TOKEN_RE,
   evaluateVisibilityRule,
   extractParamTokenId,
+  findParameterReferences,
   getParameterDisplayLabel,
   interpolateParameterTemplate,
   isParamToken,
@@ -93,6 +94,8 @@ export {
   resolveWidgetWithParameters,
   substituteExpressionParameters,
   validateParameterValue,
+  type DeckParameterReference,
+  type RemoveParameterOptions,
 } from './core/parameters.js';
 export {
   compareDeckRevisions,

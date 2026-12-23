@@ -1,4 +1,5 @@
 import { cloneConfig } from './config.js';
+import { isWidgetOnPage, pruneWidgetDependencies } from './deck-dependency-ops.js';
 import type {
   DeckActionConfig,
   DeckBookmarkConfig,
@@ -224,14 +225,15 @@ export class DeckStore {
     const exists = this.state.config.widgets.some((w) => w.id === widgetId);
     if (!exists) return false;
     const before = cloneConfig(this.state.config);
-    const existingActions = this.state.config.actions;
-    const nextActions = existingActions
-      ? existingActions.filter((a) => a.sourceWidgetId !== widgetId)
-      : undefined;
+    const deps = pruneWidgetDependencies(this.state.config, new Set([widgetId]));
     const after: DeckConfig = {
       ...this.state.config,
       widgets: this.state.config.widgets.filter((w) => w.id !== widgetId),
-      ...(nextActions !== undefined ? { actions: nextActions } : {}),
+      filters: deps.filters,
+      ...(deps.actions !== undefined ? { actions: deps.actions } : {}),
+      ...(deps.comments !== undefined ? { comments: deps.comments } : {}),
+      ...(deps.narrowLayout !== undefined ? { narrowLayout: deps.narrowLayout } : {}),
+      ...(deps.bookmarks !== undefined ? { bookmarks: deps.bookmarks } : {}),
     };
     this.recordHistory(before, after);
     this.editGeneration += 1;
@@ -597,14 +599,28 @@ export class DeckStore {
   }
 
   setActivePage(pageId: string, filters?: FilterRule[]): void {
+    const nextConfig: DeckConfig = {
+      ...this.state.config,
+      ...(pageId ? { activePageId: pageId } : {}),
+      ...(filters !== undefined ? { filters: cloneConfig(filters) } : {}),
+    };
+    const destPageId =
+      nextConfig.pages && nextConfig.pages.length > 0
+        ? (nextConfig.activePageId &&
+            nextConfig.pages.some((p) => p.id === nextConfig.activePageId)
+            ? nextConfig.activePageId
+            : nextConfig.pages[0]!.id)
+        : null;
+    const nextSelected =
+      this.state.selectedWidgetId &&
+      isWidgetOnPage(nextConfig, this.state.selectedWidgetId, destPageId)
+        ? this.state.selectedWidgetId
+        : null;
     this.editGeneration += 1;
     this.state = {
       ...this.state,
-      config: {
-        ...this.state.config,
-        ...(pageId ? { activePageId: pageId } : {}),
-        ...(filters !== undefined ? { filters: cloneConfig(filters) } : {}),
-      },
+      selectedWidgetId: nextSelected,
+      config: nextConfig,
     };
     this.notify();
   }
@@ -686,18 +702,32 @@ export class DeckStore {
     activeBookmarkId: string | undefined,
     parameterValues?: Record<string, DeckParameterValue> | null
   ): void {
+    const nextConfig: DeckConfig = {
+      ...this.state.config,
+      ...(activePageId !== null ? { activePageId } : {}),
+      filters: cloneConfig(filters),
+      ...(parameterValues !== undefined && parameterValues !== null
+        ? { parameterValues: cloneConfig(parameterValues) }
+        : {}),
+      ...(activeBookmarkId ? { activeBookmarkId } : { activeBookmarkId: undefined }),
+    };
+    const destPageId =
+      nextConfig.pages && nextConfig.pages.length > 0
+        ? (nextConfig.activePageId &&
+            nextConfig.pages.some((p) => p.id === nextConfig.activePageId)
+            ? nextConfig.activePageId
+            : nextConfig.pages[0]!.id)
+        : null;
+    const nextSelected =
+      this.state.selectedWidgetId &&
+      isWidgetOnPage(nextConfig, this.state.selectedWidgetId, destPageId)
+        ? this.state.selectedWidgetId
+        : null;
     this.editGeneration += 1;
     this.state = {
       ...this.state,
-      config: {
-        ...this.state.config,
-        ...(activePageId !== null ? { activePageId } : {}),
-        filters: cloneConfig(filters),
-        ...(parameterValues !== undefined && parameterValues !== null
-          ? { parameterValues: cloneConfig(parameterValues) }
-          : {}),
-        ...(activeBookmarkId ? { activeBookmarkId } : { activeBookmarkId: undefined }),
-      },
+      selectedWidgetId: nextSelected,
+      config: nextConfig,
     };
     this.notify();
   }
