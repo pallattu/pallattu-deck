@@ -231,3 +231,77 @@ test('UX3.1: zoomed + selected overlay buttons sit in a non-overlapping flex clu
   expect(result.clearFocused).toBe(true);
   expect(result.resetFocused).toBe(true);
 });
+
+test('UX3.2: structured tooltips adapt to light/dark themes and flip cleanly at chart edges', async ({
+  page,
+}) => {
+  await page.goto('http://127.0.0.1:4173');
+  await page.waitForSelector('.pd-root');
+
+  const result = await page.evaluate(async () => {
+    const { Chart } = await import('/packages/charts/src/index.ts');
+    const host = document.createElement('div');
+    host.style.cssText =
+      'position:fixed;left:0;top:0;width:440px;height:260px;--pd-surface-overlay:#f8fafc;--pd-text:#0f172a;--pd-border:#cbd5e1;z-index:9999;';
+    document.body.appendChild(host);
+
+    const chart = new Chart(host, {
+      type: 'line',
+      xField: 'm',
+      series: [
+        { key: 'a', label: 'Revenue' },
+        { key: 'b', label: 'Cost' },
+      ],
+      data: [
+        { m: 'Jan', a: 120, b: 80 },
+        { m: 'Feb', a: 180, b: 95 },
+        { m: 'Mar', a: 210, b: 110 },
+        { m: 'Apr', a: 260, b: 130 },
+      ],
+      sharedTooltip: true,
+    });
+
+    const svg = host.querySelector('svg')!;
+    const svgRect = svg.getBoundingClientRect();
+
+    // Hover near right + top edge to verify flipping
+    svg.dispatchEvent(
+      new PointerEvent('pointermove', {
+        clientX: svgRect.right - 24,
+        clientY: svgRect.top + 16,
+        bubbles: true,
+      })
+    );
+
+    const tooltip = host.querySelector('.pc-chart-tooltip') as HTMLElement;
+    const lightBg = getComputedStyle(tooltip).backgroundColor;
+    const placementEdge = tooltip.dataset.pcTooltipPlacement ?? '';
+    const hasHeader = Boolean(tooltip.querySelector('.pc-tooltip-header'));
+    const swatchCount = tooltip.querySelectorAll('.pc-tooltip-swatch').length;
+    const valEl = tooltip.querySelector('.pc-tooltip-value') as HTMLElement | null;
+    const valFvn = valEl ? getComputedStyle(valEl).fontVariantNumeric : '';
+
+    const hostRect = host.getBoundingClientRect();
+    const tipRect = tooltip.getBoundingClientRect();
+    const insideBounds =
+      tipRect.left >= hostRect.left - 1 &&
+      tipRect.right <= hostRect.right + 1 &&
+      tipRect.top >= hostRect.top - 1 &&
+      tipRect.bottom <= hostRect.bottom + 1;
+
+    // Switch host tokens to dark surface-overlay
+    host.style.setProperty('--pd-surface-overlay', '#1e293b');
+    const darkBg = getComputedStyle(tooltip).backgroundColor;
+
+    chart.destroy();
+    host.remove();
+    return { lightBg, darkBg, placementEdge, hasHeader, swatchCount, valFvn, insideBounds };
+  });
+
+  expect(result.hasHeader).toBe(true);
+  expect(result.swatchCount).toBe(2);
+  expect(result.valFvn).toContain('tabular-nums');
+  expect(result.placementEdge).toBe('bottom-left');
+  expect(result.insideBounds).toBe(true);
+  expect(result.lightBg).not.toBe(result.darkBg);
+});

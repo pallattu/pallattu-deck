@@ -63,17 +63,59 @@ const CHART_BASE_STYLE_CSS = `
     position: absolute;
     pointer-events: none;
     z-index: 30;
-    padding: 6px 10px;
+    min-width: 120px;
+    padding: 8px 10px;
     border-radius: 6px;
-    background: rgba(15, 23, 42, 0.92);
-    color: #f8fafc;
+    border: 1px solid var(--pd-border, #cbd5e1);
+    background: var(--pd-surface-overlay, var(--pd-surface, #ffffff));
+    color: var(--pd-text, #0f172a);
     font-size: 12px;
     font-variant-numeric: tabular-nums;
     line-height: 1.4;
     max-width: calc(100% - 16px);
     box-sizing: border-box;
     overflow-wrap: anywhere;
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+    box-shadow: var(--pd-shadow-md, 0 6px 18px rgba(15, 23, 42, 0.14));
+  }
+  .pc-tooltip-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    font-weight: 600;
+    margin-bottom: 4px;
+    padding-bottom: 4px;
+    border-bottom: 1px solid var(--pd-border, #cbd5e1);
+  }
+  .pc-tooltip-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .pc-tooltip-left {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+  }
+  .pc-tooltip-swatch {
+    width: 8px;
+    height: 8px;
+    border-radius: 2px;
+    flex-shrink: 0;
+  }
+  .pc-tooltip-label {
+    color: var(--pd-text-muted, #475569);
+  }
+  .pc-tooltip-header .pc-tooltip-label {
+    color: var(--pd-text, #0f172a);
+  }
+  .pc-tooltip-value {
+    font-weight: 600;
+    text-align: end;
+    font-variant-numeric: tabular-nums;
+    color: var(--pd-text, #0f172a);
   }
   .pc-chart-overlay-actions {
     position: absolute;

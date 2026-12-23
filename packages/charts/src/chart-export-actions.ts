@@ -9,7 +9,79 @@ export interface ChartTooltipLine {
   isHeader?: boolean;
 }
 
-/** Positions and displays the plain-text hover/focus tooltip within chart bounds. */
+export interface ChartTooltipPositionInput {
+  pointerX: number;
+  pointerY: number;
+  containerWidth: number;
+  containerHeight: number;
+  tooltipWidth: number;
+  tooltipHeight: number;
+  offset?: number;
+  padding?: number;
+}
+
+export interface ChartTooltipPositionResult {
+  x: number;
+  y: number;
+  placementX: 'right' | 'left';
+  placementY: 'top' | 'bottom';
+}
+
+/** Computes clamped, edge-flipping tooltip coordinates relative to the chart container. */
+export function computeChartTooltipPosition(
+  input: ChartTooltipPositionInput
+): ChartTooltipPositionResult {
+  const offset = input.offset ?? 10;
+  const padding = input.padding ?? 8;
+  const maxX = Math.max(padding, input.containerWidth - input.tooltipWidth - padding);
+  const maxY = Math.max(padding, input.containerHeight - input.tooltipHeight - padding);
+
+  let placementX: 'right' | 'left' = 'right';
+  let rawX = input.pointerX + offset;
+  if (rawX + input.tooltipWidth > input.containerWidth - padding) {
+    placementX = 'left';
+    rawX = input.pointerX - input.tooltipWidth - offset;
+  }
+
+  let placementY: 'top' | 'bottom' = 'top';
+  let rawY = input.pointerY - input.tooltipHeight - offset;
+  if (rawY < padding) {
+    placementY = 'bottom';
+    rawY = input.pointerY + offset;
+  }
+
+  return {
+    x: Math.max(padding, Math.min(maxX, rawX)),
+    y: Math.max(padding, Math.min(maxY, rawY)),
+    placementX,
+    placementY,
+  };
+}
+
+function applyTooltipPlacement(
+  rootEl: HTMLElement,
+  tooltipEl: HTMLElement,
+  clientX: number,
+  clientY: number,
+  offset = 10
+): void {
+  const rect = rootEl.getBoundingClientRect();
+  tooltipEl.style.display = 'block';
+  const pos = computeChartTooltipPosition({
+    pointerX: clientX - rect.left,
+    pointerY: clientY - rect.top,
+    containerWidth: rect.width,
+    containerHeight: rect.height,
+    tooltipWidth: tooltipEl.offsetWidth,
+    tooltipHeight: tooltipEl.offsetHeight,
+    offset,
+  });
+  tooltipEl.style.left = `${pos.x}px`;
+  tooltipEl.style.top = `${pos.y}px`;
+  tooltipEl.dataset.pcTooltipPlacement = `${pos.placementY}-${pos.placementX}`;
+}
+
+/** Positions and displays the hover/focus tooltip as a structured card within chart bounds. */
 export function positionChartTextTooltip(
   rootEl: HTMLElement,
   tooltipEl: HTMLElement,
@@ -17,16 +89,36 @@ export function positionChartTextTooltip(
   clientY: number,
   text: string
 ): void {
-  const rect = rootEl.getBoundingClientRect();
-  tooltipEl.textContent = text;
-  tooltipEl.style.display = 'block';
-  const x = Math.max(
-    8,
-    Math.min(rect.width - tooltipEl.offsetWidth - 8, clientX - rect.left + 10)
-  );
-  const y = Math.max(8, clientY - rect.top - tooltipEl.offsetHeight - 8);
-  tooltipEl.style.left = `${x}px`;
-  tooltipEl.style.top = `${y}px`;
+  tooltipEl.innerHTML = '';
+  const parts = text.split(/\r?\n/).filter((p) => p.length > 0);
+  if (parts.length > 1) {
+    parts.forEach((part, idx) => {
+      const row = document.createElement('div');
+      row.className = idx === 0 ? 'pc-tooltip-header' : 'pc-tooltip-row';
+      row.textContent = part;
+      tooltipEl.appendChild(row);
+    });
+  } else {
+    const colonIdx = text.indexOf(': ');
+    if (colonIdx > 0 && colonIdx < text.length - 2) {
+      const row = document.createElement('div');
+      row.className = 'pc-tooltip-row';
+      const lbl = document.createElement('span');
+      lbl.className = 'pc-tooltip-label';
+      lbl.textContent = text.slice(0, colonIdx + 2);
+      const val = document.createElement('span');
+      val.className = 'pc-tooltip-value';
+      val.textContent = text.slice(colonIdx + 2);
+      row.append(lbl, val);
+      tooltipEl.appendChild(row);
+    } else {
+      const row = document.createElement('div');
+      row.className = 'pc-tooltip-row';
+      row.textContent = text;
+      tooltipEl.appendChild(row);
+    }
+  }
+  applyTooltipPlacement(rootEl, tooltipEl, clientX, clientY, 10);
 }
 
 /** Renders and positions a multi-row shared series HTML tooltip. */
@@ -37,50 +129,34 @@ export function positionChartHtmlTooltip(
   clientY: number,
   lines: ChartTooltipLine[]
 ): void {
-  const rect = rootEl.getBoundingClientRect();
   tooltipEl.innerHTML = '';
   for (const line of lines) {
     const row = document.createElement('div');
-    row.style.display = 'flex';
-    row.style.alignItems = 'center';
-    row.style.justifyContent = 'space-between';
-    row.style.gap = '10px';
-    if (line.isHeader) {
-      row.style.fontWeight = '600';
-      row.style.marginBottom = '3px';
-      row.style.paddingBottom = '3px';
-      row.style.borderBottom = '1px solid rgba(255,255,255,0.16)';
-    }
+    row.className = line.isHeader ? 'pc-tooltip-header' : 'pc-tooltip-row';
+
     const left = document.createElement('span');
-    left.style.display = 'inline-flex';
-    left.style.alignItems = 'center';
-    left.style.gap = '6px';
+    left.className = 'pc-tooltip-left';
     if (line.color) {
       const dot = document.createElement('span');
-      dot.style.width = '8px';
-      dot.style.height = '8px';
-      dot.style.borderRadius = '2px';
+      dot.className = 'pc-tooltip-swatch';
       dot.style.background = line.color;
       left.appendChild(dot);
     }
     const lbl = document.createElement('span');
+    lbl.className = 'pc-tooltip-label';
     lbl.textContent = line.label;
     left.appendChild(lbl);
     row.appendChild(left);
 
     if (line.value !== undefined) {
       const val = document.createElement('span');
-      val.style.fontWeight = '600';
+      val.className = 'pc-tooltip-value';
       val.textContent = line.value;
       row.appendChild(val);
     }
     tooltipEl.appendChild(row);
   }
-  tooltipEl.style.display = 'block';
-  const x = Math.min(Math.max(8, rect.width - 180), Math.max(8, clientX - rect.left + 12));
-  const y = Math.max(8, clientY - rect.top - 16);
-  tooltipEl.style.left = `${x}px`;
-  tooltipEl.style.top = `${y}px`;
+  applyTooltipPlacement(rootEl, tooltipEl, clientX, clientY, 12);
 }
 
 /** Builds slice-level export legend items for pie and donut charts. */
