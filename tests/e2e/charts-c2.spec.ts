@@ -305,3 +305,115 @@ test('UX3.2: structured tooltips adapt to light/dark themes and flip cleanly at 
   expect(result.insideBounds).toBe(true);
   expect(result.lightBg).not.toBe(result.darkBg);
 });
+
+test('UX3.3: hover and focus series de-emphasis works on multi-series SVG and canvas charts', async ({
+  page,
+}) => {
+  const errors: string[] = [];
+  page.on('console', (msg) => {
+    if (msg.type() === 'error') errors.push(msg.text());
+  });
+  page.on('pageerror', (err) => errors.push(err.message));
+
+  await page.goto('http://127.0.0.1:4173');
+  await page.waitForSelector('.pd-root');
+
+  const result = await page.evaluate(async () => {
+    const { Chart } = await import('/packages/charts/src/index.ts');
+    const host = document.createElement('div');
+    host.style.cssText = 'position:fixed;inset:0;z-index:9999;background:#fff;padding:16px;';
+    document.body.appendChild(host);
+
+    const svgHost = document.createElement('div');
+    svgHost.style.cssText = 'width:460px;height:240px;';
+    const offHost = document.createElement('div');
+    offHost.style.cssText = 'width:460px;height:240px;';
+    const canvasHost = document.createElement('div');
+    canvasHost.style.cssText = 'width:460px;height:240px;';
+    host.append(svgHost, offHost, canvasHost);
+
+    const data = [
+      { q: 'Q1', rev: 120, cost: 80 },
+      { q: 'Q2', rev: 180, cost: 110 },
+      { q: 'Q3', rev: 150, cost: 95 },
+    ];
+    const series = [
+      { key: 'rev', label: 'Revenue' },
+      { key: 'cost', label: 'Cost' },
+    ];
+
+    const svgChart = new Chart(svgHost, { type: 'bar', xField: 'q', data, series, showLegend: true });
+    const offChart = new Chart(offHost, {
+      type: 'bar',
+      xField: 'q',
+      data,
+      series,
+      showLegend: true,
+      hoverDeemphasis: false,
+    });
+    const canvasChart = new Chart(canvasHost, {
+      type: 'line',
+      renderer: 'canvas',
+      xField: 'q',
+      data,
+      series,
+      showLegend: true,
+    });
+
+    // Hover a bar in SVG chart
+    const revBar = svgHost.querySelector<SVGElement>('[data-series-key="rev"]')!;
+    revBar.dispatchEvent(new PointerEvent('pointerover', { bubbles: true }));
+    const svgActiveOnHover = svgHost.querySelector('svg')!.getAttribute('data-pc-active-series');
+    const costDimmedCount = svgHost.querySelectorAll('svg .pc-series-dimmed[data-series-key="cost"]').length;
+    revBar.dispatchEvent(new PointerEvent('pointerout', { bubbles: true }));
+    const svgActiveAfterLeave = svgHost.querySelector('svg')!.getAttribute('data-pc-active-series');
+
+    // Keyboard focus on SVG legend button
+    const costLegendBtn = svgHost.querySelector<HTMLButtonElement>('[data-pc-legend-series="cost"]')!;
+    costLegendBtn.focus();
+    const svgActiveOnLegendFocus = svgHost.querySelector('svg')!.getAttribute('data-pc-active-series');
+    const revDimmedOnLegendFocus = svgHost.querySelectorAll('svg .pc-series-dimmed[data-series-key="rev"]').length;
+    costLegendBtn.blur();
+    const svgActiveAfterBlur = svgHost.querySelector('svg')!.getAttribute('data-pc-active-series');
+
+    // Disabled opt-out chart does not dim
+    const offBar = offHost.querySelector<SVGElement>('[data-series-key="rev"]')!;
+    offBar.dispatchEvent(new PointerEvent('pointerover', { bubbles: true }));
+    const offActive = offHost.querySelector('svg')!.getAttribute('data-pc-active-series');
+
+    // Canvas chart legend focus activates & clears data-pc-active-series
+    const canvasLegendBtn = canvasHost.querySelector<HTMLButtonElement>('[data-pc-legend-series="rev"]')!;
+    canvasLegendBtn.focus();
+    const canvasActiveOnFocus = canvasHost.querySelector('.pc-chart-canvas svg')!.getAttribute('data-pc-active-series');
+    canvasLegendBtn.blur();
+    const canvasActiveAfterBlur = canvasHost.querySelector('.pc-chart-canvas svg')!.getAttribute('data-pc-active-series');
+
+    svgChart.destroy();
+    offChart.destroy();
+    canvasChart.destroy();
+    host.remove();
+
+    return {
+      svgActiveOnHover,
+      costDimmedCount,
+      svgActiveAfterLeave,
+      svgActiveOnLegendFocus,
+      revDimmedOnLegendFocus,
+      svgActiveAfterBlur,
+      offActive,
+      canvasActiveOnFocus,
+      canvasActiveAfterBlur,
+    };
+  });
+
+  expect(result.svgActiveOnHover).toBe('rev');
+  expect(result.costDimmedCount).toBeGreaterThanOrEqual(3);
+  expect(result.svgActiveAfterLeave).toBeNull();
+  expect(result.svgActiveOnLegendFocus).toBe('cost');
+  expect(result.revDimmedOnLegendFocus).toBeGreaterThanOrEqual(3);
+  expect(result.svgActiveAfterBlur).toBeNull();
+  expect(result.offActive).toBeNull();
+  expect(result.canvasActiveOnFocus).toBe('rev');
+  expect(result.canvasActiveAfterBlur).toBeNull();
+  expect(errors).toEqual([]);
+});

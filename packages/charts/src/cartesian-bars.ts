@@ -171,6 +171,7 @@ export function renderCartesianStackedBars(shared: CartesianSharedContext): void
         rx: 2,
         fill,
         opacity: baseOpacity,
+        'data-series-key': series.key,
         style: ctx.options.onSelect ? 'cursor:pointer;transition:opacity 0.15s ease;' : '',
       });
 
@@ -337,6 +338,7 @@ export function renderCartesianGroupedOrComboSeries(
           rx: 3,
           fill,
           opacity: baseOpacity,
+          'data-series-key': series.key,
           stroke: isPtSelected ? 'var(--pd-text, #0f172a)' : 'none',
           'stroke-width': isPtSelected ? 2 : 0,
           style: ctx.options.onSelect || psCfg.enabled ? 'cursor:pointer;transition:opacity 0.15s ease;' : '',

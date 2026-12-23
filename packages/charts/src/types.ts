@@ -800,6 +800,8 @@ export interface ChartOptions {
   crosshair?: boolean;
   /** Show multi-series shared tooltip on hover. */
   sharedTooltip?: boolean;
+  /** Gently dim non-hovered/non-focused series in multi-series SVG and canvas charts (default true). */
+  hoverDeemphasis?: boolean;
   /** Data reduction configuration for dense cartesian datasets. */
   downsample?: boolean | ChartDownsampleOptions;
   /** Render mode for dense scatter, line, area, and heatmap plots ('svg' | 'canvas' | 'auto'). */

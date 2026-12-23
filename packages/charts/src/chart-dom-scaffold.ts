@@ -225,6 +225,24 @@ const CHART_BASE_STYLE_CSS = `
       outline-offset: 2px;
     }
   }
+  .pc-chart-canvas [data-series-key],
+  .pc-chart-legend [data-pc-legend-series] {
+    transition: opacity 150ms ease;
+  }
+  .pc-chart-canvas .pc-series-dimmed,
+  .pc-chart-legend .pc-series-dimmed {
+    opacity: 0.32;
+  }
+  .pc-chart-canvas .pc-series-emphasized,
+  .pc-chart-legend .pc-series-emphasized {
+    opacity: 1;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .pc-chart-canvas [data-series-key],
+    .pc-chart-legend [data-pc-legend-series] {
+      transition: none;
+    }
+  }
 }
 `.trim();
 

@@ -15,6 +15,7 @@ import {
 } from './chart-annotations-interactive.js';
 import { formatChartValue } from './format.js';
 import { ensureSeriesPatternDefs } from './pattern-fills.js';
+import { attachSvgSeriesEmphasis } from './series-emphasis.js';
 import { expandRangeWithIntervals } from './intervals.js';
 import {
   createCartesianIncrementalHandle,
@@ -556,6 +557,7 @@ export function renderCartesianChart(
         allSeries.length > 1
           ? {
               hidden: isHidden,
+              seriesKey: series.key,
               onToggle: () => {
                 ctx.setHiddenSeries(toggleHiddenSeries(allSeries, ctx.getHiddenSeries(), series.key));
                 ctx.rerender();
@@ -575,6 +577,12 @@ export function renderCartesianChart(
   }
 
   ctx.canvasEl.appendChild(svg);
+  attachSvgSeriesEmphasis(
+    svg,
+    ctx.legendEl,
+    seriesList.map((s) => s.key),
+    ctx.options.hoverDeemphasis !== false
+  );
 
   const isSimpleLineOrArea =
     (ctx.options.type === 'line' || ctx.options.type === 'area') && !isStacked && !isCombo;

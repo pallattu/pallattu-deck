@@ -37,6 +37,7 @@ export interface CanvasPlotInteractionOptions {
   pointSelection: ResolvedPointSelectionConfig;
   selectedKeys: ReadonlySet<string>;
   yDomain?: [number, number];
+  onActiveSeriesChange?: (seriesKey: string | null) => void;
 }
 
 function restoreHitboxFocus(canvasEl: HTMLElement): void {
@@ -83,6 +84,7 @@ export function attachCanvasPlotInteractions(opts: CanvasPlotInteractionOptions)
     pointSelection,
     selectedKeys,
     yDomain,
+    onActiveSeriesChange,
   } = opts;
 
   const enableZoom = Boolean(ctx.options.interactiveZoom);
@@ -268,15 +270,18 @@ export function attachCanvasPlotInteractions(opts: CanvasPlotInteractionOptions)
       crosshairLine.style.display = '';
     }
     if (hit) {
+      const activeKey = seriesToDraw[hit.seriesIndex]?.key ?? null;
+      onActiveSeriesChange?.(activeKey);
       ctx.emitHover?.({
         xValue: hit.xValue,
         index: hit.index,
         fraction: plotW > 0 ? hit.px / plotW : 0,
-        seriesKey: seriesToDraw[hit.seriesIndex]?.key,
+        seriesKey: activeKey ?? undefined,
         yValue: hit.yValue,
         datum: hit.row,
       });
     } else {
+      onActiveSeriesChange?.(null);
       const clampedX = Math.max(0, Math.min(plotW, relX));
       const frac = plotW > 0 ? clampedX / plotW : 0;
       const fallbackIdx =
@@ -293,6 +298,7 @@ export function attachCanvasPlotInteractions(opts: CanvasPlotInteractionOptions)
   hitbox.addEventListener('pointerleave', () => {
     if (!isDragging) {
       highlightPoint(null);
+      onActiveSeriesChange?.(null);
       if (crosshairLine) crosshairLine.style.display = 'none';
       ctx.emitHover?.(null);
     }

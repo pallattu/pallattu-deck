@@ -519,12 +519,15 @@ export function appendLegendItem(
   legendEl: HTMLElement,
   label: string,
   color: string,
-  interactive?: { hidden: boolean; onToggle: () => void },
+  interactive?: { hidden: boolean; onToggle: () => void; seriesKey?: string },
   swatchStyle?: LegendSwatchStyle
 ): void {
   const item = document.createElement(interactive ? 'button' : 'span');
   if (interactive) {
     (item as HTMLButtonElement).type = 'button';
+    if (interactive.seriesKey) {
+      item.setAttribute('data-pc-legend-series', interactive.seriesKey);
+    }
     item.style.border = 'none';
     item.style.background = 'transparent';
     item.style.padding = '2px 4px';

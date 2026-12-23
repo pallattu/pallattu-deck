@@ -5,6 +5,7 @@ import {
 } from './horizontal-bar.js';
 import { computeLinearScale } from './scales.js';
 import { ensureSeriesPatternDefs } from './pattern-fills.js';
+import { attachSvgSeriesEmphasis } from './series-emphasis.js';
 import {
   buildSeriesColorMap,
   getVisibleSeries,
@@ -416,6 +417,7 @@ export function renderHorizontalBarChart(
         allSeries.length > 1
           ? {
               hidden: isHidden,
+              seriesKey: series.key,
               onToggle: () => {
                 ctx.setHiddenSeries(toggleHiddenSeries(allSeries, ctx.getHiddenSeries(), series.key));
                 ctx.rerender();
@@ -428,4 +430,10 @@ export function renderHorizontalBarChart(
   }
 
   ctx.canvasEl.appendChild(svg);
+  attachSvgSeriesEmphasis(
+    svg,
+    ctx.legendEl,
+    seriesList.map((s) => s.key),
+    ctx.options.hoverDeemphasis !== false
+  );
 }

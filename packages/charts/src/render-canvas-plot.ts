@@ -51,6 +51,7 @@ export function renderCanvasPlotChart(
         color,
         {
           hidden: hidden.has(s.key),
+          seriesKey: s.key,
           onToggle: () => {
             const next = new Set(ctx.getHiddenSeries());
             if (next.has(s.key)) next.delete(s.key);
@@ -234,85 +235,90 @@ export function renderCanvasPlotChart(
   const hitPoints: CanvasHitPoint[] = [];
   const selectedOverlayPts: CanvasHitPoint[] = [];
   const denseScatter = isScatter && rows.length * seriesToDraw.length > 20_000;
+  const allowDeemphasis = ctx.options.hoverDeemphasis !== false && seriesToDraw.length >= 2;
+  let activeSeriesKey: string | null = null;
 
-  if (canvas2d) {
-    seriesToDraw.forEach((s, sIdx) => {
-      const color = seriesColorMap.get(s.key) ?? '#2563eb';
-      const st = resolveSeriesStyle(s);
+  // Build hitPoints + cached curve points once so hover/focus redraws stay O(N) without rebuilding spatial index.
+  type CachedCanvasSeries = {
+    series: (typeof seriesToDraw)[number];
+    color: string;
+    strokeWidth: number;
+    linePts: Array<{ px: number; py: number }>;
+    curve: ReturnType<typeof resolveSeriesCurve>;
+    curvePts: CurvePoint[];
+  };
+  const cachedSeries: CachedCanvasSeries[] = [];
+  seriesToDraw.forEach((s, sIdx) => {
+    const color = seriesColorMap.get(s.key) ?? '#2563eb';
+    const st = resolveSeriesStyle(s);
+    const linePts: Array<{ px: number; py: number }> = [];
+    for (let i = 0; i < rows.length; i++) {
+      const row = rows[i]!;
+      const nv = parseNumericOrNull(row[s.key]);
+      if (nv === null) continue;
+      const px = mapRowX(row, i);
+      const py = mapY(nv);
+      const pointKey = resolveDatumPointKey(row, sliced.startIndex + i, pointSelCfg.keyField);
+      linePts.push({ px, py });
+      const hp: CanvasHitPoint = {
+        px,
+        py,
+        index: sliced.startIndex + i,
+        seriesIndex: sIdx,
+        label: `${String(row[xField] ?? i)} (${s.label ?? s.key})`,
+        color,
+        xValue: row[xField],
+        yValue: nv,
+        row,
+        key: pointKey,
+      };
+      hitPoints.push(hp);
+      if (hasSelection && selectedKeys.has(pointKey)) {
+        selectedOverlayPts.push(hp);
+      }
+    }
+    const curve = resolveSeriesCurve(s.curve, ctx.options.curve);
+    const curvePts: CurvePoint[] = linePts.map((p) => ({ x: p.px, y: p.py }));
+    cachedSeries.push({ series: s, color, strokeWidth: st.strokeWidth || 1.75, linePts, curve, curvePts });
+  });
+
+  const drawCanvasSeries = (focusedKey: string | null): void => {
+    if (!canvas2d) return;
+    canvas2d.clearRect(0, 0, plotW, plotH);
+    const emphasizing = allowDeemphasis && focusedKey !== null;
+    const ordered = emphasizing
+      ? [
+          ...cachedSeries.filter((c) => c.series.key !== focusedKey),
+          ...cachedSeries.filter((c) => c.series.key === focusedKey),
+        ]
+      : cachedSeries;
+
+    for (const entry of ordered) {
+      const { series: s, color, strokeWidth, linePts, curve, curvePts } = entry;
+      const isDimmed = emphasizing && s.key !== focusedKey;
+      const isActive = emphasizing && s.key === focusedKey;
 
       if (isScatter) {
         canvas2d.save();
-        canvas2d.globalAlpha = hasSelection ? 0.24 : 1;
+        canvas2d.globalAlpha = isDimmed ? 0.22 : hasSelection ? 0.24 : 1;
         canvas2d.fillStyle = color;
-        for (let i = 0; i < rows.length; i++) {
-          const row = rows[i]!;
-          const nv = parseNumericOrNull(row[s.key]);
-          if (nv === null) continue;
-          const px = mapRowX(row, i);
-          const py = mapY(nv);
-          const pointKey = resolveDatumPointKey(row, sliced.startIndex + i, pointSelCfg.keyField);
+        for (const p of linePts) {
           if (denseScatter) {
-            canvas2d.fillRect(px - 1.25, py - 1.25, 2.5, 2.5);
+            canvas2d.fillRect(p.px - 1.25, p.py - 1.25, 2.5, 2.5);
           } else {
             canvas2d.beginPath();
-            canvas2d.arc(px, py, 3.5, 0, Math.PI * 2);
+            canvas2d.arc(p.px, p.py, isActive ? 4.2 : 3.5, 0, Math.PI * 2);
             canvas2d.fill();
-          }
-          const hp: CanvasHitPoint = {
-            px,
-            py,
-            index: sliced.startIndex + i,
-            seriesIndex: sIdx,
-            label: `${String(row[xField] ?? i)} (${s.label ?? s.key})`,
-            color,
-            xValue: row[xField],
-            yValue: nv,
-            row,
-            key: pointKey,
-          };
-          hitPoints.push(hp);
-          if (hasSelection && selectedKeys.has(pointKey)) {
-            selectedOverlayPts.push(hp);
           }
         }
         canvas2d.restore();
-        return;
+        continue;
       }
 
-      const linePts: Array<{ px: number; py: number }> = [];
-      for (let i = 0; i < rows.length; i++) {
-        const row = rows[i]!;
-        const nv = parseNumericOrNull(row[s.key]);
-        if (nv === null) continue;
-        const px = mapRowX(row, i);
-        const py = mapY(nv);
-        const pointKey = resolveDatumPointKey(row, sliced.startIndex + i, pointSelCfg.keyField);
-        linePts.push({ px, py });
-        const hp: CanvasHitPoint = {
-          px,
-          py,
-          index: sliced.startIndex + i,
-          seriesIndex: sIdx,
-          label: `${String(row[xField] ?? i)} (${s.label ?? s.key})`,
-          color,
-          xValue: row[xField],
-          yValue: nv,
-          row,
-          key: pointKey,
-        };
-        hitPoints.push(hp);
-        if (hasSelection && selectedKeys.has(pointKey)) {
-          selectedOverlayPts.push(hp);
-        }
-      }
-      if (linePts.length === 0) return;
-
-      const curve = resolveSeriesCurve(s.curve, ctx.options.curve);
-      const curvePts: CurvePoint[] = linePts.map((p) => ({ x: p.px, y: p.py }));
-
+      if (linePts.length === 0) continue;
       if (ctx.options.type === 'area' && linePts.length > 1) {
         canvas2d.save();
-        canvas2d.globalAlpha = (s.areaOpacity ?? 0.22) * (hasSelection ? 0.5 : 1);
+        canvas2d.globalAlpha = (s.areaOpacity ?? 0.22) * (isDimmed ? 0.3 : hasSelection ? 0.5 : 1);
         canvas2d.fillStyle = color;
         canvas2d.beginPath();
         canvas2d.moveTo(linePts[0]!.px, plotH);
@@ -324,15 +330,15 @@ export function renderCanvasPlotChart(
       }
 
       canvas2d.save();
-      canvas2d.globalAlpha = hasSelection ? 0.35 : 1;
+      canvas2d.globalAlpha = isDimmed ? 0.28 : hasSelection ? 0.35 : 1;
       canvas2d.strokeStyle = color;
-      canvas2d.lineWidth = st.strokeWidth || 1.75;
+      canvas2d.lineWidth = isActive ? strokeWidth + 0.75 : strokeWidth;
       canvas2d.lineJoin = 'round';
       canvas2d.beginPath();
       traceCanvasCurvePath(canvas2d, curvePts, curve, true);
       canvas2d.stroke();
       canvas2d.restore();
-    });
+    }
 
     if (selectedOverlayPts.length > 0) {
       canvas2d.save();
@@ -349,6 +355,44 @@ export function renderCanvasPlotChart(
       }
       canvas2d.restore();
     }
+  };
+
+  drawCanvasSeries(null);
+
+  const setActiveSeries = (nextKey: string | null): void => {
+    if (!allowDeemphasis || nextKey === activeSeriesKey) return;
+    activeSeriesKey = nextKey;
+    if (nextKey) svg.setAttribute('data-pc-active-series', nextKey);
+    else svg.removeAttribute('data-pc-active-series');
+    for (const btn of ctx.legendEl.querySelectorAll<HTMLElement>('[data-pc-legend-series]')) {
+      const k = btn.getAttribute('data-pc-legend-series');
+      btn.classList.toggle('pc-series-dimmed', nextKey !== null && k !== nextKey);
+      btn.classList.toggle('pc-series-emphasized', nextKey !== null && k === nextKey);
+    }
+    drawCanvasSeries(nextKey);
+  };
+
+  if (allowDeemphasis) {
+    const resolveLegendKey = (target: EventTarget | null): string | null => {
+      if (!(target instanceof Element)) return null;
+      const el = target.closest('[data-pc-legend-series]');
+      return el && ctx.legendEl.contains(el) ? el.getAttribute('data-pc-legend-series') : null;
+    };
+    ctx.legendEl.addEventListener('pointerover', (ev) => {
+      const k = resolveLegendKey(ev.target);
+      if (k) setActiveSeries(k);
+    });
+    ctx.legendEl.addEventListener('pointerout', (ev) => {
+      if (!resolveLegendKey(ev.relatedTarget)) setActiveSeries(null);
+    });
+    ctx.legendEl.addEventListener('pointerleave', () => setActiveSeries(null));
+    ctx.legendEl.addEventListener('focusin', (ev) => {
+      const k = resolveLegendKey(ev.target);
+      if (k) setActiveSeries(k);
+    });
+    ctx.legendEl.addEventListener('focusout', (ev) => {
+      if (!resolveLegendKey(ev.relatedTarget)) setActiveSeries(null);
+    });
   }
 
   const spatialIndex = buildSpatialIndex(hitPoints, plotW, plotH, 24);
@@ -369,6 +413,7 @@ export function renderCanvasPlotChart(
     pointSelection: pointSelCfg,
     selectedKeys,
     yDomain: yScale.domain,
+    onActiveSeriesChange: setActiveSeries,
   });
 
   return { renderedCount: rows.length };
