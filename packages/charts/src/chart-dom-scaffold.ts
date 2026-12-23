@@ -26,6 +26,100 @@ export interface ChartDomCallbacks {
   onResetZoom: () => void;
 }
 
+const CHART_BASE_STYLE_CSS = `
+@layer pallattu {
+  .pc-chart-root {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    font-family: var(--pd-font-family, inherit);
+    color: var(--pd-text, #0f172a);
+  }
+  .pc-chart-canvas {
+    flex: 1;
+    min-height: 0;
+    position: relative;
+  }
+  .pc-chart-navigator-slot {
+    flex-shrink: 0;
+  }
+  .pc-chart-legend {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 12px;
+    padding-top: 6px;
+    font-size: 12px;
+  }
+  .pc-chart-tooltip {
+    position: absolute;
+    pointer-events: none;
+    z-index: 30;
+    padding: 6px 10px;
+    border-radius: 6px;
+    background: rgba(15, 23, 42, 0.92);
+    color: #f8fafc;
+    font-size: 12px;
+    line-height: 1.4;
+    max-width: calc(100% - 16px);
+    box-sizing: border-box;
+    overflow-wrap: anywhere;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+  }
+  .pc-chart-overlay-btn {
+    position: absolute;
+    top: 6px;
+    right: 8px;
+    z-index: 25;
+    padding: 2px 8px;
+    font-size: 11px;
+    font-weight: 600;
+    border-radius: 4px;
+    border: 1px solid var(--pd-border, #cbd5e1);
+    background: var(--pd-surface, #ffffff);
+    color: var(--pd-text, #0f172a);
+    cursor: pointer;
+  }
+  .pc-chart-selection-live {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+  .pc-chart-downsample-badge {
+    position: absolute;
+    top: 6px;
+    left: 8px;
+    z-index: 24;
+    padding: 2px 7px;
+    font-size: 10px;
+    font-weight: 600;
+    border-radius: 4px;
+    border: 1px solid var(--pd-border, #cbd5e1);
+    background: var(--pd-surface-subtle, #f1f5f9);
+    color: var(--pd-text-muted, #475569);
+    pointer-events: none;
+  }
+}
+`.trim();
+
+/** Injects chart base chrome styles wrapped in `@layer pallattu` once per document or shadow root. */
+export function ensureChartBaseStyles(rootEl: HTMLElement): void {
+  if (typeof document === 'undefined') return;
+  const rootNode = rootEl.getRootNode();
+  const host = rootNode instanceof ShadowRoot ? rootNode : document.head;
+  if (!host || host.querySelector('style[data-pc-base-styles="true"]')) return;
+  const styleEl = document.createElement('style');
+  styleEl.setAttribute('data-pc-base-styles', 'true');
+  styleEl.textContent = CHART_BASE_STYLE_CSS;
+  host.appendChild(styleEl);
+}
+
 function createChartOverlayButton(
   text: string,
   dataAttr: string,
@@ -34,22 +128,11 @@ function createChartOverlayButton(
 ): HTMLButtonElement {
   const btn = document.createElement('button');
   btn.type = 'button';
+  btn.className = 'pc-chart-overlay-btn';
   btn.textContent = text;
   btn.setAttribute(dataAttr, 'true');
   btn.setAttribute('aria-label', ariaLabel);
-  btn.style.position = 'absolute';
-  btn.style.top = '6px';
-  btn.style.right = '8px';
-  btn.style.zIndex = '25';
   btn.style.display = 'none';
-  btn.style.padding = '2px 8px';
-  btn.style.fontSize = '11px';
-  btn.style.fontWeight = '600';
-  btn.style.borderRadius = '4px';
-  btn.style.border = '1px solid var(--pd-border, #cbd5e1)';
-  btn.style.background = 'var(--pd-surface, #ffffff)';
-  btn.style.color = 'var(--pd-text, #0f172a)';
-  btn.style.cursor = 'pointer';
   btn.addEventListener('click', onClick);
   return btn;
 }
@@ -58,51 +141,20 @@ function createChartOverlayButton(
 export function createChartDomScaffold(callbacks: ChartDomCallbacks): ChartDomScaffold {
   const rootEl = document.createElement('div');
   rootEl.className = 'pc-chart-root';
-  rootEl.style.position = 'relative';
-  rootEl.style.width = '100%';
-  rootEl.style.height = '100%';
-  rootEl.style.display = 'flex';
-  rootEl.style.flexDirection = 'column';
-  rootEl.style.minHeight = '0';
-  rootEl.style.fontFamily = 'var(--pd-font-family, inherit)';
-  rootEl.style.color = 'var(--pd-text, #0f172a)';
 
   const canvasEl = document.createElement('div');
   canvasEl.className = 'pc-chart-canvas';
-  canvasEl.style.flex = '1';
-  canvasEl.style.minHeight = '0';
-  canvasEl.style.position = 'relative';
 
   const navigatorEl = document.createElement('div');
   navigatorEl.className = 'pc-chart-navigator-slot';
   navigatorEl.style.display = 'none';
-  navigatorEl.style.flexShrink = '0';
 
   const legendEl = document.createElement('div');
   legendEl.className = 'pc-chart-legend';
-  legendEl.style.display = 'flex';
-  legendEl.style.flexWrap = 'wrap';
-  legendEl.style.justifyContent = 'center';
-  legendEl.style.gap = '12px';
-  legendEl.style.paddingTop = '6px';
-  legendEl.style.fontSize = '12px';
 
   const tooltipEl = document.createElement('div');
   tooltipEl.className = 'pc-chart-tooltip';
-  tooltipEl.style.position = 'absolute';
-  tooltipEl.style.pointerEvents = 'none';
   tooltipEl.style.display = 'none';
-  tooltipEl.style.zIndex = '30';
-  tooltipEl.style.padding = '6px 10px';
-  tooltipEl.style.borderRadius = '6px';
-  tooltipEl.style.background = 'rgba(15, 23, 42, 0.92)';
-  tooltipEl.style.color = '#f8fafc';
-  tooltipEl.style.fontSize = '12px';
-  tooltipEl.style.lineHeight = '1.4';
-  tooltipEl.style.maxWidth = 'calc(100% - 16px)';
-  tooltipEl.style.boxSizing = 'border-box';
-  tooltipEl.style.overflowWrap = 'anywhere';
-  tooltipEl.style.boxShadow = '0 4px 12px rgba(0,0,0,0.2)';
 
   const resetZoomBtn = createChartOverlayButton(
     'Reset zoom',
@@ -119,13 +171,8 @@ export function createChartDomScaffold(callbacks: ChartDomCallbacks): ChartDomSc
   );
 
   const selectionLiveEl = document.createElement('div');
+  selectionLiveEl.className = 'pc-chart-selection-live';
   selectionLiveEl.setAttribute('data-pc-selection-status', 'true');
-  selectionLiveEl.style.position = 'absolute';
-  selectionLiveEl.style.width = '1px';
-  selectionLiveEl.style.height = '1px';
-  selectionLiveEl.style.overflow = 'hidden';
-  selectionLiveEl.style.clip = 'rect(0 0 0 0)';
-  selectionLiveEl.style.whiteSpace = 'nowrap';
 
   canvasEl.addEventListener('focusin', (event) => {
     const mark = event.target;
@@ -196,20 +243,9 @@ export function createChartDomScaffold(callbacks: ChartDomCallbacks): ChartDomSc
   });
 
   const downsampleBadgeEl = document.createElement('div');
+  downsampleBadgeEl.className = 'pc-chart-downsample-badge';
   downsampleBadgeEl.setAttribute('data-pc-downsample-badge', 'true');
-  downsampleBadgeEl.style.position = 'absolute';
-  downsampleBadgeEl.style.top = '6px';
-  downsampleBadgeEl.style.left = '8px';
-  downsampleBadgeEl.style.zIndex = '24';
   downsampleBadgeEl.style.display = 'none';
-  downsampleBadgeEl.style.padding = '2px 7px';
-  downsampleBadgeEl.style.fontSize = '10px';
-  downsampleBadgeEl.style.fontWeight = '600';
-  downsampleBadgeEl.style.borderRadius = '4px';
-  downsampleBadgeEl.style.border = '1px solid var(--pd-border, #cbd5e1)';
-  downsampleBadgeEl.style.background = 'var(--pd-surface-subtle, #f1f5f9)';
-  downsampleBadgeEl.style.color = 'var(--pd-text-muted, #475569)';
-  downsampleBadgeEl.style.pointerEvents = 'none';
 
   rootEl.append(
     canvasEl,

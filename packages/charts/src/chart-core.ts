@@ -3,6 +3,7 @@ import {
   applyChartThemeOverrides,
   captureCanvasFocusKey,
   createChartDomScaffold,
+  ensureChartBaseStyles,
   restoreCanvasFocus,
 } from './chart-dom-scaffold.js';
 import {
@@ -179,6 +180,7 @@ export class ChartCore {
     this.selectionLiveEl = scaffold.selectionLiveEl;
     this.downsampleBadgeEl = scaffold.downsampleBadgeEl;
     this.container.appendChild(this.rootEl);
+    ensureChartBaseStyles(this.rootEl);
     this.applyThemeOverrides();
 
     if (typeof ResizeObserver !== 'undefined') {

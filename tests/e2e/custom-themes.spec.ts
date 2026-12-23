@@ -156,4 +156,88 @@ test.describe('Custom Themes across Table, Charts, Studio, and Demo', () => {
     );
     await expect(page.locator('#deck-mount .pd-root')).toHaveAttribute('data-theme', 'dark');
   });
+
+  test('host CSS cleanly overrides @layer pallattu defaults and shadow roots receive styles', async ({
+    page,
+  }) => {
+    await page.goto(DEV_BASE);
+    await page.waitForSelector('.pd-root');
+
+    const result = await page.evaluate(async () => {
+      const [{ Table }, { Chart }] = await Promise.all([
+        import('/packages/table/src/index.ts'),
+        import('/packages/charts/src/index.ts'),
+      ]);
+
+      const overrideStyle = document.createElement('style');
+      overrideStyle.textContent = `
+        .pt-table-scroller { border-radius: 16px; }
+        .pc-chart-legend { gap: 20px; }
+      `;
+      document.head.appendChild(overrideStyle);
+
+      const host = document.createElement('div');
+      host.style.cssText = 'position:fixed;left:0;top:0;width:640px;background:#fff;z-index:9999;';
+      document.body.appendChild(host);
+
+      const tableEl = document.createElement('div');
+      tableEl.style.height = '180px';
+      host.appendChild(tableEl);
+      const table = new Table(tableEl, {
+        rows: [{ id: '1', name: 'Alpha', amount: 120 }],
+      });
+
+      const chartEl = document.createElement('div');
+      chartEl.style.cssText = 'width:400px;height:180px;';
+      host.appendChild(chartEl);
+      const chart = new Chart(chartEl, {
+        type: 'bar',
+        xField: 'q',
+        yField: 'v',
+        data: [{ q: 'Q1', v: 10 }],
+      });
+
+      const tableRadius = getComputedStyle(tableEl.querySelector('.pt-table-scroller')!).borderRadius;
+      const chartLegendGap = getComputedStyle(chartEl.querySelector('.pc-chart-legend')!).gap;
+      const docTableStyleCount = document.head.querySelectorAll('style[data-pt-base-styles="true"]').length;
+      const docChartStyleCount = document.head.querySelectorAll('style[data-pc-base-styles="true"]').length;
+
+      // Shadow DOM injection verification
+      const shadowHost = document.createElement('div');
+      host.appendChild(shadowHost);
+      const shadow = shadowHost.attachShadow({ mode: 'open' });
+      const sTableEl = document.createElement('div');
+      sTableEl.style.height = '120px';
+      const sChartEl = document.createElement('div');
+      sChartEl.style.cssText = 'width:320px;height:120px;';
+      shadow.append(sTableEl, sChartEl);
+      const sTable = new Table(sTableEl, { rows: [{ id: '1', name: 'S' }] });
+      const sChart = new Chart(sChartEl, { type: 'bar', xField: 'q', yField: 'v', data: [{ q: 'Q1', v: 5 }] });
+      const shadowTableStyles = shadow.querySelectorAll('style[data-pt-base-styles="true"]').length;
+      const shadowChartStyles = shadow.querySelectorAll('style[data-pc-base-styles="true"]').length;
+
+      sTable.destroy();
+      sChart.destroy();
+      table.destroy();
+      chart.destroy();
+      host.remove();
+      overrideStyle.remove();
+
+      return {
+        tableRadius,
+        chartLegendGap,
+        docTableStyleCount,
+        docChartStyleCount,
+        shadowTableStyles,
+        shadowChartStyles,
+      };
+    });
+
+    expect(result.tableRadius).toBe('16px');
+    expect(result.chartLegendGap).toBe('20px');
+    expect(result.docTableStyleCount).toBe(1);
+    expect(result.docChartStyleCount).toBe(1);
+    expect(result.shadowTableStyles).toBe(1);
+    expect(result.shadowChartStyles).toBe(1);
+  });
 });
