@@ -122,6 +122,7 @@ export class Deck {
   private widgetStates = new Map<string, Record<string, unknown>>();
   private layoutViewport: DeckLayoutViewport = 'auto';
   private printPreview = false;
+  private suppressNextDirtyMark = false;
 
   private showFormulaBar: boolean;
   private enableExplain: boolean;
@@ -163,6 +164,7 @@ export class Deck {
       autosaveDelayMs: Math.max(0, options.autosaveDelayMs ?? 0),
       getConfig: () => this.store.getConfig(),
       onSave: options.onSave,
+      onRevisionAccepted: (revision) => this.store.setRevision(revision),
       onStatusChange: (status) => {
         if (this.mountController.hasToolbar()) {
           this.mountController.renderToolbar(this.store.getConfig(), this.store.getMode());
@@ -249,7 +251,13 @@ export class Deck {
       },
     });
 
-    this.events.on('change', () => this.saveCoordinator.markDirty());
+    this.events.on('change', () => {
+      if (this.suppressNextDirtyMark) {
+        this.suppressNextDirtyMark = false;
+        return;
+      }
+      this.saveCoordinator.markDirty();
+    });
     for (const dataset of options.datasets ?? []) this.registerDataset(dataset);
     for (const source of options.asyncSources ?? []) this.registerAsyncSource(source);
     for (const rel of options.relationships ?? []) this.registerRelationship(rel);
@@ -315,6 +323,14 @@ export class Deck {
    * Returns field schemas for all registered in-memory and async datasets.
    */
   getDatasetSchemas(): Record<string, FieldSchema[]> { return this.dataFacade.getDatasetSchemas(); }
+
+  /**
+   * Returns an opaque token representing the current report ID, load generation,
+   * and edit generation for staleness checks on authoring proposals.
+   */
+  getAuthoringStateToken(): string {
+    return this.store.getAuthoringStateToken();
+  }
 
   /**
    * Applies a validated DeckConfig snapshot atomically onto the undo stack.
@@ -577,6 +593,15 @@ export class Deck {
   }
 
   getSaveStatus(): DeckSaveStatus { return this.saveCoordinator.getStatus(); }
+  resolveSaveConflict(options: { revision?: number; config?: DeckConfig } = {}): void {
+    if (options.config !== undefined) {
+      this.applyConfigSnapshot(options.config);
+    }
+    if (typeof options.revision === 'number') {
+      this.store.setRevision(Math.max(1, options.revision));
+    }
+    this.saveCoordinator.resolveConflict({ revision: options.revision });
+  }
   getActions(): DeckActionConfig[] { return cloneConfig(this.store.getConfig().actions ?? []); }
   addAction(action: DeckActionConfig): DeckActionConfig { return addDeckAction(this.getMutationHost(), action); }
   removeAction(actionId: string): boolean { return removeDeckAction(this.getMutationHost(), actionId); }
@@ -642,6 +667,15 @@ export class Deck {
       getBookmarks: () => this.getBookmarks(),
       getActiveBookmarkId: () => this.getActiveBookmarkId(),
       getParameterValues: () => this.getParameterValues(),
+      resetSaveBaseline: (revision) => this.saveCoordinator.resetForLoad(revision),
+      emitLoadChange: (config) => {
+        this.suppressNextDirtyMark = true;
+        try {
+          this.events.emit('change', { config });
+        } finally {
+          this.suppressNextDirtyMark = false;
+        }
+      },
       announce: (message) => this.mountController.announce(message),
       onDrillThrough: this.onDrillThrough,
       onBookmarkChange: this.onBookmarkChange,

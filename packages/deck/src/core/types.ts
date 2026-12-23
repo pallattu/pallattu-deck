@@ -277,6 +277,9 @@ export interface DeckCapabilities {
 export interface DeckSaveStatus {
   status: 'clean' | 'dirty' | 'saving' | 'saved' | 'error' | 'conflict';
   revision: number;
+  baseRevision?: number;
+  conflictRevision?: number;
+  draftConfig?: DeckConfig;
   error?: string;
   lastSavedAt?: number;
 }

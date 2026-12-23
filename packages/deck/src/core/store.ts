@@ -26,20 +26,73 @@ export interface DeckState {
   selectedWidgetId: string | null;
 }
 
+interface HistoryEntry {
+  before: DeckConfig;
+  after: DeckConfig;
+  changedFilters: boolean;
+  changedParameterValues: boolean;
+  changedActivePageId: boolean;
+}
+
+function areConfigValuesEqual(a: unknown, b: unknown): boolean {
+  if (Object.is(a, b)) return true;
+  if (a instanceof Date && b instanceof Date) return a.getTime() === b.getTime();
+  if (typeof a !== 'object' || a === null || typeof b !== 'object' || b === null) {
+    return false;
+  }
+  if (Array.isArray(a) || Array.isArray(b)) {
+    if (!Array.isArray(a) || !Array.isArray(b) || a.length !== b.length) return false;
+    for (let i = 0; i < a.length; i += 1) {
+      if (!areConfigValuesEqual(a[i], b[i])) return false;
+    }
+    return true;
+  }
+  const objA = a as Record<string, unknown>;
+  const objB = b as Record<string, unknown>;
+  const keysA = Object.keys(objA);
+  const keysB = Object.keys(objB);
+  if (keysA.length !== keysB.length) return false;
+  for (const key of keysA) {
+    if (!Object.prototype.hasOwnProperty.call(objB, key)) return false;
+    if (!areConfigValuesEqual(objA[key], objB[key])) return false;
+  }
+  return true;
+}
+
 export class DeckStore {
   private state: DeckState;
-  private past: DeckConfig[] = [];
-  private future: DeckConfig[] = [];
+  private past: HistoryEntry[] = [];
+  private future: HistoryEntry[] = [];
   private listeners = new Set<StoreListener>();
   private maxHistory: number;
+  private acceptedRevision: number | undefined;
+  private loadGeneration = 0;
+  private editGeneration = 0;
 
   constructor(initialConfig: DeckConfig, mode: DeckMode = 'view', maxHistory = 50) {
+    const cloned = cloneConfig(initialConfig);
     this.state = {
-      config: cloneConfig(initialConfig),
+      config: cloned,
       mode,
       selectedWidgetId: null,
     };
+    this.acceptedRevision = cloned.revision;
     this.maxHistory = Math.max(1, maxHistory);
+  }
+
+  getAuthoringStateToken(): string {
+    return `${this.state.config.id}:${this.loadGeneration}:${this.editGeneration}`;
+  }
+
+  setRevision(revision: number): void {
+    this.acceptedRevision = revision;
+    this.state = {
+      ...this.state,
+      config: {
+        ...this.state.config,
+        revision,
+      },
+    };
   }
 
   getState(): DeckState {
@@ -97,15 +150,21 @@ export class DeckStore {
   }
 
   replaceConfig(nextConfig: DeckConfig, recordHistory = false): void {
+    const before = cloneConfig(this.state.config);
+    const cloned = cloneConfig(nextConfig);
     if (recordHistory) {
-      this.pushHistory();
+      this.applyRevisionFloor(cloned);
+      this.recordHistory(before, cloned);
     } else {
       this.past = [];
       this.future = [];
+      this.acceptedRevision = cloned.revision;
+      this.loadGeneration += 1;
     }
+    this.editGeneration += 1;
     this.state = {
       ...this.state,
-      config: cloneConfig(nextConfig),
+      config: cloned,
       selectedWidgetId: null,
     };
     this.notify();
@@ -115,14 +174,17 @@ export class DeckStore {
     if (this.state.config.widgets.some((w) => w.id === widget.id)) {
       throw new Error(`Widget with id "${widget.id}" already exists.`);
     }
-    this.pushHistory();
+    const before = cloneConfig(this.state.config);
     const copy = cloneConfig(widget);
+    const after: DeckConfig = {
+      ...this.state.config,
+      widgets: [...this.state.config.widgets, copy],
+    };
+    this.recordHistory(before, after);
+    this.editGeneration += 1;
     this.state = {
       ...this.state,
-      config: {
-        ...this.state.config,
-        widgets: [...this.state.config.widgets, copy],
-      },
+      config: after,
     };
     this.notify();
     return cloneConfig(copy);
@@ -133,7 +195,7 @@ export class DeckStore {
     if (index === -1) {
       throw new Error(`Widget with id "${widgetId}" not found.`);
     }
-    this.pushHistory();
+    const before = cloneConfig(this.state.config);
     const current = this.state.config.widgets[index]!;
     const updated: WidgetConfig = cloneConfig({
       ...current,
@@ -144,12 +206,15 @@ export class DeckStore {
     });
     const nextWidgets = [...this.state.config.widgets];
     nextWidgets[index] = updated;
+    const after: DeckConfig = {
+      ...this.state.config,
+      widgets: nextWidgets,
+    };
+    this.recordHistory(before, after);
+    this.editGeneration += 1;
     this.state = {
       ...this.state,
-      config: {
-        ...this.state.config,
-        widgets: nextWidgets,
-      },
+      config: after,
     };
     this.notify();
     return cloneConfig(updated);
@@ -158,20 +223,23 @@ export class DeckStore {
   removeWidget(widgetId: string): boolean {
     const exists = this.state.config.widgets.some((w) => w.id === widgetId);
     if (!exists) return false;
-    this.pushHistory();
+    const before = cloneConfig(this.state.config);
     const existingActions = this.state.config.actions;
     const nextActions = existingActions
       ? existingActions.filter((a) => a.sourceWidgetId !== widgetId)
       : undefined;
+    const after: DeckConfig = {
+      ...this.state.config,
+      widgets: this.state.config.widgets.filter((w) => w.id !== widgetId),
+      ...(nextActions !== undefined ? { actions: nextActions } : {}),
+    };
+    this.recordHistory(before, after);
+    this.editGeneration += 1;
     this.state = {
       ...this.state,
       selectedWidgetId:
         this.state.selectedWidgetId === widgetId ? null : this.state.selectedWidgetId,
-      config: {
-        ...this.state.config,
-        widgets: this.state.config.widgets.filter((w) => w.id !== widgetId),
-        ...(nextActions !== undefined ? { actions: nextActions } : {}),
-      },
+      config: after,
     };
     this.notify();
     return true;
@@ -203,19 +271,23 @@ export class DeckStore {
 
     if (!anyChanged) return;
 
-    this.pushHistory();
+    const before = cloneConfig(this.state.config);
+    const after: DeckConfig = {
+      ...this.state.config,
+      widgets: nextWidgets,
+    };
+    this.recordHistory(before, after);
+    this.editGeneration += 1;
     this.state = {
       ...this.state,
-      config: {
-        ...this.state.config,
-        widgets: nextWidgets,
-      },
+      config: after,
     };
     this.notify();
   }
 
   setTheme(theme: DeckConfig['theme']): void {
     if (this.state.config.theme === theme) return;
+    this.editGeneration += 1;
     this.state = {
       ...this.state,
       config: {
@@ -227,6 +299,7 @@ export class DeckStore {
   }
 
   setThemeTokens(themeTokens: DeckConfig['themeTokens']): void {
+    this.editGeneration += 1;
     this.state = {
       ...this.state,
       config: {
@@ -239,6 +312,7 @@ export class DeckStore {
 
   setDensity(density: DeckConfig['density']): void {
     if (this.state.config.density === density) return;
+    this.editGeneration += 1;
     this.state = {
       ...this.state,
       config: {
@@ -250,40 +324,50 @@ export class DeckStore {
   }
 
   applyConfigSnapshot(nextConfig: DeckConfig): void {
-    this.pushHistory();
+    const before = cloneConfig(this.state.config);
+    const after = cloneConfig(nextConfig);
+    this.applyRevisionFloor(after);
+    this.recordHistory(before, after);
+    this.editGeneration += 1;
     this.state = {
       ...this.state,
-      config: cloneConfig(nextConfig),
+      config: after,
       selectedWidgetId: null,
     };
     this.notify();
   }
 
   addRelationship(relationship: NonNullable<DeckConfig['relationships']>[number]): void {
-    this.pushHistory();
+    const before = cloneConfig(this.state.config);
     const existing = this.state.config.relationships ?? [];
+    const after: DeckConfig = {
+      ...this.state.config,
+      relationships: [
+        ...existing.filter((r) => r.id !== relationship.id),
+        cloneConfig(relationship),
+      ],
+    };
+    this.recordHistory(before, after);
+    this.editGeneration += 1;
     this.state = {
       ...this.state,
-      config: {
-        ...this.state.config,
-        relationships: [
-          ...existing.filter((r) => r.id !== relationship.id),
-          cloneConfig(relationship),
-        ],
-      },
+      config: after,
     };
     this.notify();
   }
 
   addComment(comment: NonNullable<DeckConfig['comments']>[number]): void {
-    this.pushHistory();
+    const before = cloneConfig(this.state.config);
     const existing = this.state.config.comments ?? [];
+    const after: DeckConfig = {
+      ...this.state.config,
+      comments: [...existing, cloneConfig(comment)],
+    };
+    this.recordHistory(before, after);
+    this.editGeneration += 1;
     this.state = {
       ...this.state,
-      config: {
-        ...this.state.config,
-        comments: [...existing, cloneConfig(comment)],
-      },
+      config: after,
     };
     this.notify();
   }
@@ -291,13 +375,16 @@ export class DeckStore {
   resolveComment(commentId: string, resolved = true): boolean {
     const existing = this.state.config.comments ?? [];
     if (!existing.some((c) => c.id === commentId)) return false;
-    this.pushHistory();
+    const before = cloneConfig(this.state.config);
+    const after: DeckConfig = {
+      ...this.state.config,
+      comments: existing.map((c) => (c.id === commentId ? { ...c, resolved } : c)),
+    };
+    this.recordHistory(before, after);
+    this.editGeneration += 1;
     this.state = {
       ...this.state,
-      config: {
-        ...this.state.config,
-        comments: existing.map((c) => (c.id === commentId ? { ...c, resolved } : c)),
-      },
+      config: after,
     };
     this.notify();
     return true;
@@ -307,19 +394,23 @@ export class DeckStore {
     const existing = this.state.config.comments ?? [];
     const next = existing.filter((c) => c.id !== commentId);
     if (next.length === existing.length) return false;
-    this.pushHistory();
+    const before = cloneConfig(this.state.config);
+    const after: DeckConfig = {
+      ...this.state.config,
+      comments: next,
+    };
+    this.recordHistory(before, after);
+    this.editGeneration += 1;
     this.state = {
       ...this.state,
-      config: {
-        ...this.state.config,
-        comments: next,
-      },
+      config: after,
     };
     this.notify();
     return true;
   }
 
   setFilters(filters: FilterRule[]): void {
+    this.editGeneration += 1;
     this.state = {
       ...this.state,
       config: {
@@ -331,6 +422,7 @@ export class DeckStore {
   }
 
   setParameterValues(values: Record<string, DeckParameterValue>): void {
+    this.editGeneration += 1;
     this.state = {
       ...this.state,
       config: {
@@ -342,7 +434,7 @@ export class DeckStore {
   }
 
   addParameter(param: DeckParameterConfig): void {
-    this.pushHistory();
+    const before = cloneConfig(this.state.config);
     const existing = this.state.config.parameters ?? [];
     const nextParams = [
       ...existing.filter((p) => p.id !== param.id),
@@ -352,13 +444,16 @@ export class DeckStore {
     if (nextValues[param.id] === undefined) {
       nextValues[param.id] = param.defaultValue;
     }
+    const after: DeckConfig = {
+      ...this.state.config,
+      parameters: nextParams,
+      parameterValues: nextValues,
+    };
+    this.recordHistory(before, after);
+    this.editGeneration += 1;
     this.state = {
       ...this.state,
-      config: {
-        ...this.state.config,
-        parameters: nextParams,
-        parameterValues: nextValues,
-      },
+      config: after,
     };
     this.notify();
   }
@@ -367,30 +462,36 @@ export class DeckStore {
     const existing = this.state.config.parameters ?? [];
     const nextParams = existing.filter((p) => p.id !== paramId);
     if (nextParams.length === existing.length) return false;
-    this.pushHistory();
+    const before = cloneConfig(this.state.config);
     const nextValues = { ...(this.state.config.parameterValues ?? {}) };
     delete nextValues[paramId];
+    const after: DeckConfig = {
+      ...this.state.config,
+      parameters: nextParams,
+      parameterValues: nextValues,
+    };
+    this.recordHistory(before, after);
+    this.editGeneration += 1;
     this.state = {
       ...this.state,
-      config: {
-        ...this.state.config,
-        parameters: nextParams,
-        parameterValues: nextValues,
-      },
+      config: after,
     };
     this.notify();
     return true;
   }
 
   addSection(section: DeckSectionConfig): void {
-    this.pushHistory();
+    const before = cloneConfig(this.state.config);
     const existing = this.state.config.sections ?? [];
+    const after: DeckConfig = {
+      ...this.state.config,
+      sections: [...existing.filter((s) => s.id !== section.id), cloneConfig(section)],
+    };
+    this.recordHistory(before, after);
+    this.editGeneration += 1;
     this.state = {
       ...this.state,
-      config: {
-        ...this.state.config,
-        sections: [...existing.filter((s) => s.id !== section.id), cloneConfig(section)],
-      },
+      config: after,
     };
     this.notify();
   }
@@ -402,7 +503,7 @@ export class DeckStore {
     const existing = this.state.config.sections ?? [];
     const idx = existing.findIndex((s) => s.id === sectionId);
     if (idx === -1) return null;
-    this.pushHistory();
+    const before = cloneConfig(this.state.config);
     const updated: DeckSectionConfig = cloneConfig({
       ...existing[idx]!,
       ...patch,
@@ -410,12 +511,15 @@ export class DeckStore {
     });
     const next = [...existing];
     next[idx] = updated;
+    const after: DeckConfig = {
+      ...this.state.config,
+      sections: next,
+    };
+    this.recordHistory(before, after);
+    this.editGeneration += 1;
     this.state = {
       ...this.state,
-      config: {
-        ...this.state.config,
-        sections: next,
-      },
+      config: after,
     };
     this.notify();
     return cloneConfig(updated);
@@ -425,17 +529,20 @@ export class DeckStore {
     const existing = this.state.config.sections ?? [];
     const nextSections = existing.filter((s) => s.id !== sectionId);
     if (nextSections.length === existing.length) return false;
-    this.pushHistory();
+    const before = cloneConfig(this.state.config);
     const nextWidgets = this.state.config.widgets.map((w) =>
       w.sectionId === sectionId ? { ...w, sectionId: undefined } : w
     );
+    const after: DeckConfig = {
+      ...this.state.config,
+      sections: nextSections,
+      widgets: nextWidgets,
+    };
+    this.recordHistory(before, after);
+    this.editGeneration += 1;
     this.state = {
       ...this.state,
-      config: {
-        ...this.state.config,
-        sections: nextSections,
-        widgets: nextWidgets,
-      },
+      config: after,
     };
     this.notify();
     return true;
@@ -447,6 +554,7 @@ export class DeckStore {
     if (idx === -1) return false;
     const next = [...existing];
     next[idx] = { ...existing[idx]!, collapsed: !existing[idx]!.collapsed };
+    this.editGeneration += 1;
     this.state = {
       ...this.state,
       config: {
@@ -459,30 +567,37 @@ export class DeckStore {
   }
 
   setNarrowLayout(items: DeckNarrowLayoutItem[]): void {
-    this.pushHistory();
+    const before = cloneConfig(this.state.config);
+    const after: DeckConfig = {
+      ...this.state.config,
+      narrowLayout: cloneConfig(items),
+    };
+    this.recordHistory(before, after);
+    this.editGeneration += 1;
     this.state = {
       ...this.state,
-      config: {
-        ...this.state.config,
-        narrowLayout: cloneConfig(items),
-      },
+      config: after,
     };
     this.notify();
   }
 
   setPagination(pagination: DeckPaginationConfig | undefined): void {
-    this.pushHistory();
+    const before = cloneConfig(this.state.config);
+    const after: DeckConfig = {
+      ...this.state.config,
+      ...(pagination ? { pagination: cloneConfig(pagination) } : { pagination: undefined }),
+    };
+    this.recordHistory(before, after);
+    this.editGeneration += 1;
     this.state = {
       ...this.state,
-      config: {
-        ...this.state.config,
-        ...(pagination ? { pagination: cloneConfig(pagination) } : { pagination: undefined }),
-      },
+      config: after,
     };
     this.notify();
   }
 
   setActivePage(pageId: string, filters?: FilterRule[]): void {
+    this.editGeneration += 1;
     this.state = {
       ...this.state,
       config: {
@@ -495,14 +610,17 @@ export class DeckStore {
   }
 
   addAction(action: DeckActionConfig): void {
-    this.pushHistory();
+    const before = cloneConfig(this.state.config);
     const existing = this.state.config.actions ?? [];
+    const after: DeckConfig = {
+      ...this.state.config,
+      actions: [...existing.filter((a) => a.id !== action.id), cloneConfig(action)],
+    };
+    this.recordHistory(before, after);
+    this.editGeneration += 1;
     this.state = {
       ...this.state,
-      config: {
-        ...this.state.config,
-        actions: [...existing.filter((a) => a.id !== action.id), cloneConfig(action)],
-      },
+      config: after,
     };
     this.notify();
   }
@@ -511,44 +629,53 @@ export class DeckStore {
     const existing = this.state.config.actions ?? [];
     const next = existing.filter((a) => a.id !== actionId);
     if (next.length === existing.length) return false;
-    this.pushHistory();
+    const before = cloneConfig(this.state.config);
+    const after: DeckConfig = {
+      ...this.state.config,
+      actions: next,
+    };
+    this.recordHistory(before, after);
+    this.editGeneration += 1;
     this.state = {
       ...this.state,
-      config: {
-        ...this.state.config,
-        actions: next,
-      },
+      config: after,
     };
     this.notify();
     return true;
   }
 
   setBookmarks(bookmarks: DeckBookmarkConfig[], activeBookmarkId?: string): void {
-    this.pushHistory();
+    const before = cloneConfig(this.state.config);
+    const after: DeckConfig = {
+      ...this.state.config,
+      bookmarks: cloneConfig(bookmarks),
+      ...(activeBookmarkId ? { activeBookmarkId } : { activeBookmarkId: undefined }),
+    };
+    this.recordHistory(before, after);
+    this.editGeneration += 1;
     this.state = {
       ...this.state,
-      config: {
-        ...this.state.config,
-        bookmarks: cloneConfig(bookmarks),
-        ...(activeBookmarkId ? { activeBookmarkId } : { activeBookmarkId: undefined }),
-      },
+      config: after,
     };
     this.notify();
   }
 
   saveQuestion(question: SavedMetricQuestion): void {
-    this.pushHistory();
+    const before = cloneConfig(this.state.config);
     const existing = this.state.config.savedQuestions ?? [];
     const next = [
       ...existing.filter((q) => q.id !== question.id),
       cloneConfig(question),
     ];
+    const after: DeckConfig = {
+      ...this.state.config,
+      savedQuestions: next,
+    };
+    this.recordHistory(before, after);
+    this.editGeneration += 1;
     this.state = {
       ...this.state,
-      config: {
-        ...this.state.config,
-        savedQuestions: next,
-      },
+      config: after,
     };
     this.notify();
   }
@@ -559,6 +686,7 @@ export class DeckStore {
     activeBookmarkId: string | undefined,
     parameterValues?: Record<string, DeckParameterValue> | null
   ): void {
+    this.editGeneration += 1;
     this.state = {
       ...this.state,
       config: {
@@ -575,14 +703,17 @@ export class DeckStore {
   }
 
   addFilterControl(control: FilterControlConfig): void {
-    this.pushHistory();
+    const before = cloneConfig(this.state.config);
     const existing = this.state.config.filterControls ?? [];
+    const after: DeckConfig = {
+      ...this.state.config,
+      filterControls: [...existing, cloneConfig(control)],
+    };
+    this.recordHistory(before, after);
+    this.editGeneration += 1;
     this.state = {
       ...this.state,
-      config: {
-        ...this.state.config,
-        filterControls: [...existing, cloneConfig(control)],
-      },
+      config: after,
     };
     this.notify();
   }
@@ -591,49 +722,143 @@ export class DeckStore {
     const existing = this.state.config.filterControls ?? [];
     const next = existing.filter((c) => c.id !== controlId);
     if (next.length === existing.length) return false;
-    this.pushHistory();
+    const before = cloneConfig(this.state.config);
+    const after: DeckConfig = {
+      ...this.state.config,
+      filterControls: next,
+      filters: this.state.config.filters.filter((f) => f.id !== controlId),
+    };
+    this.recordHistory(before, after);
+    this.editGeneration += 1;
     this.state = {
       ...this.state,
-      config: {
-        ...this.state.config,
-        filterControls: next,
-        filters: this.state.config.filters.filter((f) => f.id !== controlId),
-      },
+      config: after,
     };
     this.notify();
     return true;
   }
 
   undo(): boolean {
-    const previous = this.past.pop();
-    if (!previous) return false;
-    this.future.push(cloneConfig(this.state.config));
+    const entry = this.past.pop();
+    if (!entry) return false;
+    this.future.push(entry);
+    const nextConfig = this.mergeViewerStateOnHistoryStep(
+      this.state.config,
+      entry.before,
+      entry,
+      'undo'
+    );
+    this.editGeneration += 1;
     this.state = {
       ...this.state,
-      config: previous,
+      config: nextConfig,
     };
     this.notify();
     return true;
   }
 
   redo(): boolean {
-    const next = this.future.pop();
-    if (!next) return false;
-    this.past.push(cloneConfig(this.state.config));
+    const entry = this.future.pop();
+    if (!entry) return false;
+    this.past.push(entry);
+    const nextConfig = this.mergeViewerStateOnHistoryStep(
+      this.state.config,
+      entry.after,
+      entry,
+      'redo'
+    );
+    this.editGeneration += 1;
     this.state = {
       ...this.state,
-      config: next,
+      config: nextConfig,
     };
     this.notify();
     return true;
   }
 
-  private pushHistory(): void {
-    this.past.push(cloneConfig(this.state.config));
+  private applyRevisionFloor(config: DeckConfig): void {
+    if (this.acceptedRevision !== undefined) {
+      config.revision = Math.max(this.acceptedRevision, config.revision ?? 0);
+    }
+  }
+
+  private recordHistory(before: DeckConfig, after: DeckConfig): void {
+    this.past.push({
+      before: cloneConfig(before),
+      after: cloneConfig(after),
+      changedFilters: !areConfigValuesEqual(before.filters, after.filters),
+      changedParameterValues: !areConfigValuesEqual(
+        before.parameterValues,
+        after.parameterValues
+      ),
+      changedActivePageId: before.activePageId !== after.activePageId,
+    });
     if (this.past.length > this.maxHistory) {
       this.past.shift();
     }
     this.future = [];
+  }
+
+  private mergeViewerStateOnHistoryStep(
+    current: DeckConfig,
+    target: DeckConfig,
+    entry: HistoryEntry,
+    direction: 'undo' | 'redo'
+  ): DeckConfig {
+    const next = cloneConfig(target);
+    next.filters = entry.changedFilters
+      ? cloneConfig(target.filters)
+      : cloneConfig(current.filters);
+
+    if (!entry.changedParameterValues) {
+      if (current.parameterValues !== undefined) {
+        next.parameterValues = cloneConfig(current.parameterValues);
+      } else {
+        delete next.parameterValues;
+      }
+    } else {
+      const mergedParams: Record<string, DeckParameterValue> = cloneConfig(
+        current.parameterValues ?? {}
+      );
+      const beforeParams = entry.before.parameterValues ?? {};
+      const afterParams = entry.after.parameterValues ?? {};
+      const targetParams = target.parameterValues ?? {};
+      const allKeys = new Set([...Object.keys(beforeParams), ...Object.keys(afterParams)]);
+      for (const key of allKeys) {
+        if (!areConfigValuesEqual(beforeParams[key], afterParams[key])) {
+          if (Object.prototype.hasOwnProperty.call(targetParams, key)) {
+            mergedParams[key] = cloneConfig(targetParams[key]!);
+          } else {
+            delete mergedParams[key];
+          }
+        }
+      }
+      if (Object.keys(mergedParams).length > 0 || target.parameterValues !== undefined) {
+        next.parameterValues = mergedParams;
+      } else {
+        delete next.parameterValues;
+      }
+    }
+
+    const fromConfig = direction === 'undo' ? entry.after : entry.before;
+    if (target.pages && target.pages.length > 0) {
+      const currentPageExists = Boolean(
+        current.activePageId && target.pages.some((p) => p.id === current.activePageId)
+      );
+      if (
+        currentPageExists &&
+        (!entry.changedActivePageId || current.activePageId !== fromConfig.activePageId)
+      ) {
+        next.activePageId = current.activePageId;
+      } else {
+        next.activePageId = target.activePageId;
+      }
+    } else {
+      next.activePageId = target.activePageId;
+    }
+
+    this.applyRevisionFloor(next);
+    return next;
   }
 
   private notify(): void {

@@ -46,6 +46,8 @@ export interface DeckMutationHost {
   getBookmarks: () => DeckBookmarkConfig[];
   getActiveBookmarkId: () => string | null;
   getParameterValues: () => Record<string, DeckParameterValue>;
+  resetSaveBaseline: (revision: number) => void;
+  emitLoadChange: (config: DeckConfig) => void;
   announce: (message: string) => void;
   onDrillThrough?: (event: DeckDrillThroughEvent) => void;
   onBookmarkChange?: (event: {
@@ -265,6 +267,7 @@ export function loadDeckConfig(host: DeckMutationHost, input: DeckConfig | strin
     }
   }
   host.store.replaceConfig(nextConfig, false);
+  host.resetSaveBaseline(nextConfig.revision ?? 1);
   host.events.emit('navigationChange', {
     stack: [],
     activePageId: host.getActivePageId(),
@@ -278,7 +281,7 @@ export function loadDeckConfig(host: DeckMutationHost, input: DeckConfig | strin
   const paramPayload = { values: host.getParameterValues() };
   host.events.emit('parameterChange', paramPayload);
   host.onParameterChange?.(paramPayload);
-  host.events.emit('change', { config: host.store.getConfig() });
+  host.emitLoadChange(host.store.getConfig());
 }
 
 export function addDeckFilterControl(

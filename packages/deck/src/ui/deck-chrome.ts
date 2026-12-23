@@ -19,6 +19,12 @@ export function saveStatusText(status: DeckSaveStatus): string {
     case 'saved':
       return `Saved (rev ${status.revision})`;
     case 'conflict':
+      if (
+        status.conflictRevision !== undefined &&
+        status.conflictRevision !== status.revision
+      ) {
+        return `Conflict (base rev ${status.revision}, remote rev ${status.conflictRevision})`;
+      }
       return `Conflict (rev ${status.revision})`;
     case 'error':
       return `Save failed: ${status.error ?? 'error'}`;

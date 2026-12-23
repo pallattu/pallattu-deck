@@ -31,6 +31,7 @@ export interface NaturalLanguageTargetDeck {
   exportConfig: () => DeckConfig;
   applyConfigSnapshot: (nextConfig: DeckConfig) => void;
   getDatasetSchemas?: () => Record<string, FieldSchema[]>;
+  getAuthoringStateToken?: () => string;
 }
 
 export interface NaturalLanguageAuthoringAdapterOptions {
@@ -87,6 +88,9 @@ export function createNaturalLanguageAuthoringAdapter(
       deck: NaturalLanguageTargetDeck
     ): Promise<NaturalLanguagePreviewResult> {
       const currentConfig = cloneConfig(deck.exportConfig());
+      const baseReportId = currentConfig.id;
+      const baseToken = deck.getAuthoringStateToken?.();
+      const baseConfigJson = JSON.stringify(currentConfig);
       const datasetSchemas = deck.getDatasetSchemas?.() ?? {};
       const proposal = await options.generateProposal({
         prompt,
@@ -122,6 +126,18 @@ export function createNaturalLanguageAuthoringAdapter(
         explanation: proposal.explanation,
         nextConfig: clonedNext,
         apply: () => {
+          if (baseToken !== undefined && deck.getAuthoringStateToken) {
+            if (deck.getAuthoringStateToken() !== baseToken) {
+              return false;
+            }
+          }
+          const liveConfig = deck.exportConfig();
+          if (liveConfig.id !== baseReportId) {
+            return false;
+          }
+          if (baseToken === undefined && JSON.stringify(liveConfig) !== baseConfigJson) {
+            return false;
+          }
           deck.applyConfigSnapshot(clonedNext);
           return true;
         },
