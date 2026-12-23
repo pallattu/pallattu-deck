@@ -1459,6 +1459,8 @@ dialog.pui-dialog--drawer-start {
 .pui-calendar {
   display: flex;
   flex-direction: column;
+  container-type: inline-size;
+  container-name: pui-cal;
   gap: 12px;
   font-family: var(--pui-font-sans);
   color: var(--pui-text);
@@ -1734,6 +1736,15 @@ dialog.pui-dialog--drawer-start {
   font-size: 13px;
 }
 @media (max-width: 640px) {
+  .pui-cal-cell {
+    min-height: 68px;
+    padding: 4px;
+  }
+  .pui-cal-event-time {
+    display: none;
+  }
+}
+@container pui-cal (max-width: 640px) {
   .pui-cal-cell {
     min-height: 68px;
     padding: 4px;
@@ -3075,6 +3086,8 @@ dialog.pui-dialog--drawer-start {
   position: relative;
   display: grid;
   grid-template-rows: auto 1fr;
+  container-type: inline-size;
+  container-name: pui-shell;
   min-height: var(--pui-shell-min-h, 420px);
   border: 1px solid var(--pui-border);
   border-radius: var(--pui-radius);
@@ -3177,6 +3190,22 @@ dialog.pui-dialog--drawer-start {
   z-index: 40;
 }
 @media (max-width: 720px) {
+  .pui-shell-body,
+  .pui-shell--collapsed .pui-shell-body { grid-template-columns: minmax(0, 1fr); }
+  .pui-shell-mobile-btn { display: inline-flex; }
+  .pui-shell-desktop-btn { display: none; }
+  .pui-shell-sidebar {
+    display: none;
+    position: absolute;
+    inset-block: 0;
+    inset-inline-start: 0;
+    width: min(260px, 85%);
+    z-index: 50;
+    box-shadow: var(--pui-shadow-md);
+  }
+  .pui-shell--mobile-open .pui-shell-sidebar { display: flex; }
+}
+@container pui-shell (max-width: 720px) {
   .pui-shell-body,
   .pui-shell--collapsed .pui-shell-body { grid-template-columns: minmax(0, 1fr); }
   .pui-shell-mobile-btn { display: inline-flex; }

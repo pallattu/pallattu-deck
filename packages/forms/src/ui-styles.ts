@@ -16,6 +16,8 @@ const FORMS_CSS = `
   --pfm-step-active-text: #ffffff;
   --pfm-radius: var(--pd-radius, 8px);
   box-sizing: border-box;
+  container-type: inline-size;
+  container-name: pfm-form;
   font-family: var(--pd-font-family, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif);
   color: var(--pfm-text);
   background: var(--pfm-bg);
@@ -234,6 +236,23 @@ const FORMS_CSS = `
   background: var(--pfm-accent);
   color: var(--pfm-accent-contrast);
   border-color: var(--pfm-accent);
+}
+@container pfm-form (max-width: 480px) {
+  .pfm-steps {
+    gap: 6px;
+  }
+  .pfm-footer {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .pfm-btn-group {
+    width: 100%;
+    justify-content: stretch;
+  }
+  .pfm-btn-group .pfm-btn {
+    flex: 1 1 auto;
+    text-align: center;
+  }
 }
 `;
 

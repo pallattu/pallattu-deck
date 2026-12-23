@@ -26,4 +26,11 @@ describe('Chart @layer pallattu scaffold styles (UX1.2)', () => {
     expect(createFn).toContain("navigatorEl.style.display = 'none'");
     expect(createFn).toContain("downsampleBadgeEl.style.display = 'none'");
   });
+
+  it('defines container queries for narrow embedded charts (UX4.1)', () => {
+    const scaffoldSrc = readFileSync(resolve(REPO_ROOT, 'packages/charts/src/chart-dom-scaffold.ts'), 'utf8');
+    expect(scaffoldSrc).toContain('container-type: inline-size;');
+    expect(scaffoldSrc).toContain('container-name: pc-chart;');
+    expect(scaffoldSrc).toContain('@container pc-chart (max-width: 420px)');
+  });
 });

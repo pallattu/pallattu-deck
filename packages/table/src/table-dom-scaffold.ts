@@ -39,6 +39,8 @@ const BASE_STYLE_CSS = `
   .pt-table-root {
     display: flex;
     flex-direction: column;
+    container-type: inline-size;
+    container-name: pt-table;
     width: 100%;
     max-width: 100%;
     min-width: 0;
@@ -318,6 +320,28 @@ const BASE_STYLE_CSS = `
   [data-pt-find-replace-panel] select:focus-visible {
     outline: 2px solid var(--pd-accent, #1d4ed8);
     outline-offset: 2px;
+  }
+  @container pt-table (max-width: 520px) {
+    .pt-table-controls {
+      flex-direction: column;
+      align-items: stretch;
+      gap: 6px;
+    }
+    .pt-table-controls input[type="search"],
+    .pt-table-controls input[type="text"] {
+      width: 100%;
+      max-width: 100%;
+      flex: 1 1 100%;
+    }
+    .pt-table-pagination,
+    .pt-table-status-bar {
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 6px;
+    }
+    .pt-table-body-wrap {
+      flex-direction: column;
+    }
   }
 }
 `.trim();

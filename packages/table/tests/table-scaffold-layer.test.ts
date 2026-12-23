@@ -22,4 +22,11 @@ describe('Table @layer pallattu scaffold styles (UX1.2)', () => {
     expect(createFn).toContain("draftBarEl.style.display = 'none'");
     expect(createFn).toContain('pinnedRecordsEl.hidden = true');
   });
+
+  it('defines container queries for narrow embedded tables (UX4.1)', () => {
+    const src = readFileSync(resolve(REPO_ROOT, 'packages/table/src/table-dom-scaffold.ts'), 'utf8');
+    expect(src).toContain('container-type: inline-size;');
+    expect(src).toContain('container-name: pt-table;');
+    expect(src).toContain('@container pt-table (max-width: 520px)');
+  });
 });

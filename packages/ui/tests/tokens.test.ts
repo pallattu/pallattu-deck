@@ -125,4 +125,12 @@ describe('@pallattu/ui design tokens and theme CSS', () => {
     expect(UI_STYLE_ID).toBe('pallattu-ui-styles');
     expect(injectUiStyles()).toBeNull();
   });
+
+  it('includes container queries for embedded AppShell and Calendar (UX4.1)', () => {
+    const css = getUiBaseCss();
+    expect(css).toContain('container-name: pui-shell;');
+    expect(css).toContain('@container pui-shell (max-width: 720px)');
+    expect(css).toContain('container-name: pui-cal;');
+    expect(css).toContain('@container pui-cal (max-width: 640px)');
+  });
 });

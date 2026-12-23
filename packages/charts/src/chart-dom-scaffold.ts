@@ -31,6 +31,8 @@ const CHART_BASE_STYLE_CSS = `
 @layer pallattu {
   .pc-chart-root {
     position: relative;
+    container-type: inline-size;
+    container-name: pc-chart;
     width: 100%;
     height: 100%;
     display: flex;
@@ -167,6 +169,30 @@ const CHART_BASE_STYLE_CSS = `
     background: var(--pd-surface-subtle, #f1f5f9);
     color: var(--pd-text-muted, #475569);
     pointer-events: none;
+  }
+  @container pc-chart (max-width: 420px) {
+    .pc-chart-legend {
+      gap: 6px 10px;
+      font-size: 11px;
+      justify-content: flex-start;
+    }
+    .pc-chart-overlay-actions {
+      top: 4px;
+      inset-inline-end: 4px;
+      gap: 4px;
+    }
+    .pc-chart-overlay-btn {
+      padding: 2px 6px;
+      font-size: 10px;
+    }
+    .pc-chart-downsample-badge {
+      top: 4px;
+      left: 4px;
+      font-size: 9.5px;
+    }
+    .pc-chart-canvas svg text {
+      font-size: 10px;
+    }
   }
 }
 `.trim();
