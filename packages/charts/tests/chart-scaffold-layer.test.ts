@@ -40,4 +40,11 @@ describe('Chart @layer pallattu scaffold styles (UX1.2)', () => {
     expect(scaffoldSrc).toContain('.pc-chart-overlay-btn');
     expect(scaffoldSrc).toContain('min-height: 40px;');
   });
+
+  it('includes @media (forced-colors: active) rules (UX1.4)', () => {
+    const scaffoldSrc = readFileSync(resolve(REPO_ROOT, 'packages/charts/src/chart-dom-scaffold.ts'), 'utf8');
+    expect(scaffoldSrc).toContain('@media (forced-colors: active)');
+    expect(scaffoldSrc).toContain('CanvasText');
+    expect(scaffoldSrc).toContain('Highlight');
+  });
 });

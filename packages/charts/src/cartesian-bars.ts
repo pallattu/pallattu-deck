@@ -159,6 +159,7 @@ export function renderCartesianStackedBars(shared: CartesianSharedContext): void
       const rectY = Math.min(yBase, yTop);
       const rectH = Math.max(1, Math.abs(yBase - yTop));
       const color = seriesColorMap.get(series.key)!;
+      const fill = shared.seriesPatternMap?.get(series.key) ?? color;
       const seriesStyle = resolveSeriesStyle(series);
       const baseOpacity = isDimmed ? 0.35 : seriesStyle.opacity;
 
@@ -168,7 +169,7 @@ export function renderCartesianStackedBars(shared: CartesianSharedContext): void
         width: barW,
         height: rectH,
         rx: 2,
-        fill: color,
+        fill,
         opacity: baseOpacity,
         style: ctx.options.onSelect ? 'cursor:pointer;transition:opacity 0.15s ease;' : '',
       });
@@ -316,6 +317,7 @@ export function renderCartesianGroupedOrComboSeries(
           ? centerX - totalGroupW / 2 + sIdx * (barW + barGap)
           : i * slotW + groupPad / 2 + sIdx * (barW + barGap);
         const color = seriesColorMap.get(series.key)!;
+        const fill = shared.seriesPatternMap?.get(series.key) ?? color;
         const seriesStyle = resolveSeriesStyle(series);
         const pointKey = resolveDatumPointKey(row, fullSliceStartIndex + i, psCfg.keyField);
         const isPtSelected = psCfg.enabled && selectedPointKeys.has(pointKey);
@@ -333,7 +335,7 @@ export function renderCartesianGroupedOrComboSeries(
           width: barW,
           height: rectH,
           rx: 3,
-          fill: color,
+          fill,
           opacity: baseOpacity,
           stroke: isPtSelected ? 'var(--pd-text, #0f172a)' : 'none',
           'stroke-width': isPtSelected ? 2 : 0,

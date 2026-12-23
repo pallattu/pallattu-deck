@@ -1941,6 +1941,30 @@
     height: 40px;
   }
 }
+
+@media (forced-colors: active) {
+  .pd-btn,
+  .pd-select,
+  .pd-input {
+    border-color: ButtonText;
+  }
+  .pd-btn-primary,
+  .pd-inspector-tab[aria-selected="true"],
+  .pd-page-tab-active {
+    background: Highlight;
+    color: HighlightText;
+    border-color: Highlight;
+  }
+  .pd-widget-selected,
+  .pd-layout-placeholder {
+    border-color: Highlight;
+    outline: 2px solid Highlight;
+  }
+  .pd-root :focus-visible {
+    outline: 2px solid Highlight;
+    outline-offset: 2px;
+  }
+}
 }
 
 

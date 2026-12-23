@@ -291,6 +291,18 @@ const INGEST_CSS = `
     min-height: 40px;
   }
 }
+@media (forced-colors: active) {
+  .pi-btn-primary,
+  .pi-step-pill[aria-current="step"] {
+    background: Highlight;
+    color: HighlightText;
+    border-color: Highlight;
+  }
+  .pi-root :focus-visible {
+    outline: 2px solid Highlight;
+    outline-offset: 2px;
+  }
+}
 `;
 
 export function ensureIngestStyles(doc: Document | null | undefined): void {

@@ -207,6 +207,24 @@ const CHART_BASE_STYLE_CSS = `
       padding: 6px 10px;
     }
   }
+  @media (forced-colors: active) {
+    .pc-chart-tooltip {
+      background: Canvas;
+      color: CanvasText;
+      border-color: CanvasText;
+    }
+    .pc-chart-overlay-btn {
+      background: ButtonFace;
+      color: ButtonText;
+      border-color: ButtonBorder;
+    }
+    .pc-chart-overlay-btn:focus-visible,
+    .pc-chart-canvas [tabindex]:focus-visible,
+    .pc-chart-legend button:focus-visible {
+      outline: 2px solid Highlight;
+      outline-offset: 2px;
+    }
+  }
 }
 `.trim();
 

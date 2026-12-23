@@ -223,6 +223,18 @@ const QUERY_CSS = `
     min-height: 40px;
   }
 }
+@media (forced-colors: active) {
+  .pq-btn-primary,
+  .pq-btn[aria-pressed="true"] {
+    background: Highlight;
+    color: HighlightText;
+    border-color: Highlight;
+  }
+  .pq-root :focus-visible {
+    outline: 2px solid Highlight;
+    outline-offset: 2px;
+  }
+}
 `;
 
 export function ensureQueryStyles(target?: Document | ShadowRoot): void {

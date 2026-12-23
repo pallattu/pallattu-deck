@@ -142,4 +142,12 @@ describe('@pallattu/ui design tokens and theme CSS', () => {
     expect(css).toContain('.pui-dp-day');
     expect(css).toContain('min-block-size: 40px;');
   });
+
+  it('includes @media (forced-colors: active) rules for core primitives (UX1.4)', () => {
+    const css = getUiBaseCss();
+    expect(css).toContain('@media (forced-colors: active)');
+    expect(css).toContain('.pui-btn--primary');
+    expect(css).toContain('.pui-tab[aria-selected="true"]');
+    expect(css).toContain('.pui-surface :focus-visible');
+  });
 });

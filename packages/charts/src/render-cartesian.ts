@@ -14,6 +14,7 @@ import {
   resolveInteractiveAnnotationConfig,
 } from './chart-annotations-interactive.js';
 import { formatChartValue } from './format.js';
+import { ensureSeriesPatternDefs } from './pattern-fills.js';
 import { expandRangeWithIntervals } from './intervals.js';
 import {
   createCartesianIncrementalHandle,
@@ -380,6 +381,15 @@ export function renderCartesianChart(
     return activeData.length > 1 ? (i * plotW) / (activeData.length - 1) : plotW / 2;
   };
 
+  const seriesPatternMap =
+    ctx.options.patternFills && (isStackedBar || ctx.options.type === 'bar' || isCombo)
+      ? ensureSeriesPatternDefs(
+          svg,
+          allSeries.map((s) => s.key),
+          seriesColorMap
+        )
+      : undefined;
+
   const incrementalSeriesNodes: IncrementalSeriesNode[] = [];
   const shared: CartesianSharedContext = {
     ctx,
@@ -392,6 +402,7 @@ export function renderCartesianChart(
     xAxisType,
     seriesList,
     seriesColorMap,
+    seriesPatternMap,
     yScale,
     y2Scale,
     xScale,
@@ -530,13 +541,14 @@ export function renderCartesianChart(
   attachCartesianInteractions(shared);
 
   if (showLegend) {
-    allSeries.forEach((series) => {
+    allSeries.forEach((series, sIdx) => {
       const isHidden = hiddenSeries.has(series.key);
       const color = seriesColorMap.get(series.key)!;
       const hasSwatchStyle =
         series.lineStyle !== undefined ||
         series.strokeDasharray !== undefined ||
-        series.marker !== undefined;
+        series.marker !== undefined ||
+        seriesPatternMap !== undefined;
       appendLegendItem(
         ctx.legendEl,
         series.label ?? series.key,
@@ -555,6 +567,7 @@ export function renderCartesianChart(
               lineStyle: series.lineStyle,
               strokeDasharray: series.strokeDasharray,
               marker: series.marker,
+              patternIndex: seriesPatternMap?.has(series.key) ? sIdx : undefined,
             }
           : undefined
       );

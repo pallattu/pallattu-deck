@@ -374,6 +374,26 @@ const BASE_STYLE_CSS = `
       width: 20px;
     }
   }
+  @media (forced-colors: active) {
+    .pt-table-scroller,
+    .pt-table-header,
+    .pt-table-totals-row,
+    [data-pt-header-menu],
+    [data-pt-columns-menu],
+    [data-pt-context-menu],
+    [data-pt-filter-popover] {
+      border-color: CanvasText;
+    }
+    .pt-table-root button:focus-visible,
+    .pt-table-root summary:focus-visible,
+    .pt-table-root input:focus-visible,
+    .pt-table-root select:focus-visible,
+    .pt-table-root textarea:focus-visible,
+    .pt-table-root [tabindex]:focus-visible {
+      outline: 2px solid Highlight;
+      outline-offset: 2px;
+    }
+  }
 }
 `.trim();
 

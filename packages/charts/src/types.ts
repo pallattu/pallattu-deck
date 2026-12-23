@@ -772,6 +772,8 @@ export interface ChartOptions {
   messages?: ChartMessages;
   showLegend?: boolean;
   showGrid?: boolean;
+  /** Render optional non-color SVG pattern fills on bar, horizontal bar, and pie/donut series. */
+  patternFills?: boolean;
   showTrendline?: boolean;
   referenceLine?: ReferenceLineSpec;
   annotations?: ChartAnnotation[];

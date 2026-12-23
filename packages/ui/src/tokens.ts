@@ -3510,6 +3510,21 @@ dialog.pui-dialog--drawer-start {
     color: HighlightText;
   }
   .pui-toolbar-sep { border-top: 1px solid ButtonText; border-left: 1px solid ButtonText; }
+  .pui-btn--primary,
+  .pui-tab[aria-selected="true"] {
+    background: Highlight;
+    color: HighlightText;
+    border-color: Highlight;
+  }
+  .pui-badge,
+  .pui-callout,
+  .pui-card {
+    border-color: CanvasText;
+  }
+  .pui-surface :focus-visible {
+    outline: 2px solid Highlight;
+    outline-offset: 2px;
+  }
 }
 
 /* --- Context Menu Target & Surface --- */

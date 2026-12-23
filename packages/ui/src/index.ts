@@ -1,6 +1,7 @@
 export * from './types.js';
 export * from './html.js';
 export * from './tokens.js';
+export * from './oklch.js';
 export * from './icons.js';
 export * from './validate.js';
 export * from './primitives.js';

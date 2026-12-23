@@ -22,6 +22,7 @@ export interface CartesianSharedContext {
   xAxisType: 'category' | 'linear' | 'time' | 'log';
   seriesList: ChartSeries[];
   seriesColorMap: Map<string, string>;
+  seriesPatternMap?: Map<string, string>;
   yScale: LinearScale;
   y2Scale: LinearScale | null;
   xScale: LinearScale | null;

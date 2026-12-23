@@ -37,4 +37,11 @@ describe('Table @layer pallattu scaffold styles (UX1.2)', () => {
     expect(src).toContain('[data-pt-row-drag-handle]');
     expect(src).toContain('min-height: 40px;');
   });
+
+  it('includes @media (forced-colors: active) rules (UX1.4)', () => {
+    const src = readFileSync(resolve(REPO_ROOT, 'packages/table/src/table-dom-scaffold.ts'), 'utf8');
+    expect(src).toContain('@media (forced-colors: active)');
+    expect(src).toContain('CanvasText');
+    expect(src).toContain('Highlight');
+  });
 });

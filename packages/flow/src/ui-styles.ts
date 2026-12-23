@@ -1534,6 +1534,17 @@ const FLOW_CSS = `
     height: 28px;
   }
 }
+@media (forced-colors: active) {
+  .pf-btn-icon[aria-pressed="true"] {
+    background: Highlight;
+    color: HighlightText;
+    border-color: Highlight;
+  }
+  .pf-root :focus-visible {
+    outline: 2px solid Highlight;
+    outline-offset: 2px;
+  }
+}
 `;
 
 export function ensureFlowStyles(target?: Document | ShadowRoot): void {

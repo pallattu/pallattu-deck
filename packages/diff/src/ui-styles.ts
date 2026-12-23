@@ -207,6 +207,17 @@ const DIFF_CSS = `
     min-width: 40px;
   }
 }
+@media (forced-colors: active) {
+  .pdiff-btn[aria-pressed="true"] {
+    background: Highlight;
+    color: HighlightText;
+    border-color: Highlight;
+  }
+  .pdiff-root :focus-visible {
+    outline: 2px solid Highlight;
+    outline-offset: 2px;
+  }
+}
 `;
 
 export function ensureDiffStyles(target?: Document | ShadowRoot): void {

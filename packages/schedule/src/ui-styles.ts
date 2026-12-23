@@ -360,6 +360,17 @@ const SCHEDULE_CSS = `
     width: 18px;
   }
 }
+@media (forced-colors: active) {
+  .ps-btn[aria-pressed="true"] {
+    background: Highlight;
+    color: HighlightText;
+    border-color: Highlight;
+  }
+  .ps-root :focus-visible {
+    outline: 2px solid Highlight;
+    outline-offset: 2px;
+  }
+}
 `;
 
 export function ensureScheduleStyles(target?: Document | ShadowRoot): void {

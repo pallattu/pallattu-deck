@@ -265,6 +265,18 @@ const FORMS_CSS = `
     min-height: 40px;
   }
 }
+@media (forced-colors: active) {
+  .pfm-btn-primary,
+  .pfm-step-pill[aria-current="step"] {
+    background: Highlight;
+    color: HighlightText;
+    border-color: Highlight;
+  }
+  .pfm-root :focus-visible {
+    outline: 2px solid Highlight;
+    outline-offset: 2px;
+  }
+}
 `;
 
 export function ensureFormStyles(target?: Document | ShadowRoot): void {

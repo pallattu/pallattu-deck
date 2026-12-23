@@ -1,3 +1,4 @@
+import { createLegendPatternSwatchSvg } from './pattern-fills.js';
 import {
   createMarkerSvgElement,
   resolveLineDasharray,
@@ -511,6 +512,7 @@ export interface LegendSwatchStyle {
   lineStyle?: SeriesLineStyle;
   strokeDasharray?: string;
   marker?: SeriesMarkerShape | SeriesMarkerConfig;
+  patternIndex?: number;
 }
 
 export function appendLegendItem(
@@ -589,6 +591,8 @@ export function appendLegendItem(
       );
     }
     item.append(swatchSvg);
+  } else if (swatchStyle?.patternIndex !== undefined) {
+    item.append(createLegendPatternSwatchSvg(color, swatchStyle.patternIndex));
   } else {
     const swatch = document.createElement('span');
     swatch.style.width = '10px';

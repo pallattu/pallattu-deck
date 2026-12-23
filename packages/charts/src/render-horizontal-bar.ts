@@ -4,6 +4,7 @@ import {
   type HorizontalBarMode,
 } from './horizontal-bar.js';
 import { computeLinearScale } from './scales.js';
+import { ensureSeriesPatternDefs } from './pattern-fills.js';
 import {
   buildSeriesColorMap,
   getVisibleSeries,
@@ -219,6 +220,14 @@ export function renderHorizontalBarChart(
       ? Math.max(4, (slotH - groupPad - barGap * (seriesList.length - 1)) / seriesList.length)
       : Math.max(6, slotH - groupPad);
 
+  const seriesPatternMap = ctx.options.patternFills
+    ? ensureSeriesPatternDefs(
+        svg,
+        allSeries.map((s) => s.key),
+        seriesColorMap
+      )
+    : undefined;
+
   const activeSelectedCategory = ctx.getSelectedCategory();
 
   // Track min/max X extent per row for optional diverging value labels.
@@ -271,7 +280,7 @@ export function renderHorizontalBarChart(
       width: rectW,
       height: barH,
       rx: mode === 'grouped' ? 3 : 2,
-      fill: color,
+      fill: seriesPatternMap?.get(seg.seriesKey) ?? color,
       opacity: isDimmed ? 0.35 : 0.92,
       'data-series-key': seg.seriesKey,
       'data-pc-horizontal-mode': mode,
@@ -412,7 +421,8 @@ export function renderHorizontalBarChart(
                 ctx.rerender();
               },
             }
-          : undefined
+          : undefined,
+        seriesPatternMap?.has(series.key) ? { patternIndex: idx } : undefined
       );
     });
   }

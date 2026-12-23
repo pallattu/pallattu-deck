@@ -349,4 +349,95 @@ test.describe('Custom Themes across Table, Charts, Studio, and Demo', () => {
       surfaceOverlay: '#1e293b',
     });
   });
+
+  test('UX1.4: patternFills renders unique SVG pattern defs and forced-colors mode runs cleanly', async ({
+    page,
+  }) => {
+    const errors: string[] = [];
+    page.on('console', (msg) => {
+      if (msg.type() === 'error') errors.push(msg.text());
+    });
+    page.on('pageerror', (err) => errors.push(err.message));
+
+    await page.emulateMedia({ forcedColors: 'active' });
+    await page.goto(DEV_BASE);
+    await page.waitForSelector('.pd-root');
+
+    const result = await page.evaluate(async () => {
+      const [{ Chart }, { deriveBrandPalette }] = await Promise.all([
+        import('/packages/charts/src/index.ts'),
+        import('/packages/ui/src/index.ts'),
+      ]);
+
+      const palette = deriveBrandPalette('#eab308');
+      const host = document.createElement('div');
+      host.style.cssText = 'position:fixed;inset:0;z-index:9999;background:Canvas;padding:16px;';
+      document.body.appendChild(host);
+
+      const barHost = document.createElement('div');
+      barHost.style.cssText = 'width:400px;height:220px;';
+      const pieHost = document.createElement('div');
+      pieHost.style.cssText = 'width:320px;height:220px;';
+      host.append(barHost, pieHost);
+
+      const bar = new Chart(barHost, {
+        type: 'bar',
+        xField: 'q',
+        series: [
+          { key: 'a', label: 'Series A' },
+          { key: 'b', label: 'Series B' },
+        ],
+        data: [
+          { q: 'Q1', a: 40, b: 25 },
+          { q: 'Q2', a: 55, b: 35 },
+        ],
+        patternFills: true,
+        showLegend: true,
+      });
+
+      const pie = new Chart(pieHost, {
+        type: 'pie',
+        xField: 'k',
+        yField: 'v',
+        data: [
+          { k: 'Direct', v: 60 },
+          { k: 'Partner', v: 40 },
+        ],
+        patternFills: true,
+        showLegend: true,
+      });
+
+      const barPatterns = barHost.querySelectorAll('.pc-chart-canvas svg defs pattern').length;
+      const barUrlFills = Array.from(barHost.querySelectorAll('.pc-chart-canvas svg rect[fill^="url(#"]')).length;
+      const barSwatches = barHost.querySelectorAll('.pc-chart-legend [data-pc-pattern-swatch]').length;
+      const piePatterns = pieHost.querySelectorAll('.pc-chart-canvas svg defs pattern').length;
+      const pieUrlFills = Array.from(pieHost.querySelectorAll('.pc-chart-canvas svg path[fill^="url(#"]')).length;
+      const pieSwatches = pieHost.querySelectorAll('.pc-chart-legend [data-pc-pattern-swatch]').length;
+
+      bar.destroy();
+      pie.destroy();
+      host.remove();
+
+      return {
+        barPatterns,
+        barUrlFills,
+        barSwatches,
+        piePatterns,
+        pieUrlFills,
+        pieSwatches,
+        lightContrast: palette.contrast.lightAccentContrastOnAccent,
+        darkContrast: palette.contrast.darkAccentTextOnSurface,
+      };
+    });
+
+    expect(result.barPatterns).toBe(2);
+    expect(result.barUrlFills).toBeGreaterThanOrEqual(4);
+    expect(result.barSwatches).toBe(2);
+    expect(result.piePatterns).toBe(2);
+    expect(result.pieUrlFills).toBe(2);
+    expect(result.pieSwatches).toBe(2);
+    expect(result.lightContrast).toBeGreaterThanOrEqual(4.5);
+    expect(result.darkContrast).toBeGreaterThanOrEqual(4.5);
+    expect(errors).toEqual([]);
+  });
 });

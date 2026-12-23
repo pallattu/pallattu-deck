@@ -1,3 +1,4 @@
+import { ensureSeriesPatternDefs } from './pattern-fills.js';
 import {
   annotateAccessibleSvg,
   appendLegendItem,
@@ -43,6 +44,13 @@ export function renderPieOrDonutChart(
   const outerR = Math.max(24, Math.min(width, height) / 2 - 10);
   const innerR = isDonut ? outerR * 0.56 : 0;
 
+  const sliceKeys = data.map((row, idx) => String(xField ? row[xField] : idx));
+  const sliceColorMap = new Map<string, string>();
+  sliceKeys.forEach((key, idx) => sliceColorMap.set(key, palette[idx % palette.length]!));
+  const slicePatternMap = ctx.options.patternFills
+    ? ensureSeriesPatternDefs(svg, sliceKeys, sliceColorMap)
+    : undefined;
+
   let currentAngle = 0;
 
   data.forEach((row, idx) => {
@@ -64,7 +72,7 @@ export function renderPieOrDonutChart(
 
     const slice = createSvgEl('path', {
       d: describeArcSlice(cx, cy, outerR, innerR, currentAngle, currentAngle + sweep),
-      fill: color,
+      fill: slicePatternMap?.get(sliceKeys[idx]!) ?? color,
       stroke: 'var(--pd-surface, #ffffff)',
       'stroke-width': 1.5,
       opacity: isDimmed ? 0.35 : 0.94,
@@ -116,7 +124,13 @@ export function renderPieOrDonutChart(
     svg.appendChild(slice);
 
     if (showLegend) {
-      appendLegendItem(ctx.legendEl, `${String(category)} (${pct.toFixed(0)}%)`, color);
+      appendLegendItem(
+        ctx.legendEl,
+        `${String(category)} (${pct.toFixed(0)}%)`,
+        color,
+        undefined,
+        slicePatternMap ? { patternIndex: idx } : undefined
+      );
     }
 
     currentAngle += sweep;
