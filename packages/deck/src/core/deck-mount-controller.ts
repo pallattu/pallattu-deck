@@ -370,7 +370,11 @@ export class DeckMountController {
       {
         onClearFilters: () => this.host.onSetFilters([]),
         onAddWidgetOfType: (type) => {
-          const added = this.host.onAddWidget(buildDefaultWidgetInput(type, this.host.registry, this.host.dataEngine));
+          const activePageId = this.host.getActivePageId();
+          const input = buildDefaultWidgetInput(type, this.host.registry, this.host.dataEngine);
+          const added = this.host.onAddWidget(
+            activePageId ? { ...input, pageId: activePageId } : input
+          );
           this.host.store.selectWidget(added.id);
           this.host.events.emit('widgetSelect', { widgetId: added.id });
         },

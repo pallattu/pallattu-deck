@@ -37,14 +37,18 @@ test.describe('S1 Studio visual authoring from a blank dashboard', () => {
       (window as unknown as Record<string, unknown>).__s1Deck = deck;
     });
 
-    const addSelect = page.locator('#s1-blank-host [data-pd-focus-key="add-widget"]');
+    const addTrigger = page.locator('#s1-blank-host [data-pd-focus-key="add-widget"]');
+    const pickWidget = async (type: string) => {
+      await addTrigger.click();
+      await page.locator(`#s1-blank-host [data-pd-widget-picker-item="${type}"]`).click();
+    };
 
     // 1. Add KPI widget
-    await addSelect.selectOption('kpi');
+    await pickWidget('kpi');
     await expect(page.locator('#s1-blank-host section.pd-widget')).toHaveCount(1);
 
     // 2. Add Chart widget and configure as multi-series stacked bar + computed field via Inspector
-    await addSelect.selectOption('chart');
+    await pickWidget('chart');
     await expect(page.locator('#s1-blank-host section.pd-widget')).toHaveCount(2);
     await page.locator('#s1-blank-host .pd-inspector').getByLabel('Chart Type').selectOption('stackedBar');
     await page.locator('#s1-blank-host .pd-inspector').getByLabel('Series / Split By').selectOption('category');
@@ -57,7 +61,7 @@ test.describe('S1 Studio visual authoring from a blank dashboard', () => {
     await expect(page.locator('#s1-blank-host section.pd-widget')).toHaveCount(3);
 
     // 4. Add Table widget and enable column filters visually
-    await addSelect.selectOption('table');
+    await pickWidget('table');
     await expect(page.locator('#s1-blank-host section.pd-widget')).toHaveCount(4);
     await page.locator('#s1-blank-host .pd-inspector').getByLabel('Enable Column Filters').check();
 

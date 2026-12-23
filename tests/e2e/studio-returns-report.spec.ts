@@ -91,7 +91,8 @@ test('analyst builds monthly distinct-order returns report from blank Studio UI,
   const studio = page.locator('#returns-studio-host');
 
   // 1. Add a Chart widget from blank canvas and select it via its header
-  await studio.locator('select[aria-label="Add widget"]').selectOption('chart');
+  await studio.locator('[data-pd-focus-key="add-widget"]').click();
+  await studio.locator('[data-pd-widget-picker-item="chart"]').click();
   await studio.locator('.pd-widget-header').first().click();
   await expect(studio.locator('.pd-inspector')).toBeVisible();
 

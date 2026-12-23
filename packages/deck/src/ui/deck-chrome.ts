@@ -8,6 +8,7 @@ import type {
   FilterRule,
 } from '../core/types.js';
 import type { WidgetDefinition } from '../core/types.js';
+import { createWidgetPicker } from './widget-picker.js';
 
 export function saveStatusText(status: DeckSaveStatus): string {
   switch (status.status) {
@@ -96,34 +97,15 @@ export function renderDeckToolbar(
   }
 
   if (mode === 'edit') {
-    const addSelect = document.createElement('select');
-    addSelect.className = 'pd-select pd-add-widget-select';
-    addSelect.dataset.pdFocusKey = 'add-widget';
-    addSelect.setAttribute('aria-label', 'Add widget');
-
-    const placeholderOpt = document.createElement('option');
-    placeholderOpt.value = '';
-    placeholderOpt.textContent = messages.addWidget ?? '+ Add Widget';
-    addSelect.appendChild(placeholderOpt);
-
-    for (const def of state.widgetDefinitions) {
-      if (
-        capabilities.allowedWidgetTypes &&
-        !capabilities.allowedWidgetTypes.includes(def.type)
-      ) {
-        continue;
-      }
-      const opt = document.createElement('option');
-      opt.value = def.type;
-      opt.textContent = def.label;
-      addSelect.appendChild(opt);
-    }
-
-    addSelect.addEventListener('change', () => {
-      const type = addSelect.value;
-      if (!type) return;
-      addSelect.value = '';
-      callbacks.onAddWidgetOfType(type);
+    const allowedDefs = state.widgetDefinitions.filter(
+      (def) =>
+        !capabilities.allowedWidgetTypes ||
+        capabilities.allowedWidgetTypes.includes(def.type)
+    );
+    const picker = createWidgetPicker({
+      label: messages.addWidget ?? '+ Add Widget',
+      definitions: allowedDefs,
+      onSelect: callbacks.onAddWidgetOfType,
     });
 
     const undoBtn = createDeckButton(
@@ -138,7 +120,7 @@ export function renderDeckToolbar(
       !state.canRedo
     );
     redoBtn.dataset.pdFocusKey = 'redo';
-    actionsEl.append(addSelect, undoBtn, redoBtn);
+    actionsEl.append(picker, undoBtn, redoBtn);
   }
 
   const { saveStatus } = state;

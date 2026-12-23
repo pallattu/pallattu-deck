@@ -60,7 +60,8 @@ test.describe('Studio playground workflows', () => {
     await expect(page.locator('[data-pd-focus-key="add-widget"]')).toBeVisible();
 
     const initialWidgetCount = await page.locator('section.pd-widget').count();
-    await page.locator('[data-pd-focus-key="add-widget"]').selectOption('text');
+    await page.locator('[data-pd-focus-key="add-widget"]').click();
+    await page.locator('[data-pd-widget-picker-item="text"]').click();
     await expect(page.locator('section.pd-widget')).toHaveCount(initialWidgetCount + 1);
 
     // Edit newly added widget title via inspector

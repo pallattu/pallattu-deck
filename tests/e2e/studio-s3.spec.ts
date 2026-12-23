@@ -102,10 +102,10 @@ test('S3: multi-page tabs, templates, autosave/revisions/conflicts, capabilities
       host.querySelector('[data-widget-id="w-invalid"] [data-pd-widget-error="true"]')
         ?.textContent ?? '';
 
-    // 2. Verify capabilities filtered the Add Widget dropdown
+    // 2. Verify capabilities filtered the Add Widget picker
     const addOptions = Array.from(
-      host.querySelectorAll('.pd-add-widget-select option')
-    ).map((o) => (o as HTMLOptionElement).value);
+      host.querySelectorAll('[data-pd-widget-picker-item]')
+    ).map((el) => (el as HTMLElement).dataset.pdWidgetPickerItem ?? '');
 
     // 3. Switch to Details tab -> shows only the Details table widget
     (host.querySelector('[data-pd-page-id="details"]') as HTMLButtonElement).click();
@@ -159,7 +159,7 @@ test('S3: multi-page tabs, templates, autosave/revisions/conflicts, capabilities
   expect(result.detailsWidgets).toBe(1);
   expect(result.crashErrorText).toContain('Boom inside custom widget');
   expect(result.validationErrorText).toContain('requiredKey must be non-empty');
-  expect(result.addOptions).toEqual(['', 'chart', 'kpi']);
+  expect(result.addOptions).toEqual(['chart', 'kpi']);
   expect(result.saveCalls).toBeGreaterThanOrEqual(2);
   expect(result.statusAfterAutosave.status).toBe('saved');
   expect(result.statusAfterAutosave.revision).toBeGreaterThanOrEqual(2);
