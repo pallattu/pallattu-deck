@@ -78,7 +78,8 @@ function calendarDayRange(dayKey: string): [string, string] {
 function buildChartOptions(
   ctx: WidgetContext,
   widget: WidgetConfig,
-  rows: DatasetRow[]
+  rows: DatasetRow[],
+  selectGuard?: { schedule: (run: () => void) => void; cancel: () => void }
 ): ChartOptions {
   const opts = widget.options ?? {};
   const chartType = (typeof opts.chartType === 'string' ? opts.chartType : 'bar') as ChartType;
@@ -313,35 +314,57 @@ function buildChartOptions(
     onSelect:
       (crossFilter && primaryField) || hasSelectAction
         ? (event) => {
-            if (ctx.hasWidgetAction?.('select')) {
-              ctx.emitSelect?.({
-                datasetId: widget.query?.datasetId ?? widget.datasetId,
-                field: event.field,
-                value: event.value,
-                seriesKey: event.seriesKey,
-                datum: event.datum,
-                records: event.records,
-              });
-              return;
-            }
-            const current = ctx.getFilters().find((rule) => rule.id === widget.id);
-            if (chartType === 'calendarHeatmap' && isCalendarDayKey(event.value)) {
-              const range = calendarDayRange(event.value);
-              const matchesCurrent =
-                current &&
-                current.field === event.field &&
-                ((current.operator === 'between' &&
-                  Array.isArray(current.value) &&
-                  current.value[0] === range[0] &&
-                  current.value[1] === range[1]) ||
-                  (current.operator === 'eq' && current.value === event.value));
-              if (matchesCurrent) {
+            const applySelect = (): void => {
+              if (ctx.hasWidgetAction?.('select')) {
+                ctx.emitSelect?.({
+                  datasetId: widget.query?.datasetId ?? widget.datasetId,
+                  field: event.field,
+                  value: event.value,
+                  seriesKey: event.seriesKey,
+                  datum: event.datum,
+                  records: event.records,
+                });
+                return;
+              }
+              const current = ctx.getFilters().find((rule) => rule.id === widget.id);
+              if (chartType === 'calendarHeatmap' && isCalendarDayKey(event.value)) {
+                const range = calendarDayRange(event.value);
+                const matchesCurrent =
+                  current &&
+                  current.field === event.field &&
+                  ((current.operator === 'between' &&
+                    Array.isArray(current.value) &&
+                    current.value[0] === range[0] &&
+                    current.value[1] === range[1]) ||
+                    (current.operator === 'eq' && current.value === event.value));
+                if (matchesCurrent) {
+                  ctx.emitFilter(null);
+                } else {
+                  ctx.emitFilter({
+                    field: event.field,
+                    operator: 'between',
+                    value: range,
+                    datasetId: widget.query?.datasetId ?? widget.datasetId,
+                    provenance: {
+                      source: 'cross-filter',
+                      label: widget.title,
+                      sourceWidgetId: widget.id,
+                    },
+                  });
+                }
+                return;
+              }
+              if (
+                event.value === undefined ||
+                event.value === null ||
+                (current && current.field === event.field && current.value === event.value)
+              ) {
                 ctx.emitFilter(null);
               } else {
                 ctx.emitFilter({
                   field: event.field,
-                  operator: 'between',
-                  value: range,
+                  operator: 'eq',
+                  value: event.value,
                   datasetId: widget.query?.datasetId ?? widget.datasetId,
                   provenance: {
                     source: 'cross-filter',
@@ -350,30 +373,16 @@ function buildChartOptions(
                   },
                 });
               }
-              return;
-            }
-            if (
-              event.value === undefined ||
-              event.value === null ||
-              (current && current.field === event.field && current.value === event.value)
-            ) {
-              ctx.emitFilter(null);
+            };
+            if (selectGuard) {
+              selectGuard.schedule(applySelect);
             } else {
-              ctx.emitFilter({
-                field: event.field,
-                operator: 'eq',
-                value: event.value,
-                datasetId: widget.query?.datasetId ?? widget.datasetId,
-                provenance: {
-                  source: 'cross-filter',
-                  label: widget.title,
-                  sourceWidgetId: widget.id,
-                },
-              });
+              applySelect();
             }
           }
         : undefined,
     onDrillThrough: (event) => {
+      selectGuard?.cancel();
       ctx.emitDrillThrough?.({
         datasetId: widget.query?.datasetId ?? widget.datasetId,
         field: event.field,
@@ -393,14 +402,34 @@ export const chartWidgetDefinition: WidgetDefinition = {
   mount(ctx) {
     let currentWidget = ctx.widget;
     let chart: PallattuChart | null = null;
+    let destroyed = false;
+    let pendingSelectTimer: ReturnType<typeof setTimeout> | null = null;
+    const selectGuard = {
+      cancel(): void {
+        if (pendingSelectTimer !== null) {
+          clearTimeout(pendingSelectTimer);
+          pendingSelectTimer = null;
+        }
+      },
+      schedule(run: () => void): void {
+        selectGuard.cancel();
+        pendingSelectTimer = setTimeout(() => {
+          pendingSelectTimer = null;
+          if (!destroyed) run();
+        }, 180);
+      },
+    };
 
     const loader = new AsyncWidgetLoader(ctx, (nextWidget, rows) => {
       currentWidget = nextWidget;
-      chart?.update(buildChartOptions(ctx, nextWidget, rows));
+      chart?.update(buildChartOptions(ctx, nextWidget, rows, selectGuard));
     });
 
     const initialRows = loader.load(ctx.widget);
-    chart = new PallattuChart(ctx.container, buildChartOptions(ctx, ctx.widget, initialRows));
+    chart = new PallattuChart(
+      ctx.container,
+      buildChartOptions(ctx, ctx.widget, initialRows, selectGuard)
+    );
     const baselineState = chart.getState();
 
     let attachedSyncGroup = '';
@@ -448,7 +477,7 @@ export const chartWidgetDefinition: WidgetDefinition = {
         reconcileSyncGroup(nextWidget);
         const rows = loader.load(nextWidget);
         if (!ctx.isAsyncDataset(nextWidget.query?.datasetId ?? nextWidget.datasetId ?? '')) {
-          chart?.update(buildChartOptions(ctx, nextWidget, rows));
+          chart?.update(buildChartOptions(ctx, nextWidget, rows, selectGuard));
         }
       },
       resize() {
@@ -464,6 +493,8 @@ export const chartWidgetDefinition: WidgetDefinition = {
         chart?.setState(baselineState);
       },
       destroy() {
+        destroyed = true;
+        selectGuard.cancel();
         detachSync?.();
         detachSync = null;
         loader.destroy();

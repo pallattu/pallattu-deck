@@ -112,11 +112,12 @@ npm run verify:packages # Pack tarballs and verify isolated table, charts, and s
 npm run test:e2e        # Run Playwright browser workflow regression tests
 ```
 
-## Verification Before Committing
+## Verification Before Committing and After Pushing
 
 1. Run `npm run build && npm run typecheck && npm test` and confirm zero errors or warnings.
 2. Whenever UI, chart, table, layout, or playground code changes, run a **visual validation** against `npm run dev` in a browser (checking 0 console errors, SVG label bounds, table alignment, cross-filtering, edit mode, and light/dark mode contrast) before committing and pushing.
 3. Update `BACKLOG.md` and relevant `README.md` files if the change completes a tracked item or alters public behavior.
 4. Keep commit messages, docs, and comments concise and plain.
+5. After every `git push`, check GitHub Actions (`gh run list --branch main --limit 5` and `gh run watch <run-id>`) and confirm that all triggered workflows (including `CI` and `Deploy`) complete with `success`. If any workflow fails, inspect the failed logs (`gh run view <run-id> --log-failed`), fix the cause, push the fix, and re-verify until every workflow passes before finishing.
 
 For documentation-only changes, check the diff and verify referenced commands and paths; the build and browser checks above apply when executable code, dependencies, build configuration, or UI behavior changes. Report which checks ran and any checks that remain outstanding.
