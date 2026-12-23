@@ -606,6 +606,8 @@
             <button type="button" class="sidebar-item" data-tab-jump="ui" data-scroll-target="standalone-ui-otp">SMS OTP Input</button>
             <button type="button" class="sidebar-item" data-tab-jump="ui" data-scroll-target="standalone-ui-color-picker">Color Picker</button>
             <button type="button" class="sidebar-item" data-tab-jump="ui" data-scroll-target="standalone-ui-transfer">Dual-List Transfer</button>
+            <div class="sidebar-heading" style="margin-top:12px;"><span>Reference App</span><code>7 Packages</code></div>
+            <button type="button" class="sidebar-item" data-tab-jump="ui" data-scroll-target="standalone-reference-ops-app">Reference Ops App</button>
 
             <div class="sidebar-heading" style="margin-top:12px;"><span>Data &amp; Workflows</span><code>Interactive</code></div>
             <button type="button" class="sidebar-item" data-tab-jump="ui" data-scroll-target="standalone-ui-kanban">Kanban Board</button>
@@ -4268,6 +4270,19 @@ const table = new PallattuTable(document.querySelector('#table')!, {
             </div>
           </div>
           <div id="standalone-ui-transfer"></div>
+        </div>
+
+        <div class="demo-card">
+          <div class="demo-card-header">
+            <div>
+              <h2>Reference Operations App (7-Package Cohesion Demo)</h2>
+              <p class="demo-card-subtitle">End-to-end showcase combining <code>AppShell</code>, <code>Command</code>, <code>Query</code>, <code>Table</code>, linked <code>Charts</code>, <code>Ingest</code>, and <code>Export</code> under shared <code>--pd-*</code> tokens.</p>
+            </div>
+            <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+              <span class="badge">Cross-Package</span>
+            </div>
+          </div>
+          <div id="standalone-reference-ops-app"></div>
         </div>
       </section>
 

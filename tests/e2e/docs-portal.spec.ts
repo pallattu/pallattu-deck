@@ -812,9 +812,9 @@ test.describe('Docs Portal, Interactive Theme Builder, and Quick Search', () => 
     await page.evaluate(() => localStorage.removeItem('pallattu-ui-framework'));
     await selectProduct(page, 'ui');
 
-    // No separate per-component Documentation API list; 45 individual component items + Accessibility + 5 Framework adapters
+    // No separate per-component Documentation API list; 46 individual component & showcase items + Accessibility + 5 Framework adapters
     await expect(page.locator('[data-sidebar-product="ui"] [data-doc$="-api"]')).toHaveCount(0);
-    await expect(page.locator('[data-sidebar-product="ui"] [data-tab-jump="ui"]')).toHaveCount(45);
+    await expect(page.locator('[data-sidebar-product="ui"] [data-tab-jump="ui"]')).toHaveCount(46);
     await expect(page.locator('[data-sidebar-product="ui"] [data-doc^="ui-"]')).toHaveCount(6);
 
     // Gallery defaults cards to Demos
@@ -1043,6 +1043,48 @@ test('UX5.1: product catalog dropdown and Start Here cards are grouped by job-to
   await expect(page.locator('body')).toHaveClass(/dark/);
   await blocks.locator('[data-sh-product="ingest"]').click();
   await expect(page.locator('body')).toHaveAttribute('data-product', 'ingest');
+
+  expect(errors).toEqual([]);
+});
+
+test('UX5.2: Reference Operations App demo mounts all 7 packages via Quick Search in light and dark themes', async ({
+  page,
+}) => {
+  const errors: string[] = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  page.on('console', (entry) => {
+    if (entry.type() === 'error') errors.push(entry.text());
+  });
+
+  await page.goto(DEV_BASE);
+  await page.waitForSelector('.pd-root');
+
+  await page.locator('#btn-quick-search').click();
+  await page.locator('#quick-search-input').fill('Reference Operations App');
+  await page.locator('#quick-search-input').press('Enter');
+
+  await expect(page).toHaveURL(/#example\/standalone-reference-ops-app/);
+  const app = page.locator('#standalone-reference-ops-app');
+  await expect(app.locator('.pui-shell')).toBeVisible();
+  await expect(app.locator('.pq-root')).toBeVisible();
+  await expect(app.locator('.pt-table-root')).toBeVisible();
+  await expect(app.locator('.pc-chart-root')).toBeVisible();
+  await expect(app.locator('#ref-ops-command-mount')).toBeVisible();
+
+  // Navigate to Import CSV view -> mounts Ingest
+  await app.locator('.pui-shell-nav-link', { hasText: 'Import CSV' }).click();
+  await expect(app.locator('.pi-root')).toBeVisible();
+
+  // Navigate to Export Report view -> mounts Export
+  await app.locator('.pui-shell-nav-link', { hasText: 'Export Report' }).click();
+  await expect(app.locator('#ref-ops-export-mount .pe-root, #ref-ops-export-mount button').first()).toBeVisible();
+
+  // Dark theme toggle keeps everything clean with zero errors
+  await page.locator('#btn-toggle-theme').click();
+  await expect(page.locator('body')).toHaveClass(/dark/);
+  await app.locator('.pui-shell-nav-link', { hasText: 'Overview' }).click();
+  await expect(app.locator('.pt-table-root')).toBeVisible();
+  await expect(app.locator('.pc-chart-root')).toBeVisible();
 
   expect(errors).toEqual([]);
 });

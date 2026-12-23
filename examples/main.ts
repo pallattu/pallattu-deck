@@ -106,7 +106,10 @@ function loadFormsDemo(): Promise<void> {
 let uiDemoPromise: Promise<void> | null = null;
 function loadUiDemo(): Promise<void> {
   if (!uiDemoPromise) {
-    uiDemoPromise = import('./ui-demo.js').then((m) => m.initStandaloneUi());
+    uiDemoPromise = Promise.all([
+      import('./ui-demo.js').then((m) => m.initStandaloneUi()),
+      import('./reference-ops-app.js').then((m) => m.initReferenceOpsApp()),
+    ]).then(() => undefined);
   }
   return uiDemoPromise;
 }
@@ -5774,6 +5777,14 @@ if (qsDialog && qsInput && qsList) {
       kind: 'Demo',
       keywords: 'ui transfer dual listbox shuttle Transfer pallattu-transfer renderTransferHtml',
       onSelect: () => activateExamplePage('ui', 'standalone-ui-transfer', 'Dual-List Transfer'),
+    },
+    {
+      id: 'demo-reference-ops-app',
+      title: 'Reference Operations App (Multi-Package Showcase)',
+      subtitle: 'AppShell, Command, Query, Table, linked Charts, Ingest, and Export under shared --pd-* tokens',
+      kind: 'Demo',
+      keywords: 'reference operations app showcase multi-package appshell command query table charts ingest export cohesion',
+      onSelect: () => activateExamplePage('ui', 'standalone-reference-ops-app', 'Reference Ops App'),
     },
     {
       id: 'demo-export-panel',

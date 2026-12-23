@@ -1566,6 +1566,49 @@ body.example-focus-mode .example-focus-bar {
   opacity: 0.75;
 }
 
+/* Reference Operations App Demo (UX5.2) */
+.ref-ops-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+.ref-ops-status {
+  font-size: 12.5px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--pd-text-muted, var(--text-muted));
+}
+.ref-ops-view[hidden] {
+  display: none;
+}
+.ref-ops-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  gap: 12px;
+  margin-top: 12px;
+}
+.ref-ops-panel {
+  background: var(--pd-surface, var(--bg-elevated));
+  border: 1px solid var(--pd-border, var(--border));
+  border-radius: var(--pd-radius, 8px);
+  padding: 12px;
+  min-width: 0;
+}
+.ref-ops-panel-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--pd-text, var(--text));
+  margin-bottom: 10px;
+}
+
 /* Quick Search Modal */
 .search-trigger {
   display: inline-flex;
