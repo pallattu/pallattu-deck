@@ -47,4 +47,11 @@ describe('Chart @layer pallattu scaffold styles (UX1.2)', () => {
     expect(scaffoldSrc).toContain('CanvasText');
     expect(scaffoldSrc).toContain('Highlight');
   });
+
+  it('uses shared motion tokens with unified reduced-motion rules (UX3.5)', () => {
+    const scaffoldSrc = readFileSync(resolve(REPO_ROOT, 'packages/charts/src/chart-dom-scaffold.ts'), 'utf8');
+    expect(scaffoldSrc).toContain('--pd-duration-fast, 120ms');
+    expect(scaffoldSrc).toContain('--pd-ease-standard, cubic-bezier(0.2, 0, 0, 1)');
+    expect(scaffoldSrc).toContain('@media (prefers-reduced-motion: reduce)');
+  });
 });

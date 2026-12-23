@@ -174,6 +174,9 @@ export interface UiThemeTokens {
   fontMono: string;
   shadowSm: string;
   shadowMd: string;
+  durationFast: string;
+  durationNormal: string;
+  easeStandard: string;
 }
 
 export interface UiHostPaletteInput {

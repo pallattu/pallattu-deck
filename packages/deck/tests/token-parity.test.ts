@@ -213,4 +213,20 @@ describe('Workspace --pd-* design token parity (UX1.1)', () => {
       expect(contrastRatio('#ffffff', t.accent), `${mode} white/accent`).toBeGreaterThanOrEqual(4.5);
     }
   });
+
+  it('keeps canonical motion tokens aligned across UI, Deck, and Demo (UX3.5)', () => {
+    expect(UI_TOKENS_LIGHT.durationFast).toBe('120ms');
+    expect(UI_TOKENS_LIGHT.durationNormal).toBe('200ms');
+    expect(UI_TOKENS_LIGHT.easeStandard).toBe('cubic-bezier(0.2, 0, 0, 1)');
+    expect(UI_TOKENS_DARK.durationFast).toBe('120ms');
+
+    const deckCss = readRepoFile('packages/deck/src/styles/pallattu-deck.css');
+    const demoCss = readRepoFile('examples/styles.css');
+    for (const src of [deckCss, demoCss]) {
+      expect(src).toContain('--pd-duration-fast: 120ms;');
+      expect(src).toContain('--pd-duration-normal: 200ms;');
+      expect(src).toContain('--pd-ease-standard: cubic-bezier(0.2, 0, 0, 1);');
+      expect(src).toContain('@media (prefers-reduced-motion: reduce)');
+    }
+  });
 });

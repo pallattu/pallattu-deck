@@ -150,4 +150,16 @@ describe('@pallattu/ui design tokens and theme CSS', () => {
     expect(css).toContain('.pui-tab[aria-selected="true"]');
     expect(css).toContain('.pui-surface :focus-visible');
   });
+
+  it('defines canonical motion tokens and unified reduced-motion rules (UX3.5)', () => {
+    expect(UI_TOKENS_LIGHT.durationFast).toBe('120ms');
+    expect(UI_TOKENS_LIGHT.durationNormal).toBe('200ms');
+    expect(UI_TOKENS_LIGHT.easeStandard).toBe('cubic-bezier(0.2, 0, 0, 1)');
+    expect(UI_TOKENS_DARK.durationFast).toBe('120ms');
+    const css = getUiBaseCss();
+    expect(css).toContain('--pui-duration-fast: var(--pd-duration-fast, 120ms);');
+    expect(css).toContain('--pui-duration-normal: var(--pd-duration-normal, 200ms);');
+    expect(css).toContain('--pui-ease-standard: var(--pd-ease-standard, cubic-bezier(0.2, 0, 0, 1));');
+    expect(css).toContain('--pui-duration-fast: 0ms;');
+  });
 });

@@ -440,4 +440,57 @@ test.describe('Custom Themes across Table, Charts, Studio, and Demo', () => {
     expect(result.darkContrast).toBeGreaterThanOrEqual(4.5);
     expect(errors).toEqual([]);
   });
+
+  test('UX3.5: exposes canonical motion tokens and zeroes them under prefers-reduced-motion', async ({
+    page,
+  }) => {
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await page.goto(DEV_BASE);
+    await page.waitForSelector('.pd-root');
+
+    const normal = await page.evaluate(async () => {
+      const { injectUiStyles } = await import('/packages/ui/src/index.ts');
+      injectUiStyles(document);
+      const wrap = document.createElement('div');
+      wrap.className = 'pui-surface';
+      wrap.id = 'ux35-pui';
+      document.body.appendChild(wrap);
+
+      const deckStyle = getComputedStyle(document.querySelector('.pd-root')!);
+      const uiStyle = getComputedStyle(wrap);
+      return {
+        deckFast: deckStyle.getPropertyValue('--pd-duration-fast').trim(),
+        deckNormal: deckStyle.getPropertyValue('--pd-duration-normal').trim(),
+        deckEase: deckStyle.getPropertyValue('--pd-ease-standard').trim(),
+        uiFast: uiStyle.getPropertyValue('--pui-duration-fast').trim(),
+        uiNormal: uiStyle.getPropertyValue('--pui-duration-normal').trim(),
+      };
+    });
+
+    expect(normal.deckFast).toBe('120ms');
+    expect(normal.deckNormal).toBe('200ms');
+    expect(normal.deckEase).toBe('cubic-bezier(0.2, 0, 0, 1)');
+    expect(normal.uiFast).toBe('120ms');
+    expect(normal.uiNormal).toBe('200ms');
+
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    const reduced = await page.evaluate(() => {
+      const deckStyle = getComputedStyle(document.querySelector('.pd-root')!);
+      const uiWrap = document.getElementById('ux35-pui')!;
+      const uiStyle = getComputedStyle(uiWrap);
+      const out = {
+        deckFast: deckStyle.getPropertyValue('--pd-duration-fast').trim(),
+        deckNormal: deckStyle.getPropertyValue('--pd-duration-normal').trim(),
+        uiFast: uiStyle.getPropertyValue('--pui-duration-fast').trim(),
+        uiNormal: uiStyle.getPropertyValue('--pui-duration-normal').trim(),
+      };
+      uiWrap.remove();
+      return out;
+    });
+
+    expect(reduced.deckFast).toBe('0ms');
+    expect(reduced.deckNormal).toBe('0ms');
+    expect(reduced.uiFast).toBe('0ms');
+    expect(reduced.uiNormal).toBe('0ms');
+  });
 });

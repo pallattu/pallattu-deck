@@ -227,7 +227,7 @@ const CHART_BASE_STYLE_CSS = `
   }
   .pc-chart-canvas [data-series-key],
   .pc-chart-legend [data-pc-legend-series] {
-    transition: opacity 150ms ease;
+    transition: opacity var(--pd-duration-fast, 120ms) var(--pd-ease-standard, cubic-bezier(0.2, 0, 0, 1));
   }
   .pc-chart-canvas .pc-series-dimmed,
   .pc-chart-legend .pc-series-dimmed {
@@ -238,9 +238,12 @@ const CHART_BASE_STYLE_CSS = `
     opacity: 1;
   }
   @media (prefers-reduced-motion: reduce) {
+    .pc-chart-root,
+    .pc-chart-root *,
     .pc-chart-canvas [data-series-key],
     .pc-chart-legend [data-pc-legend-series] {
-      transition: none;
+      transition: none !important;
+      animation: none !important;
     }
   }
 }

@@ -44,4 +44,11 @@ describe('Table @layer pallattu scaffold styles (UX1.2)', () => {
     expect(src).toContain('CanvasText');
     expect(src).toContain('Highlight');
   });
+
+  it('uses shared motion tokens with unified reduced-motion rules (UX3.5)', () => {
+    const src = readFileSync(resolve(REPO_ROOT, 'packages/table/src/table-dom-scaffold.ts'), 'utf8');
+    expect(src).toContain('--pd-duration-fast, 120ms');
+    expect(src).toContain('--pd-ease-standard, cubic-bezier(0.2, 0, 0, 1)');
+    expect(src).toContain('@media (prefers-reduced-motion: reduce)');
+  });
 });

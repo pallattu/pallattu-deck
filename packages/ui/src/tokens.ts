@@ -38,6 +38,9 @@ export const UI_TOKENS_LIGHT: Readonly<UiThemeTokens> = Object.freeze({
   fontMono: "ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace",
   shadowSm: '0 1px 2px rgba(15, 23, 42, 0.06)',
   shadowMd: '0 4px 12px rgba(15, 23, 42, 0.08)',
+  durationFast: '120ms',
+  durationNormal: '200ms',
+  easeStandard: 'cubic-bezier(0.2, 0, 0, 1)',
 });
 
 export const UI_TOKENS_DARK: Readonly<UiThemeTokens> = Object.freeze({
@@ -74,6 +77,9 @@ export const UI_TOKENS_DARK: Readonly<UiThemeTokens> = Object.freeze({
   fontMono: "ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace",
   shadowSm: '0 1px 2px rgba(0, 0, 0, 0.35)',
   shadowMd: '0 6px 16px rgba(0, 0, 0, 0.45)',
+  durationFast: '120ms',
+  durationNormal: '200ms',
+  easeStandard: 'cubic-bezier(0.2, 0, 0, 1)',
 });
 
 export const UI_TOKEN_CSS_MAP: Readonly<Record<keyof UiThemeTokens, string>> = Object.freeze({
@@ -110,6 +116,9 @@ export const UI_TOKEN_CSS_MAP: Readonly<Record<keyof UiThemeTokens, string>> = O
   fontMono: '--pd-font-mono',
   shadowSm: '--pd-shadow-sm',
   shadowMd: '--pd-shadow-md',
+  durationFast: '--pd-duration-fast',
+  durationNormal: '--pd-duration-normal',
+  easeStandard: '--pd-ease-standard',
 });
 
 const UNSAFE_CSS_RE = /[;{}<>]|url\s*\(|expression\s*\(|@import|[\r\n\u0000-\u001f\u007f]/i;
@@ -244,6 +253,9 @@ const UI_BASE_CSS = `
   --pui-font-mono: var(--pd-font-mono, ${UI_TOKENS_LIGHT.fontMono});
   --pui-shadow-sm: var(--pd-shadow-sm, ${UI_TOKENS_LIGHT.shadowSm});
   --pui-shadow-md: var(--pd-shadow-md, ${UI_TOKENS_LIGHT.shadowMd});
+  --pui-duration-fast: var(--pd-duration-fast, ${UI_TOKENS_LIGHT.durationFast});
+  --pui-duration-normal: var(--pd-duration-normal, ${UI_TOKENS_LIGHT.durationNormal});
+  --pui-ease-standard: var(--pd-ease-standard, ${UI_TOKENS_LIGHT.easeStandard});
   box-sizing: border-box;
   font-family: var(--pui-font-sans);
   color: var(--pui-text);
@@ -328,7 +340,9 @@ const UI_BASE_CSS = `
   line-height: 1.25;
   text-decoration: none;
   cursor: pointer;
-  transition: background-color 0.15s ease, border-color 0.15s ease;
+  transition:
+    background-color var(--pui-duration-fast) var(--pui-ease-standard),
+    border-color var(--pui-duration-fast) var(--pui-ease-standard);
 }
 .pui-btn:hover:not(:disabled):not([aria-disabled="true"]) {
   background: var(--pui-surface-subtle);
@@ -1429,15 +1443,21 @@ dialog.pui-dialog--drawer-start {
 }
 @media (prefers-reduced-motion: no-preference) {
   .pui-accordion-chevron {
-    transition: transform 0.18s ease;
+    transition: transform var(--pui-duration-normal) var(--pui-ease-standard);
   }
   .pui-accordion-item::details-content {
-    transition: block-size 0.22s ease, content-visibility 0.22s ease, display 0.22s ease;
+    transition:
+      block-size var(--pui-duration-normal) var(--pui-ease-standard),
+      content-visibility var(--pui-duration-normal) var(--pui-ease-standard),
+      display var(--pui-duration-normal) var(--pui-ease-standard);
     transition-behavior: allow-discrete;
   }
   .pui-menu-popover {
     opacity: 0;
-    transition: opacity 0.12s ease, display 0.12s ease, overlay 0.12s ease;
+    transition:
+      opacity var(--pui-duration-fast) var(--pui-ease-standard),
+      display var(--pui-duration-fast) var(--pui-ease-standard),
+      overlay var(--pui-duration-fast) var(--pui-ease-standard);
     transition-behavior: allow-discrete;
   }
   .pui-menu-popover:is(:popover-open, .\:popover-open) {
@@ -1448,10 +1468,16 @@ dialog.pui-dialog--drawer-start {
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .pui-btn,
-  .pui-accordion-chevron,
-  .pui-menu-popover {
-    transition: none;
+  .pui-surface {
+    --pui-duration-fast: 0ms;
+    --pui-duration-normal: 0ms;
+  }
+  .pui-surface,
+  .pui-surface *,
+  .pui-surface *::before,
+  .pui-surface *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
   }
 }
 

@@ -154,6 +154,10 @@ const BASE_STYLE_CSS = `
     color: #b91c1c;
     border-color: rgba(220, 38, 38, 0.4);
   }
+  .pt-table-header-wrap,
+  [data-pt-pin-edge] {
+    transition: box-shadow var(--pd-duration-fast, 120ms) var(--pd-ease-standard, cubic-bezier(0.2, 0, 0, 1));
+  }
   .pt-table-scroller[data-pt-scroll-top="true"] .pt-table-header-wrap {
     box-shadow: 0 2px 6px rgba(15, 23, 42, 0.1);
   }
@@ -456,6 +460,14 @@ const BASE_STYLE_CSS = `
     .pt-table-root [tabindex]:focus-visible {
       outline: 2px solid Highlight;
       outline-offset: 2px;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .pt-table-header-wrap,
+    [data-pt-pin-edge],
+    .pt-table-root * {
+      transition: none !important;
+      animation: none !important;
     }
   }
 }
