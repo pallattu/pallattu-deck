@@ -983,3 +983,66 @@ test('quick search opens Flow MCP documentation', async ({ page }) => {
   await expect(page.locator('#install-pill-cmd')).toHaveText('npm i @pallattu/flow');
   expect(errors).toEqual([]);
 });
+
+test('UX5.1: product catalog dropdown and Start Here cards are grouped by job-to-be-done', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  page.on('console', (entry) => {
+    if (entry.type() === 'error') errors.push(entry.text());
+  });
+
+  await page.goto(DEV_BASE);
+  await page.waitForSelector('.pd-root');
+
+  // Product dropdown has 3 accessible groups with 13 menuitems total
+  await page.locator('#btn-products-menu').click();
+  const menu = page.locator('#products-dropdown-menu');
+  await expect(menu).toBeVisible();
+  const groups = menu.locator('[role="group"]');
+  await expect(groups).toHaveCount(3);
+  await expect(menu.locator('.nav-dropdown-group-label')).toHaveText([
+    'Analytics & Data Grids',
+    'Workflows & Diagrams',
+    'App Shell & Data Pipelines',
+  ]);
+  await expect(menu.locator('[role="menuitem"]')).toHaveCount(13);
+
+  // Keyboard ArrowDown focuses the active item first, then crosses group boundaries cleanly without focusing labels
+  await page.keyboard.press('ArrowDown');
+  await expect(menu.locator('[role="menuitem"][data-product-nav="studio"]')).toBeFocused();
+  await page.keyboard.press('ArrowDown');
+  await expect(menu.locator('[role="menuitem"][data-product-nav="table"]')).toBeFocused();
+  await page.keyboard.press('ArrowDown');
+  await expect(menu.locator('[role="menuitem"][data-product-nav="charts"]')).toBeFocused();
+  await page.keyboard.press('ArrowDown');
+  await expect(menu.locator('[role="menuitem"][data-product-nav="flow"]')).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(menu).toBeHidden();
+
+  // Start Here building blocks render all 3 pillars and navigate cleanly
+  await page.locator('#btn-start-here').click();
+  const blocks = page.locator('#sh-building-blocks');
+  await expect(blocks.locator('.sh-blocks-pillar')).toHaveCount(3);
+  await expect(blocks.locator('.sh-blocks-pillar-title')).toHaveText([
+    'Analytics & Data Grids',
+    'Workflows & Diagrams',
+    'App Shell & Data Pipelines',
+  ]);
+  await expect(blocks.locator('[data-sh-product]')).toHaveCount(13);
+
+  // Navigate from each pillar card
+  await blocks.locator('[data-sh-product="charts"]').click();
+  await expect(page.locator('body')).toHaveAttribute('data-product', 'charts');
+
+  await page.locator('#btn-start-here').click();
+  await blocks.locator('[data-sh-product="flow"]').click();
+  await expect(page.locator('body')).toHaveAttribute('data-product', 'flow');
+
+  await page.locator('#btn-start-here').click();
+  await page.locator('#btn-toggle-theme').click();
+  await expect(page.locator('body')).toHaveClass(/dark/);
+  await blocks.locator('[data-sh-product="ingest"]').click();
+  await expect(page.locator('body')).toHaveAttribute('data-product', 'ingest');
+
+  expect(errors).toEqual([]);
+});

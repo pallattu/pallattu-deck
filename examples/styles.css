@@ -199,6 +199,29 @@ body {
   background: var(--border);
   margin: 4px 6px;
 }
+#products-dropdown-menu {
+  max-height: min(76vh, 620px);
+  overflow-y: auto;
+  min-width: 310px;
+}
+.nav-dropdown-group {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.nav-dropdown-group + .nav-dropdown-group {
+  margin-top: 6px;
+  padding-top: 6px;
+  border-top: 1px solid var(--border);
+}
+.nav-dropdown-group-label {
+  padding: 4px 10px 3px;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
 .transport-sim {
   display: flex;
   flex-direction: column;
@@ -1953,7 +1976,25 @@ dialog.qs-modal::backdrop {
   max-height: 230px;
 }
 
-/* 12 building blocks grid */
+/* Building blocks grouped by job-to-be-done */
+.sh-blocks-pillars {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+.sh-blocks-pillar {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.sh-blocks-pillar-title {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
 .sh-blocks-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));

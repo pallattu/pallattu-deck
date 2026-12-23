@@ -40,97 +40,106 @@
                 aria-labelledby="btn-products-menu"
                 hidden
               >
-                <button type="button" role="menuitem" class="nav-dropdown-item active" data-product-nav="studio" data-tab="studio">
-                  <span class="nav-dropdown-item-row">
-                    <span class="nav-dropdown-item-title">Deck</span>
-                    <span class="nav-dropdown-item-pkg">@pallattu/deck</span>
-                  </span>
-                  <span class="nav-dropdown-item-desc">Embeddable dashboard &amp; report studio</span>
-                </button>
-                <button type="button" role="menuitem" class="nav-dropdown-item" data-product-nav="table" data-tab="table">
-                  <span class="nav-dropdown-item-row">
-                    <span class="nav-dropdown-item-title">Table</span>
-                    <span class="nav-dropdown-item-pkg">@pallattu/table</span>
-                  </span>
-                  <span class="nav-dropdown-item-desc">Virtualized, editable &amp; pivot data grid</span>
-                </button>
-                <button type="button" role="menuitem" class="nav-dropdown-item" data-product-nav="charts" data-tab="charts">
-                  <span class="nav-dropdown-item-row">
-                    <span class="nav-dropdown-item-title">Charts</span>
-                    <span class="nav-dropdown-item-pkg">@pallattu/charts</span>
-                  </span>
-                  <span class="nav-dropdown-item-desc">33 native SVG chart families &amp; KPI cards</span>
-                </button>
-                <button type="button" role="menuitem" class="nav-dropdown-item" data-product-nav="transport" data-tab="transport">
-                  <span class="nav-dropdown-item-row">
-                    <span class="nav-dropdown-item-title">Transport</span>
-                    <span class="nav-dropdown-item-pkg">@pallattu/transport</span>
-                  </span>
-                  <span class="nav-dropdown-item-desc">Fetch middleware, POST SSE &amp; NDJSON streaming</span>
-                </button>
-                <button type="button" role="menuitem" class="nav-dropdown-item" data-product-nav="ingest" data-tab="ingest">
-                  <span class="nav-dropdown-item-row">
-                    <span class="nav-dropdown-item-title">Ingest</span>
-                    <span class="nav-dropdown-item-pkg">@pallattu/ingest</span>
-                  </span>
-                  <span class="nav-dropdown-item-desc">Client-side CSV/XLSX import, mapping &amp; validation</span>
-                </button>
-                <button type="button" role="menuitem" class="nav-dropdown-item" data-product-nav="schedule" data-tab="schedule">
-                  <span class="nav-dropdown-item-row">
-                    <span class="nav-dropdown-item-title">Schedule</span>
-                    <span class="nav-dropdown-item-pkg">@pallattu/schedule</span>
-                  </span>
-                  <span class="nav-dropdown-item-desc">Interactive Gantt timeline, CPM &amp; resource lanes</span>
-                </button>
-                <button type="button" role="menuitem" class="nav-dropdown-item" data-product-nav="flow" data-tab="flow">
-                  <span class="nav-dropdown-item-row">
-                    <span class="nav-dropdown-item-title">Flow</span>
-                    <span class="nav-dropdown-item-pkg">@pallattu/flow</span>
-                  </span>
-                  <span class="nav-dropdown-item-desc">Visual node canvas, auto-layout &amp; port routing</span>
-                </button>
-                <button type="button" role="menuitem" class="nav-dropdown-item" data-product-nav="query" data-tab="query">
-                  <span class="nav-dropdown-item-row">
-                    <span class="nav-dropdown-item-title">Query</span>
-                    <span class="nav-dropdown-item-pkg">@pallattu/query</span>
-                  </span>
-                  <span class="nav-dropdown-item-desc">Visual rule builder, parameterized SQL &amp; filters</span>
-                </button>
-                <button type="button" role="menuitem" class="nav-dropdown-item" data-product-nav="diff" data-tab="diff">
-                  <span class="nav-dropdown-item-row">
-                    <span class="nav-dropdown-item-title">Diff</span>
-                    <span class="nav-dropdown-item-pkg">@pallattu/diff</span>
-                  </span>
-                  <span class="nav-dropdown-item-desc">Text, JSON &amp; table diffs with approval workflow</span>
-                </button>
-                <button type="button" role="menuitem" class="nav-dropdown-item" data-product-nav="forms" data-tab="forms">
-                  <span class="nav-dropdown-item-row">
-                    <span class="nav-dropdown-item-title">Forms</span>
-                    <span class="nav-dropdown-item-pkg">@pallattu/forms</span>
-                  </span>
-                  <span class="nav-dropdown-item-desc">Multi-step wizards, conditional logic &amp; draft validation</span>
-                </button>
-                <button type="button" role="menuitem" class="nav-dropdown-item" data-product-nav="ui" data-tab="ui">
-                  <span class="nav-dropdown-item-row">
-                    <span class="nav-dropdown-item-title">UI Kit</span>
-                    <span class="nav-dropdown-item-pkg">@pallattu/ui</span>
-                  </span>
-                  <span class="nav-dropdown-item-desc">SSR-first tokens, cards, callouts, tabs, accordions &amp; steppers</span>
-                </button>
-                <button type="button" role="menuitem" class="nav-dropdown-item" data-product-nav="export" data-tab="export">
-                  <span class="nav-dropdown-item-row">
-                    <span class="nav-dropdown-item-title">Export</span>
-                    <span class="nav-dropdown-item-pkg">@pallattu/export</span>
-                  </span>
-                  <span class="nav-dropdown-item-desc">Zero-dependency PPTX, PDF &amp; print-ready HTML export</span>
-                </button>
-                <button type="button" role="menuitem" class="nav-dropdown-item" data-product-nav="layout" data-tab="layout">
-                  <span class="nav-dropdown-item-row">
-                    <span class="nav-dropdown-item-title">Foundations</span>
-                    <span class="nav-dropdown-item-pkg">@pallattu/layout · data</span>
-                  </span>
-                  <span class="nav-dropdown-item-desc">Grid math &amp; semantic data engine</span>
-                </button>
+                <div class="nav-dropdown-group" role="group" aria-labelledby="nav-prod-group-analytics">
+                  <div id="nav-prod-group-analytics" class="nav-dropdown-group-label" role="presentation">Analytics &amp; Data Grids</div>
+                  <button type="button" role="menuitem" class="nav-dropdown-item active" data-product-nav="studio" data-tab="studio">
+                    <span class="nav-dropdown-item-row">
+                      <span class="nav-dropdown-item-title">Deck</span>
+                      <span class="nav-dropdown-item-pkg">@pallattu/deck</span>
+                    </span>
+                    <span class="nav-dropdown-item-desc">Embeddable dashboard &amp; report studio</span>
+                  </button>
+                  <button type="button" role="menuitem" class="nav-dropdown-item" data-product-nav="table" data-tab="table">
+                    <span class="nav-dropdown-item-row">
+                      <span class="nav-dropdown-item-title">Table</span>
+                      <span class="nav-dropdown-item-pkg">@pallattu/table</span>
+                    </span>
+                    <span class="nav-dropdown-item-desc">Virtualized, editable &amp; pivot data grid</span>
+                  </button>
+                  <button type="button" role="menuitem" class="nav-dropdown-item" data-product-nav="charts" data-tab="charts">
+                    <span class="nav-dropdown-item-row">
+                      <span class="nav-dropdown-item-title">Charts</span>
+                      <span class="nav-dropdown-item-pkg">@pallattu/charts</span>
+                    </span>
+                    <span class="nav-dropdown-item-desc">33 native SVG chart families &amp; KPI cards</span>
+                  </button>
+                </div>
+                <div class="nav-dropdown-group" role="group" aria-labelledby="nav-prod-group-workflows">
+                  <div id="nav-prod-group-workflows" class="nav-dropdown-group-label" role="presentation">Workflows &amp; Diagrams</div>
+                  <button type="button" role="menuitem" class="nav-dropdown-item" data-product-nav="flow" data-tab="flow">
+                    <span class="nav-dropdown-item-row">
+                      <span class="nav-dropdown-item-title">Flow</span>
+                      <span class="nav-dropdown-item-pkg">@pallattu/flow</span>
+                    </span>
+                    <span class="nav-dropdown-item-desc">Visual node canvas, auto-layout &amp; port routing</span>
+                  </button>
+                  <button type="button" role="menuitem" class="nav-dropdown-item" data-product-nav="schedule" data-tab="schedule">
+                    <span class="nav-dropdown-item-row">
+                      <span class="nav-dropdown-item-title">Schedule</span>
+                      <span class="nav-dropdown-item-pkg">@pallattu/schedule</span>
+                    </span>
+                    <span class="nav-dropdown-item-desc">Interactive Gantt timeline, CPM &amp; resource lanes</span>
+                  </button>
+                  <button type="button" role="menuitem" class="nav-dropdown-item" data-product-nav="forms" data-tab="forms">
+                    <span class="nav-dropdown-item-row">
+                      <span class="nav-dropdown-item-title">Forms</span>
+                      <span class="nav-dropdown-item-pkg">@pallattu/forms</span>
+                    </span>
+                    <span class="nav-dropdown-item-desc">Multi-step wizards, conditional logic &amp; draft validation</span>
+                  </button>
+                  <button type="button" role="menuitem" class="nav-dropdown-item" data-product-nav="query" data-tab="query">
+                    <span class="nav-dropdown-item-row">
+                      <span class="nav-dropdown-item-title">Query</span>
+                      <span class="nav-dropdown-item-pkg">@pallattu/query</span>
+                    </span>
+                    <span class="nav-dropdown-item-desc">Visual rule builder, parameterized SQL &amp; filters</span>
+                  </button>
+                  <button type="button" role="menuitem" class="nav-dropdown-item" data-product-nav="diff" data-tab="diff">
+                    <span class="nav-dropdown-item-row">
+                      <span class="nav-dropdown-item-title">Diff</span>
+                      <span class="nav-dropdown-item-pkg">@pallattu/diff</span>
+                    </span>
+                    <span class="nav-dropdown-item-desc">Text, JSON &amp; table diffs with approval workflow</span>
+                  </button>
+                </div>
+                <div class="nav-dropdown-group" role="group" aria-labelledby="nav-prod-group-platform">
+                  <div id="nav-prod-group-platform" class="nav-dropdown-group-label" role="presentation">App Shell &amp; Data Pipelines</div>
+                  <button type="button" role="menuitem" class="nav-dropdown-item" data-product-nav="ui" data-tab="ui">
+                    <span class="nav-dropdown-item-row">
+                      <span class="nav-dropdown-item-title">UI Kit</span>
+                      <span class="nav-dropdown-item-pkg">@pallattu/ui</span>
+                    </span>
+                    <span class="nav-dropdown-item-desc">SSR-first tokens, cards, callouts, tabs, accordions &amp; steppers</span>
+                  </button>
+                  <button type="button" role="menuitem" class="nav-dropdown-item" data-product-nav="ingest" data-tab="ingest">
+                    <span class="nav-dropdown-item-row">
+                      <span class="nav-dropdown-item-title">Ingest</span>
+                      <span class="nav-dropdown-item-pkg">@pallattu/ingest</span>
+                    </span>
+                    <span class="nav-dropdown-item-desc">Client-side CSV/XLSX import, mapping &amp; validation</span>
+                  </button>
+                  <button type="button" role="menuitem" class="nav-dropdown-item" data-product-nav="export" data-tab="export">
+                    <span class="nav-dropdown-item-row">
+                      <span class="nav-dropdown-item-title">Export</span>
+                      <span class="nav-dropdown-item-pkg">@pallattu/export</span>
+                    </span>
+                    <span class="nav-dropdown-item-desc">Zero-dependency PPTX, PDF &amp; print-ready HTML export</span>
+                  </button>
+                  <button type="button" role="menuitem" class="nav-dropdown-item" data-product-nav="transport" data-tab="transport">
+                    <span class="nav-dropdown-item-row">
+                      <span class="nav-dropdown-item-title">Transport</span>
+                      <span class="nav-dropdown-item-pkg">@pallattu/transport</span>
+                    </span>
+                    <span class="nav-dropdown-item-desc">Fetch middleware, POST SSE &amp; NDJSON streaming</span>
+                  </button>
+                  <button type="button" role="menuitem" class="nav-dropdown-item" data-product-nav="layout" data-tab="layout">
+                    <span class="nav-dropdown-item-row">
+                      <span class="nav-dropdown-item-title">Foundations</span>
+                      <span class="nav-dropdown-item-pkg">@pallattu/layout · data</span>
+                    </span>
+                    <span class="nav-dropdown-item-desc">Grid math &amp; semantic data engine</span>
+                  </button>
+                </div>
               </div>
             </div>
 
@@ -764,62 +773,77 @@
 
               <section id="sh-building-blocks" class="sh-card" aria-labelledby="sh-blocks-heading">
                 <div class="sh-section-heading">
-                  <h2 id="sh-blocks-heading">All 12 Building Blocks at a Glance</h2>
+                  <h2 id="sh-blocks-heading">Building Blocks by Job to Be Done</h2>
                   <p class="sh-muted">Every tool works on its own. Click any card to try its live examples and copy-paste snippets.</p>
                 </div>
-                <div class="sh-blocks-grid">
-                  <button type="button" class="sh-block-card" data-sh-product="table">
-                    <span class="sh-block-top"><span class="sh-block-title">Table</span><span class="sh-block-pkg">@pallattu/table</span></span>
-                    <span class="sh-block-desc">Fast, spreadsheet-like data tables with search, editing, grouping, and Excel export.</span>
-                  </button>
-                  <button type="button" class="sh-block-card" data-sh-product="charts">
-                    <span class="sh-block-top"><span class="sh-block-title">Charts</span><span class="sh-block-pkg">@pallattu/charts</span></span>
-                    <span class="sh-block-desc">33 crisp SVG charts from bar and pie to heatmaps, gauges, and US/world maps.</span>
-                  </button>
-                  <button type="button" class="sh-block-card" data-sh-product="studio">
-                    <span class="sh-block-top"><span class="sh-block-title">Deck Studio</span><span class="sh-block-pkg">@pallattu/deck</span></span>
-                    <span class="sh-block-desc">Drag-and-drop dashboard builder that connects charts, tables, and filters.</span>
-                  </button>
-                  <button type="button" class="sh-block-card" data-sh-product="flow">
-                    <span class="sh-block-top"><span class="sh-block-title">Flow</span><span class="sh-block-pkg">@pallattu/flow</span></span>
-                    <span class="sh-block-desc">Draw flowcharts, architecture diagrams, database schemas, and node editors.</span>
-                  </button>
-                  <button type="button" class="sh-block-card" data-sh-product="schedule">
-                    <span class="sh-block-top"><span class="sh-block-title">Schedule</span><span class="sh-block-pkg">@pallattu/schedule</span></span>
-                    <span class="sh-block-desc">Interactive Gantt timelines for project tasks, deadlines, and team schedules.</span>
-                  </button>
-                  <button type="button" class="sh-block-card" data-sh-product="forms">
-                    <span class="sh-block-top"><span class="sh-block-title">Forms</span><span class="sh-block-pkg">@pallattu/forms</span></span>
-                    <span class="sh-block-desc">Multi-step onboarding wizards with conditional questions and saved drafts.</span>
-                  </button>
-                  <button type="button" class="sh-block-card" data-sh-product="ui">
-                    <span class="sh-block-top"><span class="sh-block-title">UI Kit</span><span class="sh-block-pkg">@pallattu/ui</span></span>
-                    <span class="sh-block-desc">SSR-first badges, callouts, stat strips, card grids, tabs, accordions, and steppers.</span>
-                  </button>
-                  <button type="button" class="sh-block-card" data-sh-product="ingest">
-                    <span class="sh-block-top"><span class="sh-block-title">Ingest</span><span class="sh-block-pkg">@pallattu/ingest</span></span>
-                    <span class="sh-block-desc">Let users upload CSV or Excel files, match columns, and fix typos before saving.</span>
-                  </button>
-                  <button type="button" class="sh-block-card" data-sh-product="export">
-                    <span class="sh-block-top"><span class="sh-block-title">Export</span><span class="sh-block-pkg">@pallattu/export</span></span>
-                    <span class="sh-block-desc">Generate PowerPoint (.pptx) slides, PDF reports, and printable pages in JS.</span>
-                  </button>
-                  <button type="button" class="sh-block-card" data-sh-product="query">
-                    <span class="sh-block-top"><span class="sh-block-title">Query</span><span class="sh-block-pkg">@pallattu/query</span></span>
-                    <span class="sh-block-desc">Visual AND/OR filter builder that outputs safe SQL or filters a table.</span>
-                  </button>
-                  <button type="button" class="sh-block-card" data-sh-product="diff">
-                    <span class="sh-block-top"><span class="sh-block-title">Diff</span><span class="sh-block-pkg">@pallattu/diff</span></span>
-                    <span class="sh-block-desc">Side-by-side comparison for text, JSON, or tables with Accept/Reject buttons.</span>
-                  </button>
-                  <button type="button" class="sh-block-card" data-sh-product="transport">
-                    <span class="sh-block-top"><span class="sh-block-title">Transport</span><span class="sh-block-pkg">@pallattu/transport</span></span>
-                    <span class="sh-block-desc">Add caching, retries, and live AI/telemetry streaming on top of standard fetch.</span>
-                  </button>
-                  <button type="button" class="sh-block-card" data-sh-product="layout">
-                    <span class="sh-block-top"><span class="sh-block-title">Foundations</span><span class="sh-block-pkg">layout + data</span></span>
-                    <span class="sh-block-desc">Lightweight drag-and-drop grid math plus joins, grouping, and CSV parsing.</span>
-                  </button>
+                <div class="sh-blocks-pillars">
+                  <div class="sh-blocks-pillar" data-sh-pillar="analytics">
+                    <h3 class="sh-blocks-pillar-title">Analytics &amp; Data Grids</h3>
+                    <div class="sh-blocks-grid">
+                      <button type="button" class="sh-block-card" data-sh-product="studio">
+                        <span class="sh-block-top"><span class="sh-block-title">Deck Studio</span><span class="sh-block-pkg">@pallattu/deck</span></span>
+                        <span class="sh-block-desc">Drag-and-drop dashboard builder that connects charts, tables, and filters.</span>
+                      </button>
+                      <button type="button" class="sh-block-card" data-sh-product="table">
+                        <span class="sh-block-top"><span class="sh-block-title">Table</span><span class="sh-block-pkg">@pallattu/table</span></span>
+                        <span class="sh-block-desc">Fast, spreadsheet-like data tables with search, editing, grouping, and Excel export.</span>
+                      </button>
+                      <button type="button" class="sh-block-card" data-sh-product="charts">
+                        <span class="sh-block-top"><span class="sh-block-title">Charts</span><span class="sh-block-pkg">@pallattu/charts</span></span>
+                        <span class="sh-block-desc">33 crisp SVG charts from bar and pie to heatmaps, gauges, and US/world maps.</span>
+                      </button>
+                    </div>
+                  </div>
+                  <div class="sh-blocks-pillar" data-sh-pillar="workflows">
+                    <h3 class="sh-blocks-pillar-title">Workflows &amp; Diagrams</h3>
+                    <div class="sh-blocks-grid">
+                      <button type="button" class="sh-block-card" data-sh-product="flow">
+                        <span class="sh-block-top"><span class="sh-block-title">Flow</span><span class="sh-block-pkg">@pallattu/flow</span></span>
+                        <span class="sh-block-desc">Draw flowcharts, architecture diagrams, database schemas, and node editors.</span>
+                      </button>
+                      <button type="button" class="sh-block-card" data-sh-product="schedule">
+                        <span class="sh-block-top"><span class="sh-block-title">Schedule</span><span class="sh-block-pkg">@pallattu/schedule</span></span>
+                        <span class="sh-block-desc">Interactive Gantt timelines for project tasks, deadlines, and team schedules.</span>
+                      </button>
+                      <button type="button" class="sh-block-card" data-sh-product="forms">
+                        <span class="sh-block-top"><span class="sh-block-title">Forms</span><span class="sh-block-pkg">@pallattu/forms</span></span>
+                        <span class="sh-block-desc">Multi-step onboarding wizards with conditional questions and saved drafts.</span>
+                      </button>
+                      <button type="button" class="sh-block-card" data-sh-product="query">
+                        <span class="sh-block-top"><span class="sh-block-title">Query</span><span class="sh-block-pkg">@pallattu/query</span></span>
+                        <span class="sh-block-desc">Visual AND/OR filter builder that outputs safe SQL or filters a table.</span>
+                      </button>
+                      <button type="button" class="sh-block-card" data-sh-product="diff">
+                        <span class="sh-block-top"><span class="sh-block-title">Diff</span><span class="sh-block-pkg">@pallattu/diff</span></span>
+                        <span class="sh-block-desc">Side-by-side comparison for text, JSON, or tables with Accept/Reject buttons.</span>
+                      </button>
+                    </div>
+                  </div>
+                  <div class="sh-blocks-pillar" data-sh-pillar="platform">
+                    <h3 class="sh-blocks-pillar-title">App Shell &amp; Data Pipelines</h3>
+                    <div class="sh-blocks-grid">
+                      <button type="button" class="sh-block-card" data-sh-product="ui">
+                        <span class="sh-block-top"><span class="sh-block-title">UI Kit</span><span class="sh-block-pkg">@pallattu/ui</span></span>
+                        <span class="sh-block-desc">SSR-first badges, callouts, stat strips, card grids, tabs, accordions, and steppers.</span>
+                      </button>
+                      <button type="button" class="sh-block-card" data-sh-product="ingest">
+                        <span class="sh-block-top"><span class="sh-block-title">Ingest</span><span class="sh-block-pkg">@pallattu/ingest</span></span>
+                        <span class="sh-block-desc">Let users upload CSV or Excel files, match columns, and fix typos before saving.</span>
+                      </button>
+                      <button type="button" class="sh-block-card" data-sh-product="export">
+                        <span class="sh-block-top"><span class="sh-block-title">Export</span><span class="sh-block-pkg">@pallattu/export</span></span>
+                        <span class="sh-block-desc">Generate PowerPoint (.pptx) slides, PDF reports, and printable pages in JS.</span>
+                      </button>
+                      <button type="button" class="sh-block-card" data-sh-product="transport">
+                        <span class="sh-block-top"><span class="sh-block-title">Transport</span><span class="sh-block-pkg">@pallattu/transport</span></span>
+                        <span class="sh-block-desc">Add caching, retries, and live AI/telemetry streaming on top of standard fetch.</span>
+                      </button>
+                      <button type="button" class="sh-block-card" data-sh-product="layout">
+                        <span class="sh-block-top"><span class="sh-block-title">Foundations</span><span class="sh-block-pkg">layout + data</span></span>
+                        <span class="sh-block-desc">Lightweight drag-and-drop grid math plus joins, grouping, and CSV parsing.</span>
+                      </button>
+                    </div>
+                  </div>
                 </div>
               </section>
 
