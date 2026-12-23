@@ -54,14 +54,20 @@ export function renderDeckToolbar(
     canRedo: boolean;
     saveStatus: DeckSaveStatus;
     hasOnSave: boolean;
+    selectedWidgetId?: string | null;
+    selectedWidgetTitle?: string | null;
   },
   callbacks: {
     onClearFilters: () => void;
+    onRemoveFilter?: (index: number) => void;
     onAddWidgetOfType: (type: string) => void;
     onUndo: () => void;
     onRedo: () => void;
     onToggleMode: (nextMode: DeckMode) => void;
     onSave: () => void;
+    onDuplicateSelectedWidget?: (widgetId: string) => void;
+    onExpandSelectedWidget?: (widgetId: string) => void;
+    onDeleteSelectedWidget?: (widgetId: string) => void;
   }
 ): void {
   const { config, mode, messages, capabilities } = state;
@@ -72,31 +78,65 @@ export function renderDeckToolbar(
   const activeFocusKey = activeEl?.dataset.pdFocusKey ?? null;
   toolbarEl.innerHTML = '';
 
+  // Band 1: Document chrome (title, save status, View/Edit mode, Save)
+  const chromeBand = document.createElement('div');
+  chromeBand.className = 'pd-toolbar-chrome';
+  chromeBand.dataset.pdToolbarChrome = 'true';
+
   const titleEl = document.createElement('div');
   titleEl.className = 'pd-toolbar-title';
   titleEl.textContent = config.title;
 
-  const actionsEl = document.createElement('div');
-  actionsEl.className = 'pd-toolbar-actions';
+  const chromeActions = document.createElement('div');
+  chromeActions.className = 'pd-toolbar-actions';
 
-  if (config.filters.length > 0) {
-    for (const rule of config.filters) {
-      const pill = document.createElement('span');
-      pill.className = 'pd-filter-pill';
-      const formattedValue = Array.isArray(rule.value)
-        ? rule.operator === 'between'
-          ? `${String(rule.value[0])} to ${String(rule.value[1])}`
-          : rule.value.map(String).join(', ')
-        : `${rule.operator === 'gte' ? '>= ' : rule.operator === 'lte' ? '<= ' : ''}${String(rule.value)}`;
-      pill.textContent = `${rule.field}: ${formattedValue}`;
-      actionsEl.appendChild(pill);
-    }
-    const clearBtn = createDeckButton('Clear Filters', callbacks.onClearFilters);
-    clearBtn.dataset.pdFocusKey = 'clear-filters';
-    actionsEl.appendChild(clearBtn);
+  const { saveStatus } = state;
+  if (saveStatus.status !== 'clean') {
+    const statusBadge = document.createElement('span');
+    statusBadge.setAttribute('data-pd-save-status', saveStatus.status);
+    statusBadge.style.fontSize = '11px';
+    statusBadge.style.fontWeight = '600';
+    statusBadge.style.padding = '2px 8px';
+    statusBadge.style.borderRadius = '999px';
+    statusBadge.style.color =
+      saveStatus.status === 'error' || saveStatus.status === 'conflict'
+        ? 'var(--pd-text)'
+        : 'var(--pd-text-muted)';
+    statusBadge.textContent = saveStatusText(saveStatus);
+    chromeActions.appendChild(statusBadge);
   }
 
+  if (capabilities.allowEdit !== false) {
+    const modeBtn = createDeckButton(
+      mode === 'edit'
+        ? (messages.doneEditing ?? 'Done Editing')
+        : (messages.editDashboard ?? 'Edit Dashboard'),
+      () => callbacks.onToggleMode(mode === 'edit' ? 'view' : 'edit'),
+      false,
+      mode === 'edit' ? 'primary' : 'default'
+    );
+    modeBtn.dataset.pdFocusKey = 'mode';
+    chromeActions.appendChild(modeBtn);
+  }
+
+  if (state.hasOnSave) {
+    const saveBtn = createDeckButton(messages.save ?? 'Save', callbacks.onSave);
+    saveBtn.dataset.pdFocusKey = 'save';
+    chromeActions.appendChild(saveBtn);
+  }
+
+  chromeBand.append(titleEl, chromeActions);
+  toolbarEl.appendChild(chromeBand);
+
+  // Band 2: Edit-mode authoring & contextual selected-widget controls
   if (mode === 'edit') {
+    const editBand = document.createElement('div');
+    editBand.className = 'pd-toolbar-edit-band';
+    editBand.dataset.pdToolbarEditBand = 'true';
+
+    const authoringGroup = document.createElement('div');
+    authoringGroup.className = 'pd-toolbar-actions';
+
     const allowedDefs = state.widgetDefinitions.filter(
       (def) =>
         !capabilities.allowedWidgetTypes ||
@@ -120,45 +160,99 @@ export function renderDeckToolbar(
       !state.canRedo
     );
     redoBtn.dataset.pdFocusKey = 'redo';
-    actionsEl.append(picker, undoBtn, redoBtn);
+    authoringGroup.append(picker, undoBtn, redoBtn);
+    editBand.appendChild(authoringGroup);
+
+    const selId = state.selectedWidgetId ?? null;
+    if (selId) {
+      const selGroup = document.createElement('div');
+      selGroup.className = 'pd-toolbar-selection-actions';
+      selGroup.dataset.pdToolbarSelection = 'true';
+
+      const selLabel = document.createElement('span');
+      selLabel.className = 'pd-toolbar-selection-label';
+      selLabel.textContent = state.selectedWidgetTitle
+        ? `Selected: ${state.selectedWidgetTitle}`
+        : 'Selected widget';
+      selGroup.appendChild(selLabel);
+
+      if (callbacks.onDuplicateSelectedWidget) {
+        const dupBtn = createDeckButton('Duplicate', () =>
+          callbacks.onDuplicateSelectedWidget?.(selId)
+        );
+        dupBtn.dataset.pdToolbarAction = 'duplicate';
+        dupBtn.dataset.pdFocusKey = 'sel-duplicate';
+        selGroup.appendChild(dupBtn);
+      }
+      if (callbacks.onExpandSelectedWidget) {
+        const expandBtn = createDeckButton('Expand', () =>
+          callbacks.onExpandSelectedWidget?.(selId)
+        );
+        expandBtn.dataset.pdToolbarAction = 'expand';
+        expandBtn.dataset.pdFocusKey = 'sel-expand';
+        selGroup.appendChild(expandBtn);
+      }
+      if (callbacks.onDeleteSelectedWidget) {
+        const delBtn = createDeckButton('Delete', () =>
+          callbacks.onDeleteSelectedWidget?.(selId)
+        );
+        delBtn.classList.add('pd-btn-danger');
+        delBtn.dataset.pdToolbarAction = 'delete';
+        delBtn.dataset.pdFocusKey = 'sel-delete';
+        selGroup.appendChild(delBtn);
+      }
+
+      editBand.appendChild(selGroup);
+    }
+
+    toolbarEl.appendChild(editBand);
   }
 
-  const { saveStatus } = state;
-  if (saveStatus.status !== 'clean') {
-    const statusBadge = document.createElement('span');
-    statusBadge.setAttribute('data-pd-save-status', saveStatus.status);
-    statusBadge.style.fontSize = '11px';
-    statusBadge.style.fontWeight = '600';
-    statusBadge.style.padding = '2px 8px';
-    statusBadge.style.borderRadius = '999px';
-    statusBadge.style.color =
-      saveStatus.status === 'error' || saveStatus.status === 'conflict'
-        ? 'var(--pd-text)'
-        : 'var(--pd-text-muted)';
-    statusBadge.textContent = saveStatusText(saveStatus);
-    actionsEl.appendChild(statusBadge);
-  }
+  // Band 3: Dedicated active filter strip
+  if (config.filters.length > 0) {
+    const filterStrip = document.createElement('div');
+    filterStrip.className = 'pd-toolbar-filter-strip';
+    filterStrip.dataset.pdToolbarFilterStrip = 'true';
 
-  if (capabilities.allowEdit !== false) {
-    const modeBtn = createDeckButton(
-      mode === 'edit'
-        ? (messages.doneEditing ?? 'Done Editing')
-        : (messages.editDashboard ?? 'Edit Dashboard'),
-      () => callbacks.onToggleMode(mode === 'edit' ? 'view' : 'edit'),
-      false,
-      mode === 'edit' ? 'primary' : 'default'
-    );
-    modeBtn.dataset.pdFocusKey = 'mode';
-    actionsEl.appendChild(modeBtn);
-  }
+    const stripLabel = document.createElement('span');
+    stripLabel.className = 'pd-toolbar-filter-label';
+    stripLabel.textContent = 'Active filters';
 
-  if (state.hasOnSave) {
-    const saveBtn = createDeckButton(messages.save ?? 'Save', callbacks.onSave);
-    saveBtn.dataset.pdFocusKey = 'save';
-    actionsEl.appendChild(saveBtn);
-  }
+    const pillsWrap = document.createElement('div');
+    pillsWrap.className = 'pd-toolbar-filter-pills';
 
-  toolbarEl.append(titleEl, actionsEl);
+    config.filters.forEach((rule, idx) => {
+      const pill = document.createElement('span');
+      pill.className = 'pd-filter-pill';
+      const formattedValue = Array.isArray(rule.value)
+        ? rule.operator === 'between'
+          ? `${String(rule.value[0])} to ${String(rule.value[1])}`
+          : rule.value.map(String).join(', ')
+        : `${rule.operator === 'gte' ? '>= ' : rule.operator === 'lte' ? '<= ' : ''}${String(rule.value)}`;
+
+      const pillText = document.createElement('span');
+      pillText.textContent = `${rule.field}: ${formattedValue}`;
+      pill.appendChild(pillText);
+
+      if (callbacks.onRemoveFilter) {
+        const rmBtn = document.createElement('button');
+        rmBtn.type = 'button';
+        rmBtn.className = 'pd-filter-pill-remove';
+        rmBtn.setAttribute('aria-label', `Remove filter ${rule.field}`);
+        rmBtn.dataset.pdFilterRemoveIndex = String(idx);
+        rmBtn.textContent = '×';
+        rmBtn.addEventListener('click', () => callbacks.onRemoveFilter?.(idx));
+        pill.appendChild(rmBtn);
+      }
+      pillsWrap.appendChild(pill);
+    });
+
+    const clearBtn = createDeckButton('Clear Filters', callbacks.onClearFilters);
+    clearBtn.dataset.pdFocusKey = 'clear-filters';
+
+    filterStrip.append(stripLabel, pillsWrap, clearBtn);
+    toolbarEl.appendChild(filterStrip);
+  }
 
   if (activeFocusKey) {
     const nextTarget = toolbarEl.querySelector<HTMLElement>(

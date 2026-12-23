@@ -144,4 +144,84 @@ test.describe('Studio UX improvements (UX2)', () => {
     await expect(inspector.locator('[data-pd-inspector-tab="data"]')).toHaveAttribute('aria-selected', 'true');
     expect(errors).toEqual([]);
   });
+
+  test('UX2.3: toolbar separates chrome, edit band with contextual actions, and active filter strip', async ({
+    page,
+  }) => {
+    const errors: string[] = [];
+    page.on('console', (msg) => {
+      if (msg.type() === 'error') errors.push(msg.text());
+    });
+    page.on('pageerror', (err) => errors.push(err.message));
+
+    await page.goto(DEV_BASE);
+    await page.waitForSelector('.pd-root');
+
+    await page.evaluate(async () => {
+      const { Deck, createDefaultConfig } = await import('/packages/deck/src/index.ts');
+      const host = document.createElement('div');
+      host.id = 'ux23-host';
+      host.style.cssText = 'position:fixed;inset:0;background:var(--bg);z-index:9999;padding:16px;overflow:auto;';
+      document.body.appendChild(host);
+
+      const deck = new Deck({
+        mode: 'edit',
+        config: createDefaultConfig({
+          title: 'UX2.3 Toolbar Bands',
+          filters: [
+            { field: 'region', operator: 'eq', value: 'North' },
+            { field: 'segment', operator: 'eq', value: 'Enterprise' },
+            { field: 'channel', operator: 'eq', value: 'Direct' },
+            { field: 'tier', operator: 'eq', value: 'Gold' },
+            { field: 'quarter', operator: 'eq', value: 'Q4' },
+          ],
+          widgets: [
+            {
+              id: 'w1',
+              type: 'text',
+              title: 'Summary Note',
+              position: { x: 0, y: 0, w: 6, h: 2 },
+              options: { content: 'Hello' },
+            },
+          ],
+        }),
+      });
+      deck.mount(host);
+      (window as unknown as Record<string, unknown>).__ux23Deck = deck;
+    });
+
+    const host = page.locator('#ux23-host');
+    await expect(host.locator('[data-pd-toolbar-chrome="true"]')).toBeVisible();
+    await expect(host.locator('[data-pd-toolbar-edit-band="true"]')).toBeVisible();
+    await expect(host.locator('[data-pd-toolbar-filter-strip="true"]')).toBeVisible();
+    await expect(host.locator('.pd-filter-pill')).toHaveCount(5);
+
+    // Selecting a widget shows contextual Duplicate / Expand / Delete actions
+    await expect(host.locator('[data-pd-toolbar-selection="true"]')).toHaveCount(0);
+    await host.locator('[data-widget-id="w1"] .pd-widget-header').click();
+    const selBar = host.locator('[data-pd-toolbar-selection="true"]');
+    await expect(selBar).toBeVisible();
+    await expect(selBar).toContainText('Summary Note');
+
+    // Duplicate works from contextual toolbar
+    await selBar.locator('[data-pd-toolbar-action="duplicate"]').click();
+    await expect(host.locator('section.pd-widget')).toHaveCount(2);
+
+    // Delete works from contextual toolbar
+    await selBar.locator('[data-pd-toolbar-action="delete"]').click();
+    await expect(host.locator('section.pd-widget')).toHaveCount(1);
+
+    // Removing a single filter chip removes only that filter
+    await host.locator('[data-pd-filter-remove-index="2"]').click();
+    await expect(host.locator('.pd-filter-pill')).toHaveCount(4);
+    await expect(host.locator('[data-pd-toolbar-filter-strip="true"]')).not.toContainText('channel: Direct');
+    await expect(host.locator('[data-pd-toolbar-filter-strip="true"]')).toContainText('region: North');
+
+    await page.evaluate(() => {
+      const deck = (window as unknown as Record<string, { destroy: () => void }>).__ux23Deck!;
+      deck.destroy();
+      document.getElementById('ux23-host')?.remove();
+    });
+    expect(errors).toEqual([]);
+  });
 });

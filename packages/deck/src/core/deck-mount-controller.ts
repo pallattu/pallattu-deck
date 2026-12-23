@@ -354,6 +354,10 @@ export class DeckMountController {
 
   renderToolbar(config: DeckConfig, mode: DeckMode): void {
     if (!this.dom?.toolbarEl) return;
+    const selectedWidgetId = this.host.store.getState().selectedWidgetId;
+    const selectedWidget = selectedWidgetId
+      ? config.widgets.find((w) => w.id === selectedWidgetId) ?? null
+      : null;
     renderDeckToolbar(
       this.dom.toolbarEl,
       {
@@ -366,9 +370,15 @@ export class DeckMountController {
         canRedo: this.host.store.canRedo,
         saveStatus: this.host.saveCoordinator.getStatus(),
         hasOnSave: this.host.hasOnSave,
+        selectedWidgetId: selectedWidget?.id ?? null,
+        selectedWidgetTitle: selectedWidget?.title ?? null,
       },
       {
         onClearFilters: () => this.host.onSetFilters([]),
+        onRemoveFilter: (idx) => {
+          const next = config.filters.filter((_, i) => i !== idx);
+          this.host.onSetFilters(next);
+        },
         onAddWidgetOfType: (type) => {
           const activePageId = this.host.getActivePageId();
           const input = buildDefaultWidgetInput(type, this.host.registry, this.host.dataEngine);
@@ -386,6 +396,9 @@ export class DeckMountController {
             // The save coordinator has already reported the failure.
           });
         },
+        onDuplicateSelectedWidget: (widgetId) => { this.host.onDuplicateWidget(widgetId); },
+        onExpandSelectedWidget: (widgetId) => this.toggleExpandWidget(widgetId),
+        onDeleteSelectedWidget: (widgetId) => this.removeWidgetWithFocusRestore(widgetId),
       }
     );
   }
