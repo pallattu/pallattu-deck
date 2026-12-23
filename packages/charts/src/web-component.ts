@@ -34,13 +34,15 @@ export interface ChartElementAttributes {
 }
 
 const DARK_THEME_VARS: Record<string, string> = {
-  '--pd-bg': '#020617',
+  '--pd-bg': '#090d16',
   '--pd-surface': '#0f172a',
   '--pd-surface-subtle': '#1e293b',
   '--pd-border': '#334155',
+  '--pd-border-strong': '#475569',
   '--pd-text': '#f8fafc',
-  '--pd-text-muted': '#94a3b8',
-  '--pd-accent': '#3b82f6',
+  '--pd-text-muted': '#cbd5e1',
+  '--pd-accent': '#2563eb',
+  '--pd-accent-hover': '#1d4ed8',
 };
 
 const BaseElement: typeof HTMLElement =

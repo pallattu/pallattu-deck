@@ -3,7 +3,7 @@ export const FLOW_STYLE_ID = 'pallattu-flow-styles';
 const FLOW_CSS = `
 .pf-root {
   --pf-bg: var(--pd-surface, #ffffff);
-  --pf-bg-subtle: var(--pd-surface-subtle, #f8fafc);
+  --pf-bg-subtle: var(--pd-surface-subtle, #f1f5f9);
   --pf-grid-dot: #cbd5e1;
   --pf-border: var(--pd-border, #cbd5e1);
   --pf-text: var(--pd-text, #0f172a);
@@ -32,7 +32,7 @@ const FLOW_CSS = `
   --pf-badge-text: #0f172a;
   --pf-radius: var(--pd-radius, 8px);
   box-sizing: border-box;
-  font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  font-family: var(--pd-font-family, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif);
   color: var(--pf-text);
   background: var(--pf-bg);
   border: 1px solid var(--pf-border);

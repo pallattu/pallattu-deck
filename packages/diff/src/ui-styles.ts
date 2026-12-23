@@ -3,7 +3,7 @@ export const DIFF_STYLE_ID = 'pallattu-diff-styles';
 const DIFF_CSS = `
 .pdiff-root {
   --pdiff-bg: var(--pd-surface, #ffffff);
-  --pdiff-bg-subtle: var(--pd-surface-subtle, #f8fafc);
+  --pdiff-bg-subtle: var(--pd-surface-subtle, #f1f5f9);
   --pdiff-border: var(--pd-border, #cbd5e1);
   --pdiff-text: var(--pd-text, #0f172a);
   --pdiff-text-muted: var(--pd-text-muted, #475569);
@@ -19,7 +19,7 @@ const DIFF_CSS = `
   --pdiff-pend-text: #0f172a;
   --pdiff-radius: var(--pd-radius, 8px);
   box-sizing: border-box;
-  font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  font-family: var(--pd-font-family, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif);
   color: var(--pdiff-text);
   background: var(--pdiff-bg);
   border: 1px solid var(--pdiff-border);

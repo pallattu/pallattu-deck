@@ -3,11 +3,11 @@ export const INGEST_STYLE_ID = 'pallattu-ingest-styles';
 const INGEST_CSS = `
 .pi-root {
   --pi-bg: var(--pd-surface, #ffffff);
-  --pi-bg-subtle: var(--pd-surface-subtle, #f8fafc);
+  --pi-bg-subtle: var(--pd-surface-subtle, #f1f5f9);
   --pi-border: var(--pd-border, #cbd5e1);
   --pi-text: var(--pd-text, #0f172a);
   --pi-text-muted: var(--pd-text-muted, #475569);
-  --pi-accent: var(--pd-accent, #2563eb);
+  --pi-accent: var(--pd-accent, #1d4ed8);
   --pi-accent-contrast: #ffffff;
   --pi-radius: var(--pd-radius, 8px);
   --pi-valid-bg: #dcfce7;
@@ -17,7 +17,7 @@ const INGEST_CSS = `
   --pi-warn-bg: #fef3c7;
   --pi-warn-text: #92400e;
   box-sizing: border-box;
-  font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  font-family: var(--pd-font-family, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif);
   color: var(--pi-text);
   background: var(--pi-bg);
   border: 1px solid var(--pi-border);
@@ -35,7 +35,7 @@ const INGEST_CSS = `
   --pi-border: var(--pd-border, #334155);
   --pi-text: var(--pd-text, #f8fafc);
   --pi-text-muted: var(--pd-text-muted, #cbd5e1);
-  --pi-accent: var(--pd-accent, #3b82f6);
+  --pi-accent: var(--pd-accent, #2563eb);
   --pi-accent-contrast: #ffffff;
   --pi-valid-bg: #14532d;
   --pi-valid-text: #dcfce7;

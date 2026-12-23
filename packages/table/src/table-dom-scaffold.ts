@@ -73,7 +73,7 @@ const BASE_STYLE_CSS = `
 [data-pt-find-replace-panel] button:focus-visible,
 [data-pt-find-replace-panel] input:focus-visible,
 [data-pt-find-replace-panel] select:focus-visible {
-  outline: 2px solid var(--pd-accent, #2563eb);
+  outline: 2px solid var(--pd-accent, #1d4ed8);
   outline-offset: 2px;
 }
 `.trim();
@@ -119,11 +119,11 @@ export function createTableDomScaffold(messages: ResolvedTableMessages): TableDo
 
   const findReplacePanelEl = document.createElement('div');
   findReplacePanelEl.style.cssText =
-    'display:none;flex-direction:column;gap:6px;min-width:0;max-width:100%;box-sizing:border-box;padding:8px 10px;margin-bottom:8px;border-radius:6px;border:1px solid var(--pd-border, #cbd5e1);background:var(--pd-surface-subtle, #f8fafc)';
+    'display:none;flex-direction:column;gap:6px;min-width:0;max-width:100%;box-sizing:border-box;padding:8px 10px;margin-bottom:8px;border-radius:6px;border:1px solid var(--pd-border, #cbd5e1);background:var(--pd-surface-subtle, #f1f5f9)';
 
   const groupPanelEl = document.createElement('div');
   groupPanelEl.style.cssText =
-    'display:none;align-items:center;flex-wrap:wrap;min-width:0;max-width:100%;box-sizing:border-box;gap:6px;padding:6px 10px;margin-bottom:6px;border-radius:6px;border:1px dashed var(--pd-border, #cbd5e1);background:var(--pd-surface-subtle, #f8fafc);font-size:12px';
+    'display:none;align-items:center;flex-wrap:wrap;min-width:0;max-width:100%;box-sizing:border-box;gap:6px;padding:6px 10px;margin-bottom:6px;border-radius:6px;border:1px dashed var(--pd-border, #cbd5e1);background:var(--pd-surface-subtle, #f1f5f9);font-size:12px';
 
   const filterChipsEl = document.createElement('div');
   filterChipsEl.setAttribute('data-pt-filter-chips', 'true');
@@ -142,12 +142,12 @@ export function createTableDomScaffold(messages: ResolvedTableMessages): TableDo
 
   const countEl = document.createElement('span');
   countEl.style.fontSize = '12px';
-  countEl.style.color = 'var(--pd-text-muted, #64748b)';
+  countEl.style.color = 'var(--pd-text-muted, #475569)';
 
   const summaryEl = document.createElement('span');
   summaryEl.className = 'pt-table-selection-summary';
   summaryEl.style.fontSize = '12px';
-  summaryEl.style.color = 'var(--pd-accent, #2563eb)';
+  summaryEl.style.color = 'var(--pd-accent, #1d4ed8)';
   summaryEl.style.display = 'none';
 
   const editBannerEl = document.createElement('div');
@@ -194,7 +194,7 @@ export function createTableDomScaffold(messages: ResolvedTableMessages): TableDo
   scrollerEl.style.minWidth = '0';
   scrollerEl.style.overflow = 'auto';
   scrollerEl.style.position = 'relative';
-  scrollerEl.style.border = '1px solid var(--pd-border, #e2e8f0)';
+  scrollerEl.style.border = '1px solid var(--pd-border, #cbd5e1)';
   scrollerEl.style.borderRadius = '6px';
   scrollerEl.style.outline = 'none';
 
@@ -217,14 +217,14 @@ export function createTableDomScaffold(messages: ResolvedTableMessages): TableDo
   headerEl.setAttribute('aria-rowindex', '1');
   headerEl.style.display = 'flex';
   headerEl.style.background = 'var(--pd-surface-subtle, #f1f5f9)';
-  headerEl.style.borderBottom = '1px solid var(--pd-border, #e2e8f0)';
+  headerEl.style.borderBottom = '1px solid var(--pd-border, #cbd5e1)';
   headerEl.style.fontWeight = '600';
 
   const filterRowEl = document.createElement('div');
   filterRowEl.className = 'pt-table-filter-row';
   filterRowEl.style.display = 'none';
   filterRowEl.style.background = 'var(--pd-surface, #ffffff)';
-  filterRowEl.style.borderBottom = '1px solid var(--pd-border, #e2e8f0)';
+  filterRowEl.style.borderBottom = '1px solid var(--pd-border, #cbd5e1)';
 
   headerWrapEl.append(groupHeaderEl, headerEl, filterRowEl);
 
@@ -243,7 +243,7 @@ export function createTableDomScaffold(messages: ResolvedTableMessages): TableDo
   const pinnedBottomEl = document.createElement('div');
   pinnedBottomEl.setAttribute('data-pt-pinned-bottom', 'true');
   pinnedBottomEl.style.cssText =
-    'display:none;position:sticky;bottom:34px;z-index:3;background:var(--pd-surface-subtle, #f8fafc)';
+    'display:none;position:sticky;bottom:34px;z-index:3;background:var(--pd-surface-subtle, #f1f5f9)';
 
   const totalsEl = document.createElement('div');
   totalsEl.setAttribute('data-pt-totals-row', 'true');
@@ -270,7 +270,7 @@ export function createTableDomScaffold(messages: ResolvedTableMessages): TableDo
 
   const statusBarEl = document.createElement('div');
   statusBarEl.style.cssText =
-    'display:none;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;padding:6px 8px;margin-top:6px;border-radius:6px;border:1px solid var(--pd-border, #e2e8f0);background:var(--pd-surface-subtle, #f8fafc);font-size:12px;color:var(--pd-text, #0f172a)';
+    'display:none;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;padding:6px 8px;margin-top:6px;border-radius:6px;border:1px solid var(--pd-border, #cbd5e1);background:var(--pd-surface-subtle, #f1f5f9);font-size:12px;color:var(--pd-text, #0f172a)';
 
   const remoteBannerEl = document.createElement('div');
   remoteBannerEl.setAttribute('data-pt-remote-banner', 'true');
@@ -308,7 +308,7 @@ export function createTableDomScaffold(messages: ResolvedTableMessages): TableDo
   paginationEl.style.gap = '10px';
   paginationEl.style.paddingTop = '8px';
   paginationEl.style.fontSize = '12px';
-  paginationEl.style.color = 'var(--pd-text-muted, #64748b)';
+  paginationEl.style.color = 'var(--pd-text-muted, #475569)';
 
   const pinnedRecordsEl = document.createElement('div');
   pinnedRecordsEl.setAttribute('role', 'region');

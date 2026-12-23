@@ -2,11 +2,11 @@ let stylesInjected = false;
 
 export const EXPORT_UI_CSS = `
 .pe-ui-root {
-  font-family: inherit;
+  font-family: var(--pd-font-family, inherit);
   color: var(--pd-text, #0f172a);
   background: var(--pd-surface, #ffffff);
   border: 1px solid var(--pd-border, #cbd5e1);
-  border-radius: 10px;
+  border-radius: var(--pd-radius, 8px);
   padding: 14px 16px;
   display: flex;
   flex-direction: column;
@@ -52,7 +52,7 @@ export const EXPORT_UI_CSS = `
   font: inherit;
   font-size: 13px;
   color: var(--pd-text, #0f172a);
-  background: var(--pd-surface-subtle, #f8fafc);
+  background: var(--pd-surface-subtle, #f1f5f9);
   border: 1px solid var(--pd-border, #cbd5e1);
   border-radius: 6px;
 }
@@ -85,12 +85,12 @@ export const EXPORT_UI_CSS = `
   font-weight: 600;
   cursor: pointer;
   border: 1px solid var(--pd-border, #cbd5e1);
-  background: var(--pd-surface-subtle, #f8fafc);
+  background: var(--pd-surface-subtle, #f1f5f9);
   color: var(--pd-text, #0f172a);
 }
 .pe-ui-btn-primary {
-  background: var(--pd-accent, #2563eb);
-  border-color: var(--pd-accent, #2563eb);
+  background: var(--pd-accent, #1d4ed8);
+  border-color: var(--pd-accent, #1d4ed8);
   color: #ffffff;
 }
 .pe-ui-btn:disabled {
@@ -98,7 +98,7 @@ export const EXPORT_UI_CSS = `
   cursor: not-allowed;
 }
 .pe-ui-root :is(button, select, input):focus-visible {
-  outline: 2px solid var(--pd-accent, #2563eb);
+  outline: 2px solid var(--pd-accent, #1d4ed8);
   outline-offset: 2px;
 }
 .pe-ui-status {

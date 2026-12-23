@@ -3,7 +3,7 @@ export const SCHEDULE_STYLE_ID = 'pallattu-schedule-styles';
 const SCHEDULE_CSS = `
 .ps-root {
   --ps-bg: var(--pd-surface, #ffffff);
-  --ps-bg-subtle: var(--pd-surface-subtle, #f8fafc);
+  --ps-bg-subtle: var(--pd-surface-subtle, #f1f5f9);
   --ps-border: var(--pd-border, #cbd5e1);
   --ps-text: var(--pd-text, #0f172a);
   --ps-text-muted: var(--pd-text-muted, #475569);
@@ -26,7 +26,7 @@ const SCHEDULE_CSS = `
   --ps-badge-ok-bg: #dcfce7;
   --ps-badge-ok-text: #166534;
   box-sizing: border-box;
-  font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  font-family: var(--pd-font-family, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif);
   color: var(--ps-text);
   background: var(--ps-bg);
   border: 1px solid var(--ps-border);

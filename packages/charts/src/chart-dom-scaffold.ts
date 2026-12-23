@@ -207,8 +207,8 @@ export function createChartDomScaffold(callbacks: ChartDomCallbacks): ChartDomSc
   downsampleBadgeEl.style.fontWeight = '600';
   downsampleBadgeEl.style.borderRadius = '4px';
   downsampleBadgeEl.style.border = '1px solid var(--pd-border, #cbd5e1)';
-  downsampleBadgeEl.style.background = 'var(--pd-surface-subtle, #f8fafc)';
-  downsampleBadgeEl.style.color = 'var(--pd-text-muted, #64748b)';
+  downsampleBadgeEl.style.background = 'var(--pd-surface-subtle, #f1f5f9)';
+  downsampleBadgeEl.style.color = 'var(--pd-text-muted, #475569)';
   downsampleBadgeEl.style.pointerEvents = 'none';
 
   rootEl.append(

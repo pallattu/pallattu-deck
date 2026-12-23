@@ -3,7 +3,7 @@ export const QUERY_STYLE_ID = 'pallattu-query-styles';
 const QUERY_CSS = `
 .pq-root {
   --pq-bg: var(--pd-surface, #ffffff);
-  --pq-bg-subtle: var(--pd-surface-subtle, #f8fafc);
+  --pq-bg-subtle: var(--pd-surface-subtle, #f1f5f9);
   --pq-group-bg: #f8fafc;
   --pq-group-nested: #f1f5f9;
   --pq-border: var(--pd-border, #cbd5e1);
@@ -17,7 +17,7 @@ const QUERY_CSS = `
   --pq-summary-bg: #f1f5f9;
   --pq-radius: var(--pd-radius, 8px);
   box-sizing: border-box;
-  font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  font-family: var(--pd-font-family, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif);
   color: var(--pq-text);
   background: var(--pq-bg);
   border: 1px solid var(--pq-border);
