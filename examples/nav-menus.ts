@@ -82,11 +82,11 @@ export function initNavDropdowns(configs: NavDropdownConfig[]): NavDropdownContr
       if (items.length === 0) return;
       const idx = items.indexOf(document.activeElement as HTMLButtonElement);
 
-      if (ev.key === 'ArrowDown') {
+      if (ev.key === 'ArrowDown' || ev.key === 'ArrowRight') {
         ev.preventDefault();
         const nextIdx = idx < 0 ? 0 : (idx + 1) % items.length;
         items[nextIdx]?.focus();
-      } else if (ev.key === 'ArrowUp') {
+      } else if (ev.key === 'ArrowUp' || ev.key === 'ArrowLeft') {
         ev.preventDefault();
         const prevIdx = idx <= 0 ? items.length - 1 : idx - 1;
         items[prevIdx]?.focus();

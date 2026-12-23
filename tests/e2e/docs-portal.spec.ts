@@ -1007,8 +1007,27 @@ test('UX5.1: product catalog dropdown and Start Here cards are grouped by job-to
   ]);
   await expect(menu.locator('[role="menuitem"]')).toHaveCount(13);
 
-  // Keyboard ArrowDown focuses the active item first, then crosses group boundaries cleanly without focusing labels
+  // Desktop renders two products side-by-side in the same row with no horizontal overflow
+  const desktopMenuBox = await menu.boundingBox();
+  const deckBox = await menu.locator('[role="menuitem"][data-product-nav="studio"]').boundingBox();
+  const tableBox = await menu.locator('[role="menuitem"][data-product-nav="table"]').boundingBox();
+  const chartsBox = await menu.locator('[role="menuitem"][data-product-nav="charts"]').boundingBox();
+  expect(desktopMenuBox).not.toBeNull();
+  expect(deckBox).not.toBeNull();
+  expect(tableBox).not.toBeNull();
+  expect(chartsBox).not.toBeNull();
+  expect(Math.abs(deckBox!.y - tableBox!.y)).toBeLessThanOrEqual(2);
+  expect(tableBox!.x).toBeGreaterThan(deckBox!.x + deckBox!.width - 2);
+  expect(chartsBox!.y).toBeGreaterThan(deckBox!.y + deckBox!.height - 2);
+  const desktopViewport = page.viewportSize();
+  expect(desktopMenuBox!.x + desktopMenuBox!.width).toBeLessThanOrEqual(desktopViewport!.width);
+
+  // Keyboard ArrowDown/ArrowRight/ArrowLeft focuses active item first and crosses group boundaries cleanly
   await page.keyboard.press('ArrowDown');
+  await expect(menu.locator('[role="menuitem"][data-product-nav="studio"]')).toBeFocused();
+  await page.keyboard.press('ArrowRight');
+  await expect(menu.locator('[role="menuitem"][data-product-nav="table"]')).toBeFocused();
+  await page.keyboard.press('ArrowLeft');
   await expect(menu.locator('[role="menuitem"][data-product-nav="studio"]')).toBeFocused();
   await page.keyboard.press('ArrowDown');
   await expect(menu.locator('[role="menuitem"][data-product-nav="table"]')).toBeFocused();
@@ -1018,6 +1037,25 @@ test('UX5.1: product catalog dropdown and Start Here cards are grouped by job-to
   await expect(menu.locator('[role="menuitem"][data-product-nav="flow"]')).toBeFocused();
   await page.keyboard.press('Escape');
   await expect(menu).toBeHidden();
+
+  // Narrow viewport collapses product dropdown to a single column with no horizontal overflow
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.locator('#btn-products-menu').click();
+  await expect(menu).toBeVisible();
+  const mobileMenuBox = await menu.boundingBox();
+  const mobileDeckBox = await menu.locator('[role="menuitem"][data-product-nav="studio"]').boundingBox();
+  const mobileTableBox = await menu.locator('[role="menuitem"][data-product-nav="table"]').boundingBox();
+  expect(mobileMenuBox).not.toBeNull();
+  expect(mobileDeckBox).not.toBeNull();
+  expect(mobileTableBox).not.toBeNull();
+  expect(mobileTableBox!.y).toBeGreaterThan(mobileDeckBox!.y + mobileDeckBox!.height - 2);
+  expect(mobileMenuBox!.x).toBeGreaterThanOrEqual(0);
+  expect(mobileMenuBox!.x + mobileMenuBox!.width).toBeLessThanOrEqual(390);
+  const mobileBtnBox = await page.locator('#btn-products-menu').boundingBox();
+  expect(mobileMenuBox!.y).toBeGreaterThanOrEqual(mobileBtnBox!.y + mobileBtnBox!.height - 1);
+  await page.keyboard.press('Escape');
+  await expect(menu).toBeHidden();
+  await page.setViewportSize({ width: desktopViewport!.width, height: desktopViewport!.height });
 
   // Start Here building blocks render all 3 pillars and navigate cleanly
   await page.locator('#btn-start-here').click();
