@@ -1,6 +1,7 @@
 import { reflowForColumns, type LayoutItem } from '@pallattu/layout';
 import { sanitizeWidgetState } from '../core/bookmarks.js';
 import { resolveNarrowLayout, type PaginatedSheet } from '../core/composition.js';
+import { DASHBOARD_TEMPLATES, type DashboardTemplateId } from '../core/templates.js';
 import type {
   DeckConfig,
   DeckLayoutViewport,
@@ -92,6 +93,9 @@ export function renderDeckGrid(
     ) => MountedWidget;
     applyGridPosition: (cardEl: HTMLElement, widget: WidgetConfig) => void;
     onToggleSectionCollapsed: (sectionId: string) => void;
+    canAddWidgets?: boolean;
+    onEmptyAddWidget?: () => void;
+    onApplyTemplate?: (templateId: DashboardTemplateId) => void;
   }
 ): void {
   const {
@@ -167,12 +171,61 @@ export function renderDeckGrid(
     gridEl.classList.remove('pd-grid-composed');
     const emptyEl = document.createElement('div');
     emptyEl.className = 'pd-empty';
-    emptyEl.textContent = 'No widgets configured yet.';
+    if (mode === 'edit' && params.canAddWidgets !== false) {
+      const box = document.createElement('div');
+      box.className = 'pd-empty-onboarding';
+      const heading = document.createElement('h3');
+      heading.className = 'pd-empty-title';
+      heading.textContent = 'Start building your dashboard';
+      const sub = document.createElement('p');
+      sub.className = 'pd-empty-subtitle';
+      sub.textContent = 'Add your first widget or start from a ready-made template.';
+
+      const actions = document.createElement('div');
+      actions.className = 'pd-empty-actions';
+      const addBtn = document.createElement('button');
+      addBtn.type = 'button';
+      addBtn.className = 'pd-btn pd-btn-primary';
+      addBtn.setAttribute('data-pd-empty-add', 'true');
+      addBtn.textContent = 'Add first widget';
+      addBtn.addEventListener('click', () => params.onEmptyAddWidget?.());
+      actions.appendChild(addBtn);
+
+      const templates = DASHBOARD_TEMPLATES.filter((t) => t.id !== 'blank');
+      const tplRow = document.createElement('div');
+      tplRow.className = 'pd-empty-templates';
+      for (const tpl of templates) {
+        const tplBtn = document.createElement('button');
+        tplBtn.type = 'button';
+        tplBtn.className = 'pd-btn';
+        tplBtn.setAttribute('data-pd-empty-template', tpl.id);
+        tplBtn.textContent = tpl.name;
+        tplBtn.title = tpl.description;
+        tplBtn.addEventListener('click', () => params.onApplyTemplate?.(tpl.id));
+        tplRow.appendChild(tplBtn);
+      }
+
+      box.append(heading, sub, actions, tplRow);
+      emptyEl.appendChild(box);
+    } else {
+      emptyEl.textContent = 'No widgets configured yet.';
+    }
     gridEl.replaceChildren(emptyEl);
     return;
   }
 
   const frag = document.createDocumentFragment();
+  if (mode === 'edit' && !printPreview && effectiveColumns > 1) {
+    const guides = document.createElement('div');
+    guides.className = 'pd-grid-guides';
+    guides.setAttribute('aria-hidden', 'true');
+    for (let c = 0; c < effectiveColumns; c++) {
+      const col = document.createElement('div');
+      col.className = 'pd-grid-guide-col';
+      guides.appendChild(col);
+    }
+    frag.appendChild(guides);
+  }
 
   // Path A: Paginated Print Preview
   if (printPreview) {

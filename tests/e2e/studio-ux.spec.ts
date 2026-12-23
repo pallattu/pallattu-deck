@@ -224,4 +224,115 @@ test.describe('Studio UX improvements (UX2)', () => {
     });
     expect(errors).toEqual([]);
   });
+
+  test('UX2.4: blank-canvas onboarding, drag grid guides & drop silhouette, and expanded-widget focus trap', async ({
+    page,
+  }) => {
+    const errors: string[] = [];
+    page.on('console', (msg) => {
+      if (msg.type() === 'error') errors.push(msg.text());
+    });
+    page.on('pageerror', (err) => errors.push(err.message));
+
+    await page.goto(DEV_BASE);
+    await page.waitForSelector('.pd-root');
+
+    await page.evaluate(async () => {
+      const { Deck, createDefaultConfig } = await import('/packages/deck/src/index.ts');
+      const host = document.createElement('div');
+      host.id = 'ux24-host';
+      host.style.cssText = 'position:fixed;inset:0;background:var(--bg,#f8fafc);z-index:9999;padding:16px;overflow:auto;';
+      document.body.appendChild(host);
+
+      const deck = new Deck({
+        mode: 'edit',
+        config: createDefaultConfig({ title: 'Blank Canvas Check', widgets: [] }),
+        datasets: [
+          {
+            id: 'sales',
+            name: 'Sales',
+            rows: [
+              { region: 'North', revenue: 120 },
+              { region: 'South', revenue: 80 },
+            ],
+          },
+        ],
+      });
+      deck.mount(host);
+      (window as unknown as Record<string, unknown>).__ux24Deck = deck;
+    });
+
+    const host = page.locator('#ux24-host');
+    // 1. Blank-canvas onboarding state
+    await expect(host.locator('.pd-empty-onboarding')).toBeVisible();
+    await expect(host.locator('[data-pd-empty-add="true"]')).toBeVisible();
+    await expect(host.locator('[data-pd-empty-template="executive-kpi"]')).toBeVisible();
+
+    // Clicking a template populates widgets and Undo reverts to blank onboarding
+    await host.locator('[data-pd-empty-template="executive-kpi"]').click();
+    await expect(host.locator('section.pd-widget').first()).toBeVisible();
+    const widgetCount = await host.locator('section.pd-widget').count();
+    expect(widgetCount).toBeGreaterThanOrEqual(2);
+
+    await page.evaluate(() => {
+      (window as unknown as Record<string, { undo: () => boolean }>).__ux24Deck!.undo();
+    });
+    await expect(host.locator('.pd-empty-onboarding')).toBeVisible();
+
+    // Apply template again for drag guide & expand focus trap tests
+    await host.locator('[data-pd-empty-template="executive-kpi"]').click();
+    const firstCard = host.locator('section.pd-widget').first();
+    await expect(firstCard).toBeVisible();
+
+    // 2. Drag shows 12-column grid guides and drop-target silhouette with geometry badge
+    const headerBox = await firstCard.locator('.pd-widget-header').boundingBox();
+    expect(headerBox).not.toBeNull();
+    await page.mouse.move(headerBox!.x + 40, headerBox!.y + headerBox!.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(headerBox!.x + 180, headerBox!.y + headerBox!.height / 2, { steps: 4 });
+    await expect(host.locator('.pd-grid')).toHaveAttribute('data-pd-layout-active', 'drag');
+    await expect(host.locator('.pd-layout-placeholder')).toHaveAttribute('data-pd-coords', /col \d+/);
+    const guidesOpacity = await host.locator('.pd-grid-guides').evaluate((el) => getComputedStyle(el).opacity);
+    expect(Number(guidesOpacity)).toBeGreaterThan(0);
+    await page.mouse.up();
+    await expect(host.locator('.pd-grid')).not.toHaveAttribute('data-pd-layout-active');
+
+    // 3. Expanded widget acts as modal dialog with Tab focus trap and Escape focus restore
+    const expandBtn = firstCard.locator('.pd-widget-expand');
+    await expandBtn.focus();
+    await expandBtn.click();
+    await expect(firstCard).toHaveAttribute('role', 'dialog');
+    await expect(firstCard).toHaveAttribute('aria-modal', 'true');
+    await expect(firstCard).toHaveClass(/pd-widget-expanded/);
+
+    // Press Tab repeatedly and ensure focus never escapes the expanded card
+    for (let i = 0; i < 6; i++) {
+      await page.keyboard.press('Tab');
+      const inside = await page.evaluate(() => {
+        const dialog = document.querySelector('#ux24-host .pd-widget-expanded');
+        return Boolean(dialog && dialog.contains(document.activeElement));
+      });
+      expect(inside).toBe(true);
+    }
+
+    // Shift+Tab also stays inside the dialog
+    await page.keyboard.press('Shift+Tab');
+    const insideReverse = await page.evaluate(() => {
+      const dialog = document.querySelector('#ux24-host .pd-widget-expanded');
+      return Boolean(dialog && dialog.contains(document.activeElement));
+    });
+    expect(insideReverse).toBe(true);
+
+    // Escape collapses and restores focus to trigger button
+    await page.keyboard.press('Escape');
+    await expect(firstCard).not.toHaveClass(/pd-widget-expanded/);
+    await expect(firstCard).not.toHaveAttribute('role', 'dialog');
+    await expect(expandBtn).toBeFocused();
+
+    await page.evaluate(() => {
+      (window as unknown as Record<string, { destroy: () => void }>).__ux24Deck!.destroy();
+      document.getElementById('ux24-host')?.remove();
+    });
+    expect(errors).toEqual([]);
+  });
 });

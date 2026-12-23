@@ -8,6 +8,7 @@ import type { EventEmitter } from './events.js';
 import type { ExplainController } from './explain-controller.js';
 import type { SaveCoordinator } from './save-coordinator.js';
 import type { DeckStore } from './store.js';
+import { createConfigFromTemplate, type DashboardTemplateId } from './templates.js';
 import { applyThemeTokensToElement, resolveThemeAppearance } from './themes.js';
 import type {
   DatasetRelationship, DeckActionConfig, DeckActionTrigger, DeckCapabilities, DeckConfig,
@@ -105,6 +106,8 @@ export class DeckMountController {
   private lastThemeSignature = '';
   private expandedWidgetId: string | null = null;
   private expandBackdropEl: HTMLElement | null = null;
+  private expandTriggerEl: HTMLElement | null = null;
+  private handleExpandedKeyDown: ((ev: KeyboardEvent) => void) | null = null;
   private showToolbar: boolean;
 
   constructor(host: DeckMountHost) {
@@ -193,6 +196,11 @@ export class DeckMountController {
   }
 
   unmount(): void {
+    if (this.handleExpandedKeyDown) {
+      document.removeEventListener('keydown', this.handleExpandedKeyDown, true);
+      this.handleExpandedKeyDown = null;
+    }
+    this.expandTriggerEl = null;
     this.unsubscribeStore?.();
     this.layoutController?.destroy();
     this.expandBackdropEl?.remove();
@@ -229,6 +237,8 @@ export class DeckMountController {
     if (this.expandedWidgetId) this.collapseExpandedWidget(false);
     const mounted = this.mountedWidgets.get(id);
     if (!mounted || !this.dom) return;
+    const widgetTitle = this.host.store.getConfig().widgets.find((w) => w.id === id)?.title ?? 'Widget';
+    this.expandTriggerEl = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     this.expandedWidgetId = id;
     if (!this.expandBackdropEl) {
       this.expandBackdropEl = document.createElement('div');
@@ -236,20 +246,73 @@ export class DeckMountController {
       this.expandBackdropEl.addEventListener('click', () => this.collapseExpandedWidget(true));
       this.dom.rootEl.appendChild(this.expandBackdropEl);
     }
+    mounted.cardEl.setAttribute('role', 'dialog');
+    mounted.cardEl.setAttribute('aria-modal', 'true');
+    mounted.cardEl.setAttribute('aria-label', `${widgetTitle} expanded view`);
     syncExpandButton(mounted, true);
+
+    const cardEl = mounted.cardEl;
+    this.handleExpandedKeyDown = (ev: KeyboardEvent): void => {
+      if (ev.key === 'Escape') {
+        ev.preventDefault();
+        ev.stopPropagation();
+        this.collapseExpandedWidget(true);
+        return;
+      }
+      if (ev.key !== 'Tab') return;
+      const focusable = Array.from(
+        cardEl.querySelectorAll<HTMLElement>(
+          'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+        )
+      ).filter((el) => el.getBoundingClientRect().width > 0 && el.getBoundingClientRect().height > 0);
+      if (focusable.length === 0) {
+        ev.preventDefault();
+        cardEl.focus();
+        return;
+      }
+      const first = focusable[0]!;
+      const last = focusable[focusable.length - 1]!;
+      const active = document.activeElement as HTMLElement | null;
+      if (ev.shiftKey) {
+        if (!active || active === first || !cardEl.contains(active)) {
+          ev.preventDefault();
+          last.focus();
+        }
+      } else if (!active || active === last || !cardEl.contains(active)) {
+        ev.preventDefault();
+        first.focus();
+      }
+    };
+    document.addEventListener('keydown', this.handleExpandedKeyDown, true);
+
+    const expandBtn = cardEl.querySelector<HTMLButtonElement>('.pd-widget-expand');
+    if (expandBtn) expandBtn.focus();
+    else cardEl.focus();
     requestAnimationFrame(() => mounted.instance?.resize?.());
   }
 
   collapseExpandedWidget(restoreFocus: boolean): void {
     const prevId = this.expandedWidgetId;
+    const prevTrigger = this.expandTriggerEl;
     this.expandedWidgetId = null;
+    this.expandTriggerEl = null;
+    if (this.handleExpandedKeyDown) {
+      document.removeEventListener('keydown', this.handleExpandedKeyDown, true);
+      this.handleExpandedKeyDown = null;
+    }
     this.expandBackdropEl?.remove();
     this.expandBackdropEl = null;
     if (!prevId) return;
     const mounted = this.mountedWidgets.get(prevId);
     if (!mounted) return;
+    mounted.cardEl.removeAttribute('role');
+    mounted.cardEl.removeAttribute('aria-modal');
+    mounted.cardEl.removeAttribute('aria-label');
     syncExpandButton(mounted, false);
-    if (restoreFocus) mounted.cardEl.querySelector<HTMLButtonElement>('.pd-widget-expand')?.focus();
+    if (restoreFocus) {
+      if (prevTrigger && prevTrigger.isConnected) prevTrigger.focus();
+      else mounted.cardEl.querySelector<HTMLButtonElement>('.pd-widget-expand')?.focus();
+    }
     requestAnimationFrame(() => mounted.instance?.resize?.());
   }
 
@@ -457,6 +520,29 @@ export class DeckMountController {
       toggleSectionCollapsed: (sectionId) => { this.host.onToggleSectionCollapsed(sectionId); },
       attachChartSync: (group, target, widgetId) => this.attachChartSyncToGroup(group, target as ChartSyncTarget, widgetId),
       announce: (message) => this.announce(message),
+      canAddWidgets: () =>
+        this.host.capabilities.allowEdit !== false &&
+        (!this.host.capabilities.allowedWidgetTypes ||
+          this.host.capabilities.allowedWidgetTypes.length > 0),
+      onEmptyAddWidget: () => {
+        const pickerBtn = this.dom?.toolbarEl?.querySelector<HTMLButtonElement>('.pd-widget-picker-trigger');
+        if (pickerBtn && pickerBtn.getBoundingClientRect().width > 0) {
+          pickerBtn.click();
+          return;
+        }
+        const activePageId = this.host.getActivePageId();
+        const input = buildDefaultWidgetInput('chart', this.host.registry, this.host.dataEngine);
+        const added = this.host.onAddWidget(activePageId ? { ...input, pageId: activePageId } : input);
+        this.host.store.selectWidget(added.id);
+        this.host.events.emit('widgetSelect', { widgetId: added.id });
+      },
+      onApplyTemplate: (templateId: DashboardTemplateId) => {
+        const ds = this.host.dataFacade.listAllDatasets()[0];
+        const nextCfg = createConfigFromTemplate(templateId, { datasetId: ds?.id });
+        this.host.store.replaceConfig(nextCfg, true);
+        this.host.events.emit('change', { config: this.host.store.getConfig() });
+        this.announce(`Applied ${templateId} template.`);
+      },
     };
   }
 

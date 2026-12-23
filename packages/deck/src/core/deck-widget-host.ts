@@ -1,6 +1,7 @@
 import type { LayoutItem } from '@pallattu/layout';
 import { computeKeyboardNudgeLayout } from './action-executor.js';
 import type { PaginatedSheet } from './composition.js';
+import type { DashboardTemplateId } from './templates.js';
 import type {
   DeckConfig,
   DeckDrillThroughEvent,
@@ -69,6 +70,9 @@ export interface DeckWidgetHostDeps {
   toggleSectionCollapsed: (sectionId: string) => void;
   attachChartSync?: (group: string, target: unknown, widgetId: string) => () => void;
   announce: (message: string) => void;
+  canAddWidgets?: () => boolean;
+  onEmptyAddWidget?: () => void;
+  onApplyTemplate?: (templateId: DashboardTemplateId) => void;
 }
 
 export function applyDeckGridPosition(cardEl: HTMLElement, widget: WidgetConfig): void {
@@ -276,5 +280,8 @@ export function renderDeckWidgetsGrid(
       ensureDeckMountedWidgetCard(deps, entry, mode, selectedWidgetId, opts),
     applyGridPosition: (cardEl, widget) => applyDeckGridPosition(cardEl, widget),
     onToggleSectionCollapsed: (sectionId) => deps.toggleSectionCollapsed(sectionId),
+    canAddWidgets: deps.canAddWidgets ? deps.canAddWidgets() : true,
+    onEmptyAddWidget: deps.onEmptyAddWidget,
+    onApplyTemplate: deps.onApplyTemplate,
   });
 }

@@ -134,6 +134,7 @@ export class GridInteractionController {
     }
 
     itemEl.classList.add(this.draggingClass);
+    this.container.setAttribute('data-pd-layout-active', kind);
     this.mountPlaceholder(initialItem);
 
     window.addEventListener('pointermove', this.handlePointerMove);
@@ -228,6 +229,7 @@ export class GridInteractionController {
     }
 
     session.itemEl.classList.remove(this.draggingClass);
+    this.container.removeAttribute('data-pd-layout-active');
     this.placeholderEl?.remove();
     this.placeholderEl = null;
 
@@ -240,6 +242,8 @@ export class GridInteractionController {
   private mountPlaceholder(item: LayoutItem): void {
     const el = document.createElement('div');
     el.className = this.placeholderClass;
+    el.setAttribute('data-pd-placeholder', 'true');
+    el.setAttribute('aria-hidden', 'true');
     this.placeholderEl = el;
     this.updatePlaceholder(item);
     this.container.appendChild(el);
@@ -249,5 +253,6 @@ export class GridInteractionController {
     if (!this.placeholderEl) return;
     this.placeholderEl.style.gridColumn = `${item.x + 1} / span ${item.w}`;
     this.placeholderEl.style.gridRow = `${item.y + 1} / span ${item.h}`;
+    this.placeholderEl.dataset.pdCoords = `${item.w}x${item.h} · col ${item.x + 1}`;
   }
 }
