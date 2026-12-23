@@ -57,8 +57,12 @@ export {
 export {
   exportDeckToXlsx,
   downloadDeckXlsxBytes,
+  type DeckXlsxAsyncExportOptions,
+  type DeckXlsxAsyncExportResult,
   type DeckXlsxExportInput,
   type DeckXlsxExportOptions,
+  type DeckXlsxPartialWidget,
+  type DeckXlsxUnsupportedWidget,
 } from './core/deck-xlsx-export.js';
 export {
   DECK_PATCH_JSON_SCHEMA,

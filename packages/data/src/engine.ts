@@ -45,6 +45,14 @@ export class DataEngine {
     this.notify(relationship.fromDataset);
   }
 
+  removeRelationship(id: string): boolean {
+    const existing = this.relationships.get(id);
+    if (!existing) return false;
+    this.relationships.delete(id);
+    this.notify(existing.fromDataset);
+    return true;
+  }
+
   getRelationships(): DatasetRelationship[] {
     return [...this.relationships.values()];
   }
@@ -71,6 +79,7 @@ export class DataEngine {
       rows: [...input.rows],
       schema,
     };
+    this.asyncSources.delete(registered.id);
     this.datasets.set(registered.id, registered);
     this.notify(registered.id);
     return registered;
@@ -92,7 +101,9 @@ export class DataEngine {
   }
 
   removeDataset(id: string): boolean {
-    const removed = this.datasets.delete(id) || this.asyncSources.delete(id);
+    const removedSync = this.datasets.delete(id);
+    const removedAsync = this.asyncSources.delete(id);
+    const removed = removedSync || removedAsync;
     if (removed) {
       this.notify(id);
     }
@@ -103,6 +114,7 @@ export class DataEngine {
     if (!id || id.trim() === '') {
       throw new Error('Async source must have a non-empty "id".');
     }
+    this.datasets.delete(id);
     this.asyncSources.set(id, adapter);
     this.notify(id);
   }
@@ -286,8 +298,12 @@ export class DataEngine {
 
   private scopeFilters(datasetId: string, filters: FilterRule[]): FilterRule[] {
     return filters.filter((rule) => {
-      if (rule.scope === 'dataset' && rule.targetDatasetId) {
-        return rule.targetDatasetId === datasetId;
+      if (rule.scope === 'global' || rule.scope === 'widget') {
+        return true;
+      }
+      if (rule.scope === 'dataset') {
+        const targetDs = rule.targetDatasetId ?? rule.datasetId;
+        return !targetDs || targetDs === datasetId;
       }
       return !rule.datasetId || rule.datasetId === datasetId;
     });

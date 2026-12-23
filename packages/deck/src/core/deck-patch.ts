@@ -316,12 +316,17 @@ function executeOperations(
         draft.filters = cloneConfig(op.filters);
         break;
 
-      case 'addFilter':
-        draft.filters = [
-          ...draft.filters.filter((f) => f.id !== op.filter.id),
-          cloneConfig(op.filter),
-        ];
+      case 'addFilter': {
+        const nextId =
+          typeof op.filter.id === 'string' && op.filter.id.trim().length > 0
+            ? op.filter.id
+            : undefined;
+        draft.filters =
+          nextId !== undefined
+            ? [...draft.filters.filter((f) => f.id !== nextId), cloneConfig(op.filter)]
+            : [...draft.filters, cloneConfig(op.filter)];
         break;
+      }
 
       case 'clearFilters':
         draft.filters = [];

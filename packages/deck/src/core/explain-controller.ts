@@ -25,6 +25,7 @@ import type {
   ExplainMetricContext,
   FilterRule,
   MetricExplanation,
+  QueryResult,
   QuerySpec,
   SavedMetricQuestion,
   WidgetConfig,
@@ -34,6 +35,8 @@ export interface ExplainControllerDeps {
   getConfig: () => DeckConfig;
   getParameterValues: () => Record<string, DeckParameterValue>;
   getDataEngine: () => DataEngine;
+  isAsyncDataset: (datasetId: string) => boolean;
+  queryAsync: (spec: QuerySpec, widgetId?: string, signal?: AbortSignal) => Promise<QueryResult>;
   filterRulesForWidget: (datasetId: string, widgetId?: string) => FilterRule[];
   isEnableExplain: () => boolean;
   getOnExplainDetail: () => DeckExplainDetailProvider | undefined;
@@ -53,7 +56,9 @@ export class ExplainController {
   private backdropEl: HTMLElement | null = null;
   private drawerEl: HTMLElement | null = null;
   private abortController: AbortController | null = null;
+  private requestEpoch = 0;
   private activeWidgetId: string | null = null;
+  private activeRemoteSpec: QuerySpec | null = null;
   private triggerEl: HTMLElement | null = null;
   private currentExplanation: MetricExplanation | null = null;
   private currentQuestion: SavedMetricQuestion | null = null;
@@ -71,13 +76,37 @@ export class ExplainController {
   }
 
   unmount(): void {
+    this.requestEpoch += 1;
     this.abortController?.abort();
     this.abortController = null;
     this.backdropEl?.remove();
     this.backdropEl = null;
     this.drawerEl = null;
+    this.activeWidgetId = null;
+    this.activeRemoteSpec = null;
     this.currentExplanation = null;
     this.currentQuestion = null;
+  }
+
+  resetForLoad(): void {
+    this.requestEpoch += 1;
+    this.abortController?.abort();
+    this.abortController = null;
+    this.currentExplanation = null;
+    this.currentQuestion = null;
+    this.activeWidgetId = null;
+    this.activeRemoteSpec = null;
+    this.triggerEl = null;
+    this.shareHash = undefined;
+    this.hostDetailState = { status: 'none' };
+    if (this.backdropEl) {
+      this.backdropEl.hidden = true;
+      this.backdropEl.style.display = 'none';
+      this.backdropEl.classList.remove('pd-explain-open');
+    }
+    if (this.drawerEl) {
+      this.drawerEl.innerHTML = '';
+    }
   }
 
   hasOpenExplanation(): boolean {
@@ -130,6 +159,54 @@ export class ExplainController {
         : undefined;
     const firstPostCalc = spec.postCalculatedFields?.[0]?.as;
     const firstAgg = spec.aggregations?.[0]?.as ?? spec.aggregations?.[0]?.field;
+    const isAsync = this.deps.isAsyncDataset(spec.datasetId);
+
+    if (isAsync) {
+      const measureField =
+        selection?.measureField ?? optsYField ?? firstPostCalc ?? firstAgg ?? 'value';
+      const aggSummary = spec.aggregations?.[0]
+        ? `${spec.aggregations[0].op.toUpperCase()}(${spec.aggregations[0].field})`
+        : 'Remote query';
+      const grouping = selection?.groupValues
+        ? Object.entries(selection.groupValues).map(([field, value]) => ({ field, value }))
+        : [];
+      const activeFilters = this.deps.filterRulesForWidget(spec.datasetId, widget.id);
+      const explanation: MetricExplanation = {
+        title: selection?.title ?? resolvedWidget.title,
+        datasetId: spec.datasetId,
+        measureField,
+        measureLabel: selection?.measureLabel ?? resolvedWidget.title,
+        value: null,
+        aggregationSummary: aggSummary,
+        grouping,
+        activeFilters,
+        matchedRowCount: 0,
+        rows: [],
+        ...(selection?.splitByField ? { splitByField: selection.splitByField } : {}),
+        sourceMode: 'host-detail',
+      };
+
+      this.requestEpoch += 1;
+      this.activeWidgetId = widget.id;
+      this.activeRemoteSpec = cloneConfig(spec);
+      this.triggerEl =
+        selection?.triggerEl ??
+        (typeof document !== 'undefined' && document.activeElement instanceof HTMLElement
+          ? document.activeElement
+          : null);
+      this.currentExplanation = explanation;
+      this.currentQuestion = null;
+      this.activeTab = 'records';
+      this.shareHash = undefined;
+      this.hostDetailState = { status: 'loading' };
+
+      this.renderCurrentDrawer(true);
+      this.loadRemoteExplain(explanation, spec, widget.id);
+      this.deps.emitExplainMetric({ widgetId: widget.id, explanation });
+      this.deps.announce(`Opened explanation for ${explanation.title}.`);
+      return explanation;
+    }
+
     const dataEngine = this.deps.getDataEngine();
     const dataset = dataEngine.getDataset(spec.datasetId);
     const firstKey = dataset?.rows[0] ? Object.keys(dataset.rows[0])[0] : undefined;
@@ -146,7 +223,9 @@ export class ExplainController {
       splitByField: selection?.splitByField,
     });
 
+    this.requestEpoch += 1;
     this.activeWidgetId = widget.id;
+    this.activeRemoteSpec = null;
     this.triggerEl =
       selection?.triggerEl ??
       (typeof document !== 'undefined' && document.activeElement instanceof HTMLElement
@@ -183,7 +262,9 @@ export class ExplainController {
     if (!question) return null;
 
     const explanation = reopenMetricQuestion(question, this.deps.getDataEngine());
+    this.requestEpoch += 1;
     this.activeWidgetId = null;
+    this.activeRemoteSpec = null;
     this.triggerEl =
       triggerEl ??
       (typeof document !== 'undefined' && document.activeElement instanceof HTMLElement
@@ -205,11 +286,13 @@ export class ExplainController {
   }
 
   close(restoreFocus = false): void {
+    this.requestEpoch += 1;
     this.abortController?.abort();
     this.abortController = null;
     this.currentExplanation = null;
     this.currentQuestion = null;
     this.activeWidgetId = null;
+    this.activeRemoteSpec = null;
     this.shareHash = undefined;
     this.hostDetailState = { status: 'none' };
     if (this.backdropEl) {
@@ -324,6 +407,19 @@ export class ExplainController {
         this.renderCurrentDrawer(false);
       },
       onSplitChange: (splitField) => {
+        if (
+          this.activeRemoteSpec &&
+          this.activeWidgetId &&
+          this.deps.isAsyncDataset(explanation.datasetId)
+        ) {
+          const updated: MetricExplanation = {
+            ...explanation,
+            ...(splitField ? { splitByField: splitField } : { splitByField: undefined }),
+          };
+          this.currentExplanation = updated;
+          this.loadRemoteExplain(updated, this.activeRemoteSpec, this.activeWidgetId);
+          return;
+        }
         const groupValues: Record<string, unknown> = {};
         for (const g of explanation.grouping) {
           groupValues[g.field] = g.value;
@@ -344,9 +440,20 @@ export class ExplainController {
         this.loadHostExplainDetail(nextExplanation);
       },
       onRetryHostDetail: () => {
-        if (this.currentExplanation) {
-          this.loadHostExplainDetail(this.currentExplanation);
+        if (!this.currentExplanation) return;
+        if (
+          this.activeRemoteSpec &&
+          this.activeWidgetId &&
+          this.deps.isAsyncDataset(this.activeRemoteSpec.datasetId)
+        ) {
+          this.loadRemoteExplain(
+            this.currentExplanation,
+            this.activeRemoteSpec,
+            this.activeWidgetId
+          );
+          return;
         }
+        this.loadHostExplainDetail(this.currentExplanation);
       },
       onOpenAnalysis: (target) => {
         const widgetForQuestion: WidgetConfig = activeWidget ?? {
@@ -421,26 +528,13 @@ export class ExplainController {
     }
   }
 
-  private loadHostExplainDetail(explanation: MetricExplanation): void {
-    this.abortController?.abort();
-    this.abortController = null;
-    const provider = this.deps.getOnExplainDetail();
-    if (!provider) {
-      this.hostDetailState = { status: 'none' };
-      return;
-    }
-
-    const controller = new AbortController();
-    this.abortController = controller;
-    this.hostDetailState = { status: 'loading' };
-    this.renderCurrentDrawer(false);
-
+  private buildExplainContext(explanation: MetricExplanation): ExplainMetricContext {
     const groupValues: Record<string, unknown> = {};
     for (const g of explanation.grouping) {
       groupValues[g.field] = g.value;
     }
     const activeWidget = this.getSyntheticOrActiveWidget(explanation);
-    const context: ExplainMetricContext = {
+    return {
       title: explanation.title,
       datasetId: explanation.datasetId,
       measureField: explanation.measureField,
@@ -456,15 +550,146 @@ export class ExplainController {
         ? { sourceKind: activeWidget.type }
         : {}),
     };
+  }
+
+  private loadRemoteExplain(
+    baseExplanation: MetricExplanation,
+    spec: QuerySpec,
+    widgetId: string
+  ): void {
+    this.abortController?.abort();
+    const controller = new AbortController();
+    this.abortController = controller;
+    const myEpoch = ++this.requestEpoch;
+    this.hostDetailState = { status: 'loading' };
+    this.renderCurrentDrawer(false);
+
+    const effectiveSpec = cloneConfig(spec);
+    if (baseExplanation.grouping.length > 0) {
+      effectiveSpec.filters = [
+        ...(effectiveSpec.filters ?? []),
+        ...baseExplanation.grouping.map((g) => ({
+          field: g.field,
+          operator: 'eq' as const,
+          value: g.value,
+        })),
+      ];
+    }
+    if (baseExplanation.splitByField) {
+      effectiveSpec.groupBy = [baseExplanation.splitByField];
+    }
+
+    const isStale = () =>
+      controller.signal.aborted ||
+      myEpoch !== this.requestEpoch ||
+      this.currentExplanation === null;
+
+    Promise.resolve(this.deps.queryAsync(effectiveSpec, widgetId, controller.signal))
+      .then((result) => {
+        if (isStale()) return;
+
+        let numericValue: number | null = null;
+        const firstRow = result.rows[0];
+        if (firstRow) {
+          const direct = firstRow[baseExplanation.measureField];
+          if (typeof direct === 'number' && Number.isFinite(direct)) {
+            numericValue = direct;
+          } else if (baseExplanation.measureField === 'value') {
+            for (const v of Object.values(firstRow)) {
+              if (typeof v === 'number' && Number.isFinite(v)) {
+                numericValue = v;
+                break;
+              }
+            }
+          }
+        }
+
+        const splitBreakdown =
+          baseExplanation.splitByField && result.rows.length > 0
+            ? result.rows.map((row) => {
+                const rawVal = row[baseExplanation.measureField];
+                return {
+                  key: String(row[baseExplanation.splitByField!] ?? '(empty)'),
+                  value: typeof rawVal === 'number' && Number.isFinite(rawVal) ? rawVal : null,
+                  rowCount: 1,
+                };
+              })
+            : undefined;
+
+        const updatedExplanation: MetricExplanation = {
+          ...baseExplanation,
+          value: numericValue,
+          matchedRowCount: result.totalRows,
+          ...(splitBreakdown ? { splitBreakdown } : {}),
+        };
+        this.currentExplanation = updatedExplanation;
+
+        const provider = this.deps.getOnExplainDetail();
+        if (!provider) {
+          this.hostDetailState =
+            result.rows.length === 0
+              ? { status: 'empty', message: 'No matching remote records found.' }
+              : {
+                  status: 'unavailable',
+                  message:
+                    'Underlying records are not available locally for remote datasets. Provide an onExplainDetail handler to inspect source rows.',
+                };
+          this.renderCurrentDrawer(false);
+          return;
+        }
+
+        const context = this.buildExplainContext(updatedExplanation);
+        return Promise.resolve(provider(context, controller.signal)).then((detailResult) => {
+          if (isStale()) return;
+          this.hostDetailState = detailResult;
+          this.renderCurrentDrawer(false);
+        });
+      })
+      .catch((err) => {
+        if (isStale()) return;
+        const message = err instanceof Error ? err.message : String(err);
+        this.hostDetailState = { status: 'error', message };
+        this.renderCurrentDrawer(false);
+      });
+  }
+
+  private loadHostExplainDetail(explanation: MetricExplanation): void {
+    this.abortController?.abort();
+    this.abortController = null;
+    const provider = this.deps.getOnExplainDetail();
+    if (!provider) {
+      this.hostDetailState = { status: 'none' };
+      return;
+    }
+
+    const controller = new AbortController();
+    this.abortController = controller;
+    const myEpoch = ++this.requestEpoch;
+    this.hostDetailState = { status: 'loading' };
+    this.renderCurrentDrawer(false);
+
+    const context = this.buildExplainContext(explanation);
 
     Promise.resolve(provider(context, controller.signal))
       .then((result) => {
-        if (controller.signal.aborted || this.currentExplanation === null) return;
+        if (
+          controller.signal.aborted ||
+          myEpoch !== this.requestEpoch ||
+          this.currentExplanation === null
+        ) {
+          return;
+        }
         this.hostDetailState = result;
         this.renderCurrentDrawer(false);
       })
       .catch((err) => {
-        if (controller.signal.aborted || this.currentExplanation === null) return;
+        if (
+          controller.signal.aborted ||
+          myEpoch !== this.requestEpoch ||
+          this.currentExplanation === null
+        ) {
+          return;
+        }
         const message = err instanceof Error ? err.message : String(err);
         this.hostDetailState = { status: 'error', message };
         this.renderCurrentDrawer(false);

@@ -57,7 +57,17 @@ import {
 } from './deck-mutation-ops.js';
 import { applyDeckPatch, previewDeckPatch, type DeckPatchApplyResult, type DeckPatchOptions, type DeckPatchValidationResult } from './deck-patch.js';
 import { seedBookmarkWidgetStates } from './deck-state-helpers.js';
-import { downloadDeckXlsxBytes, exportDeckToXlsx, type DeckXlsxExportOptions } from './deck-xlsx-export.js';
+import {
+  downloadDeckXlsxBytes,
+  exportDeckToXlsx,
+  resolveWidgetExportSpec,
+  selectExportTargetWidgets,
+  type DeckXlsxAsyncExportOptions,
+  type DeckXlsxAsyncExportResult,
+  type DeckXlsxExportOptions,
+  type DeckXlsxPartialWidget,
+  type DeckXlsxUnsupportedWidget,
+} from './deck-xlsx-export.js';
 import { diagnoseDeckConfig, type DeckDiagnostic } from './diagnostics.js';
 import { EventEmitter, type EventHandler } from './events.js';
 import type { DeckExplainDetailProvider, DeckOpenAnalysisEvent } from './explain.js';
@@ -124,6 +134,8 @@ export class Deck {
   private layoutViewport: DeckLayoutViewport = 'auto';
   private printPreview = false;
   private suppressNextDirtyMark = false;
+  private hostRelationships = new Map<string, DatasetRelationship>();
+  private appliedConfigRelationshipIds = new Set<string>();
 
   private showFormulaBar: boolean;
   private enableExplain: boolean;
@@ -181,6 +193,8 @@ export class Deck {
       getConfig: () => this.store.getConfig(),
       getParameterValues: () => this.getParameterValues(),
       getDataEngine: () => this.dataEngine,
+      isAsyncDataset: (datasetId) => this.dataFacade.isAsyncDataset(datasetId),
+      queryAsync: (spec, widgetId, signal) => this.dataFacade.queryAsync(spec, widgetId, signal),
       filterRulesForWidget: (datasetId, widgetId) => this.dataFacade.filterRulesForWidget(datasetId, widgetId),
       isEnableExplain: () => this.enableExplain,
       getOnExplainDetail: () => this.onExplainDetail,
@@ -259,10 +273,11 @@ export class Deck {
       }
       this.saveCoordinator.markDirty();
     });
+    this.store.subscribe(() => this.syncConfigRelationships());
     for (const dataset of options.datasets ?? []) this.registerDataset(dataset);
     for (const source of options.asyncSources ?? []) this.registerAsyncSource(source);
     for (const rel of options.relationships ?? []) this.registerRelationship(rel);
-    for (const rel of initialConfig.relationships ?? []) this.dataEngine.registerRelationship(rel);
+    this.syncConfigRelationships();
     for (const measure of options.measures ?? []) this.registerMeasure(measure);
     for (const widgetDef of options.widgets ?? []) this.registry.register(widgetDef);
   }
@@ -394,14 +409,32 @@ export class Deck {
   isAsyncDataset(datasetId: string): boolean { return this.dataFacade.isAsyncDataset(datasetId); }
 
   registerRelationship(relationship: DatasetRelationship): void {
+    this.hostRelationships.set(relationship.id, cloneConfig(relationship));
     this.dataEngine.registerRelationship(relationship);
     if (this.mountController.isMounted()) this.mountController.render();
   }
 
   addConfigRelationship(relationship: DatasetRelationship): void {
-    this.dataEngine.registerRelationship(relationship);
     this.store.addRelationship(relationship);
     this.events.emit('change', { config: this.store.getConfig() });
+  }
+
+  private syncConfigRelationships(): void {
+    const configRels = this.store.getConfig().relationships ?? [];
+    const nextIds = new Set(configRels.map((r) => r.id));
+    for (const oldId of this.appliedConfigRelationshipIds) {
+      if (nextIds.has(oldId)) continue;
+      const hostRel = this.hostRelationships.get(oldId);
+      if (hostRel) {
+        this.dataEngine.registerRelationship(hostRel);
+      } else {
+        this.dataEngine.removeRelationship(oldId);
+      }
+    }
+    for (const rel of configRels) {
+      this.dataEngine.registerRelationship(rel);
+    }
+    this.appliedConfigRelationshipIds = nextIds;
   }
 
   getRelationships(): DatasetRelationship[] { return this.dataEngine.getRelationships(); }
@@ -577,17 +610,193 @@ export class Deck {
 
   exportXlsx(options: DeckXlsxExportOptions = {}): Uint8Array {
     const config = this.store.getConfig();
+    const scope = options.scope ?? 'allPages';
+    const includeSummary = options.includeSummary !== false;
+    const includeCharts = options.includeCharts !== false;
+    const targetWidgets = selectExportTargetWidgets(config, scope, this.getActivePageId());
+    const exportableWidgets = targetWidgets.filter(
+      (w) =>
+        w.type === 'table' ||
+        (includeCharts && w.type === 'chart') ||
+        (includeSummary && w.type === 'kpi')
+    );
+
+    const remoteWidgets: DeckXlsxUnsupportedWidget[] = [];
+    for (const widget of exportableWidgets) {
+      const spec = resolveWidgetExportSpec(widget);
+      if (spec && this.isAsyncDataset(spec.datasetId)) {
+        remoteWidgets.push({
+          widgetId: widget.id,
+          title: widget.title || widget.id,
+          datasetId: spec.datasetId,
+          reason: 'Remote dataset requires async export.',
+        });
+      }
+    }
+
+    if (remoteWidgets.length > 0 && options.remoteWidgets !== 'omit') {
+      const summary = remoteWidgets
+        .map((w) => `"${w.title}" (${w.widgetId}, dataset "${w.datasetId}")`)
+        .join(', ');
+      throw new Error(
+        `Cannot export remote widget(s) synchronously: ${summary}. Use deck.exportXlsxAsync() for remote worksheets or pass { remoteWidgets: "omit" }.`
+      );
+    }
+
+    if (remoteWidgets.length > 0) {
+      options.onUnsupportedWidgets?.(remoteWidgets);
+    }
+
+    const resultCache = new Map<string, QueryResult>();
+    const runQuery = (widget: WidgetConfig): QueryResult => {
+      const cached = resultCache.get(widget.id);
+      if (cached) return cached;
+      const spec = resolveWidgetExportSpec(widget);
+      const res = spec ? this.query(spec, widget.id) : { rows: [], totalRows: 0, schema: [] };
+      resultCache.set(widget.id, res);
+      return res;
+    };
+
     return exportDeckToXlsx(
       {
         config,
         activePageId: this.getActivePageId(),
         filters: config.filters,
         parameters: this.getParameterValues(),
-        queryWidget: (widget) =>
-          widget.query ? this.query(widget.query, widget.id).rows : widget.datasetId ? (this.getDataset(widget.datasetId)?.rows ?? []) : [],
+        queryWidget: (widget) => runQuery(widget).rows,
+        getWidgetSchema: (widget) => runQuery(widget).schema,
       },
-      options
+      {
+        ...options,
+        ...(remoteWidgets.length > 0
+          ? { omittedWidgets: [...(options.omittedWidgets ?? []), ...remoteWidgets] }
+          : {}),
+      }
     );
+  }
+
+  async exportXlsxAsync(
+    options: DeckXlsxAsyncExportOptions = {}
+  ): Promise<DeckXlsxAsyncExportResult> {
+    const config = this.store.getConfig();
+    const scope = options.scope ?? 'allPages';
+    const includeSummary = options.includeSummary !== false;
+    const includeCharts = options.includeCharts !== false;
+    const targetWidgets = selectExportTargetWidgets(config, scope, this.getActivePageId());
+    const exportableWidgets = targetWidgets.filter(
+      (w) =>
+        w.type === 'table' ||
+        (includeCharts && w.type === 'chart') ||
+        (includeSummary && w.type === 'kpi')
+    );
+
+    const rowsByWidget = new Map<string, DatasetRow[]>();
+    const schemaByWidget = new Map<string, FieldSchema[]>();
+    const skippedWidgets: DeckXlsxUnsupportedWidget[] = [];
+    const partialWidgets: DeckXlsxPartialWidget[] = [];
+    const exportedWidgetIds: string[] = [];
+
+    for (const widget of exportableWidgets) {
+      const spec = resolveWidgetExportSpec(widget);
+      if (!spec) {
+        rowsByWidget.set(widget.id, []);
+        exportedWidgetIds.push(widget.id);
+        continue;
+      }
+
+      if (!this.isAsyncDataset(spec.datasetId)) {
+        const res = this.query(spec, widget.id);
+        rowsByWidget.set(widget.id, res.rows);
+        schemaByWidget.set(widget.id, res.schema);
+        exportedWidgetIds.push(widget.id);
+        continue;
+      }
+
+      if (options.remoteWidgets === 'omit') {
+        skippedWidgets.push({
+          widgetId: widget.id,
+          title: widget.title || widget.id,
+          datasetId: spec.datasetId,
+          reason: 'Omitted by remoteWidgets: "omit".',
+        });
+        continue;
+      }
+
+      try {
+        const filters = this.dataFacade.filterRulesForWidget(spec.datasetId, widget.id);
+        const res = options.resolveRemoteWidget
+          ? await options.resolveRemoteWidget({
+              widget,
+              spec,
+              filters,
+              signal: options.signal,
+            })
+          : await this.queryAsync(spec, widget.id, options.signal);
+
+        const isPartial =
+          ('partial' in res && res.partial === true) ||
+          (typeof res.totalRows === 'number' && res.rows.length < res.totalRows);
+        if (isPartial) {
+          if (!options.allowPartial) {
+            throw new Error(
+              `Remote widget "${widget.title || widget.id}" (${widget.id}) returned partial results (${res.rows.length}${res.totalRows !== undefined ? ` of ${res.totalRows}` : ''} rows). Pass { allowPartial: true } to export partial data.`
+            );
+          }
+          partialWidgets.push({
+            widgetId: widget.id,
+            title: widget.title || widget.id,
+            datasetId: spec.datasetId,
+            exportedRows: res.rows.length,
+            ...(res.totalRows !== undefined ? { totalRows: res.totalRows } : {}),
+            ...('note' in res && res.note ? { note: res.note } : {}),
+          });
+        }
+
+        rowsByWidget.set(widget.id, res.rows);
+        if (res.schema) schemaByWidget.set(widget.id, res.schema);
+        exportedWidgetIds.push(widget.id);
+      } catch (err) {
+        const message = err instanceof Error ? err.message : String(err);
+        throw new Error(
+          `Failed to export remote widget "${widget.title || widget.id}" (${widget.id}): ${message}`
+        );
+      }
+    }
+
+    if (skippedWidgets.length > 0) {
+      options.onUnsupportedWidgets?.(skippedWidgets);
+    }
+
+    const bytes = exportDeckToXlsx(
+      {
+        config,
+        activePageId: this.getActivePageId(),
+        filters: config.filters,
+        parameters: this.getParameterValues(),
+        queryWidget: (widget) => rowsByWidget.get(widget.id) ?? [],
+        getWidgetSchema: (widget) => schemaByWidget.get(widget.id),
+      },
+      {
+        ...options,
+        ...(skippedWidgets.length > 0
+          ? { omittedWidgets: [...(options.omittedWidgets ?? []), ...skippedWidgets] }
+          : {}),
+        ...(partialWidgets.length > 0
+          ? { partialWidgets: [...(options.partialWidgets ?? []), ...partialWidgets] }
+          : {}),
+      }
+    );
+
+    return { bytes, exportedWidgetIds, skippedWidgets, partialWidgets };
+  }
+
+  async downloadXlsxAsync(
+    filename?: string,
+    options: DeckXlsxAsyncExportOptions = {}
+  ): Promise<DeckXlsxAsyncExportResult> {
+    const result = await this.exportXlsxAsync(options);
+    downloadDeckXlsxBytes(result.bytes, filename ?? options.filename ?? 'pallattu-dashboard.xlsx');
+    return result;
   }
 
   downloadXlsx(filename?: string, options: DeckXlsxExportOptions = {}): Uint8Array {
@@ -672,6 +881,7 @@ export class Deck {
       getActiveBookmarkId: () => this.getActiveBookmarkId(),
       getParameterValues: () => this.getParameterValues(),
       resetSaveBaseline: (revision) => this.saveCoordinator.resetForLoad(revision),
+      closeExplainForLoad: () => this.explainController.resetForLoad(),
       emitLoadChange: (config) => {
         this.suppressNextDirtyMark = true;
         try {

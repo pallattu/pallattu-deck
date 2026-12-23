@@ -27,10 +27,40 @@ export class DeckDataFacade {
   private asyncDistinctCache = new Map<string, unknown[]>();
   private asyncDistinctInFlight = new Set<string>();
   private asyncQueryCache = new Map<string, { expiresAt: number; result: QueryResult }>();
+  private sourceGenerations = new Map<string, number>();
+  private cacheEpochs = new Map<string, number>();
+  private globalCacheEpoch = 0;
   private deps: DeckDataFacadeDeps;
 
   constructor(deps: DeckDataFacadeDeps) {
     this.deps = deps;
+  }
+
+  private bumpSourceGeneration(datasetId: string): number {
+    const next = (this.sourceGenerations.get(datasetId) ?? 0) + 1;
+    this.sourceGenerations.set(datasetId, next);
+    return next;
+  }
+
+  private bumpCacheEpoch(datasetId?: string): void {
+    if (!datasetId) {
+      this.globalCacheEpoch += 1;
+      return;
+    }
+    const next = (this.cacheEpochs.get(datasetId) ?? 0) + 1;
+    this.cacheEpochs.set(datasetId, next);
+  }
+
+  private getSourceToken(datasetId: string): {
+    sourceGen: number;
+    cacheEpoch: number;
+    globalEpoch: number;
+  } {
+    return {
+      sourceGen: this.sourceGenerations.get(datasetId) ?? 0,
+      cacheEpoch: this.cacheEpochs.get(datasetId) ?? 0,
+      globalEpoch: this.globalCacheEpoch,
+    };
   }
 
   hasAsyncMeta(datasetId: string): boolean {
@@ -56,7 +86,8 @@ export class DeckDataFacade {
 
   registerDataset(dataset: DatasetDefinition): RegisteredDataset {
     this.asyncSourcesMeta.delete(dataset.id);
-    this.clearAsyncDistinctCache(dataset.id);
+    this.bumpSourceGeneration(dataset.id);
+    this.invalidateAsyncCache(dataset.id);
     return this.deps.dataEngine.registerDataset(dataset);
   }
 
@@ -64,19 +95,22 @@ export class DeckDataFacade {
     if (!source.id || source.id.trim() === '') {
       throw new Error('Async source must have a non-empty "id".');
     }
+    this.bumpSourceGeneration(source.id);
+    this.invalidateAsyncCache(source.id);
     this.asyncSourcesMeta.set(source.id, {
       ...source,
       name: source.name ?? source.id,
       schema: source.schema ? [...source.schema] : [],
     });
-    this.clearAsyncDistinctCache(source.id);
     this.deps.dataEngine.registerAsyncSource(source.id, source.query);
   }
 
   removeDataset(id: string): boolean {
     const hadMeta = this.asyncSourcesMeta.delete(id);
-    this.clearAsyncDistinctCache(id);
-    return this.deps.dataEngine.removeDataset(id) || hadMeta;
+    this.bumpSourceGeneration(id);
+    this.invalidateAsyncCache(id);
+    const removedEngine = this.deps.dataEngine.removeDataset(id);
+    return removedEngine || hadMeta;
   }
 
   isAsyncDataset(datasetId: string): boolean {
@@ -84,6 +118,7 @@ export class DeckDataFacade {
   }
 
   invalidateAsyncCache(datasetId?: string): void {
+    this.bumpCacheEpoch(datasetId);
     this.clearAsyncDistinctCache(datasetId);
     if (!datasetId) {
       this.asyncQueryCache.clear();
@@ -99,8 +134,10 @@ export class DeckDataFacade {
 
   invalidateDatasetQueryCacheForWidget(datasetId: string): void {
     if (!this.asyncSourcesMeta.has(datasetId)) return;
+    this.bumpCacheEpoch(datasetId);
+    const prefix = `${datasetId}::`;
     for (const key of Array.from(this.asyncQueryCache.keys())) {
-      if (key.startsWith(`${datasetId}:`)) {
+      if (key.startsWith(prefix)) {
         this.asyncQueryCache.delete(key);
       }
     }
@@ -171,8 +208,22 @@ export class DeckDataFacade {
         const targetDs = rule.targetDatasetId ?? rule.datasetId;
         return !targetDs || targetDs === datasetId;
       }
-      return true;
+      if (rule.scope === 'global') return true;
+      return !rule.datasetId || rule.datasetId === datasetId;
     });
+  }
+
+  private getApplicableDistinctFilters(datasetId: string, field: string): FilterRule[] {
+    return this.filterRulesForWidget(datasetId).filter((rule) => rule.field !== field);
+  }
+
+  private buildDistinctCacheKey(
+    datasetId: string,
+    sourceGen: number,
+    field: string,
+    filters: FilterRule[]
+  ): string {
+    return `${datasetId}::${sourceGen}::${field}::${JSON.stringify(filters)}`;
   }
 
   async queryAsync(
@@ -182,11 +233,12 @@ export class DeckDataFacade {
   ): Promise<QueryResult> {
     const resolvedSpec = resolveQueryWithParameters(spec, this.deps.getParameterValues());
     const globalFilters = this.filterRulesForWidget(resolvedSpec.datasetId, widgetId);
-    const meta = this.asyncSourcesMeta.get(resolvedSpec.datasetId);
-    const ttl = meta?.cacheTtlMs ?? 0;
+    const startToken = this.getSourceToken(resolvedSpec.datasetId);
+    const startMeta = this.asyncSourcesMeta.get(resolvedSpec.datasetId);
+    const ttl = startMeta?.cacheTtlMs ?? 0;
     const cacheKey =
       ttl > 0
-        ? `${resolvedSpec.datasetId}::${JSON.stringify(resolvedSpec)}::${JSON.stringify(globalFilters)}`
+        ? `${resolvedSpec.datasetId}::${startToken.sourceGen}::${JSON.stringify(resolvedSpec)}::${JSON.stringify(globalFilters)}`
         : null;
 
     if (cacheKey) {
@@ -197,14 +249,29 @@ export class DeckDataFacade {
     }
 
     const result = await this.deps.dataEngine.queryAsync(resolvedSpec, globalFilters, { signal });
-    if (cacheKey) {
+    const cur = this.getSourceToken(resolvedSpec.datasetId);
+    const isFreshSource =
+      cur.sourceGen === startToken.sourceGen &&
+      this.asyncSourcesMeta.get(resolvedSpec.datasetId) === startMeta;
+    const isFreshCache =
+      isFreshSource &&
+      cur.cacheEpoch === startToken.cacheEpoch &&
+      cur.globalEpoch === startToken.globalEpoch &&
+      !signal?.aborted;
+
+    if (cacheKey && isFreshCache) {
       this.asyncQueryCache.set(cacheKey, {
         expiresAt: Date.now() + ttl,
         result,
       });
     }
-    if (meta && (!meta.schema || meta.schema.length === 0) && result.schema.length > 0) {
-      meta.schema = [...result.schema];
+    if (
+      isFreshSource &&
+      startMeta &&
+      (!startMeta.schema || startMeta.schema.length === 0) &&
+      result.schema.length > 0
+    ) {
+      startMeta.schema = [...result.schema];
     }
     return result;
   }
@@ -227,18 +294,42 @@ export class DeckDataFacade {
     if (!this.isAsyncDataset(datasetId)) {
       return this.deps.dataEngine.getDistinctValues(datasetId, field);
     }
-    const cacheKey = `${datasetId}::${field}`;
+    const applicableFilters = this.getApplicableDistinctFilters(datasetId, field);
+    const startToken = this.getSourceToken(datasetId);
+    const startMeta = this.asyncSourcesMeta.get(datasetId);
+    const cacheKey = this.buildDistinctCacheKey(
+      datasetId,
+      startToken.sourceGen,
+      field,
+      applicableFilters
+    );
     const cached = this.asyncDistinctCache.get(cacheKey);
     if (cached) return cached;
-    const meta = this.asyncSourcesMeta.get(datasetId);
-    if (meta?.getDistinctValues && !this.asyncDistinctInFlight.has(cacheKey)) {
+    if (startMeta?.getDistinctValues && !this.asyncDistinctInFlight.has(cacheKey)) {
       this.asyncDistinctInFlight.add(cacheKey);
-      void Promise.resolve(meta.getDistinctValues(field, this.deps.getConfig().filters))
+      void Promise.resolve(startMeta.getDistinctValues(field, applicableFilters))
         .then((values) => {
           this.asyncDistinctInFlight.delete(cacheKey);
-          if (!this.deps.isMounted() || !this.asyncSourcesMeta.has(datasetId)) return;
+          const cur = this.getSourceToken(datasetId);
+          if (
+            !this.deps.isMounted() ||
+            cur.sourceGen !== startToken.sourceGen ||
+            cur.cacheEpoch !== startToken.cacheEpoch ||
+            cur.globalEpoch !== startToken.globalEpoch ||
+            this.asyncSourcesMeta.get(datasetId) !== startMeta
+          ) {
+            return;
+          }
           this.asyncDistinctCache.set(cacheKey, values);
-          this.deps.onAsyncDistinctLoaded();
+          const currentKey = this.buildDistinctCacheKey(
+            datasetId,
+            cur.sourceGen,
+            field,
+            this.getApplicableDistinctFilters(datasetId, field)
+          );
+          if (currentKey === cacheKey) {
+            this.deps.onAsyncDistinctLoaded();
+          }
         })
         .catch(() => {
           this.asyncDistinctInFlight.delete(cacheKey);

@@ -49,6 +49,7 @@ export interface DeckMutationHost {
   getActiveBookmarkId: () => string | null;
   getParameterValues: () => Record<string, DeckParameterValue>;
   resetSaveBaseline: (revision: number) => void;
+  closeExplainForLoad: () => void;
   emitLoadChange: (config: DeckConfig) => void;
   announce: (message: string) => void;
   onDrillThrough?: (event: DeckDrillThroughEvent) => void;
@@ -275,16 +276,12 @@ export function removeDeckAction(host: DeckMutationHost, actionId: string): bool
 export function loadDeckConfig(host: DeckMutationHost, input: DeckConfig | string): void {
   const nextConfig =
     typeof input === 'string' ? parseDeckConfig(input) : validateAndCloneDeckConfig(input);
+  host.closeExplainForLoad();
   host.clearNavigationStack();
   host.setBookmarkFormOpen(false);
   host.setLayoutViewportState('auto');
   host.setPrintPreviewState(false);
   host.seedWidgetStates(nextConfig);
-  if (nextConfig.relationships) {
-    for (const rel of nextConfig.relationships) {
-      host.dataEngine.registerRelationship(rel);
-    }
-  }
   host.store.replaceConfig(nextConfig, false);
   host.resetSaveBaseline(nextConfig.revision ?? 1);
   host.events.emit('navigationChange', {

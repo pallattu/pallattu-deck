@@ -59,13 +59,47 @@ export function executeDeckAction(
   const fromPageId = deps.getActivePageId();
 
   if (action.kind === 'resetFilters') {
-    const targetDs = action.targetDatasetId;
-    const nextFilters =
-      action.filterScope === 'dataset' && targetDs
+    let nextFilters: FilterRule[];
+    if (action.filterScope === 'widget') {
+      const targets = new Set(
+        action.targetWidgetIds && action.targetWidgetIds.length > 0
+          ? action.targetWidgetIds
+          : [widgetId]
+      );
+      nextFilters = [];
+      for (const rule of cfg.filters) {
+        if (rule.scope !== 'widget') {
+          nextFilters.push(cloneConfig(rule));
+          continue;
+        }
+        const ruleTargets = rule.targetWidgetIds ?? [];
+        if (ruleTargets.length === 0) {
+          nextFilters.push(cloneConfig(rule));
+          continue;
+        }
+        const remaining = ruleTargets.filter((id) => !targets.has(id));
+        if (remaining.length === 0) continue;
+        if (remaining.length === ruleTargets.length) {
+          nextFilters.push(cloneConfig(rule));
+        } else {
+          nextFilters.push({ ...cloneConfig(rule), targetWidgetIds: remaining });
+        }
+      }
+    } else if (action.filterScope === 'dataset') {
+      const targetDs =
+        action.targetDatasetId ?? sourceWidget?.query?.datasetId ?? sourceWidget?.datasetId;
+      nextFilters = targetDs
         ? cfg.filters.filter(
-            (f) => f.datasetId !== targetDs && f.targetDatasetId !== targetDs
+            (f) =>
+              !(
+                (f.scope === 'dataset' || f.scope === undefined) &&
+                (f.targetDatasetId ?? f.datasetId) === targetDs
+              )
           )
-        : [];
+        : cloneConfig(cfg.filters);
+    } else {
+      nextFilters = [];
+    }
     deps.setFilters(nextFilters);
     deps.emitActionExecuted({
       action: cloneConfig(action),

@@ -9,9 +9,27 @@ import type {
   DatasetRow,
   DeckConfig,
   DeckParameterValue,
+  FieldSchema,
   FilterRule,
+  QuerySpec,
   WidgetConfig,
 } from './types.js';
+
+export interface DeckXlsxUnsupportedWidget {
+  widgetId: string;
+  title: string;
+  datasetId: string;
+  reason: string;
+}
+
+export interface DeckXlsxPartialWidget {
+  widgetId: string;
+  title: string;
+  datasetId: string;
+  exportedRows: number;
+  totalRows?: number;
+  note?: string;
+}
 
 export interface DeckXlsxExportOptions {
   /** Export widgets across all pages or only the currently active page (default 'allPages'). */
@@ -24,6 +42,41 @@ export interface DeckXlsxExportOptions {
   escapeFormulas?: boolean;
   /** Default filename used by downloadXlsx(). */
   filename?: string;
+  /** Policy for remote/async widgets during export: throw before writing ('error') or omit with a Summary note ('omit'). */
+  remoteWidgets?: 'error' | 'omit';
+  /** Optional callback notified when remote/unsupported widgets are omitted. */
+  onUnsupportedWidgets?: (widgets: DeckXlsxUnsupportedWidget[]) => void;
+  /** Optional pre-collected omitted widgets recorded on the Summary sheet. */
+  omittedWidgets?: DeckXlsxUnsupportedWidget[];
+  /** Optional pre-collected partial widgets recorded on the Summary sheet. */
+  partialWidgets?: DeckXlsxPartialWidget[];
+}
+
+export interface DeckXlsxAsyncExportOptions extends DeckXlsxExportOptions {
+  /** Optional host-backed loader for remote widget exports (overrides default queryAsync). */
+  resolveRemoteWidget?: (ctx: {
+    widget: WidgetConfig;
+    spec: QuerySpec;
+    filters: FilterRule[];
+    signal?: AbortSignal;
+  }) => Promise<{
+    rows: DatasetRow[];
+    schema?: FieldSchema[];
+    totalRows?: number;
+    partial?: boolean;
+    note?: string;
+  }>;
+  /** Allow exporting partial remote results with a Summary disclosure note (default false). */
+  allowPartial?: boolean;
+  /** Optional AbortSignal forwarded to remote exports. */
+  signal?: AbortSignal;
+}
+
+export interface DeckXlsxAsyncExportResult {
+  bytes: Uint8Array;
+  exportedWidgetIds: string[];
+  skippedWidgets: DeckXlsxUnsupportedWidget[];
+  partialWidgets: DeckXlsxPartialWidget[];
 }
 
 export interface DeckXlsxExportInput {
@@ -32,21 +85,50 @@ export interface DeckXlsxExportInput {
   filters?: FilterRule[];
   parameters?: Record<string, DeckParameterValue>;
   queryWidget: (widget: WidgetConfig) => DatasetRow[];
+  getWidgetSchema?: (widget: WidgetConfig) => FieldSchema[] | undefined;
 }
 
-function inferColumnsFromRows(rows: DatasetRow[]): TableColumn[] {
-  const first = rows[0];
-  if (!first) {
+export function resolveWidgetExportSpec(widget: WidgetConfig): QuerySpec | null {
+  if (widget.query && widget.query.datasetId) return widget.query;
+  if (widget.datasetId) return { datasetId: widget.datasetId };
+  return null;
+}
+
+function inferColumnsFromRows(rows: DatasetRow[], schema?: FieldSchema[]): TableColumn[] {
+  const seen = new Set<string>();
+  const cols: TableColumn[] = [];
+
+  if (schema && schema.length > 0) {
+    for (const field of schema) {
+      if (!field.name || seen.has(field.name)) continue;
+      seen.add(field.name);
+      cols.push({
+        key: field.name,
+        label: field.label ?? field.name,
+        width: 140,
+      });
+    }
+  }
+
+  for (const row of rows) {
+    for (const key of Object.keys(row)) {
+      if (seen.has(key)) continue;
+      seen.add(key);
+      cols.push({
+        key,
+        label: key,
+        width: 140,
+      });
+    }
+  }
+
+  if (cols.length === 0) {
     return [{ key: 'value', label: 'Value', width: 160 }];
   }
-  return Object.keys(first).map((key) => ({
-    key,
-    label: key,
-    width: 140,
-  }));
+  return cols;
 }
 
-function selectTargetWidgets(
+export function selectExportTargetWidgets(
   config: DeckConfig,
   scope: 'activePage' | 'allPages',
   activePageId?: string | null
@@ -71,14 +153,16 @@ export function exportDeckToXlsx(
   const includeCharts = options.includeCharts !== false;
   const escapeFormulas = options.escapeFormulas !== false;
 
-  const targetWidgets = selectTargetWidgets(input.config, scope, input.activePageId);
+  const targetWidgets = selectExportTargetWidgets(input.config, scope, input.activePageId);
+  const omittedIds = new Set((options.omittedWidgets ?? []).map((w) => w.widgetId));
+  const includedWidgets = targetWidgets.filter((w) => !omittedIds.has(w.id));
   const sheets: TableXlsxSheetInput[] = [];
 
   if (includeSummary) {
     const summaryRows: TableRow[] = [
       { item: 'Dashboard', detail: input.config.title || 'Untitled Dashboard', value: '' },
       { item: 'Scope', detail: scope, value: input.activePageId ?? 'All pages' },
-      { item: 'Widgets Exported', detail: 'Matching data widgets', value: targetWidgets.length },
+      { item: 'Widgets Exported', detail: 'Matching data widgets', value: includedWidgets.length },
       {
         item: 'Active Filters',
         detail:
@@ -100,7 +184,26 @@ export function exportDeckToXlsx(
       }
     }
 
-    for (const widget of targetWidgets) {
+    for (const omitted of options.omittedWidgets ?? []) {
+      summaryRows.push({
+        item: 'Omitted Remote Widget',
+        detail: `${omitted.title} (${omitted.datasetId})`,
+        value: omitted.reason,
+      });
+    }
+
+    for (const partial of options.partialWidgets ?? []) {
+      summaryRows.push({
+        item: 'Partial Remote Widget',
+        detail: `${partial.title} (${partial.datasetId})`,
+        value:
+          partial.totalRows !== undefined
+            ? `${partial.exportedRows} of ${partial.totalRows} rows`
+            : `${partial.exportedRows} rows (partial)`,
+      });
+    }
+
+    for (const widget of includedWidgets) {
       if (widget.type !== 'kpi') continue;
       const rows = input.queryWidget(widget);
       const yField = typeof widget.options?.yField === 'string' ? widget.options.yField : '';
@@ -116,15 +219,15 @@ export function exportDeckToXlsx(
       name: 'Summary',
       rows: summaryRows,
       columns: [
-        { key: 'item', label: 'Item', width: 140 },
+        { key: 'item', label: 'Item', width: 160 },
         { key: 'detail', label: 'Detail', width: 240 },
-        { key: 'value', label: 'Value', width: 140 },
+        { key: 'value', label: 'Value', width: 160 },
       ],
       options: { freezeHeader: true },
     });
   }
 
-  for (const widget of targetWidgets) {
+  for (const widget of includedWidgets) {
     if (widget.type !== 'table' && !(includeCharts && widget.type === 'chart')) {
       continue;
     }
@@ -133,7 +236,9 @@ export function exportDeckToXlsx(
       widget.type === 'table' && Array.isArray(widget.options?.columns)
         ? (widget.options.columns as TableColumn[])
         : [];
-    const columns = configuredCols.length > 0 ? configuredCols : inferColumnsFromRows(rows);
+    const schema = input.getWidgetSchema?.(widget);
+    const columns =
+      configuredCols.length > 0 ? configuredCols : inferColumnsFromRows(rows, schema);
     const conditionalFormats =
       widget.type === 'table' && Array.isArray(widget.options?.conditionalFormats)
         ? (widget.options.conditionalFormats as TableConditionalFormatRule[])
