@@ -1,5 +1,6 @@
-import type { Chart } from '@pallattu/charts';
+import { Chart } from '@pallattu/charts';
 import { parseCsv } from '@pallattu/data';
+import { Table } from '@pallattu/table';
 import {
   Deck,
   applyThemeTokensToElement,
