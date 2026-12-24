@@ -31,6 +31,17 @@ import {
 import type { DatasetRow, WidgetConfig, WidgetContext, WidgetDefinition } from '../core/types.js';
 import { AsyncWidgetLoader } from './async-loader.js';
 
+function findWidgetCrossFilter(
+  filters: ReturnType<WidgetContext['getFilters']>,
+  widgetId: string
+) {
+  return filters.find(
+    (rule) =>
+      rule.provenance?.source === 'cross-filter' &&
+      rule.provenance.sourceWidgetId === widgetId
+  );
+}
+
 function resolveChartCrossFilterFields(
   chartType: ChartType,
   opts: Record<string, unknown>,
@@ -160,7 +171,7 @@ function buildChartOptions(
   const crossFilter = opts.crossFilter !== false;
   const { primaryField, secondaryField } = resolveChartCrossFilterFields(chartType, opts, xField);
 
-  const ownFilter = ctx.getFilters().find((rule) => rule.id === widget.id);
+  const ownFilter = findWidgetCrossFilter(ctx.getFilters(), widget.id);
   const selectedCategory =
     ownFilter &&
     (ownFilter.field === primaryField || (secondaryField !== undefined && ownFilter.field === secondaryField))
@@ -326,7 +337,7 @@ function buildChartOptions(
                 });
                 return;
               }
-              const current = ctx.getFilters().find((rule) => rule.id === widget.id);
+              const current = findWidgetCrossFilter(ctx.getFilters(), widget.id);
               if (chartType === 'calendarHeatmap' && isCalendarDayKey(event.value)) {
                 const range = calendarDayRange(event.value);
                 const matchesCurrent =
