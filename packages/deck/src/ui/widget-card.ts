@@ -17,11 +17,14 @@ import type {
   WidgetInstance,
 } from '../core/types.js';
 
+export type MountedWidgetState = 'mounted' | 'unknown' | 'error';
+
 export interface MountedWidget {
   cardEl: HTMLElement;
   bodyEl: HTMLElement;
   instance: WidgetInstance | null;
   type: string;
+  mountState: MountedWidgetState;
 }
 
 export interface WidgetCardCallbacks {
@@ -136,21 +139,24 @@ export function mountWidgetBody(
   definition: WidgetDefinition | undefined,
   savedWidgetState: Record<string, unknown> | undefined,
   cb: WidgetCardCallbacks
-): WidgetInstance | null {
+): { instance: WidgetInstance | null; mountState: MountedWidgetState } {
   bodyEl.innerHTML = '';
   if (!definition) {
     const fallback = document.createElement('div');
     fallback.className = 'pd-widget-unknown';
     fallback.textContent = `Unknown widget type: "${widget.type}"`;
     bodyEl.appendChild(fallback);
-    return null;
+    return { instance: null, mountState: 'unknown' };
   }
 
   const validationErr = validateWidgetDefinitionOptions(definition, widget.options ?? {});
   if (validationErr) {
     renderWidgetBodyError(bodyEl, `Widget option error: ${validationErr}`);
-    return null;
+    return { instance: null, mountState: 'error' };
   }
+
+  const getCurrentWidget = (): WidgetConfig =>
+    cb.getConfig().widgets.find((w) => w.id === widget.id) ?? widget;
 
   let instance: WidgetInstance | null = null;
   try {
@@ -168,23 +174,30 @@ export function mountWidgetBody(
       query: (spec) => cb.query(spec, widget.id),
       queryAsync: (spec, signal) => cb.queryAsync(spec, widget.id, signal),
       emitFilter: (rule) => {
+        const cur = getCurrentWidget();
         const current = cb
           .getConfig()
           .filters.filter(
             (f) =>
               !(
                 f.provenance?.source === 'cross-filter' &&
-                f.provenance.sourceWidgetId === widget.id
+                f.provenance.sourceWidgetId === cur.id
               )
           );
         if (rule) {
+          const defaultDatasetId = cur.query?.datasetId ?? cur.datasetId;
           current.push({
             ...rule,
-            id: rule.id ?? `cross:${widget.id}`,
+            id: rule.id ?? `cross:${cur.id}`,
+            ...(rule.datasetId !== undefined
+              ? { datasetId: rule.datasetId }
+              : defaultDatasetId !== undefined
+                ? { datasetId: defaultDatasetId }
+                : {}),
             provenance: rule.provenance ?? {
               source: 'cross-filter',
-              label: widget.title,
-              sourceWidgetId: widget.id,
+              label: cur.title,
+              sourceWidgetId: cur.id,
             },
           });
         }
@@ -193,8 +206,19 @@ export function mountWidgetBody(
       hasWidgetAction: (trigger: DeckActionTrigger) =>
         resolveMatchingActions(cb.getConfig().actions, widget.id, trigger).length > 0,
       emitSelect: (detail) => cb.onEmitSelect(widget.id, detail),
-      emitDrillThrough: (detail) => cb.onEmitDrillThrough(widget, detail),
-      onExplainSubtotal: (subCtx) => cb.onExplainSubtotal(widget, subCtx),
+      emitDrillThrough: (detail) => {
+        const cur = getCurrentWidget();
+        const defaultDatasetId = cur.query?.datasetId ?? cur.datasetId;
+        cb.onEmitDrillThrough(cur, {
+          ...detail,
+          ...(detail.datasetId !== undefined
+            ? { datasetId: detail.datasetId }
+            : defaultDatasetId !== undefined
+              ? { datasetId: defaultDatasetId }
+              : {}),
+        });
+      },
+      onExplainSubtotal: (subCtx) => cb.onExplainSubtotal(getCurrentWidget(), subCtx),
       attachChartSync: cb.attachChartSync,
       capabilities: cb.getCapabilities?.(),
       updateOptions: (patch) => cb.onUpdateWidget(widget.id, { options: patch }),
@@ -203,12 +227,12 @@ export function mountWidgetBody(
     if (savedWidgetState && instance?.setState) {
       instance.setState(cloneConfig(savedWidgetState));
     }
-    return instance;
+    return { instance, mountState: 'mounted' };
   } catch (err) {
     destroyWidgetInstanceSafely(instance);
     const msg = err instanceof Error ? err.message : String(err);
     renderWidgetBodyError(bodyEl, `Widget failed to render: ${msg}`);
-    return null;
+    return { instance: null, mountState: 'error' };
   }
 }
 
@@ -225,6 +249,7 @@ export function updateMountedWidgetBody(
       destroyWidgetInstanceSafely(mounted.instance);
       mounted.instance = null;
     }
+    mounted.mountState = 'unknown';
     const fallback = document.createElement('div');
     fallback.className = 'pd-widget-unknown';
     fallback.textContent = `Unknown widget type: "${widget.type}"`;
@@ -239,12 +264,13 @@ export function updateMountedWidgetBody(
       destroyWidgetInstanceSafely(mounted.instance);
       mounted.instance = null;
     }
+    mounted.mountState = 'error';
     renderWidgetBodyError(mounted.bodyEl, `Widget option error: ${validationErr}`);
     return;
   }
 
-  if (!mounted.instance) {
-    mounted.instance = mountWidgetBody(
+  if (mounted.mountState !== 'mounted') {
+    const next = mountWidgetBody(
       mounted.bodyEl,
       widget,
       mode,
@@ -252,14 +278,17 @@ export function updateMountedWidgetBody(
       savedWidgetState,
       cb
     );
+    mounted.instance = next.instance;
+    mounted.mountState = next.mountState;
     return;
   }
 
   try {
-    mounted.instance.update?.(widget, mode);
+    mounted.instance?.update?.(widget, mode);
   } catch (err) {
     const failedInstance = mounted.instance;
     mounted.instance = null;
+    mounted.mountState = 'error';
     destroyWidgetInstanceSafely(failedInstance);
     const msg = err instanceof Error ? err.message : String(err);
     renderWidgetBodyError(mounted.bodyEl, `Widget failed to update: ${msg}`);
@@ -414,9 +443,15 @@ export function mountWidgetCard(
     }
   });
 
-  const instance = mountWidgetBody(bodyEl, widget, mode, definition, savedWidgetState, cb);
+  const mountedBody = mountWidgetBody(bodyEl, widget, mode, definition, savedWidgetState, cb);
 
-  return { cardEl, bodyEl, instance, type: widget.type };
+  return {
+    cardEl,
+    bodyEl,
+    instance: mountedBody.instance,
+    type: widget.type,
+    mountState: mountedBody.mountState,
+  };
 }
 
 export function updateWidgetCardChrome(

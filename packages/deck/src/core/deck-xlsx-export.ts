@@ -156,13 +156,29 @@ export function exportDeckToXlsx(
   const targetWidgets = selectExportTargetWidgets(input.config, scope, input.activePageId);
   const omittedIds = new Set((options.omittedWidgets ?? []).map((w) => w.widgetId));
   const includedWidgets = targetWidgets.filter((w) => !omittedIds.has(w.id));
+  const exportedContentWidgets = includedWidgets.filter(
+    (w) =>
+      w.type === 'table' ||
+      (includeCharts && w.type === 'chart') ||
+      (includeSummary && w.type === 'kpi')
+  );
+  const scopeLabel =
+    scope === 'allPages'
+      ? 'All pages'
+      : (input.config.pages?.find((p) => p.id === input.activePageId)?.title ??
+          input.activePageId ??
+          'Active page');
   const sheets: TableXlsxSheetInput[] = [];
 
   if (includeSummary) {
     const summaryRows: TableRow[] = [
       { item: 'Dashboard', detail: input.config.title || 'Untitled Dashboard', value: '' },
-      { item: 'Scope', detail: scope, value: input.activePageId ?? 'All pages' },
-      { item: 'Widgets Exported', detail: 'Matching data widgets', value: includedWidgets.length },
+      { item: 'Scope', detail: scope, value: scopeLabel },
+      {
+        item: 'Widgets Exported',
+        detail: 'Exported workbook widgets',
+        value: exportedContentWidgets.length,
+      },
       {
         item: 'Active Filters',
         detail:

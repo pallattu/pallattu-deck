@@ -59,6 +59,29 @@ export function validateThemeAndDensity(
   ) {
     errors.push('density: must be "compact", "comfortable", or "spacious" if provided.');
   }
+
+  if (input.dir !== undefined && input.dir !== 'ltr' && input.dir !== 'rtl') {
+    errors.push('dir: must be "ltr" or "rtl" if provided.');
+  }
+
+  if (
+    input.locale !== undefined &&
+    (typeof input.locale !== 'string' || input.locale.trim().length === 0)
+  ) {
+    errors.push('locale: must be a non-empty string if provided.');
+  }
+
+  if (input.messages !== undefined) {
+    if (!isPlainObject(input.messages)) {
+      errors.push('messages: must be a plain object if provided.');
+    } else {
+      for (const [msgKey, msgVal] of Object.entries(input.messages)) {
+        if (msgVal !== undefined && typeof msgVal !== 'string') {
+          errors.push(`messages.${msgKey}: must be a string.`);
+        }
+      }
+    }
+  }
 }
 
 /** Validates dataset join relationship metadata. */
@@ -106,6 +129,7 @@ export function validateCommentsSection(comments: unknown, errors: string[]): vo
     errors.push('comments: must be an array if provided.');
     return;
   }
+  const seenCommentIds = new Set<string>();
   comments.forEach((c, idx) => {
     const cPath = `comments[${idx}]`;
     if (!isPlainObject(c)) {
@@ -114,6 +138,10 @@ export function validateCommentsSection(comments: unknown, errors: string[]): vo
     }
     if (typeof c.id !== 'string' || !c.id.trim()) {
       errors.push(`${cPath}.id: must be a non-empty string.`);
+    } else if (seenCommentIds.has(c.id)) {
+      errors.push(`${cPath}.id: duplicate comment id "${c.id}".`);
+    } else {
+      seenCommentIds.add(c.id);
     }
     if (typeof c.widgetId !== 'string' || !c.widgetId.trim()) {
       errors.push(`${cPath}.widgetId: must be a non-empty string.`);

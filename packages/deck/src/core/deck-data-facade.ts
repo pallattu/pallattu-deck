@@ -1,4 +1,5 @@
 import type { DataEngine } from '@pallattu/data';
+import { cloneConfig } from './config.js';
 import { resolveQueryWithParameters } from './parameters.js';
 import type {
   AsyncDatasetDefinition,
@@ -250,7 +251,7 @@ export class DeckDataFacade {
     if (cacheKey) {
       const cached = this.asyncQueryCache.get(cacheKey);
       if (cached && cached.expiresAt > Date.now()) {
-        return cached.result;
+        return cloneConfig(cached.result);
       }
     }
 
@@ -268,7 +269,7 @@ export class DeckDataFacade {
     if (cacheKey && isFreshCache) {
       this.asyncQueryCache.set(cacheKey, {
         expiresAt: Date.now() + ttl,
-        result,
+        result: cloneConfig(result),
       });
     }
     if (
@@ -277,9 +278,9 @@ export class DeckDataFacade {
       (!startMeta.schema || startMeta.schema.length === 0) &&
       result.schema.length > 0
     ) {
-      startMeta.schema = [...result.schema];
+      startMeta.schema = cloneConfig(result.schema);
     }
-    return result;
+    return cloneConfig(result);
   }
 
   query(spec: QuerySpec, widgetId?: string): QueryResult {

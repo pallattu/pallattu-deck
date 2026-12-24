@@ -342,13 +342,16 @@ export class DeckStore {
 
   setDensity(density: DeckConfig['density']): void {
     if (this.state.config.density === density) return;
+    const nextConfig: DeckConfig = { ...this.state.config };
+    if (density === undefined) {
+      delete nextConfig.density;
+    } else {
+      nextConfig.density = density;
+    }
     this.editGeneration += 1;
     this.state = {
       ...this.state,
-      config: {
-        ...this.state.config,
-        density,
-      },
+      config: nextConfig,
     };
     this.notify();
   }
@@ -387,8 +390,11 @@ export class DeckStore {
   }
 
   addComment(comment: NonNullable<DeckConfig['comments']>[number]): void {
-    const before = cloneConfig(this.state.config);
     const existing = this.state.config.comments ?? [];
+    if (existing.some((c) => c.id === comment.id)) {
+      throw new Error(`Comment with id "${comment.id}" already exists.`);
+    }
+    const before = cloneConfig(this.state.config);
     const after: DeckConfig = {
       ...this.state.config,
       comments: [...existing, cloneConfig(comment)],
@@ -702,6 +708,19 @@ export class DeckStore {
       config: after,
     };
     this.notify();
+  }
+
+  clearActiveBookmark(): boolean {
+    if (this.state.config.activeBookmarkId === undefined) return false;
+    const nextConfig: DeckConfig = { ...this.state.config };
+    delete nextConfig.activeBookmarkId;
+    this.editGeneration += 1;
+    this.state = {
+      ...this.state,
+      config: nextConfig,
+    };
+    this.notify();
+    return true;
   }
 
   saveQuestion(question: SavedMetricQuestion): void {

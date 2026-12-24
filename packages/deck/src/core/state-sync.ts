@@ -1,3 +1,4 @@
+import { validateDeckConfig } from './config.js';
 import type {
   DeckConfig,
   DeckEventMap,
@@ -61,6 +62,7 @@ export interface DeckStateSyncTarget {
   selectWidget: (widgetId: string | null) => void;
   getActiveBookmarkId: () => string | null;
   applyBookmark: (bookmarkId: string) => unknown;
+  clearActiveBookmark?: () => unknown;
 }
 
 export interface DeckStateSyncOptions {
@@ -172,6 +174,9 @@ function captureDeckSyncedState(
   const state: DeckSyncedState = {};
   if (scopes.has('config')) {
     state.config = cfg;
+    if (scopes.has('selection')) {
+      state.selectedWidgetId = deck.getSelectedWidgetId();
+    }
     return state;
   }
   if (scopes.has('filters')) {
@@ -229,7 +234,7 @@ export function createDeckStateSync(
 
   const publishCurrent = () => {
     clearTimer();
-    if (paused || applyingRemote) return;
+    if (destroyed || paused || applyingRemote) return;
     const state = captureDeckSyncedState(deck, scopeSet);
     const sig = JSON.stringify(state);
     if (sig === lastSig) return;
@@ -246,7 +251,7 @@ export function createDeckStateSync(
   };
 
   const schedulePublish = () => {
-    if (paused || applyingRemote) return;
+    if (destroyed || paused || applyingRemote) return;
     if (debounceMs <= 0) {
       publishCurrent();
       return;
@@ -288,10 +293,33 @@ export function createDeckStateSync(
     try {
       const s = envelope.state;
       if (scopeSet.has('config') && s.config) {
-        deck.applyConfigSnapshot(s.config);
+        if (!validateDeckConfig(s.config).valid) {
+          return;
+        }
+        const curCfgSig = JSON.stringify(deck.exportConfig());
+        if (JSON.stringify(s.config) !== curCfgSig) {
+          deck.applyConfigSnapshot(s.config);
+        }
+        if (
+          scopeSet.has('selection') &&
+          s.selectedWidgetId !== undefined &&
+          s.selectedWidgetId !== deck.getSelectedWidgetId()
+        ) {
+          deck.selectWidget(s.selectedWidgetId);
+        }
       } else {
-        if (scopeSet.has('bookmarks') && s.activeBookmarkId && s.activeBookmarkId !== deck.getActiveBookmarkId()) {
-          deck.applyBookmark(s.activeBookmarkId);
+        if (
+          scopeSet.has('bookmarks') &&
+          Object.prototype.hasOwnProperty.call(s, 'activeBookmarkId') &&
+          s.activeBookmarkId !== undefined
+        ) {
+          if (s.activeBookmarkId === null) {
+            if (deck.getActiveBookmarkId() !== null) {
+              deck.clearActiveBookmark?.();
+            }
+          } else if (s.activeBookmarkId !== deck.getActiveBookmarkId()) {
+            deck.applyBookmark(s.activeBookmarkId);
+          }
         }
         if (scopeSet.has('activePage') && s.activePageId && s.activePageId !== deck.getActivePageId()) {
           deck.setActivePage(s.activePageId);
@@ -332,18 +360,23 @@ export function createDeckStateSync(
   return {
     pushNow: publishCurrent,
     pause: () => {
+      if (destroyed) return;
       paused = true;
       clearTimer();
     },
     resume: () => {
+      if (destroyed) return;
       paused = false;
     },
     isPaused: () => paused,
     getOriginId: () => originId,
     destroy: () => {
+      if (destroyed) return;
       destroyed = true;
+      paused = true;
       clearTimer();
       for (const u of unsubs) u();
+      unsubs.length = 0;
       unsubTransport();
     },
   };

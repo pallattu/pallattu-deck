@@ -13,7 +13,11 @@ import {
 } from './deck-widget-host.js';
 import type { EventEmitter } from './events.js';
 import type { ExplainController } from './explain-controller.js';
-import type { RemoveParameterOptions } from './parameters.js';
+import {
+  resolveParameterValues,
+  resolveWidgetWithParameters,
+  type RemoveParameterOptions,
+} from './parameters.js';
 import type { SaveCoordinator } from './save-coordinator.js';
 import type { DeckStore } from './store.js';
 import { createConfigFromTemplate, type DashboardTemplateId } from './templates.js';
@@ -31,6 +35,7 @@ import { renderDeckWorkspace } from '../ui/deck-render-pipeline.js';
 import {
   destroyWidgetInstanceSafely,
   updateMountedWidgetBody,
+  updateWidgetCardChrome,
   type MountedWidget,
 } from '../ui/widget-card.js';
 
@@ -54,8 +59,8 @@ export interface DeckMountHost {
   saveCoordinator: SaveCoordinator;
   explainController: ExplainController;
   capabilities: DeckCapabilities;
-  messages: DeckMessages;
-  dir?: DeckDirection;
+  getMessages: () => DeckMessages;
+  getDir: () => DeckDirection | undefined;
   showToolbar: boolean;
   showFormulaBar: boolean;
   hasOnSave: boolean;
@@ -113,6 +118,8 @@ export class DeckMountController {
   private unsubscribeStore: (() => void) | null = null;
   private resizeObserver: ResizeObserver | null = null;
   private resizeRafId: number | null = null;
+  private pendingResizeRafIds = new Set<number>();
+  private mountEpoch = 0;
   private layoutController: GridInteractionController | null = null;
   private activeColumns: number | null = null;
   private appliedThemeProps: string[] = [];
@@ -160,6 +167,7 @@ export class DeckMountController {
     const container = typeof target === 'string' ? document.querySelector<HTMLElement>(target) : target;
     if (!container) throw new Error(`PallattuDeck mount target not found: ${String(target)}`);
     if (this.dom) this.unmount();
+    this.mountEpoch += 1;
     this.host.saveCoordinator.resume();
     this.dom = createDeckDomScaffold(this.showToolbar, () => this.host.explainController.close(false));
     this.applyTheme(this.host.store.getConfig());
@@ -210,6 +218,7 @@ export class DeckMountController {
   }
 
   unmount(): void {
+    this.mountEpoch += 1;
     if (this.handleExpandedKeyDown) {
       document.removeEventListener('keydown', this.handleExpandedKeyDown, true);
       this.handleExpandedKeyDown = null;
@@ -220,6 +229,10 @@ export class DeckMountController {
     this.expandBackdropEl?.remove();
     this.host.explainController.unmount();
     if (this.resizeRafId !== null) cancelAnimationFrame(this.resizeRafId);
+    for (const rafId of this.pendingResizeRafIds) {
+      cancelAnimationFrame(rafId);
+    }
+    this.pendingResizeRafIds.clear();
     this.resizeObserver?.disconnect();
     this.unsubscribeStore = this.layoutController = this.expandBackdropEl = this.expandedWidgetId = this.resizeRafId = this.resizeObserver = null;
     this.appliedThemeProps = [];
@@ -234,20 +247,34 @@ export class DeckMountController {
   }
 
   refreshWidget(id: string): void {
-    const widget = this.host.store.getConfig().widgets.find((w) => w.id === id);
+    const config = this.host.store.getConfig();
+    const widget = config.widgets.find((w) => w.id === id);
     const mounted = this.mountedWidgets.get(id);
     if (!widget || !mounted) return;
-    const dsId = widget.query?.datasetId ?? widget.datasetId;
+    const resolvedParams = resolveParameterValues(config.parameters, config.parameterValues);
+    const resolved = resolveWidgetWithParameters(widget, config.parameters, resolvedParams);
+    const effectiveWidget = resolved.widget;
+    const dsId = effectiveWidget.query?.datasetId ?? effectiveWidget.datasetId;
     if (dsId) this.host.dataFacade.invalidateDatasetQueryCacheForWidget(dsId);
+    updateWidgetCardChrome(
+      mounted.cardEl,
+      effectiveWidget,
+      this.host.store.getMode(),
+      this.host.store.getState().selectedWidgetId,
+      {
+        explainable: this.host.isWidgetExplainable(effectiveWidget),
+        isAsync: Boolean(dsId && this.host.dataFacade.hasAsyncMeta(dsId)),
+      }
+    );
     updateMountedWidgetBody(
       mounted,
-      widget,
+      effectiveWidget,
       this.host.store.getMode(),
-      this.host.registry.get(widget.type),
-      this.host.getWidgetStates().get(widget.id),
+      this.host.registry.get(effectiveWidget.type),
+      this.host.getWidgetStates().get(effectiveWidget.id),
       buildWidgetCardCallbacks(this.getWidgetHostDeps())
     );
-    this.announce(`Refreshed ${widget.title} widget.`);
+    this.announce(`Refreshed ${effectiveWidget.title} widget.`);
   }
 
   toggleExpandWidget(id: string): void {
@@ -309,7 +336,7 @@ export class DeckMountController {
     const expandBtn = cardEl.querySelector<HTMLButtonElement>('.pd-widget-expand');
     if (expandBtn) expandBtn.focus();
     else cardEl.focus();
-    requestAnimationFrame(() => mounted.instance?.resize?.());
+    this.scheduleWidgetResize(id);
   }
 
   collapseExpandedWidget(restoreFocus: boolean): void {
@@ -330,7 +357,7 @@ export class DeckMountController {
       mounted.cardEl.removeAttribute('aria-modal');
       mounted.cardEl.removeAttribute('aria-label');
       syncExpandButton(mounted, false);
-      requestAnimationFrame(() => mounted.instance?.resize?.());
+      this.scheduleWidgetResize(prevId);
     }
     if (!restoreFocus) return;
     if (prevTrigger && prevTrigger.isConnected) {
@@ -360,10 +387,32 @@ export class DeckMountController {
     fallback?.focus();
   }
 
-  resizeMountedWidgetsAsync(): void {
-    requestAnimationFrame(() => {
-      for (const mounted of this.mountedWidgets.values()) mounted.instance?.resize?.();
+  private scheduleWidgetResize(widgetId?: string): void {
+    if (!this.dom || typeof requestAnimationFrame === 'undefined') return;
+    const epoch = this.mountEpoch;
+    const rafId = requestAnimationFrame(() => {
+      this.pendingResizeRafIds.delete(rafId);
+      if (!this.dom || epoch !== this.mountEpoch) return;
+      if (widgetId) {
+        this.mountedWidgets.get(widgetId)?.instance?.resize?.();
+        return;
+      }
+      for (const mounted of this.mountedWidgets.values()) {
+        mounted.instance?.resize?.();
+      }
     });
+    this.pendingResizeRafIds.add(rafId);
+  }
+
+  resizeMountedWidgetsAsync(): void {
+    this.scheduleWidgetResize();
+  }
+
+  refreshDir(): void {
+    if (!this.dom) return;
+    const dir = this.host.getDir();
+    if (dir) this.dom.rootEl.setAttribute('dir', dir);
+    else this.dom.rootEl.removeAttribute('dir');
   }
 
   toLayoutItems(pageId?: string | null): LayoutItem[] {
@@ -484,7 +533,7 @@ export class DeckMountController {
       {
         config,
         mode,
-        messages: this.host.messages,
+        messages: this.host.getMessages(),
         capabilities: this.host.capabilities,
         widgetDefinitions: this.host.registry.list(),
         canUndo: this.host.store.canUndo,
@@ -530,7 +579,8 @@ export class DeckMountController {
     this.dom.rootEl.dataset.theme = resolved.base;
     this.dom.rootEl.dataset.themeName = resolved.themeName;
     this.dom.rootEl.dataset.density = resolved.density;
-    if (this.host.dir) this.dom.rootEl.setAttribute('dir', this.host.dir);
+    const dir = this.host.getDir();
+    if (dir) this.dom.rootEl.setAttribute('dir', dir);
     else this.dom.rootEl.removeAttribute('dir');
     this.appliedThemeProps = applyThemeTokensToElement(this.dom.rootEl, resolved.tokens, this.appliedThemeProps);
     const sig = JSON.stringify(resolved);

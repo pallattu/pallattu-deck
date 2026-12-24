@@ -66,6 +66,9 @@ export function createDefaultConfig(overrides?: Partial<DeckConfig>): DeckConfig
     theme: overrides?.theme ?? 'light',
     ...(overrides?.themeTokens ? { themeTokens: cloneConfig(overrides.themeTokens) } : {}),
     ...(overrides?.density ? { density: overrides.density } : {}),
+    ...(overrides?.dir ? { dir: overrides.dir } : {}),
+    ...(overrides?.locale ? { locale: overrides.locale } : {}),
+    ...(overrides?.messages ? { messages: cloneConfig(overrides.messages) } : {}),
   };
   return base;
 }

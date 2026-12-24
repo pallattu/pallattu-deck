@@ -470,8 +470,11 @@ export interface DeckOptions {
   theme?: DeckTheme;
   themeTokens?: DeckThemeTokens;
   density?: DeckDensity;
+  /** Host-level text direction override (takes precedence over config.dir and built-in defaults). */
   dir?: DeckDirection;
+  /** Host-level locale override (takes precedence over config.locale and built-in defaults). */
   locale?: string;
+  /** Host-level message overrides merged over config.messages and built-in defaults. */
   messages?: DeckMessages;
   datasets?: DatasetDefinition[];
   asyncSources?: AsyncDatasetDefinition[];

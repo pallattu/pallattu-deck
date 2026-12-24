@@ -89,9 +89,11 @@ import type {
   DeckComment,
   DeckConfig,
   DeckDensity,
+  DeckDirection,
   DeckDrillThroughEvent,
   DeckEventMap,
   DeckLayoutViewport,
+  DeckMessages,
   DeckMode,
   DeckNarrowLayoutItem,
   DeckNavigationEntry,
@@ -140,6 +142,9 @@ export class Deck {
   private showFormulaBar: boolean;
   private enableExplain: boolean;
   private capabilities: DeckCapabilities;
+  private hostDir?: DeckDirection;
+  private hostLocale?: string;
+  private hostMessages?: DeckMessages;
   private onExplainDetail?: DeckExplainDetailProvider;
   private onOpenAnalysis?: (event: DeckOpenAnalysisEvent) => void;
   private onSave?: (config: DeckConfig, meta: { revision: number }) => void | DeckSaveResult | Promise<void | DeckSaveResult>;
@@ -156,6 +161,9 @@ export class Deck {
     this.showFormulaBar = options.showFormulaBar ?? true;
     this.enableExplain = options.enableExplain ?? false;
     this.capabilities = options.capabilities ?? {};
+    this.hostDir = options.dir;
+    this.hostLocale = options.locale;
+    this.hostMessages = options.messages ? cloneConfig(options.messages) : undefined;
     this.onExplainDetail = options.onExplainDetail;
     this.onOpenAnalysis = options.onOpenAnalysis;
     this.onSave = options.onSave;
@@ -215,8 +223,8 @@ export class Deck {
       saveCoordinator: this.saveCoordinator,
       explainController: this.explainController,
       capabilities: this.capabilities,
-      messages: options.messages ?? {},
-      dir: options.dir,
+      getMessages: () => this.getMessages(),
+      getDir: () => this.getDir(),
       showToolbar: options.showToolbar ?? true,
       showFormulaBar: this.showFormulaBar,
       hasOnSave: Boolean(this.onSave),
@@ -332,10 +340,31 @@ export class Deck {
     this.events.emit('change', { config: this.store.getConfig() });
   }
 
-  setDensity(density: DeckDensity): void {
+  setDensity(density: DeckDensity | undefined): void {
     if (this.store.getConfig().density === density) return;
     this.store.setDensity(density);
     this.events.emit('change', { config: this.store.getConfig() });
+  }
+
+  getDir(): DeckDirection | undefined {
+    return this.hostDir ?? this.store.getConfig().dir;
+  }
+
+  setDir(dir: DeckDirection | undefined): void {
+    if (this.hostDir === dir && this.store.getConfig().dir === dir) return;
+    this.hostDir = dir;
+    this.mountController.refreshDir();
+  }
+
+  getLocale(): string | undefined {
+    return this.hostLocale ?? this.store.getConfig().locale;
+  }
+
+  getMessages(): DeckMessages {
+    return {
+      ...(this.store.getConfig().messages ?? {}),
+      ...(this.hostMessages ?? {}),
+    };
   }
 
   /**
@@ -355,8 +384,18 @@ export class Deck {
    * Applies a validated DeckConfig snapshot atomically onto the undo stack.
    */
   applyConfigSnapshot(nextConfig: DeckConfig): void {
+    const prevFiltersJson = JSON.stringify(this.store.getConfig().filters);
+    const prevSelected = this.store.getState().selectedWidgetId;
     this.store.applyConfigSnapshot(validateAndCloneDeckConfig(nextConfig));
-    this.events.emit('change', { config: this.store.getConfig() });
+    const afterCfg = this.store.getConfig();
+    const nextSelected = this.store.getState().selectedWidgetId;
+    if (prevSelected !== nextSelected) {
+      this.events.emit('widgetSelect', { widgetId: nextSelected });
+    }
+    if (JSON.stringify(afterCfg.filters) !== prevFiltersJson) {
+      this.events.emit('filterChange', { filters: afterCfg.filters });
+    }
+    this.events.emit('change', { config: afterCfg });
   }
 
   previewPatch(patch: unknown, opts: Omit<DeckPatchOptions, 'datasetSchemas'> = {}): DeckPatchValidationResult {
@@ -582,8 +621,10 @@ export class Deck {
 
   undo(): boolean {
     const prevSelected = this.store.getState().selectedWidgetId;
+    const prevFiltersJson = JSON.stringify(this.store.getConfig().filters);
     const changed = this.store.undo();
     if (changed) {
+      const afterCfg = this.store.getConfig();
       const nextSelected = this.store.getState().selectedWidgetId;
       if (prevSelected !== nextSelected) {
         this.events.emit('widgetSelect', { widgetId: nextSelected });
@@ -591,15 +632,20 @@ export class Deck {
           this.mountController.focusSurvivingWidgetOrAddWidget();
         }
       }
-      this.events.emit('change', { config: this.store.getConfig() });
+      if (JSON.stringify(afterCfg.filters) !== prevFiltersJson) {
+        this.events.emit('filterChange', { filters: afterCfg.filters });
+      }
+      this.events.emit('change', { config: afterCfg });
     }
     return changed;
   }
 
   redo(): boolean {
     const prevSelected = this.store.getState().selectedWidgetId;
+    const prevFiltersJson = JSON.stringify(this.store.getConfig().filters);
     const changed = this.store.redo();
     if (changed) {
+      const afterCfg = this.store.getConfig();
       const nextSelected = this.store.getState().selectedWidgetId;
       if (prevSelected !== nextSelected) {
         this.events.emit('widgetSelect', { widgetId: nextSelected });
@@ -607,7 +653,10 @@ export class Deck {
           this.mountController.focusSurvivingWidgetOrAddWidget();
         }
       }
-      this.events.emit('change', { config: this.store.getConfig() });
+      if (JSON.stringify(afterCfg.filters) !== prevFiltersJson) {
+        this.events.emit('filterChange', { filters: afterCfg.filters });
+      }
+      this.events.emit('change', { config: afterCfg });
     }
     return changed;
   }
@@ -629,6 +678,19 @@ export class Deck {
     return executeUpdateBookmark(bookmarkId, patch, this.getBookmarksDeps());
   }
   removeBookmark(bookmarkId: string): boolean { return executeRemoveBookmark(bookmarkId, this.getBookmarksDeps()); }
+
+  clearActiveBookmark(): boolean {
+    const cleared = this.store.clearActiveBookmark();
+    if (!cleared) return false;
+    const bmEvent = {
+      bookmarks: this.getBookmarks(),
+      activeBookmarkId: this.getActiveBookmarkId(),
+    };
+    this.events.emit('bookmarkChange', bmEvent);
+    this.onBookmarkChange?.(bmEvent);
+    this.events.emit('change', { config: this.store.getConfig() });
+    return true;
+  }
 
   exportConfig(): DeckConfig { return this.store.getConfig(); }
   exportConfigJSON(pretty = true): string { return serializeDeckConfig(this.store.getConfig(), pretty); }

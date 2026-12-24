@@ -20,13 +20,26 @@ export interface DeckElementAttributes {
 const BaseElement: typeof HTMLElement =
   typeof HTMLElement !== 'undefined' ? HTMLElement : (class {} as typeof HTMLElement);
 
+function parseDirAttr(value: string | null): DeckDirection | undefined {
+  return value === 'ltr' || value === 'rtl' ? value : undefined;
+}
+
+function parseDensityAttr(value: string | null): DeckDensity | undefined {
+  return value === 'compact' || value === 'comfortable' || value === 'spacious'
+    ? value
+    : undefined;
+}
+
 export class DeckElement extends BaseElement {
   static observedAttributes = ['mode', 'theme', 'show-toolbar', 'config', 'density', 'dir'];
 
   private _deck: Deck | null = null;
   private _config: DeckConfig | string | undefined;
   private _datasets: DatasetDefinition[] = [];
+  private _ownedDatasetIds = new Set<string>();
   private _lastMode: DeckMode | null = null;
+  private _lastDir: DeckDirection | undefined;
+  private _hasDirSnapshot = false;
   private _hasSnapshot = false;
 
   get deck(): Deck | null {
@@ -50,12 +63,20 @@ export class DeckElement extends BaseElement {
   }
 
   set datasets(value: DatasetDefinition[]) {
-    this._datasets = value ?? [];
+    const next = value ?? [];
+    const nextIds = new Set(next.map((ds) => ds.id));
     if (this._deck) {
-      for (const ds of this._datasets) {
+      for (const oldId of this._ownedDatasetIds) {
+        if (!nextIds.has(oldId)) {
+          this._deck.removeDataset(oldId);
+        }
+      }
+      for (const ds of next) {
         this._deck.registerDataset(ds);
       }
     }
+    this._datasets = next;
+    this._ownedDatasetIds = nextIds;
   }
 
   connectedCallback(): void {
@@ -64,8 +85,12 @@ export class DeckElement extends BaseElement {
     const theme = this._hasSnapshot
       ? undefined
       : ((this.getAttribute('theme') as DeckTheme | null) ?? undefined);
-    const density = (this.getAttribute('density') as DeckDensity | null) ?? undefined;
-    const dir = (this.getAttribute('dir') as DeckDirection | null) ?? undefined;
+    const density = this._hasSnapshot
+      ? undefined
+      : parseDensityAttr(this.getAttribute('density'));
+    const dir = this._hasDirSnapshot
+      ? this._lastDir
+      : parseDirAttr(this.getAttribute('dir'));
     const showToolbarAttr = this.getAttribute('show-toolbar');
     const showToolbar = showToolbarAttr === null ? true : showToolbarAttr !== 'false';
 
@@ -85,6 +110,7 @@ export class DeckElement extends BaseElement {
       }
     }
 
+    this._ownedDatasetIds = new Set(this._datasets.map((ds) => ds.id));
     this._deck = new Deck({
       config: this._config,
       datasets: this._datasets,
@@ -109,6 +135,8 @@ export class DeckElement extends BaseElement {
     if (!this._deck) return;
     this._config = this._deck.exportConfig();
     this._lastMode = this._deck.getMode();
+    this._lastDir = this._deck.getDir();
+    this._hasDirSnapshot = true;
     this._hasSnapshot = true;
     this._deck.destroy();
     this._deck = null;
@@ -136,12 +164,28 @@ export class DeckElement extends BaseElement {
     }
 
     if (name === 'density') {
-      if (newValue === 'compact' || newValue === 'comfortable' || newValue === 'spacious') {
-        if (this._deck) {
-          this._deck.setDensity(newValue);
-        } else if (this._config && typeof this._config === 'object') {
-          this._config = { ...this._config, density: newValue };
+      const resolved = parseDensityAttr(newValue);
+      if (this._deck) {
+        this._deck.setDensity(resolved);
+      } else if (this._config && typeof this._config === 'object') {
+        if (resolved === undefined) {
+          const next = { ...this._config };
+          delete next.density;
+          this._config = next;
+        } else {
+          this._config = { ...this._config, density: resolved };
         }
+      }
+      return;
+    }
+
+    if (name === 'dir') {
+      const resolved = parseDirAttr(newValue);
+      if (this._deck) {
+        this._deck.setDir(resolved);
+      } else {
+        this._lastDir = resolved;
+        this._hasDirSnapshot = true;
       }
       return;
     }

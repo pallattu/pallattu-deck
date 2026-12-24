@@ -277,6 +277,8 @@ export function removeDeckAction(host: DeckMutationHost, actionId: string): bool
 export function loadDeckConfig(host: DeckMutationHost, input: DeckConfig | string): void {
   const nextConfig =
     typeof input === 'string' ? parseDeckConfig(input) : validateAndCloneDeckConfig(input);
+  const prevFiltersJson = JSON.stringify(host.store.getConfig().filters);
+  const prevSelected = host.store.getState().selectedWidgetId;
   host.closeExplainForLoad();
   host.clearNavigationStack();
   host.setBookmarkFormOpen(false);
@@ -290,6 +292,14 @@ export function loadDeckConfig(host: DeckMutationHost, input: DeckConfig | strin
     host.setConfigLoadRenderActive?.(false);
   }
   host.resetSaveBaseline(nextConfig.revision ?? 1);
+  const afterCfg = host.store.getConfig();
+  const nextSelected = host.store.getState().selectedWidgetId;
+  if (prevSelected !== nextSelected) {
+    host.events.emit('widgetSelect', { widgetId: nextSelected });
+  }
+  if (JSON.stringify(afterCfg.filters) !== prevFiltersJson) {
+    host.events.emit('filterChange', { filters: afterCfg.filters });
+  }
   host.events.emit('navigationChange', {
     stack: [],
     activePageId: host.getActivePageId(),
@@ -303,7 +313,7 @@ export function loadDeckConfig(host: DeckMutationHost, input: DeckConfig | strin
   const paramPayload = { values: host.getParameterValues() };
   host.events.emit('parameterChange', paramPayload);
   host.onParameterChange?.(paramPayload);
-  host.emitLoadChange(host.store.getConfig());
+  host.emitLoadChange(afterCfg);
 }
 
 export function addDeckFilterControl(
@@ -318,9 +328,14 @@ export function removeDeckFilterControl(
   host: DeckMutationHost,
   controlId: string
 ): boolean {
+  const prevFiltersJson = JSON.stringify(host.store.getConfig().filters);
   const removed = host.store.removeFilterControl(controlId);
   if (removed) {
-    host.events.emit('change', { config: host.store.getConfig() });
+    const nextCfg = host.store.getConfig();
+    if (JSON.stringify(nextCfg.filters) !== prevFiltersJson) {
+      host.events.emit('filterChange', { filters: nextCfg.filters });
+    }
+    host.events.emit('change', { config: nextCfg });
   }
   return removed;
 }
