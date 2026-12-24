@@ -16,6 +16,8 @@ export interface DeckDomScaffold {
   explainDrawerEl: HTMLElement;
 }
 
+let deckPanelCounter = 0;
+
 /** Creates the Studio root DOM hierarchy, ARIA landmarks, and drawer overlays. */
 export function createDeckDomScaffold(
   showToolbar: boolean,
@@ -87,6 +89,7 @@ export function createDeckDomScaffold(
   workspaceEl.className = 'pd-workspace';
 
   const gridEl = document.createElement('div');
+  gridEl.id = `pd-page-panel-${++deckPanelCounter}`;
   gridEl.className = 'pd-grid';
 
   const inspectorEl = document.createElement('aside');

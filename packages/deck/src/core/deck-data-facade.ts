@@ -199,7 +199,13 @@ export class DeckDataFacade {
 
   filterRulesForWidget(datasetId: string, widgetId?: string): FilterRule[] {
     return this.deps.getConfig().filters.filter((rule) => {
-      if (widgetId && rule.id === widgetId) return false;
+      if (
+        widgetId &&
+        rule.provenance?.source === 'cross-filter' &&
+        rule.provenance.sourceWidgetId === widgetId
+      ) {
+        return false;
+      }
       if (rule.scope === 'widget') {
         if (!widgetId) return false;
         return Array.isArray(rule.targetWidgetIds) && rule.targetWidgetIds.includes(widgetId);
@@ -282,12 +288,9 @@ export class DeckDataFacade {
     return this.deps.dataEngine.query(resolvedSpec, activeFilters);
   }
 
-  getDistinctValues(datasetId: string, field: string): unknown[] {
-    return this.deps.dataEngine.getDistinctValues(
-      datasetId,
-      field,
-      this.deps.getConfig().filters
-    );
+  getDistinctValues(datasetId: string, field: string, widgetId?: string): unknown[] {
+    const activeFilters = this.filterRulesForWidget(datasetId, widgetId);
+    return this.deps.dataEngine.getDistinctValues(datasetId, field, activeFilters);
   }
 
   getFilterBarDistinctValues(datasetId: string, field: string): unknown[] {

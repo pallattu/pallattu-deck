@@ -1,5 +1,5 @@
 import { cloneConfig, validateDeckConfig } from './config.js';
-import { isWidgetOnPage, pruneWidgetDependencies } from './deck-dependency-ops.js';
+import { isWidgetOnPage, pruneWidgetDependencies, resolveEffectivePageId } from './deck-dependency-ops.js';
 import type {
   DeckActionConfig,
   DeckBookmarkConfig,
@@ -810,6 +810,7 @@ export class DeckStore {
     this.state = {
       ...this.state,
       config: nextConfig,
+      selectedWidgetId: this.reconcileSelectedWidgetId(nextConfig, this.state.selectedWidgetId),
     };
     this.notify();
     return true;
@@ -829,9 +830,19 @@ export class DeckStore {
     this.state = {
       ...this.state,
       config: nextConfig,
+      selectedWidgetId: this.reconcileSelectedWidgetId(nextConfig, this.state.selectedWidgetId),
     };
     this.notify();
     return true;
+  }
+
+  private reconcileSelectedWidgetId(
+    config: DeckConfig,
+    selectedWidgetId: string | null
+  ): string | null {
+    if (!selectedWidgetId) return null;
+    const activePageId = resolveEffectivePageId(config, config.activePageId ?? null);
+    return isWidgetOnPage(config, selectedWidgetId, activePageId) ? selectedWidgetId : null;
   }
 
   private applyRevisionFloor(config: DeckConfig): void {

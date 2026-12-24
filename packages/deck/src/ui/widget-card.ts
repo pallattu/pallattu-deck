@@ -168,11 +168,19 @@ export function mountWidgetBody(
       query: (spec) => cb.query(spec, widget.id),
       queryAsync: (spec, signal) => cb.queryAsync(spec, widget.id, signal),
       emitFilter: (rule) => {
-        const current = cb.getConfig().filters.filter((f) => f.id !== widget.id);
+        const current = cb
+          .getConfig()
+          .filters.filter(
+            (f) =>
+              !(
+                f.provenance?.source === 'cross-filter' &&
+                f.provenance.sourceWidgetId === widget.id
+              )
+          );
         if (rule) {
           current.push({
             ...rule,
-            id: widget.id,
+            id: rule.id ?? `cross:${widget.id}`,
             provenance: rule.provenance ?? {
               source: 'cross-filter',
               label: widget.title,

@@ -17,18 +17,107 @@ export interface FilterBarCallbacks {
   onRemoveFilterControl?: (controlId: string) => void;
 }
 
+export interface FilterValueOption {
+  key: string;
+  value: unknown;
+  label: string;
+}
+
+let filterBarCounter = 0;
+
+function filterValueTypeTag(value: unknown): string {
+  if (value === null) return 'null';
+  if (value === undefined) return 'undefined';
+  if (value instanceof Date) return 'date';
+  if (Array.isArray(value)) return 'array';
+  return typeof value;
+}
+
+/** Encodes a filter value into a type-preserving option identity key. */
+export function encodeFilterOptionKey(value: unknown): string {
+  if (typeof value === 'number') {
+    if (Number.isNaN(value)) return 'number:NaN';
+    if (Object.is(value, -0)) return 'number:-0';
+    return `number:${String(value)}`;
+  }
+  if (typeof value === 'string') return `string:${value}`;
+  if (typeof value === 'boolean') return `boolean:${String(value)}`;
+  if (value === null) return 'null:';
+  if (value === undefined) return 'undefined:';
+  if (value instanceof Date) return `date:${value.toISOString()}`;
+  return `json:${JSON.stringify(value)}`;
+}
+
+/**
+ * Builds deduplicated typed filter options and disambiguates duplicate display labels
+ * (for example numeric 1 vs string "1").
+ */
+export function buildFilterValueOptions(values: unknown[]): FilterValueOption[] {
+  const seenKeys = new Set<string>();
+  const items: Array<{ key: string; value: unknown; text: string }> = [];
+  const labelCounts = new Map<string, number>();
+
+  for (const value of values) {
+    const key = encodeFilterOptionKey(value);
+    if (seenKeys.has(key)) continue;
+    seenKeys.add(key);
+    const text = value instanceof Date ? value.toISOString() : String(value);
+    items.push({ key, value, text });
+    labelCounts.set(text, (labelCounts.get(text) ?? 0) + 1);
+  }
+
+  return items.map((item) => ({
+    key: item.key,
+    value: item.value,
+    label:
+      (labelCounts.get(item.text) ?? 0) > 1
+        ? `${item.text} (${filterValueTypeTag(item.value)})`
+        : item.text,
+  }));
+}
+
+function findElementByFocusKey(container: HTMLElement, key: string): HTMLElement | null {
+  const nodes = container.querySelectorAll<HTMLElement>('[data-pd-filter-focus]');
+  for (const node of nodes) {
+    if (node.dataset.pdFilterFocus === key) return node;
+  }
+  return null;
+}
+
 export function renderFilterBar(
   container: HTMLElement,
   controls: FilterControlConfig[],
   activeFilters: FilterRule[],
   callbacks: FilterBarCallbacks
 ): void {
+  if (!container.dataset.pdFilterBarUid) {
+    container.dataset.pdFilterBarUid = `pd-fb-${++filterBarCounter}`;
+  }
+  const barUid = container.dataset.pdFilterBarUid;
+
   const openIds = new Set<string>();
   container
     .querySelectorAll<HTMLDetailsElement>('details.pd-multiselect[open]')
     .forEach((el) => {
       if (el.dataset.filterControlId) openIds.add(el.dataset.filterControlId);
     });
+
+  const activeEl =
+    typeof document !== 'undefined' && container.contains(document.activeElement)
+      ? (document.activeElement as HTMLElement)
+      : null;
+  const activeFocusKey = activeEl?.dataset.pdFilterFocus ?? null;
+  let selectionStart: number | null = null;
+  let selectionEnd: number | null = null;
+  if (activeEl instanceof HTMLInputElement) {
+    try {
+      selectionStart = activeEl.selectionStart;
+      selectionEnd = activeEl.selectionEnd;
+    } catch {
+      selectionStart = null;
+      selectionEnd = null;
+    }
+  }
 
   container.innerHTML = '';
 
@@ -41,19 +130,24 @@ export function renderFilterBar(
 
   container.style.display = 'flex';
 
-  for (const control of controls) {
+  controls.forEach((control, controlIdx) => {
     const kind = control.kind ?? 'select';
+    const labelText = control.label ?? control.field;
+    const controlIdBase = `${barUid}-ctrl-${controlIdx}`;
+    const labelId = `${controlIdBase}-label`;
+
     const group = document.createElement('div');
     group.className = 'pd-filter-control';
-
-    const labelEl = document.createElement('span');
-    labelEl.className = 'pd-filter-control-label';
-    labelEl.textContent = control.label ?? control.field;
-    group.appendChild(labelEl);
 
     const active = activeFilters.find((f) => f.id === control.id);
 
     if (kind === 'multiSelect') {
+      const labelEl = document.createElement('span');
+      labelEl.id = labelId;
+      labelEl.className = 'pd-filter-control-label';
+      labelEl.textContent = labelText;
+      group.appendChild(labelEl);
+
       const details = document.createElement('details');
       details.className = 'pd-multiselect';
       details.dataset.filterControlId = control.id;
@@ -65,37 +159,53 @@ export function renderFilterBar(
         active && active.operator === 'in' && Array.isArray(active.value)
           ? active.value
           : [];
-      const selectedStrings = new Set(selectedList.map((v) => String(v)));
+      const selectedKeys = new Set(selectedList.map((v) => encodeFilterOptionKey(v)));
+      const options = buildFilterValueOptions(
+        callbacks.getDistinctValues(control.datasetId, control.field)
+      );
+      const optionByKey = new Map(options.map((o) => [o.key, o]));
+
+      const summaryText =
+        selectedKeys.size === 0
+          ? 'All'
+          : selectedKeys.size === 1
+            ? (() => {
+                const onlyKey = [...selectedKeys][0]!;
+                return optionByKey.get(onlyKey)?.label ?? String(selectedList[0]);
+              })()
+            : `${selectedKeys.size} selected`;
 
       const summary = document.createElement('summary');
       summary.className = 'pd-select pd-multiselect-trigger';
-      summary.textContent =
-        selectedStrings.size === 0
-          ? 'All'
-          : selectedStrings.size === 1
-            ? [...selectedStrings][0]!
-            : `${selectedStrings.size} selected`;
+      summary.dataset.pdFilterFocus = `multiselect-summary:${control.id}`;
+      summary.setAttribute('aria-label', `${labelText}: ${summaryText}`);
+      summary.textContent = summaryText;
 
       const menu = document.createElement('div');
       menu.className = 'pd-multiselect-menu';
+      menu.setAttribute('role', 'group');
+      menu.setAttribute('aria-label', `${labelText} options`);
 
-      const values = callbacks.getDistinctValues(control.datasetId, control.field);
-      for (const val of values) {
-        const item = document.createElement('label');
-        item.className = 'pd-multiselect-item';
+      for (const item of options) {
+        const row = document.createElement('label');
+        row.className = 'pd-multiselect-item';
 
         const chk = document.createElement('input');
         chk.type = 'checkbox';
-        chk.checked = selectedStrings.has(String(val));
+        chk.checked = selectedKeys.has(item.key);
+        chk.dataset.filterOptionKey = item.key;
+        chk.dataset.pdFilterFocus = `multiselect-opt:${control.id}:${item.key}`;
         chk.addEventListener('change', () => {
-          const nextSelected = new Set(selectedStrings);
-          if (chk.checked) nextSelected.add(String(val));
-          else nextSelected.delete(String(val));
+          const nextSelectedKeys = new Set(selectedKeys);
+          if (chk.checked) nextSelectedKeys.add(item.key);
+          else nextSelectedKeys.delete(item.key);
 
-          if (nextSelected.size === 0) {
+          if (nextSelectedKeys.size === 0) {
             callbacks.onFilterChange(control.id, null);
           } else {
-            const matchedValues = values.filter((v) => nextSelected.has(String(v)));
+            const matchedValues = options
+              .filter((o) => nextSelectedKeys.has(o.key))
+              .map((o) => o.value);
             callbacks.onFilterChange(control.id, {
               id: control.id,
               datasetId: control.datasetId,
@@ -107,16 +217,24 @@ export function renderFilterBar(
         });
 
         const text = document.createElement('span');
-        text.textContent = String(val);
-        item.append(chk, text);
-        menu.appendChild(item);
+        text.textContent = item.label;
+        row.append(chk, text);
+        menu.appendChild(row);
       }
 
       details.append(summary, menu);
       group.appendChild(details);
     } else if (kind === 'range') {
+      const labelEl = document.createElement('span');
+      labelEl.id = labelId;
+      labelEl.className = 'pd-filter-control-label';
+      labelEl.textContent = labelText;
+      group.appendChild(labelEl);
+
       const wrap = document.createElement('div');
       wrap.className = 'pd-range-group';
+      wrap.setAttribute('role', 'group');
+      wrap.setAttribute('aria-labelledby', labelId);
 
       let currentMin = '';
       let currentMax = '';
@@ -136,7 +254,8 @@ export function renderFilterBar(
       minInput.className = 'pd-input pd-range-input';
       minInput.placeholder = 'Min';
       minInput.value = currentMin;
-      minInput.setAttribute('aria-label', `${control.label ?? control.field} min`);
+      minInput.dataset.pdFilterFocus = `range-min:${control.id}`;
+      minInput.setAttribute('aria-label', `${labelText} min`);
 
       const sep = document.createElement('span');
       sep.className = 'pd-range-sep';
@@ -147,7 +266,8 @@ export function renderFilterBar(
       maxInput.className = 'pd-input pd-range-input';
       maxInput.placeholder = 'Max';
       maxInput.value = currentMax;
-      maxInput.setAttribute('aria-label', `${control.label ?? control.field} max`);
+      maxInput.dataset.pdFilterFocus = `range-max:${control.id}`;
+      maxInput.setAttribute('aria-label', `${labelText} max`);
 
       const commitRange = () => {
         const minVal = minInput.value.trim() !== '' ? Number(minInput.value) : null;
@@ -181,14 +301,30 @@ export function renderFilterBar(
         }
       };
 
+      const onRangeKeyDown = (ev: KeyboardEvent, input: HTMLInputElement, committed: string) => {
+        if ((ev.key === 'Tab' || ev.key === 'Enter') && input.value !== committed) {
+          commitRange();
+        }
+      };
+
+      minInput.addEventListener('keydown', (ev) => onRangeKeyDown(ev, minInput, currentMin));
+      maxInput.addEventListener('keydown', (ev) => onRangeKeyDown(ev, maxInput, currentMax));
       minInput.addEventListener('change', commitRange);
       maxInput.addEventListener('change', commitRange);
 
       wrap.append(minInput, sep, maxInput);
       group.appendChild(wrap);
     } else if (kind === 'dateRange') {
+      const labelEl = document.createElement('span');
+      labelEl.id = labelId;
+      labelEl.className = 'pd-filter-control-label';
+      labelEl.textContent = labelText;
+      group.appendChild(labelEl);
+
       const wrap = document.createElement('div');
       wrap.className = 'pd-range-group';
+      wrap.setAttribute('role', 'group');
+      wrap.setAttribute('aria-labelledby', labelId);
 
       let currentFrom = '';
       let currentTo = '';
@@ -207,7 +343,8 @@ export function renderFilterBar(
       fromInput.type = 'date';
       fromInput.className = 'pd-input pd-date-input';
       fromInput.value = currentFrom;
-      fromInput.setAttribute('aria-label', `${control.label ?? control.field} from`);
+      fromInput.dataset.pdFilterFocus = `daterange-from:${control.id}`;
+      fromInput.setAttribute('aria-label', `${labelText} from`);
 
       const sep = document.createElement('span');
       sep.className = 'pd-range-sep';
@@ -217,7 +354,8 @@ export function renderFilterBar(
       toInput.type = 'date';
       toInput.className = 'pd-input pd-date-input';
       toInput.value = currentTo;
-      toInput.setAttribute('aria-label', `${control.label ?? control.field} to`);
+      toInput.dataset.pdFilterFocus = `daterange-to:${control.id}`;
+      toInput.setAttribute('aria-label', `${labelText} to`);
 
       const commitDates = () => {
         const fromVal = fromInput.value.trim();
@@ -251,28 +389,50 @@ export function renderFilterBar(
         }
       };
 
+      const onDateKeyDown = (ev: KeyboardEvent, input: HTMLInputElement, committed: string) => {
+        if ((ev.key === 'Tab' || ev.key === 'Enter') && input.value !== committed) {
+          commitDates();
+        }
+      };
+
+      fromInput.addEventListener('keydown', (ev) => onDateKeyDown(ev, fromInput, currentFrom));
+      toInput.addEventListener('keydown', (ev) => onDateKeyDown(ev, toInput, currentTo));
       fromInput.addEventListener('change', commitDates);
       toInput.addEventListener('change', commitDates);
 
       wrap.append(fromInput, sep, toInput);
       group.appendChild(wrap);
     } else {
+      const selectId = `${controlIdBase}-select`;
+      const labelEl = document.createElement('label');
+      labelEl.className = 'pd-filter-control-label';
+      labelEl.htmlFor = selectId;
+      labelEl.textContent = labelText;
+      group.appendChild(labelEl);
+
       const select = document.createElement('select');
+      select.id = selectId;
       select.className = 'pd-select';
       select.dataset.filterControlId = control.id;
+      select.dataset.pdFilterFocus = `select:${control.id}`;
 
       const allOption = document.createElement('option');
       allOption.value = '';
       allOption.textContent = 'All';
       select.appendChild(allOption);
 
-      const activeVal = active ? String(active.value) : '';
-      const values = callbacks.getDistinctValues(control.datasetId, control.field);
-      for (const val of values) {
+      const activeKey =
+        active && active.operator === 'eq' ? encodeFilterOptionKey(active.value) : '';
+      const options = buildFilterValueOptions(
+        callbacks.getDistinctValues(control.datasetId, control.field)
+      );
+      const optionByKey = new Map(options.map((o) => [o.key, o]));
+
+      for (const item of options) {
         const opt = document.createElement('option');
-        opt.value = String(val);
-        opt.textContent = String(val);
-        if (String(val) === activeVal) {
+        opt.value = item.key;
+        opt.textContent = item.label;
+        if (item.key === activeKey) {
           opt.selected = true;
         }
         select.appendChild(opt);
@@ -282,13 +442,14 @@ export function renderFilterBar(
         if (select.value === '') {
           callbacks.onFilterChange(control.id, null);
         } else {
-          const matched = values.find((v) => String(v) === select.value) ?? select.value;
+          const matchedOption = optionByKey.get(select.value);
+          const matchedValue = matchedOption ? matchedOption.value : select.value;
           callbacks.onFilterChange(control.id, {
             id: control.id,
             datasetId: control.datasetId,
             field: control.field,
             operator: 'eq',
-            value: matched,
+            value: matchedValue,
           });
         }
       });
@@ -300,14 +461,15 @@ export function renderFilterBar(
       const rmBtn = document.createElement('button');
       rmBtn.type = 'button';
       rmBtn.className = 'pd-btn-mini';
+      rmBtn.dataset.pdFilterFocus = `remove-control:${control.id}`;
       rmBtn.textContent = '×';
-      rmBtn.setAttribute('aria-label', `Remove ${control.label ?? control.field} filter`);
+      rmBtn.setAttribute('aria-label', `Remove ${labelText} filter`);
       rmBtn.addEventListener('click', () => callbacks.onRemoveFilterControl?.(control.id));
       group.appendChild(rmBtn);
     }
 
     container.appendChild(group);
-  }
+  });
 
   if (isEdit && callbacks.onAddFilterControl && callbacks.datasets && callbacks.datasets.length > 0) {
     const details = document.createElement('details');
@@ -434,6 +596,7 @@ export function renderFilterBar(
 
       const rmBtn = document.createElement('button');
       rmBtn.type = 'button';
+      rmBtn.dataset.pdFilterFocus = `remove-chip:${rule.id ?? rule.field}`;
       rmBtn.textContent = '×';
       rmBtn.setAttribute('aria-label', `Remove filter on ${rule.field}`);
       rmBtn.style.border = 'none';
@@ -458,6 +621,7 @@ export function renderFilterBar(
       const clearBtn = document.createElement('button');
       clearBtn.type = 'button';
       clearBtn.className = 'pd-btn';
+      clearBtn.dataset.pdFilterFocus = 'clear-all';
       clearBtn.setAttribute('data-pd-clear-filters', 'true');
       clearBtn.textContent = 'Clear all';
       clearBtn.style.fontSize = '11px';
@@ -467,5 +631,23 @@ export function renderFilterBar(
     }
 
     container.appendChild(provBar);
+  }
+
+  if (activeFocusKey) {
+    const nextFocusEl = findElementByFocusKey(container, activeFocusKey);
+    if (nextFocusEl) {
+      nextFocusEl.focus({ preventScroll: true });
+      if (
+        nextFocusEl instanceof HTMLInputElement &&
+        selectionStart !== null &&
+        selectionEnd !== null
+      ) {
+        try {
+          nextFocusEl.setSelectionRange(selectionStart, selectionEnd);
+        } catch {
+          // Non-text inputs do not support setSelectionRange.
+        }
+      }
+    }
   }
 }

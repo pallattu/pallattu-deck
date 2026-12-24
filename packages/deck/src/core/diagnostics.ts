@@ -1,4 +1,5 @@
 import { validateDeckConfig } from './config-validation.js';
+import { resolveEffectivePageId } from './deck-dependency-ops.js';
 import { findParameterReferences } from './parameters.js';
 import { getRegisteredTheme } from './themes.js';
 import type { DeckConfig, FieldSchema } from './types.js';
@@ -141,7 +142,7 @@ export function diagnoseDeckConfig(
   // Check pairwise widget overlaps per page
   const byPage = new Map<string, typeof config.widgets>();
   for (const w of config.widgets) {
-    const key = w.pageId ?? '__default__';
+    const key = resolveEffectivePageId(config, w.pageId) ?? '__default__';
     const list = byPage.get(key) ?? [];
     list.push(w);
     byPage.set(key, list);

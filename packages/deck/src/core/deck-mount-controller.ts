@@ -418,10 +418,17 @@ export class DeckMountController {
       renderToolbar: (cfg, mode) => this.renderToolbar(cfg, mode),
       renderBookmarkBar,
       renderPageTabs: (cfg, mode) =>
-        renderDeckPageTabs(dom.pageTabsEl, cfg, this.host.getActivePageId(), mode, {
-          onSelectPage: this.host.onSetActivePage,
-          onAddPage: (title) => { this.host.onAddPage(title); },
-        }),
+        renderDeckPageTabs(
+          dom.pageTabsEl,
+          cfg,
+          this.host.getActivePageId(),
+          mode,
+          {
+            onSelectPage: this.host.onSetActivePage,
+            onAddPage: (title) => { this.host.onAddPage(title); },
+          },
+          dom.gridEl
+        ),
       renderDrillBar: (cfg) =>
         renderDeckDrillBar(dom.drillBarEl, cfg, this.host.getNavigationStack(), this.host.getActivePageId(), {
           onNavigateBack: () => { this.host.onNavigateBack(); },
@@ -616,6 +623,19 @@ export class DeckMountController {
         if (this.chartSyncGroups.get(key) === ctrl) this.chartSyncGroups.delete(key);
       }
     };
+  }
+
+  focusSurvivingWidgetOrAddWidget(): void {
+    if (!this.dom) return;
+    const card = this.dom.gridEl.querySelector<HTMLElement>('section.pd-widget');
+    if (card) {
+      card.focus({ preventScroll: true });
+      return;
+    }
+    const addBtn =
+      this.dom.toolbarEl?.querySelector<HTMLElement>('[data-pd-focus-key="add-widget"]') ??
+      this.dom.gridEl.querySelector<HTMLElement>('[data-pd-empty-add="true"]');
+    addBtn?.focus({ preventScroll: true });
   }
 
   private removeWidgetWithFocusRestore(widgetId: string): void {

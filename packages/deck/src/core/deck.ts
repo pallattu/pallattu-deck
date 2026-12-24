@@ -467,7 +467,9 @@ export class Deck {
   }
   getDataEngine(): DataEngine { return this.dataEngine; }
   query(spec: QuerySpec, widgetId?: string): QueryResult { return this.dataFacade.query(spec, widgetId); }
-  getDistinctValues(datasetId: string, field: string): unknown[] { return this.dataFacade.getDistinctValues(datasetId, field); }
+  getDistinctValues(datasetId: string, field: string, widgetId?: string): unknown[] {
+    return this.dataFacade.getDistinctValues(datasetId, field, widgetId);
+  }
 
   registerWidget(definition: WidgetDefinition): void {
     this.registry.register(definition);
@@ -579,14 +581,34 @@ export class Deck {
   duplicateWidget(widgetId: string): WidgetConfig | null { return duplicateDeckWidget(this.getMutationHost(), widgetId); }
 
   undo(): boolean {
+    const prevSelected = this.store.getState().selectedWidgetId;
     const changed = this.store.undo();
-    if (changed) this.events.emit('change', { config: this.store.getConfig() });
+    if (changed) {
+      const nextSelected = this.store.getState().selectedWidgetId;
+      if (prevSelected !== nextSelected) {
+        this.events.emit('widgetSelect', { widgetId: nextSelected });
+        if (nextSelected === null) {
+          this.mountController.focusSurvivingWidgetOrAddWidget();
+        }
+      }
+      this.events.emit('change', { config: this.store.getConfig() });
+    }
     return changed;
   }
 
   redo(): boolean {
+    const prevSelected = this.store.getState().selectedWidgetId;
     const changed = this.store.redo();
-    if (changed) this.events.emit('change', { config: this.store.getConfig() });
+    if (changed) {
+      const nextSelected = this.store.getState().selectedWidgetId;
+      if (prevSelected !== nextSelected) {
+        this.events.emit('widgetSelect', { widgetId: nextSelected });
+        if (nextSelected === null) {
+          this.mountController.focusSurvivingWidgetOrAddWidget();
+        }
+      }
+      this.events.emit('change', { config: this.store.getConfig() });
+    }
     return changed;
   }
 

@@ -280,38 +280,108 @@ export function renderDeckPageTabs(
   callbacks: {
     onSelectPage: (pageId: string) => void;
     onAddPage: (title: string) => void;
-  }
+  },
+  panelEl?: HTMLElement | null
 ): void {
+  const activeEl =
+    typeof document !== 'undefined' && pageTabsEl.contains(document.activeElement)
+      ? (document.activeElement as HTMLElement)
+      : null;
+  const hadTabFocus = activeEl?.getAttribute('role') === 'tab';
+  const hadAddFocus = activeEl?.dataset.pdPageAdd === 'true';
+
   const pages = config.pages ?? [];
   if (pages.length === 0) {
     pageTabsEl.style.display = 'none';
     pageTabsEl.innerHTML = '';
+    if (panelEl) {
+      panelEl.removeAttribute('role');
+      panelEl.removeAttribute('aria-labelledby');
+    }
     return;
   }
+
+  const panelId = panelEl?.id || 'pd-page-panel';
+  const effectiveActiveId =
+    activePageId && pages.some((p) => p.id === activePageId)
+      ? activePageId
+      : pages[0]!.id;
 
   pageTabsEl.style.display = 'flex';
   pageTabsEl.innerHTML = '';
 
-  for (const page of pages) {
-    const isActive = page.id === activePageId;
+  let activeTabId = `${panelId}-tab-0`;
+  const tabButtons: HTMLButtonElement[] = [];
+
+  pages.forEach((page, idx) => {
+    const isActive = page.id === effectiveActiveId;
+    const tabId = `${panelId}-tab-${idx}`;
+    if (isActive) activeTabId = tabId;
+
     const tab = document.createElement('button');
     tab.type = 'button';
+    tab.id = tabId;
     tab.className = isActive ? 'pd-page-tab pd-page-tab-active' : 'pd-page-tab';
     tab.setAttribute('role', 'tab');
     tab.setAttribute('aria-selected', String(isActive));
+    tab.setAttribute('aria-controls', panelId);
+    tab.tabIndex = isActive ? 0 : -1;
     tab.dataset.pdPageId = page.id;
     tab.textContent = page.title;
     tab.addEventListener('click', () => callbacks.onSelectPage(page.id));
+    tab.addEventListener('keydown', (ev) => {
+      const isRtl = pageTabsEl.closest('[dir="rtl"]') !== null;
+      let nextIdx: number | null = null;
+      if (ev.key === 'ArrowRight') {
+        nextIdx = isRtl
+          ? (idx - 1 + pages.length) % pages.length
+          : (idx + 1) % pages.length;
+      } else if (ev.key === 'ArrowLeft') {
+        nextIdx = isRtl
+          ? (idx + 1) % pages.length
+          : (idx - 1 + pages.length) % pages.length;
+      } else if (ev.key === 'Home') {
+        nextIdx = 0;
+      } else if (ev.key === 'End') {
+        nextIdx = pages.length - 1;
+      }
+      if (nextIdx === null) return;
+      ev.preventDefault();
+      const targetPage = pages[nextIdx];
+      if (!targetPage) return;
+      if (targetPage.id !== effectiveActiveId) {
+        callbacks.onSelectPage(targetPage.id);
+      } else {
+        tabButtons[nextIdx]?.focus({ preventScroll: true });
+      }
+    });
+    tabButtons.push(tab);
     pageTabsEl.appendChild(tab);
+  });
+
+  if (panelEl) {
+    panelEl.setAttribute('role', 'tabpanel');
+    panelEl.setAttribute('aria-labelledby', activeTabId);
   }
 
   if (mode === 'edit') {
     const addBtn = document.createElement('button');
     addBtn.type = 'button';
     addBtn.className = 'pd-page-tab pd-page-tab-add';
+    addBtn.dataset.pdPageAdd = 'true';
     addBtn.textContent = '+ Page';
     addBtn.addEventListener('click', () => callbacks.onAddPage(`Page ${pages.length + 1}`));
     pageTabsEl.appendChild(addBtn);
+  }
+
+  if (hadTabFocus) {
+    pageTabsEl
+      .querySelector<HTMLElement>('[role="tab"][aria-selected="true"]')
+      ?.focus({ preventScroll: true });
+  } else if (hadAddFocus) {
+    pageTabsEl
+      .querySelector<HTMLElement>('[data-pd-page-add="true"]')
+      ?.focus({ preventScroll: true });
   }
 }
 
