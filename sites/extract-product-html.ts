@@ -199,10 +199,6 @@ export function renderStandaloneProductShell(options: {
             <span>Search</span>
             <kbd>⌘K</kbd>
           </button>
-          <button id="btn-copy-install" class="install-pill" type="button" title="Copy install command">
-            <span id="install-pill-cmd">npm i ${escapeAttr(pkgName)}</span>
-            <span id="copy-install-status" style="color:var(--accent);font-weight:700;">Copy</span>
-          </button>
           <a class="nav-link" href="https://github.com/pallattu/pallattu-deck" target="_blank" rel="noreferrer">GitHub</a>
           <button id="btn-toggle-theme" class="demo-btn" type="button">Dark Theme</button>
         </div>
@@ -219,6 +215,13 @@ export function renderStandaloneProductShell(options: {
       <main class="main-content" id="main-content">
         <section class="hero">
           ${heroHtml}
+          <div id="hero-install-wrap" class="hero-install-row" data-install-slot="hero">
+            <button id="btn-copy-install" class="install-pill" type="button" title="Copy install command">
+              <span class="install-pill-prompt" aria-hidden="true">$</span>
+              <span id="install-pill-cmd">npm i ${escapeAttr(pkgName)}</span>
+              <span id="copy-install-status" class="install-pill-status">Copy</span>
+            </button>
+          </div>
         </section>
 
         <div class="playground-shell">

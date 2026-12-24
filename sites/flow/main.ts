@@ -19,6 +19,7 @@ import {
   type ComponentViewMode,
 } from '../../examples/inline-docs-core.js';
 import { initNavDropdowns } from '../../examples/nav-menus.js';
+import { detachInstallPill, placeInstallPillInBody } from '../../examples/install-pill.js';
 import { persistTheme, readStoredTheme, resolveSiteUrls } from '../../examples/site-theme.js';
 
 const BASE_DOC_TITLE = 'Pallattu Flow | Zero-Dependency Diagrams, Flowcharts & Visual Node Editor';
@@ -127,6 +128,7 @@ function showToast(message: string): void {
 
 // Install pill copy button
 const installBtn = document.getElementById('btn-copy-install');
+const installWrapEl = document.getElementById('hero-install-wrap');
 const installCmdEl = document.getElementById('install-pill-cmd');
 const installStatusEl = document.getElementById('copy-install-status');
 installBtn?.addEventListener('click', async () => {
@@ -189,6 +191,7 @@ function activateHome(): void {
   flowPanel?.classList.add('active');
   docsPanel?.classList.remove('active');
   document.title = BASE_DOC_TITLE;
+  placeInstallPillInBody(installWrapEl, 'flow');
   setActiveSidebarItem((btn) => btn.dataset.productHome === 'flow');
   setHash('#flow');
   window.scrollTo({ top: 0, behavior: 'auto' });
@@ -219,7 +222,9 @@ function navigateDoc(docId: string, sectionId?: string): void {
   flowPanel?.classList.remove('active');
   docsPanel?.classList.add('active');
 
+  detachInstallPill(installWrapEl);
   const page = docsController.renderDoc(docId);
+  placeInstallPillInBody(installWrapEl, 'flow');
   document.title = `${page.title} | Pallattu Flow`;
   setActiveSidebarItem((btn) => btn.dataset.doc === page.id);
   setHash(sectionId ? `#docs/${page.id}/${sectionId}` : `#docs/${page.id}`);
@@ -251,6 +256,7 @@ function activateExamplePage(
   flowPanel?.classList.add('active');
   docsPanel?.classList.remove('active');
   card.classList.add('focused-example');
+  placeInstallPillInBody(installWrapEl, 'flow');
 
   const displayLabel = label ?? card.querySelector('h2')?.textContent?.trim() ?? mountId;
   if (focusCrumb) {
@@ -285,6 +291,7 @@ inlineDocs = initInlineComponentDocsCore({
 if (installCmdEl) {
   installCmdEl.textContent = inlineDocs.getInstallCommandForProduct('flow');
 }
+placeInstallPillInBody(installWrapEl, 'flow');
 initStandaloneFlow();
 
 // Wire sidebar, hero, and card doc/scroll buttons

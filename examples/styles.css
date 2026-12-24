@@ -337,21 +337,50 @@ body {
   gap: 10px;
   flex-wrap: wrap;
 }
+.hero-install-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 14px;
+}
+.hero-install-row[data-install-slot="example"] {
+  margin-top: 0;
+}
+.hero-install-row[data-install-slot="docs"],
+.hero-install-row[data-install-slot="subpage"] {
+  margin-top: 10px;
+}
 .install-pill {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  padding: 5px 10px;
-  border-radius: 8px;
+  padding: 7px 12px;
+  border-radius: 9px;
   border: 1px solid var(--border-strong);
   background: var(--bg-subtle);
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  font-size: 12px;
+  font-size: 12.5px;
   color: var(--text);
   cursor: pointer;
+  max-width: 100%;
+  overflow-x: auto;
 }
 .install-pill:hover {
   border-color: var(--accent);
+}
+.install-pill:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.install-pill-prompt {
+  color: var(--text-muted);
+  user-select: none;
+}
+.install-pill-status {
+  color: var(--accent);
+  font-weight: 700;
+  margin-left: 4px;
 }
 .nav-link {
   font-size: 13px;

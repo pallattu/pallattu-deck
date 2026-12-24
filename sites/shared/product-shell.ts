@@ -14,6 +14,7 @@ import {
   type ComponentViewMode,
 } from '../../examples/inline-docs-core.js';
 import { initNavDropdowns } from '../../examples/nav-menus.js';
+import { detachInstallPill, placeInstallPillInBody } from '../../examples/install-pill.js';
 import { persistTheme, readStoredTheme, resolveSiteUrls } from '../../examples/site-theme.js';
 
 export interface StandaloneProductContext {
@@ -106,6 +107,7 @@ export function bootStandaloneProductSite(options: StandaloneProductSiteOptions)
 
   // Install pill copy button
   const installBtn = document.getElementById('btn-copy-install');
+  const installWrapEl = document.getElementById('hero-install-wrap');
   const installCmdEl = document.getElementById('install-pill-cmd');
   const installStatusEl = document.getElementById('copy-install-status');
   installBtn?.addEventListener('click', async () => {
@@ -168,6 +170,7 @@ export function bootStandaloneProductSite(options: StandaloneProductSiteOptions)
     productPanel?.classList.add('active');
     docsPanel?.classList.remove('active');
     document.title = baseTitle;
+    placeInstallPillInBody(installWrapEl, product);
     setActiveSidebarItem((btn) => btn.dataset.productHome === product);
     setHash(`#${product}`);
     window.scrollTo({ top: 0, behavior: 'auto' });
@@ -216,7 +219,9 @@ export function bootStandaloneProductSite(options: StandaloneProductSiteOptions)
     productPanel?.classList.remove('active');
     docsPanel?.classList.add('active');
 
+    detachInstallPill(installWrapEl);
     const page = docsController.renderDoc(docId);
+    placeInstallPillInBody(installWrapEl, product);
     document.title = `${page.title} | ${productName}`;
     setActiveSidebarItem((btn) => btn.dataset.doc === page.id);
     setHash(sectionId ? `#docs/${page.id}/${sectionId}` : `#docs/${page.id}`);
@@ -248,6 +253,7 @@ export function bootStandaloneProductSite(options: StandaloneProductSiteOptions)
     productPanel?.classList.add('active');
     docsPanel?.classList.remove('active');
     card.classList.add('focused-example');
+    placeInstallPillInBody(installWrapEl, product);
 
     const displayLabel = label ?? card.querySelector('h2')?.textContent?.trim() ?? mountId;
     if (focusCrumb) {
@@ -282,6 +288,7 @@ export function bootStandaloneProductSite(options: StandaloneProductSiteOptions)
   if (installCmdEl) {
     installCmdEl.textContent = inlineDocs.getInstallCommandForProduct(product);
   }
+  placeInstallPillInBody(installWrapEl, product);
 
   initDemos({
     showToast,

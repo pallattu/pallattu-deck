@@ -31,6 +31,7 @@ import {
   type ComponentViewMode,
 } from './inline-component-docs.js';
 import { initNavDropdowns } from './nav-menus.js';
+import { detachInstallPill, placeInstallPillInBody } from './install-pill.js';
 import { initStartHere, type StartHereController } from './start-here.js';
 import { persistTheme, readStoredTheme, resolveSiteUrls } from './site-theme.js';
 import { initStandaloneCharts } from './charts-demo.js';
@@ -1579,6 +1580,7 @@ const docShortcutButtons = document.querySelectorAll<HTMLButtonElement>('[data-d
 const topDocButtons = document.querySelectorAll<HTMLButtonElement>('[data-top-doc]');
 const productsMenuLabelEl = document.getElementById('products-menu-label');
 const installPillCmdEl = document.getElementById('install-pill-cmd');
+const installPillWrapEl = document.getElementById('hero-install-wrap');
 
 function syncSidebarOverviewHighlight(): void {
   const isHomeView =
@@ -1597,6 +1599,7 @@ function setActiveProduct(product: SiteProduct): void {
   if (installPillCmdEl) {
     installPillCmdEl.textContent = activeInstallCommand;
   }
+  placeInstallPillInBody(installPillWrapEl, product);
   if (productsMenuLabelEl) {
     productsMenuLabelEl.textContent = PRODUCT_LABELS[product];
   }
@@ -1625,6 +1628,7 @@ function activateStudioTemplatePage(templateId: string): void {
   inlineComponentDocs.resetStudioToDemos();
   document.body.classList.add('studio-subpage-mode');
   setActiveProduct('studio');
+  placeInstallPillInBody(installPillWrapEl, 'studio');
   tabButtons.forEach((b) => b.classList.remove('active'));
   docButtons.forEach((b) => b.classList.remove('active'));
   tabPanels.forEach((p) => p.classList.toggle('active', p.id === 'tab-studio'));
@@ -1730,6 +1734,7 @@ function activateExamplePage(
     document.body.classList.add('example-focus-mode');
     syncSidebarOverviewHighlight();
     card.classList.add('focused-example');
+    placeInstallPillInBody(installPillWrapEl, product);
     activeFocusParentTab = product;
     jumpButtons.forEach((b) => b.classList.toggle('active', b.dataset.scrollTarget === targetId));
     const sectionName =
@@ -1841,7 +1846,9 @@ function activateDoc(docId: string, sectionId?: string): void {
   docButtons.forEach((b) => b.classList.toggle('active', b.dataset.doc === docId));
   topDocButtons.forEach((b) => b.classList.toggle('active', b.dataset.topDoc === docId));
   tabPanels.forEach((p) => p.classList.toggle('active', p.id === 'tab-docs'));
+  detachInstallPill(installPillWrapEl);
   docsController?.renderDoc(docId);
+  placeInstallPillInBody(installPillWrapEl, activeProduct);
   if (!isSyncingFromHash && !window.location.hash.startsWith('#deck=')) {
     navigatePortalHash(`#docs/${docId}${sectionId ? `/${sectionId}` : ''}`);
   }
@@ -3249,3 +3256,4 @@ startHereController = initStartHere({
 });
 
 attachDemoCodeDrawers();
+placeInstallPillInBody(installPillWrapEl, activeProduct);

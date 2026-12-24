@@ -230,6 +230,8 @@ test.describe('Docs Portal, Interactive Theme Builder, and Quick Search', () => 
     // Deck homepage renders only unified Deck sidebar (Accessibility + Templates + Frameworks), no duplicate Documentation list
     await expect(page.locator('[data-hero-product="studio"]')).toBeVisible();
     await expect(page.locator('[data-hero-product="table"]')).toBeHidden();
+    await expect(page.locator('header.site-header #btn-copy-install')).toHaveCount(0);
+    await expect(page.locator('main.main-content .sh-hero-card #btn-copy-install')).toBeVisible();
     await expect(page.locator('#install-pill-cmd')).toHaveText('npm i @pallattu/deck');
     await expect(page.locator('.sidebar-product-panel[data-sidebar-product="studio"]')).toBeVisible();
     await expect(page.locator('.sidebar-product-panel[data-sidebar-product="table"]')).toBeHidden();
@@ -260,6 +262,8 @@ test.describe('Docs Portal, Interactive Theme Builder, and Quick Search', () => 
     await expect(page.locator('[data-hero-product="table"]')).toBeVisible();
     await expect(page.locator('[data-hero-product="studio"]')).toBeHidden();
     await expect(page.locator('#install-pill-cmd')).toHaveText('npm i @pallattu/table');
+    await expect(page.locator('header.site-header #btn-copy-install')).toHaveCount(0);
+    await expect(page.locator('[data-hero-product="table"] .hero-copy #btn-copy-install')).toBeVisible();
     await expect(page.locator('.sidebar-product-panel[data-sidebar-product="table"]')).toBeVisible();
     await expect(page.locator('.sidebar-product-panel[data-sidebar-product="studio"]')).toBeHidden();
     await expect(page.locator('.sidebar-product-panel[data-sidebar-product="table"] [data-doc$="-api"]')).toHaveCount(0);
@@ -826,6 +830,8 @@ test.describe('Docs Portal, Interactive Theme Builder, and Quick Search', () => 
     await page.locator('[data-sidebar-product="ui"] [data-scroll-target="standalone-ui-carousel"]').click();
     expect(page.url()).toContain('#example/standalone-ui-carousel');
     await expect(carouselCard).toHaveClass(/focused-example/);
+    await expect(page.locator('header.site-header #btn-copy-install')).toHaveCount(0);
+    await expect(carouselCard.locator('#btn-copy-install')).toBeVisible();
     await expect(carouselCard.locator('[role="tab"]')).toHaveCount(4);
     await expect(carouselCard.locator('[data-component-tab="overview"]')).toHaveAttribute('aria-selected', 'true');
     await expect(page.locator('#install-pill-cmd')).toHaveText('npm i @pallattu/ui');
