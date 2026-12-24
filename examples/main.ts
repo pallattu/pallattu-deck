@@ -34,7 +34,7 @@ import {
 import { initNavDropdowns } from './nav-menus.js';
 import { detachInstallPill, placeInstallPillInBody } from './install-pill.js';
 import { initStartHere, type StartHereController } from './start-here.js';
-import { persistTheme, readStoredTheme, resolveSiteUrls } from './site-theme.js';
+import { getDedicatedProductDomainUrl, persistTheme, readStoredTheme, resolveSiteUrls } from './site-theme.js';
 import { initStandaloneCharts } from './charts-demo.js';
 import { initStandaloneTable } from './table-demo.js';
 import { initStandaloneLayout } from './layout-demo.js';
@@ -3110,9 +3110,37 @@ if (qsDialog && qsInput && qsList) {
   });
 }
 
+productNavButtons.forEach((btn) => {
+  const product = btn.dataset.productNav ?? '';
+  const dedicatedUrl = getDedicatedProductDomainUrl(product);
+  if (dedicatedUrl) {
+    btn.dataset.dedicatedUrl = dedicatedUrl;
+    btn.title = `Open ${dedicatedUrl}`;
+  }
+  btn.addEventListener('auxclick', (ev) => {
+    if (ev.button !== 1) return;
+    const url = getDedicatedProductDomainUrl(product);
+    if (!url) return;
+    ev.preventDefault();
+    window.open(url, '_blank', 'noopener');
+  });
+});
+
 tabButtons.forEach((btn) => {
-  btn.addEventListener('click', () => {
-    activateTab(btn.dataset.tab!);
+  btn.addEventListener('click', (ev) => {
+    const targetTab = btn.dataset.tab!;
+    if (btn.hasAttribute('data-product-nav')) {
+      const dedicatedUrl = getDedicatedProductDomainUrl(targetTab);
+      if (dedicatedUrl) {
+        if (ev.metaKey || ev.ctrlKey) {
+          window.open(dedicatedUrl, '_blank', 'noopener');
+        } else {
+          window.location.href = dedicatedUrl;
+        }
+        return;
+      }
+    }
+    activateTab(targetTab);
   });
 });
 

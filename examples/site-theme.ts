@@ -80,6 +80,25 @@ export const STANDALONE_PRODUCTS = new Set([
   'layout',
 ]);
 
+/**
+ * Return the dedicated subdomain URL for a product when running on *.pallattu.dev
+ * and the user is not already on that product's host. Returns null on local dev hosts
+ * or for products without a dedicated subdomain (so callers fall back to internal routing).
+ */
+export function getDedicatedProductDomainUrl(
+  product: string,
+  loc?: Pick<Location, 'hostname' | 'origin'>
+): string | null {
+  const hostname =
+    loc?.hostname ?? (typeof window !== 'undefined' ? window.location.hostname : '');
+  if (!isPallattuHost(hostname)) return null;
+  if (!STANDALONE_PRODUCTS.has(product)) return null;
+
+  const targetHost = `${product}.pallattu.dev`;
+  if (hostname.toLowerCase() === targetHost) return null;
+  return `https://${targetHost}/`;
+}
+
 export function resolveSiteUrls(
   loc?: Pick<Location, 'hostname' | 'origin'>
 ): SiteUrls {

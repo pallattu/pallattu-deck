@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { resolveSiteUrls } from '../../../examples/site-theme.js';
+import { getDedicatedProductDomainUrl, resolveSiteUrls } from '../../../examples/site-theme.js';
 import { extractProductSections } from '../../extract-product-html.js';
 import { STANDALONE_SITE_IDS, resolveSiteForUrl, resolveSiteRequest } from '../routing.mjs';
 
@@ -112,6 +112,24 @@ describe('Cloudflare multi-subdomain routing', () => {
       expect(local.productUrl(id)).toBe(`/sites/${id}/`);
     }
     expect(local.productUrl('docs/getting-started')).toBe('/#docs/getting-started');
+  });
+
+  it('returns dedicated subdomain URLs only on production hosts and falls back to null otherwise', () => {
+    const deckLoc = { hostname: 'deck.pallattu.dev', origin: 'https://deck.pallattu.dev' };
+    for (const id of STANDALONE_SITE_IDS) {
+      expect(getDedicatedProductDomainUrl(id, deckLoc)).toBe(`https://${id}.pallattu.dev/`);
+    }
+    expect(getDedicatedProductDomainUrl('studio', deckLoc)).toBeNull();
+    expect(getDedicatedProductDomainUrl('unknown-product', deckLoc)).toBeNull();
+
+    const flowLoc = { hostname: 'flow.pallattu.dev', origin: 'https://flow.pallattu.dev' };
+    expect(getDedicatedProductDomainUrl('flow', flowLoc)).toBeNull();
+    expect(getDedicatedProductDomainUrl('table', flowLoc)).toBe('https://table.pallattu.dev/');
+
+    const localLoc = { hostname: '127.0.0.1', origin: 'http://127.0.0.1:4173' };
+    expect(getDedicatedProductDomainUrl('flow', localLoc)).toBeNull();
+    expect(getDedicatedProductDomainUrl('table', localLoc)).toBeNull();
+    expect(getDedicatedProductDomainUrl('studio', { hostname: 'localhost', origin: 'http://localhost:5173' })).toBeNull();
   });
 
   it('extracts balanced sidebar, hero, and panel sections for all 11 products from index.html', () => {
