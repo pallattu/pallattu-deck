@@ -4,7 +4,7 @@ Embed user-editable dashboards, a virtualized pivot and editing data grid, and 3
 
 **MIT License | v1.7.0 | Zero Runtime Dependencies on Foundations | Strict TypeScript | React, Vue, Angular, Svelte & Web Components**
 
-[Live Playground & Theme Builder](https://deck.pallattu.dev) | [StackBlitz Starters](#try-in-stackblitz) | [Common Recipes](docs/recipes.md) | [Architecture & Benchmarks](https://jacobpallattu.com/article/pallattu-deck)
+[Pallattu Suite Hub](https://pallattu.dev) | [Deck Studio & Theme Builder](https://deck.pallattu.dev) | [Pallattu Flow](https://flow.pallattu.dev) | [StackBlitz Starters](#try-in-stackblitz) | [Common Recipes](docs/recipes.md) | [Architecture & Benchmarks](https://jacobpallattu.com/article/pallattu-deck)
 
 ![Pallattu Studio interactive dashboard demo](docs/assets/studio-demo.gif)
 

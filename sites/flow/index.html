@@ -1,0 +1,249 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Pallattu Flow | Zero-Dependency Diagrams, Flowcharts &amp; Visual Node Editor</title>
+    <meta
+      name="description"
+      content="Zero-dependency TypeScript library for interactive flowcharts, visual node editors, Flow DSL, Markdown embedding, and all 14 UML 2.5 diagram types."
+    />
+    <link rel="canonical" href="https://flow.pallattu.dev/" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Pallattu Flow" />
+    <meta property="og:title" content="Pallattu Flow | Zero-Dependency Diagrams, Flowcharts &amp; Visual Node Editor" />
+    <meta
+      property="og:description"
+      content="Interactive node canvases, visual diagram editors, Flow DSL, fenced Markdown embedding, and all 14 UML 2.5 diagram types with zero runtime dependencies."
+    />
+    <meta property="og:url" content="https://flow.pallattu.dev/" />
+    <meta name="twitter:card" content="summary" />
+    <meta name="twitter:title" content="Pallattu Flow | Zero-Dependency Diagrams &amp; Visual Node Editor" />
+    <meta
+      name="twitter:description"
+      content="Build flowcharts, sequence diagrams, ER schemas, C4 topologies, and all 14 UML 2.5 diagrams with zero dependencies."
+    />
+    <link rel="stylesheet" href="/examples/styles.css" />
+  </head>
+  <body data-product="flow">
+    <header class="site-nav">
+      <div class="site-nav-inner">
+        <div class="nav-left">
+          <button
+            id="btn-toggle-sidebar"
+            class="sidebar-toggle-btn"
+            type="button"
+            aria-label="Toggle sidebar navigation"
+            aria-expanded="true"
+            title="Toggle sidebar"
+          >
+            ☰
+          </button>
+          <a class="brand" href="#flow" id="brand-home-link">
+            <span class="brand-mark">P</span>
+            <span class="brand-text">
+              <span class="brand-name">Pallattu Flow</span>
+              <span class="brand-sub">@pallattu/flow</span>
+            </span>
+          </a>
+          <nav class="top-product-nav" aria-label="Suite navigation">
+            <a class="nav-dropdown-trigger" style="text-decoration:none;" href="https://pallattu.dev/" data-site-link="hub">
+              All Products
+            </a>
+            <div class="nav-dropdown">
+              <button
+                type="button"
+                id="btn-products-menu"
+                class="nav-dropdown-trigger"
+                aria-haspopup="menu"
+                aria-expanded="false"
+                aria-controls="products-dropdown-menu"
+              >
+                <span class="nav-dropdown-prefix">Suite:</span>
+                <strong>Flow</strong>
+                <span class="nav-dropdown-caret" aria-hidden="true">▾</span>
+              </button>
+              <div
+                id="products-dropdown-menu"
+                class="nav-dropdown-menu"
+                role="menu"
+                aria-labelledby="btn-products-menu"
+                hidden
+              >
+                <div class="nav-dropdown-group" role="group" aria-labelledby="nav-suite-sites">
+                  <div id="nav-suite-sites" class="nav-dropdown-group-label" role="presentation">Standalone Sites</div>
+                  <a role="menuitem" class="nav-dropdown-item" href="https://pallattu.dev/" data-site-link="hub" style="text-decoration:none;">
+                    <span class="nav-dropdown-item-row">
+                      <span class="nav-dropdown-item-title">Pallattu Suite Hub</span>
+                      <span class="nav-dropdown-item-pkg">pallattu.dev</span>
+                    </span>
+                    <span class="nav-dropdown-item-desc">Overview of every open-source package</span>
+                  </a>
+                  <a role="menuitem" class="nav-dropdown-item" href="https://deck.pallattu.dev/" data-site-link="deck" style="text-decoration:none;">
+                    <span class="nav-dropdown-item-row">
+                      <span class="nav-dropdown-item-title">Pallattu Deck</span>
+                      <span class="nav-dropdown-item-pkg">deck.pallattu.dev</span>
+                    </span>
+                    <span class="nav-dropdown-item-desc">Dashboard studio, Table, Charts &amp; full portal</span>
+                  </a>
+                  <a role="menuitem" class="nav-dropdown-item active" href="https://flow.pallattu.dev/" data-site-link="flow" style="text-decoration:none;">
+                    <span class="nav-dropdown-item-row">
+                      <span class="nav-dropdown-item-title">Pallattu Flow</span>
+                      <span class="nav-dropdown-item-pkg">flow.pallattu.dev</span>
+                    </span>
+                    <span class="nav-dropdown-item-desc">Diagrams, Flow DSL &amp; visual node editor</span>
+                  </a>
+                </div>
+                <div class="nav-dropdown-group" role="group" aria-labelledby="nav-suite-more">
+                  <div id="nav-suite-more" class="nav-dropdown-group-label" role="presentation">More on Deck Portal</div>
+                  <a role="menuitem" class="nav-dropdown-item" href="https://deck.pallattu.dev/#table" data-product-link="table" style="text-decoration:none;">
+                    <span class="nav-dropdown-item-row">
+                      <span class="nav-dropdown-item-title">Table Data Grid</span>
+                      <span class="nav-dropdown-item-pkg">@pallattu/table</span>
+                    </span>
+                  </a>
+                  <a role="menuitem" class="nav-dropdown-item" href="https://deck.pallattu.dev/#charts" data-product-link="charts" style="text-decoration:none;">
+                    <span class="nav-dropdown-item-row">
+                      <span class="nav-dropdown-item-title">Charts &amp; KPIs</span>
+                      <span class="nav-dropdown-item-pkg">@pallattu/charts</span>
+                    </span>
+                  </a>
+                  <a role="menuitem" class="nav-dropdown-item" href="https://deck.pallattu.dev/#ui" data-product-link="ui" style="text-decoration:none;">
+                    <span class="nav-dropdown-item-row">
+                      <span class="nav-dropdown-item-title">UI Component Kit</span>
+                      <span class="nav-dropdown-item-pkg">@pallattu/ui</span>
+                    </span>
+                  </a>
+                  <a role="menuitem" class="nav-dropdown-item" href="https://deck.pallattu.dev/#schedule" data-product-link="schedule" style="text-decoration:none;">
+                    <span class="nav-dropdown-item-row">
+                      <span class="nav-dropdown-item-title">Schedule &amp; Gantt</span>
+                      <span class="nav-dropdown-item-pkg">@pallattu/schedule</span>
+                    </span>
+                  </a>
+                </div>
+              </div>
+            </div>
+          </nav>
+        </div>
+
+        <div class="nav-right">
+          <button id="btn-quick-search" class="search-trigger" type="button" aria-label="Search Flow docs and demos">
+            <span>Search</span>
+            <kbd>⌘K</kbd>
+          </button>
+          <button id="btn-copy-install" class="install-pill" type="button" title="Copy install command">
+            <span id="install-pill-cmd">npm i @pallattu/flow</span>
+            <span id="copy-install-status" style="color:var(--accent);font-weight:700;">Copy</span>
+          </button>
+          <a class="nav-link" href="https://github.com/pallattu/pallattu-deck" target="_blank" rel="noreferrer">GitHub</a>
+          <button id="btn-toggle-theme" class="demo-btn" type="button">Toggle Theme</button>
+        </div>
+      </div>
+    </header>
+
+    <div class="app-frame">
+      <aside id="app-sidebar" class="sidebar" aria-label="Pallattu Flow navigation">
+        <div class="sidebar-section" role="navigation" aria-label="Flow sidebar">
+          <div class="sidebar-product-panel" data-sidebar-product="flow">
+            <div class="sidebar-heading"><span>Pallattu Flow</span><code>@pallattu/flow</code></div>
+            <button type="button" class="sidebar-item active" data-product-home="flow">Flow Overview</button>
+            <button type="button" class="sidebar-item" data-doc="flow-accessibility">Accessibility</button>
+            <button type="button" class="sidebar-item" data-doc="flow-mcp-api">MCP and ChatGPT</button>
+            <button type="button" class="sidebar-item" data-doc="flow-modular-api">Modular Imports</button>
+
+            <div class="sidebar-heading" style="margin-top:10px;"><span>Interactive Examples</span><code>Zero Deps</code></div>
+            <div id="flow-sidebar-examples" style="display:flex;flex-direction:column;gap:2px;"></div>
+
+            <div class="sidebar-heading" style="margin-top:12px;"><span>Frameworks</span><code>Adapters</code></div>
+            <button type="button" class="sidebar-item" data-doc="flow-react">React</button>
+            <button type="button" class="sidebar-item" data-doc="flow-vue">Vue</button>
+            <button type="button" class="sidebar-item" data-doc="flow-angular">Angular</button>
+            <button type="button" class="sidebar-item" data-doc="flow-svelte">Svelte</button>
+            <button type="button" class="sidebar-item" data-doc="flow-web-component">Web Component</button>
+          </div>
+        </div>
+      </aside>
+
+      <main class="main-content" id="main-content">
+        <section class="hero">
+          <div class="hero-product-panel" data-hero-product="flow">
+            <div class="home-hero-top">
+              <div class="hero-copy">
+                <span class="hero-eyebrow">Zero Runtime Dependencies · @pallattu/flow</span>
+                <h1>Interactive Flowcharts, Diagrams &amp; Node Editors</h1>
+                <p>
+                  Build drag-and-drop node editors or generate crisp flowcharts, sequence diagrams, ER database schemas, org charts, mindmaps, and all 14 UML 2.5 diagram types from JSON, text DSL (<code>@pallattu/flow/dsl</code>), or fenced Markdown blocks (<code>@pallattu/flow/markdown</code>).
+                </p>
+                <div class="hero-frameworks">
+                  <span class="hero-fw-badge">@pallattu/flow (49.3 kB gzip)</span>
+                  <span class="hero-fw-badge">@pallattu/flow/dsl (29.8 kB gzip)</span>
+                  <span class="hero-fw-badge">@pallattu/flow/markdown</span>
+                  <span class="hero-fw-badge">C4, Deploy, Packet, BPMN, Req, Quadrant &amp; Use-Case</span>
+                  <span class="hero-fw-badge">&lt;pallattu-flow&gt;</span>
+                </div>
+                <div class="hero-ctas">
+                  <button type="button" class="cta-primary" data-hero-scroll="standalone-flow-canvas">Try Live Canvas ↓</button>
+                  <button type="button" class="cta-secondary" data-hero-scroll="standalone-flow-editor">Try Visual Editor ↓</button>
+                  <button type="button" class="cta-secondary" data-hero-scroll="standalone-flow-dsl-flowchart">Try Flow DSL ↓</button>
+                  <button type="button" class="cta-secondary" data-hero-doc="flow-mcp-api">MCP and ChatGPT</button>
+                  <button type="button" class="cta-secondary" data-hero-doc="flow-api">Flow API Docs</button>
+                  <button type="button" class="cta-secondary" data-hero-doc="flow-editor-api">Editor Docs</button>
+                  <a class="cta-secondary" href="https://stackblitz.com/github/pallattu/pallattu-deck/tree/main/starters/flow" target="_blank" rel="noopener">Open in StackBlitz ↗</a>
+                </div>
+              </div>
+              <div class="hero-metrics">
+                <div class="metric-chip">
+                  <div class="metric-val">49.3 kB</div>
+                  <div class="metric-lbl">Core ESM gzipped</div>
+                </div>
+                <div class="metric-chip">
+                  <div class="metric-val">29.8 kB</div>
+                  <div class="metric-lbl">Optional /dsl subpath</div>
+                </div>
+                <div class="metric-chip">
+                  <div class="metric-val">WCAG AA</div>
+                  <div class="metric-lbl">Keyboard &amp; RTL</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <div class="playground-shell">
+          <div id="example-focus-bar" class="example-focus-bar">
+            <button id="btn-back-to-gallery" class="demo-btn" type="button">← All Flow Examples</button>
+            <span id="example-focus-crumb" class="docs-breadcrumb" style="margin:0;"></span>
+          </div>
+
+          <section id="tab-flow" class="tab-panel active"></section>
+
+          <section id="tab-docs" class="tab-panel">
+            <div id="docs-content-root"></div>
+          </section>
+        </div>
+      </main>
+    </div>
+
+    <div id="demo-toast" class="toast-banner" role="status" aria-live="polite"></div>
+
+    <dialog id="quick-search-modal" class="qs-modal" aria-label="Quick search">
+      <div class="qs-header">
+        <input
+          id="quick-search-input"
+          class="qs-input"
+          type="search"
+          role="combobox"
+          aria-label="Search Flow docs, API options, or demos"
+          aria-autocomplete="list"
+          aria-expanded="false"
+          aria-controls="quick-search-list"
+          placeholder="Search Flow docs, API options, or demos..."
+          autocomplete="off"
+        />
+      </div>
+      <div id="quick-search-list" class="qs-list" role="listbox"></div>
+    </dialog>
+
+    <script type="module" src="/sites/flow/main.ts"></script>
+  </body>
+</html>

@@ -14,7 +14,7 @@ npm install @pallattu/flow
 
 Runs in modern browsers, Node, Bun, and edge runtimes with `"dependencies": {}` and zero sibling `@pallattu/*` imports.
 
-[Try the standalone `@pallattu/flow` Visual Editor starter in StackBlitz](https://stackblitz.com/github/pallattu/pallattu-deck/tree/main/starters/flow).
+[Live Playground & Docs (flow.pallattu.dev)](https://flow.pallattu.dev) | [Try the standalone `@pallattu/flow` Visual Editor starter in StackBlitz](https://stackblitz.com/github/pallattu/pallattu-deck/tree/main/starters/flow).
 
 ## Interactive Canvas Quick Start (`Flow`)
 

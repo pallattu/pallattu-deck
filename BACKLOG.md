@@ -15,6 +15,11 @@ See the [post-v1.7.0 UI/UX roadmap](#post-v170-roadmap-uiux-cohesion--craft) and
 - [x] Prepare the Flow directory package, publisher pages, test scenarios and local walkthrough.
 - [ ] Verify the hosted endpoint in ChatGPT, check downloads and screen reader workflows, and complete publisher review before public distribution.
 
+## Multi-subdomain product sites (Cloudflare Workers)
+
+- [x] Replace GitHub Pages deployment with a single Cloudflare Workers Static Assets site router (`sites/worker/`) serving `pallattu.dev` (Suite Hub), `deck.pallattu.dev` (Deck Studio & unified portal), and `flow.pallattu.dev` (isolated standalone `@pallattu/flow` micro-site), with shared `.pallattu.dev` theme cookie sync, canonical redirects, per-host `robots.txt`/`sitemap.xml`, smoke tests, and E2E coverage.
+- [ ] Split remaining flagship product micro-sites (`table.pallattu.dev`, `charts.pallattu.dev`, `ui.pallattu.dev`, `schedule.pallattu.dev`) into dedicated Vite entry points under `sites/`.
+
 ---
 
 ## P0: v0.1.0 Release Readiness

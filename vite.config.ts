@@ -2,6 +2,7 @@ import { defineConfig } from 'vite';
 import { resolve } from 'node:path';
 
 export default defineConfig({
+  base: '/',
   resolve: {
     alias: {
       '@pallattu/data': resolve(__dirname, 'packages/data/src/index.ts'),
@@ -136,6 +137,11 @@ export default defineConfig({
   },
   build: {
     rollupOptions: {
+      input: {
+        deck: resolve(__dirname, 'index.html'),
+        hub: resolve(__dirname, 'sites/hub/index.html'),
+        flow: resolve(__dirname, 'sites/flow/index.html'),
+      },
       output: {
         manualChunks(id) {
           if (id.includes('/packages/table/')) return 'pallattu-table';
@@ -162,8 +168,11 @@ export default defineConfig({
           ) {
             return 'pallattu-foundations';
           }
+          if (id.includes('/examples/docs-render')) return 'docs-render';
+          if (id.includes('/examples/docs-product-a11y')) return 'docs-a11y';
           if (id.includes('/examples/docs-ui-api')) return 'docs-ui';
           if (id.includes('/examples/docs-frameworks')) return 'docs-frameworks';
+          if (id.includes('/examples/docs-flow-api')) return 'docs-flow';
           if (id.includes('/examples/docs-')) return 'docs-content';
           return undefined;
         },

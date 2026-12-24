@@ -46,6 +46,7 @@ import {
 } from './inline-component-docs.js';
 import { initNavDropdowns } from './nav-menus.js';
 import { initStartHere, type StartHereController } from './start-here.js';
+import { persistTheme, readStoredTheme, resolveSiteUrls } from './site-theme.js';
 
 let transportDemoPromise: Promise<void> | null = null;
 function loadTransportDemo(): Promise<void> {
@@ -1125,9 +1126,27 @@ deck.on('change', syncPreview);
 deck.mount('#deck-mount');
 syncPreview();
 
-// Sync outer body theme if restored config was dark
-if (deck.exportConfig().theme === 'dark') {
+// Hydrate cross-site links for local dev vs *.pallattu.dev production hosts
+const siteUrls = resolveSiteUrls();
+document.querySelectorAll<HTMLAnchorElement>('[data-site-link]').forEach((anchor) => {
+  const key = anchor.dataset.siteLink;
+  if (key === 'hub') anchor.href = siteUrls.hub;
+  else if (key === 'deck') anchor.href = siteUrls.deck;
+  else if (key === 'flow') anchor.href = siteUrls.flow;
+});
+
+// Sync outer body theme if restored config or cross-subdomain cookie is dark
+const savedConfigTheme = savedJson ? deck.exportConfig().theme : null;
+const initialThemeMode = savedConfigTheme
+  ? savedConfigTheme.endsWith('dark')
+    ? 'dark'
+    : 'light'
+  : readStoredTheme('light');
+if (initialThemeMode === 'dark') {
   document.body.classList.add('dark');
+  if (!savedConfigTheme) {
+    deck.setTheme('dark');
+  }
 }
 
 // Template selector
@@ -1373,7 +1392,7 @@ for (const [brandId, modes] of Object.entries(BRAND_PRESETS)) {
 }
 
 let activeBrand = 'default';
-let isDarkMode = deck.exportConfig().theme?.endsWith('dark') ?? false;
+let isDarkMode = document.body.classList.contains('dark') || (deck.exportConfig().theme?.endsWith('dark') ?? false);
 let appliedRootThemeProps: string[] = [];
 const mountedDemoCharts: Chart[] = [];
 let startHereController: StartHereController | null = null;
@@ -1381,6 +1400,7 @@ let startHereController: StartHereController | null = null;
 function applyActiveDemoTheme(): void {
   const mode: 'light' | 'dark' = isDarkMode ? 'dark' : 'light';
   document.body.classList.toggle('dark', isDarkMode);
+  persistTheme(mode);
 
   const presetTokens = BRAND_PRESETS[activeBrand]?.[mode] ?? {};
   appliedRootThemeProps = applyThemeTokensToElement(
