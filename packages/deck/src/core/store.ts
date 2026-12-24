@@ -1,4 +1,4 @@
-import { cloneConfig } from './config.js';
+import { cloneConfig, validateDeckConfig } from './config.js';
 import { isWidgetOnPage, pruneWidgetDependencies } from './deck-dependency-ops.js';
 import type {
   DeckActionConfig,
@@ -181,6 +181,10 @@ export class DeckStore {
       ...this.state.config,
       widgets: [...this.state.config.widgets, copy],
     };
+    const check = validateDeckConfig(after);
+    if (!check.valid) {
+      throw new Error(`Invalid widget: ${check.errors.join(' ')}`);
+    }
     this.recordHistory(before, after);
     this.editGeneration += 1;
     this.state = {
@@ -198,12 +202,32 @@ export class DeckStore {
     }
     const before = cloneConfig(this.state.config);
     const current = this.state.config.widgets[index]!;
+    const hasPositionPatch = patch.position !== undefined;
+    const isPlainPosition =
+      patch.position !== null &&
+      typeof patch.position === 'object' &&
+      !Array.isArray(patch.position);
+    const nextPosition: WidgetConfig['position'] = hasPositionPatch
+      ? isPlainPosition
+        ? { ...current.position, ...patch.position }
+        : (patch.position as WidgetConfig['position'])
+      : current.position;
+    const hasOptionsPatch = patch.options !== undefined;
+    const isPlainOptions =
+      patch.options !== null &&
+      typeof patch.options === 'object' &&
+      !Array.isArray(patch.options);
+    const nextOptions: WidgetConfig['options'] = hasOptionsPatch
+      ? isPlainOptions
+        ? { ...(current.options ?? {}), ...patch.options }
+        : (patch.options as WidgetConfig['options'])
+      : current.options;
     const updated: WidgetConfig = cloneConfig({
       ...current,
       ...patch,
       id: current.id,
-      position: patch.position ? { ...current.position, ...patch.position } : current.position,
-      options: patch.options ? { ...(current.options ?? {}), ...patch.options } : current.options,
+      position: nextPosition,
+      options: nextOptions,
     });
     const nextWidgets = [...this.state.config.widgets];
     nextWidgets[index] = updated;
@@ -211,6 +235,10 @@ export class DeckStore {
       ...this.state.config,
       widgets: nextWidgets,
     };
+    const check = validateDeckConfig(after);
+    if (!check.valid) {
+      throw new Error(`Invalid widget update: ${check.errors.join(' ')}`);
+    }
     this.recordHistory(before, after);
     this.editGeneration += 1;
     this.state = {

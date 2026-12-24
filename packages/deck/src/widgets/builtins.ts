@@ -447,29 +447,32 @@ export const chartWidgetDefinition: WidgetDefinition = {
     };
     reconcileSyncGroup(ctx.widget);
 
-    const actions = document.createElement('div');
-    actions.className = 'pd-chart-export-bar';
-    const svgBtn = document.createElement('button');
-    svgBtn.type = 'button';
-    svgBtn.className = 'pd-btn-mini';
-    svgBtn.textContent = 'SVG';
-    svgBtn.title = 'Download chart as SVG';
-    svgBtn.addEventListener('click', (ev) => {
-      ev.stopPropagation();
-      chart?.downloadSvg(`${currentWidget.id}.svg`);
-    });
-    const pngBtn = document.createElement('button');
-    pngBtn.type = 'button';
-    pngBtn.className = 'pd-btn-mini';
-    pngBtn.textContent = 'PNG';
-    pngBtn.title = 'Download chart as PNG';
-    pngBtn.addEventListener('click', (ev) => {
-      ev.stopPropagation();
-      void chart?.downloadPng(`${currentWidget.id}.png`);
-    });
-    actions.append(svgBtn, pngBtn);
-    ctx.container.style.position = 'relative';
-    ctx.container.appendChild(actions);
+    let actions: HTMLDivElement | null = null;
+    if (ctx.capabilities?.allowExport !== false) {
+      actions = document.createElement('div');
+      actions.className = 'pd-chart-export-bar';
+      const svgBtn = document.createElement('button');
+      svgBtn.type = 'button';
+      svgBtn.className = 'pd-btn-mini';
+      svgBtn.textContent = 'SVG';
+      svgBtn.title = 'Download chart as SVG';
+      svgBtn.addEventListener('click', (ev) => {
+        ev.stopPropagation();
+        chart?.downloadSvg(`${currentWidget.id}.svg`);
+      });
+      const pngBtn = document.createElement('button');
+      pngBtn.type = 'button';
+      pngBtn.className = 'pd-btn-mini';
+      pngBtn.textContent = 'PNG';
+      pngBtn.title = 'Download chart as PNG';
+      pngBtn.addEventListener('click', (ev) => {
+        ev.stopPropagation();
+        void chart?.downloadPng(`${currentWidget.id}.png`);
+      });
+      actions.append(svgBtn, pngBtn);
+      ctx.container.style.position = 'relative';
+      ctx.container.appendChild(actions);
+    }
 
     return {
       update(nextWidget) {
@@ -498,7 +501,7 @@ export const chartWidgetDefinition: WidgetDefinition = {
         detachSync?.();
         detachSync = null;
         loader.destroy();
-        actions.remove();
+        actions?.remove();
         chart?.destroy();
         chart = null;
       },
@@ -603,7 +606,12 @@ export const tableWidgetDefinition: WidgetDefinition = {
         columnGroups: Array.isArray(opts.columnGroups)
           ? (opts.columnGroups as TableColumnGroupConfig[])
           : undefined,
-        exportable: typeof opts.exportable === 'boolean' ? opts.exportable : true,
+        exportable:
+          ctx.capabilities?.allowExport === false
+            ? false
+            : typeof opts.exportable === 'boolean'
+              ? opts.exportable
+              : true,
         exportFilename:
           typeof opts.exportFilename === 'string'
             ? opts.exportFilename

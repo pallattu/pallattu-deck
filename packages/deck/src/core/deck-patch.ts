@@ -188,6 +188,8 @@ export function validateDeckPatch(input: unknown): { valid: boolean; errors: str
       case 'updateWidget':
         if (typeof op.widgetId !== 'string' || op.widgetId.trim() === '' || !isPlainRecord(op.patch)) {
           errors.push(`${p}: updateWidget requires widgetId and patch object.`);
+        } else if ('id' in op.patch && op.patch.id !== undefined) {
+          errors.push(`${p}.patch.id: cannot change widget id via updateWidget.`);
         }
         break;
       case 'removeWidget':
@@ -290,6 +292,7 @@ function executeOperations(
         draft.widgets[idx] = {
           ...cur,
           ...nextPatch,
+          id: cur.id,
           position: nextPatch.position ? { ...cur.position, ...nextPatch.position } : cur.position,
           options: nextPatch.options ? { ...(cur.options ?? {}), ...nextPatch.options } : cur.options,
         };

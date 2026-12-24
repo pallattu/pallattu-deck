@@ -197,6 +197,7 @@ export class Deck {
       queryAsync: (spec, widgetId, signal) => this.dataFacade.queryAsync(spec, widgetId, signal),
       filterRulesForWidget: (datasetId, widgetId) => this.dataFacade.filterRulesForWidget(datasetId, widgetId),
       isEnableExplain: () => this.enableExplain,
+      isAllowShare: () => this.capabilities.allowShare !== false,
       getOnExplainDetail: () => this.onExplainDetail,
       getOnOpenAnalysis: () => this.onOpenAnalysis,
       saveMetricQuestion: (question) => this.saveMetricQuestion(question),
@@ -305,9 +306,11 @@ export class Deck {
   setShowToolbar(show: boolean): void { this.mountController.setShowToolbar(show); }
 
   setMode(mode: DeckMode): void {
-    if (this.store.getMode() === mode) return;
-    this.store.setMode(mode);
-    this.events.emit('modeChange', { mode });
+    const resolvedMode: DeckMode =
+      this.capabilities.allowEdit === false ? 'view' : mode;
+    if (this.store.getMode() === resolvedMode) return;
+    this.store.setMode(resolvedMode);
+    this.events.emit('modeChange', { mode: resolvedMode });
   }
 
   getSelectedWidgetId(): string | null { return this.store.getState().selectedWidgetId; }
@@ -876,6 +879,7 @@ export class Deck {
       setBookmarkFormOpen: (open) => this.mountController.setBookmarkFormOpen(open),
       setLayoutViewportState: (vp) => { this.layoutViewport = vp; },
       setPrintPreviewState: (en) => { this.printPreview = en; },
+      setConfigLoadRenderActive: (active) => this.mountController.setConfigLoadRenderActive(active),
       seedWidgetStates: (cfg) => seedBookmarkWidgetStates(cfg, this.widgetStates),
       getBookmarks: () => this.getBookmarks(),
       getActiveBookmarkId: () => this.getActiveBookmarkId(),

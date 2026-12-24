@@ -39,6 +39,7 @@ export interface ExplainControllerDeps {
   queryAsync: (spec: QuerySpec, widgetId?: string, signal?: AbortSignal) => Promise<QueryResult>;
   filterRulesForWidget: (datasetId: string, widgetId?: string) => FilterRule[];
   isEnableExplain: () => boolean;
+  isAllowShare?: () => boolean;
   getOnExplainDetail: () => DeckExplainDetailProvider | undefined;
   getOnOpenAnalysis: () => ((event: DeckOpenAnalysisEvent) => void) | undefined;
   saveMetricQuestion: (question: SavedMetricQuestion) => void;
@@ -396,12 +397,14 @@ export class ExplainController {
     );
     const valueFormat = this.resolveExplainValueFormat(activeWidget ?? undefined, explanation);
 
+    const allowShare = this.deps.isAllowShare ? this.deps.isAllowShare() : true;
     renderExplainDrawer(this.backdropEl, this.drawerEl, explanation, {
       availableSplitFields,
       activeTab: this.activeTab,
       valueFormat,
       hostDetailState: this.hostDetailState,
-      shareHash: this.shareHash,
+      shareHash: allowShare ? this.shareHash : undefined,
+      allowShare,
       onSelectTab: (tab) => {
         this.activeTab = tab;
         this.renderCurrentDrawer(false);
@@ -496,6 +499,7 @@ export class ExplainController {
         return question;
       },
       onShareQuestion: () => {
+        if (!allowShare) return '';
         const widgetForQuestion: WidgetConfig = activeWidget ?? {
           id: explanation.measureField,
           type: 'kpi',

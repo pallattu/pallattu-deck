@@ -4,7 +4,13 @@ import { GridInteractionController, computeResponsiveColumns, type LayoutItem } 
 import { buildDefaultWidgetInput } from './action-executor.js';
 import type { DeckDataFacade } from './deck-data-facade.js';
 import { getWidgetsOnPage } from './deck-dependency-ops.js';
-import { applyDeckPreviewLayout, buildDeckLayoutItems, renderDeckWidgetsGrid, type DeckWidgetHostDeps } from './deck-widget-host.js';
+import {
+  applyDeckPreviewLayout,
+  buildDeckLayoutItems,
+  buildWidgetCardCallbacks,
+  renderDeckWidgetsGrid,
+  type DeckWidgetHostDeps,
+} from './deck-widget-host.js';
 import type { EventEmitter } from './events.js';
 import type { ExplainController } from './explain-controller.js';
 import type { RemoveParameterOptions } from './parameters.js';
@@ -22,7 +28,11 @@ import type { WidgetRegistry } from '../widgets/registry.js';
 import { renderDeckBookmarkBar, renderDeckDrillBar, renderDeckPageTabs, renderDeckToolbar } from '../ui/deck-chrome.js';
 import { createDeckDomScaffold, type DeckDomScaffold } from '../ui/deck-dom-scaffold.js';
 import { renderDeckWorkspace } from '../ui/deck-render-pipeline.js';
-import type { MountedWidget } from '../ui/widget-card.js';
+import {
+  destroyWidgetInstanceSafely,
+  updateMountedWidgetBody,
+  type MountedWidget,
+} from '../ui/widget-card.js';
 
 function syncExpandButton(mounted: MountedWidget, expanded: boolean): void {
   mounted.cardEl.classList.toggle('pd-widget-expanded', expanded);
@@ -99,6 +109,7 @@ export class DeckMountController {
   private chartSyncGroups = new Map<string, ChartSyncController>();
   private dom: DeckDomScaffold | null = null;
   private bookmarkFormOpen = false;
+  private configLoadRenderActive = false;
   private unsubscribeStore: (() => void) | null = null;
   private resizeObserver: ResizeObserver | null = null;
   private resizeRafId: number | null = null;
@@ -125,6 +136,7 @@ export class DeckMountController {
   getPageTabsEl(): HTMLElement | null { return this.dom?.pageTabsEl ?? null; }
   getMountedWidgets(): Map<string, MountedWidget> { return this.mountedWidgets; }
   setBookmarkFormOpen(open: boolean): void { this.bookmarkFormOpen = open; }
+  setConfigLoadRenderActive(active: boolean): void { this.configLoadRenderActive = active; }
 
   setShowToolbar(show: boolean): void {
     if (this.showToolbar === show) return;
@@ -212,7 +224,7 @@ export class DeckMountController {
     this.unsubscribeStore = this.layoutController = this.expandBackdropEl = this.expandedWidgetId = this.resizeRafId = this.resizeObserver = null;
     this.appliedThemeProps = [];
     this.lastThemeSignature = '';
-    for (const mounted of this.mountedWidgets.values()) mounted.instance?.destroy?.();
+    for (const mounted of this.mountedWidgets.values()) destroyWidgetInstanceSafely(mounted.instance);
     this.mountedWidgets.clear();
     for (const groupCtrl of this.chartSyncGroups.values()) groupCtrl.destroy();
     this.chartSyncGroups.clear();
@@ -227,7 +239,14 @@ export class DeckMountController {
     if (!widget || !mounted) return;
     const dsId = widget.query?.datasetId ?? widget.datasetId;
     if (dsId) this.host.dataFacade.invalidateDatasetQueryCacheForWidget(dsId);
-    mounted.instance?.update?.(widget, this.host.store.getMode());
+    updateMountedWidgetBody(
+      mounted,
+      widget,
+      this.host.store.getMode(),
+      this.host.registry.get(widget.type),
+      this.host.getWidgetStates().get(widget.id),
+      buildWidgetCardCallbacks(this.getWidgetHostDeps())
+    );
     this.announce(`Refreshed ${widget.title} widget.`);
   }
 
@@ -519,6 +538,8 @@ export class DeckMountController {
       getRegistry: () => this.host.registry,
       getMode: () => this.host.store.getMode(),
       getConfig: () => this.host.store.getConfig(),
+      getCapabilities: () => this.host.capabilities,
+      isConfigLoadRender: () => this.configLoadRenderActive,
       getActivePageId: () => this.host.getActivePageId(),
       getSelectedWidgetId: () => this.host.store.getState().selectedWidgetId,
       getGridEl: () => this.dom?.gridEl ?? null,

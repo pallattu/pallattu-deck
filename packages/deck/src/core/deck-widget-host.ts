@@ -1,9 +1,11 @@
 import type { LayoutItem } from '@pallattu/layout';
 import { computeKeyboardNudgeLayout } from './action-executor.js';
+import { cloneConfig } from './config.js';
 import type { PaginatedSheet } from './composition.js';
 import { getWidgetsOnPage, resolveEffectivePageId } from './deck-dependency-ops.js';
 import type { DashboardTemplateId } from './templates.js';
 import type {
+  DeckCapabilities,
   DeckConfig,
   DeckDrillThroughEvent,
   DeckLayoutViewport,
@@ -19,9 +21,12 @@ import type {
 import { renderDeckGrid, type ResolvedWidgetRenderEntry } from '../ui/grid-renderer.js';
 import {
   applyWidgetCardDecorations,
+  destroyWidgetInstanceSafely,
   mountWidgetCard,
+  updateMountedWidgetBody,
   updateWidgetCardChrome,
   type MountedWidget,
+  type WidgetCardCallbacks,
 } from '../ui/widget-card.js';
 import type { WidgetRegistry } from '../widgets/registry.js';
 
@@ -29,6 +34,8 @@ export interface DeckWidgetHostDeps {
   getRegistry: () => WidgetRegistry;
   getMode: () => DeckMode;
   getConfig: () => DeckConfig;
+  getCapabilities?: () => DeckCapabilities;
+  isConfigLoadRender?: () => boolean;
   getActivePageId?: () => string | null;
   getSelectedWidgetId: () => string | null;
   getGridEl: () => HTMLElement | null;
@@ -148,6 +155,62 @@ export function nudgeDeckWidgetByKeyboard(
   deps.getMountedWidgets().get(widgetId)?.cardEl.focus();
 }
 
+export function buildWidgetCardCallbacks(deps: DeckWidgetHostDeps): WidgetCardCallbacks {
+  return {
+    getMode: () => deps.getMode(),
+    getConfig: () => deps.getConfig(),
+    getCapabilities: deps.getCapabilities ? () => deps.getCapabilities!() : undefined,
+    getParameterValues: () => deps.getParameterValues(),
+    setParameterValue: (paramId, val) => deps.setParameterValue(paramId, val),
+    getDataset: (id) => deps.getDataset(id),
+    isAsyncDataset: (id) => deps.isAsyncDataset(id),
+    query: (spec, widgetId) => deps.query(spec, widgetId),
+    queryAsync: (spec, widgetId, signal) => deps.queryAsync(spec, widgetId, signal),
+    isWidgetExplainable: (w) => deps.isWidgetExplainable(w),
+    onExplainWidget: (widgetId, triggerEl) =>
+      deps.explainWidgetMetric(widgetId, { triggerEl }),
+    onExplainSubtotal: (w, subCtx) => {
+      if (!deps.isWidgetExplainable(w)) return;
+      deps.explainWidgetMetric(w.id, {
+        measureField: subCtx.columnKey || undefined,
+        groupValues: { [subCtx.groupField]: subCtx.groupValue },
+        title: `${w.title} (${subCtx.groupField}: ${String(subCtx.groupValue)})`,
+      });
+    },
+    onRefreshWidget: (widgetId) => deps.refreshWidget(widgetId),
+    onToggleExpandWidget: (widgetId) => deps.toggleExpandWidget(widgetId),
+    onDuplicateWidget: (widgetId) => deps.duplicateWidget(widgetId),
+    onRemoveWidget: (widgetId) => deps.removeWidgetWithFocusRestore(widgetId),
+    onSelectWidget: (widgetId) => deps.selectWidget(widgetId),
+    onNudgeWidget: (widgetId, dx, dy, resize) =>
+      nudgeDeckWidgetByKeyboard(deps, widgetId, dx, dy, resize),
+    onUpdateWidget: (widgetId, patch) => deps.updateWidget(widgetId, patch),
+    onSetFilters: (filters) => deps.setFilters(filters),
+    onEmitSelect: (widgetId, detail) => {
+      deps.executeWidgetActions(widgetId, 'select', detail);
+    },
+    onEmitDrillThrough: (w, detail) => {
+      const hasDrillAction = deps.executeWidgetActions(w.id, 'drillThrough', detail);
+      const event: DeckDrillThroughEvent = { widgetId: w.id, ...detail };
+      deps.emitDrillThrough(event);
+      if (!hasDrillAction && deps.isWidgetExplainable(w)) {
+        deps.explainWidgetMetric(w.id, {
+          groupValues:
+            detail.field && detail.value !== undefined
+              ? { [detail.field]: detail.value }
+              : undefined,
+          title:
+            detail.field && detail.value !== undefined
+              ? `${w.title} (${detail.field}: ${String(detail.value)})`
+              : w.title,
+        });
+      }
+    },
+    attachChartSync: deps.attachChartSync,
+    announce: (message) => deps.announce(message),
+  };
+}
+
 export function createDeckMountedWidgetCard(
   deps: DeckWidgetHostDeps,
   widget: WidgetConfig,
@@ -158,58 +221,7 @@ export function createDeckMountedWidgetCard(
     mode,
     deps.getRegistry().get(widget.type),
     deps.getWidgetStates().get(widget.id),
-    {
-      getMode: () => deps.getMode(),
-      getConfig: () => deps.getConfig(),
-      getParameterValues: () => deps.getParameterValues(),
-      setParameterValue: (paramId, val) => deps.setParameterValue(paramId, val),
-      getDataset: (id) => deps.getDataset(id),
-      isAsyncDataset: (id) => deps.isAsyncDataset(id),
-      query: (spec, widgetId) => deps.query(spec, widgetId),
-      queryAsync: (spec, widgetId, signal) => deps.queryAsync(spec, widgetId, signal),
-      isWidgetExplainable: (w) => deps.isWidgetExplainable(w),
-      onExplainWidget: (widgetId, triggerEl) =>
-        deps.explainWidgetMetric(widgetId, { triggerEl }),
-      onExplainSubtotal: (w, subCtx) => {
-        if (!deps.isWidgetExplainable(w)) return;
-        deps.explainWidgetMetric(w.id, {
-          measureField: subCtx.columnKey || undefined,
-          groupValues: { [subCtx.groupField]: subCtx.groupValue },
-          title: `${w.title} (${subCtx.groupField}: ${String(subCtx.groupValue)})`,
-        });
-      },
-      onRefreshWidget: (widgetId) => deps.refreshWidget(widgetId),
-      onToggleExpandWidget: (widgetId) => deps.toggleExpandWidget(widgetId),
-      onDuplicateWidget: (widgetId) => deps.duplicateWidget(widgetId),
-      onRemoveWidget: (widgetId) => deps.removeWidgetWithFocusRestore(widgetId),
-      onSelectWidget: (widgetId) => deps.selectWidget(widgetId),
-      onNudgeWidget: (widgetId, dx, dy, resize) =>
-        nudgeDeckWidgetByKeyboard(deps, widgetId, dx, dy, resize),
-      onUpdateWidget: (widgetId, patch) => deps.updateWidget(widgetId, patch),
-      onSetFilters: (filters) => deps.setFilters(filters),
-      onEmitSelect: (widgetId, detail) => {
-        deps.executeWidgetActions(widgetId, 'select', detail);
-      },
-      onEmitDrillThrough: (w, detail) => {
-        const hasDrillAction = deps.executeWidgetActions(w.id, 'drillThrough', detail);
-        const event: DeckDrillThroughEvent = { widgetId: w.id, ...detail };
-        deps.emitDrillThrough(event);
-        if (!hasDrillAction && deps.isWidgetExplainable(w)) {
-          deps.explainWidgetMetric(w.id, {
-            groupValues:
-              detail.field && detail.value !== undefined
-                ? { [detail.field]: detail.value }
-                : undefined,
-            title:
-              detail.field && detail.value !== undefined
-                ? `${w.title} (${detail.field}: ${String(detail.value)})`
-                : w.title,
-          });
-        }
-      },
-      attachChartSync: deps.attachChartSync,
-      announce: (message) => deps.announce(message),
-    }
+    buildWidgetCardCallbacks(deps)
   );
 }
 
@@ -230,7 +242,7 @@ export function ensureDeckMountedWidgetCard(
   let mounted = mountedWidgets.get(widget.id);
 
   if (mounted && mounted.type !== widget.type) {
-    mounted.instance?.destroy?.();
+    destroyWidgetInstanceSafely(mounted.instance);
     mounted.cardEl.remove();
     mountedWidgets.delete(widget.id);
     mounted = undefined;
@@ -245,7 +257,26 @@ export function ensureDeckMountedWidgetCard(
       explainable: deps.isWidgetExplainable(widget),
       isAsync: Boolean(dsId && deps.hasAsyncMeta(dsId)),
     });
-    mounted.instance?.update?.(widget, mode);
+    const savedState = deps.getWidgetStates().get(widget.id);
+    updateMountedWidgetBody(
+      mounted,
+      widget,
+      mode,
+      deps.getRegistry().get(widget.type),
+      savedState,
+      buildWidgetCardCallbacks(deps)
+    );
+    if (deps.isConfigLoadRender?.() && mounted.instance) {
+      try {
+        if (savedState) {
+          mounted.instance.setState?.(cloneConfig(savedState));
+        } else {
+          mounted.instance.resetState?.();
+        }
+      } catch {
+        // Isolate bookmark state restoration errors on custom widgets during load.
+      }
+    }
   }
 
   applyWidgetCardDecorations(
@@ -288,6 +319,7 @@ export function renderDeckWidgetsGrid(
     previewSheets,
     mountedWidgets: deps.getMountedWidgets(),
     widgetStates: deps.getWidgetStates(),
+    skipUnmountStateSnapshot: Boolean(deps.isConfigLoadRender?.()),
     layoutItems: buildDeckLayoutItems(config, deps.getActivePageId?.() ?? undefined),
     ensureMountedWidgetCard: (entry, opts) =>
       ensureDeckMountedWidgetCard(deps, entry, mode, selectedWidgetId, opts),

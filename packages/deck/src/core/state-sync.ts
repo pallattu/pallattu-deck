@@ -192,6 +192,16 @@ function captureDeckSyncedState(
   return state;
 }
 
+function isValidDeckStateSyncEnvelope(value: unknown): value is DeckStateSyncEnvelope {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
+  const env = value as Partial<DeckStateSyncEnvelope>;
+  if (env.kind !== 'pallattu-deck-state' || env.version !== 1) return false;
+  if (typeof env.originId !== 'string' || env.originId.trim().length === 0) return false;
+  if (typeof env.seq !== 'number' || !Number.isInteger(env.seq) || env.seq <= 0) return false;
+  if (!env.state || typeof env.state !== 'object' || Array.isArray(env.state)) return false;
+  return true;
+}
+
 /** Connects a PallattuDeck controller to a multi-view/collaborative sync transport. */
 export function createDeckStateSync(
   deck: DeckStateSyncTarget,
@@ -203,10 +213,12 @@ export function createDeckStateSync(
   const debounceMs = Math.max(0, options.debounceMs ?? 0);
 
   let paused = false;
+  let destroyed = false;
   let applyingRemote = false;
   let seq = 0;
   let lastSig = '';
   let timer: ReturnType<typeof setTimeout> | undefined;
+  const lastSeqByOrigin = new Map<string, number>();
 
   const clearTimer = () => {
     if (timer !== undefined) {
@@ -264,7 +276,11 @@ export function createDeckStateSync(
   }
 
   const unsubTransport = options.transport.subscribe((envelope) => {
-    if (paused || envelope.originId === originId) return;
+    if (destroyed || paused || !isValidDeckStateSyncEnvelope(envelope)) return;
+    if (envelope.originId === originId) return;
+    const lastSeq = lastSeqByOrigin.get(envelope.originId) ?? 0;
+    if (envelope.seq <= lastSeq) return;
+    lastSeqByOrigin.set(envelope.originId, envelope.seq);
     const incomingSig = JSON.stringify(envelope.state);
     if (incomingSig === lastSig) return;
 
@@ -325,6 +341,7 @@ export function createDeckStateSync(
     isPaused: () => paused,
     getOriginId: () => originId,
     destroy: () => {
+      destroyed = true;
       clearTimer();
       for (const u of unsubs) u();
       unsubTransport();

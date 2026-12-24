@@ -18,6 +18,7 @@ export interface ExplainDrawerCallbacks {
   valueFormat?: 'percent' | 'currency' | 'number';
   hostDetailState: ExplainHostDetailState;
   shareHash?: string;
+  allowShare?: boolean;
   onSelectTab: (tab: 'records' | 'numerator' | 'denominator') => void;
   onSplitChange: (field: string) => void;
   onRetryHostDetail: () => void;
@@ -450,26 +451,32 @@ export function renderExplainDrawer(
   saveSnapBtn.textContent = 'Save Dated Snapshot';
   saveSnapBtn.addEventListener('click', () => callbacks.onSaveQuestion('snapshot'));
 
-  const shareBtn = document.createElement('button');
-  shareBtn.type = 'button';
-  shareBtn.className = 'pd-btn pd-btn-primary';
-  shareBtn.setAttribute('data-pd-explain-share', 'true');
-  shareBtn.textContent = 'Share Question Hash';
+  const allowShare = callbacks.allowShare !== false;
+  persistGroup.append(saveLiveBtn, saveSnapBtn);
+  footer.append(openGroup, persistGroup);
 
-  const shareOut = document.createElement('code');
-  shareOut.className = 'pd-explain-share-hash';
-  shareOut.setAttribute('data-pd-explain-share-output', 'true');
-  shareOut.style.display = callbacks.shareHash ? 'block' : 'none';
-  if (callbacks.shareHash) shareOut.textContent = callbacks.shareHash;
+  if (allowShare) {
+    const shareBtn = document.createElement('button');
+    shareBtn.type = 'button';
+    shareBtn.className = 'pd-btn pd-btn-primary';
+    shareBtn.setAttribute('data-pd-explain-share', 'true');
+    shareBtn.textContent = 'Share Question Hash';
 
-  shareBtn.addEventListener('click', () => {
-    const hash = callbacks.onShareQuestion();
-    shareOut.textContent = hash;
-    shareOut.style.display = 'block';
-  });
+    const shareOut = document.createElement('code');
+    shareOut.className = 'pd-explain-share-hash';
+    shareOut.setAttribute('data-pd-explain-share-output', 'true');
+    shareOut.style.display = callbacks.shareHash ? 'block' : 'none';
+    if (callbacks.shareHash) shareOut.textContent = callbacks.shareHash;
 
-  persistGroup.append(saveLiveBtn, saveSnapBtn, shareBtn);
-  footer.append(openGroup, persistGroup, shareOut);
+    shareBtn.addEventListener('click', () => {
+      const hash = callbacks.onShareQuestion();
+      shareOut.textContent = hash;
+      shareOut.style.display = 'block';
+    });
+
+    persistGroup.appendChild(shareBtn);
+    footer.appendChild(shareOut);
+  }
 
   drawerEl.append(body, footer);
   backdropEl.style.display = 'flex';

@@ -44,6 +44,7 @@ export interface DeckMutationHost {
   setBookmarkFormOpen: (open: boolean) => void;
   setLayoutViewportState: (viewport: DeckLayoutViewport) => void;
   setPrintPreviewState: (enabled: boolean) => void;
+  setConfigLoadRenderActive?: (active: boolean) => void;
   seedWidgetStates: (config: DeckConfig) => void;
   getBookmarks: () => DeckBookmarkConfig[];
   getActiveBookmarkId: () => string | null;
@@ -282,7 +283,12 @@ export function loadDeckConfig(host: DeckMutationHost, input: DeckConfig | strin
   host.setLayoutViewportState('auto');
   host.setPrintPreviewState(false);
   host.seedWidgetStates(nextConfig);
-  host.store.replaceConfig(nextConfig, false);
+  host.setConfigLoadRenderActive?.(true);
+  try {
+    host.store.replaceConfig(nextConfig, false);
+  } finally {
+    host.setConfigLoadRenderActive?.(false);
+  }
   host.resetSaveBaseline(nextConfig.revision ?? 1);
   host.events.emit('navigationChange', {
     stack: [],

@@ -2,6 +2,7 @@ import { resolveMatchingActions } from '../core/actions.js';
 import { cloneConfig } from '../core/config.js';
 import type {
   DeckActionTrigger,
+  DeckCapabilities,
   DeckConfig,
   DeckDrillThroughEvent,
   DeckMode,
@@ -26,6 +27,7 @@ export interface MountedWidget {
 export interface WidgetCardCallbacks {
   getMode: () => DeckMode;
   getConfig: () => DeckConfig;
+  getCapabilities?: () => DeckCapabilities;
   getParameterValues: () => Record<string, DeckParameterValue>;
   setParameterValue: (paramId: string, val: DeckParameterValue) => void;
   getDataset: (id: string) => RegisteredDataset | undefined;
@@ -94,6 +96,166 @@ export function startInlineWidgetTitleEdit(
   titleEl.appendChild(input);
   input.focus();
   input.select();
+}
+
+export function renderWidgetBodyError(bodyEl: HTMLElement, message: string): void {
+  const errBox = document.createElement('div');
+  errBox.className = 'pd-widget-error';
+  errBox.setAttribute('data-pd-widget-error', 'true');
+  errBox.setAttribute('role', 'alert');
+  errBox.textContent = message;
+  bodyEl.innerHTML = '';
+  bodyEl.appendChild(errBox);
+}
+
+export function destroyWidgetInstanceSafely(instance: WidgetInstance | null | undefined): void {
+  if (!instance?.destroy) return;
+  try {
+    instance.destroy();
+  } catch {
+    // Isolate teardown failures so sibling widgets and deck lifecycle continue cleanly.
+  }
+}
+
+function validateWidgetDefinitionOptions(
+  definition: WidgetDefinition,
+  options: Record<string, unknown>
+): string | null {
+  if (!definition.validateOptions) return null;
+  try {
+    return definition.validateOptions(options) ?? null;
+  } catch (err) {
+    return err instanceof Error ? err.message : String(err);
+  }
+}
+
+export function mountWidgetBody(
+  bodyEl: HTMLElement,
+  widget: WidgetConfig,
+  mode: DeckMode,
+  definition: WidgetDefinition | undefined,
+  savedWidgetState: Record<string, unknown> | undefined,
+  cb: WidgetCardCallbacks
+): WidgetInstance | null {
+  bodyEl.innerHTML = '';
+  if (!definition) {
+    const fallback = document.createElement('div');
+    fallback.className = 'pd-widget-unknown';
+    fallback.textContent = `Unknown widget type: "${widget.type}"`;
+    bodyEl.appendChild(fallback);
+    return null;
+  }
+
+  const validationErr = validateWidgetDefinitionOptions(definition, widget.options ?? {});
+  if (validationErr) {
+    renderWidgetBodyError(bodyEl, `Widget option error: ${validationErr}`);
+    return null;
+  }
+
+  let instance: WidgetInstance | null = null;
+  try {
+    const result = definition.mount({
+      container: bodyEl,
+      widget,
+      mode,
+      filters: cb.getConfig().filters,
+      getFilters: () => cb.getConfig().filters,
+      parameters: cb.getParameterValues(),
+      getParameterValues: () => cb.getParameterValues(),
+      setParameterValue: (paramId, val) => cb.setParameterValue(paramId, val),
+      getDataset: (id) => cb.getDataset(id),
+      isAsyncDataset: (id) => cb.isAsyncDataset(id),
+      query: (spec) => cb.query(spec, widget.id),
+      queryAsync: (spec, signal) => cb.queryAsync(spec, widget.id, signal),
+      emitFilter: (rule) => {
+        const current = cb.getConfig().filters.filter((f) => f.id !== widget.id);
+        if (rule) {
+          current.push({
+            ...rule,
+            id: widget.id,
+            provenance: rule.provenance ?? {
+              source: 'cross-filter',
+              label: widget.title,
+              sourceWidgetId: widget.id,
+            },
+          });
+        }
+        cb.onSetFilters(current);
+      },
+      hasWidgetAction: (trigger: DeckActionTrigger) =>
+        resolveMatchingActions(cb.getConfig().actions, widget.id, trigger).length > 0,
+      emitSelect: (detail) => cb.onEmitSelect(widget.id, detail),
+      emitDrillThrough: (detail) => cb.onEmitDrillThrough(widget, detail),
+      onExplainSubtotal: (subCtx) => cb.onExplainSubtotal(widget, subCtx),
+      attachChartSync: cb.attachChartSync,
+      capabilities: cb.getCapabilities?.(),
+      updateOptions: (patch) => cb.onUpdateWidget(widget.id, { options: patch }),
+    });
+    instance = result ?? null;
+    if (savedWidgetState && instance?.setState) {
+      instance.setState(cloneConfig(savedWidgetState));
+    }
+    return instance;
+  } catch (err) {
+    destroyWidgetInstanceSafely(instance);
+    const msg = err instanceof Error ? err.message : String(err);
+    renderWidgetBodyError(bodyEl, `Widget failed to render: ${msg}`);
+    return null;
+  }
+}
+
+export function updateMountedWidgetBody(
+  mounted: MountedWidget,
+  widget: WidgetConfig,
+  mode: DeckMode,
+  definition: WidgetDefinition | undefined,
+  savedWidgetState: Record<string, unknown> | undefined,
+  cb: WidgetCardCallbacks
+): void {
+  if (!definition) {
+    if (mounted.instance) {
+      destroyWidgetInstanceSafely(mounted.instance);
+      mounted.instance = null;
+    }
+    const fallback = document.createElement('div');
+    fallback.className = 'pd-widget-unknown';
+    fallback.textContent = `Unknown widget type: "${widget.type}"`;
+    mounted.bodyEl.innerHTML = '';
+    mounted.bodyEl.appendChild(fallback);
+    return;
+  }
+
+  const validationErr = validateWidgetDefinitionOptions(definition, widget.options ?? {});
+  if (validationErr) {
+    if (mounted.instance) {
+      destroyWidgetInstanceSafely(mounted.instance);
+      mounted.instance = null;
+    }
+    renderWidgetBodyError(mounted.bodyEl, `Widget option error: ${validationErr}`);
+    return;
+  }
+
+  if (!mounted.instance) {
+    mounted.instance = mountWidgetBody(
+      mounted.bodyEl,
+      widget,
+      mode,
+      definition,
+      savedWidgetState,
+      cb
+    );
+    return;
+  }
+
+  try {
+    mounted.instance.update?.(widget, mode);
+  } catch (err) {
+    const failedInstance = mounted.instance;
+    mounted.instance = null;
+    destroyWidgetInstanceSafely(failedInstance);
+    const msg = err instanceof Error ? err.message : String(err);
+    renderWidgetBodyError(mounted.bodyEl, `Widget failed to update: ${msg}`);
+  }
 }
 
 export function mountWidgetCard(
@@ -244,75 +406,7 @@ export function mountWidgetCard(
     }
   });
 
-  let instance: WidgetInstance | null = null;
-  if (definition) {
-    const validationErr = definition.validateOptions?.(widget.options ?? {}) ?? null;
-    if (validationErr) {
-      const errBox = document.createElement('div');
-      errBox.className = 'pd-widget-error';
-      errBox.setAttribute('data-pd-widget-error', 'true');
-      errBox.setAttribute('role', 'alert');
-      errBox.textContent = `Widget option error: ${validationErr}`;
-      bodyEl.appendChild(errBox);
-    } else {
-      try {
-        const result = definition.mount({
-          container: bodyEl,
-          widget,
-          mode,
-          filters: cb.getConfig().filters,
-          getFilters: () => cb.getConfig().filters,
-          parameters: cb.getParameterValues(),
-          getParameterValues: () => cb.getParameterValues(),
-          setParameterValue: (paramId, val) => cb.setParameterValue(paramId, val),
-          getDataset: (id) => cb.getDataset(id),
-          isAsyncDataset: (id) => cb.isAsyncDataset(id),
-          query: (spec) => cb.query(spec, widget.id),
-          queryAsync: (spec, signal) => cb.queryAsync(spec, widget.id, signal),
-          emitFilter: (rule) => {
-            const current = cb.getConfig().filters.filter((f) => f.id !== widget.id);
-            if (rule) {
-              current.push({
-                ...rule,
-                id: widget.id,
-                provenance: rule.provenance ?? {
-                  source: 'cross-filter',
-                  label: widget.title,
-                  sourceWidgetId: widget.id,
-                },
-              });
-            }
-            cb.onSetFilters(current);
-          },
-          hasWidgetAction: (trigger: DeckActionTrigger) =>
-            resolveMatchingActions(cb.getConfig().actions, widget.id, trigger).length > 0,
-          emitSelect: (detail) => cb.onEmitSelect(widget.id, detail),
-          emitDrillThrough: (detail) => cb.onEmitDrillThrough(widget, detail),
-          onExplainSubtotal: (subCtx) => cb.onExplainSubtotal(widget, subCtx),
-          attachChartSync: cb.attachChartSync,
-          updateOptions: (patch) => cb.onUpdateWidget(widget.id, { options: patch }),
-        });
-        instance = result ?? null;
-        if (savedWidgetState && instance?.setState) {
-          instance.setState(cloneConfig(savedWidgetState));
-        }
-      } catch (err) {
-        const msg = err instanceof Error ? err.message : String(err);
-        const errBox = document.createElement('div');
-        errBox.className = 'pd-widget-error';
-        errBox.setAttribute('data-pd-widget-error', 'true');
-        errBox.setAttribute('role', 'alert');
-        errBox.textContent = `Widget failed to render: ${msg}`;
-        bodyEl.innerHTML = '';
-        bodyEl.appendChild(errBox);
-      }
-    }
-  } else {
-    const fallback = document.createElement('div');
-    fallback.className = 'pd-widget-unknown';
-    fallback.textContent = `Unknown widget type: "${widget.type}"`;
-    bodyEl.appendChild(fallback);
-  }
+  const instance = mountWidgetBody(bodyEl, widget, mode, definition, savedWidgetState, cb);
 
   return { cardEl, bodyEl, instance, type: widget.type };
 }

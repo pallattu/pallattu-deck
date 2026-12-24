@@ -41,7 +41,7 @@ export function seedBookmarkWidgetStates(
   widgetStates.clear();
   if (!config.activeBookmarkId || !config.bookmarks) return;
   const activeBm = config.bookmarks.find((b) => b.id === config.activeBookmarkId);
-  if (!activeBm?.widgetStates) return;
+  if (!activeBm?.widgetStates || activeBm.scope?.includeWidgetStates === false) return;
   for (const [widgetId, rawState] of Object.entries(activeBm.widgetStates)) {
     const clean = sanitizeWidgetState(rawState);
     if (clean) {

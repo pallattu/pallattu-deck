@@ -135,7 +135,7 @@ export function renderDeckToolbar(
   toolbarEl.appendChild(chromeBand);
 
   // Band 2: Edit-mode authoring & contextual selected-widget controls
-  if (mode === 'edit') {
+  if (mode === 'edit' && capabilities.allowEdit !== false) {
     const editBand = document.createElement('div');
     editBand.className = 'pd-toolbar-edit-band';
     editBand.dataset.pdToolbarEditBand = 'true';

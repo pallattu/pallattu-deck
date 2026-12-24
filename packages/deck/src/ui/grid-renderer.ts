@@ -10,7 +10,7 @@ import type {
   WidgetConditionalTone,
   WidgetConfig,
 } from '../core/types.js';
-import type { MountedWidget } from './widget-card.js';
+import { destroyWidgetInstanceSafely, type MountedWidget } from './widget-card.js';
 
 export function createSectionHeaderEl(
   section: DeckSectionConfig,
@@ -81,6 +81,7 @@ export function renderDeckGrid(
     previewSheets: PaginatedSheet[];
     mountedWidgets: Map<string, MountedWidget>;
     widgetStates: Map<string, Record<string, unknown>>;
+    skipUnmountStateSnapshot?: boolean;
     layoutItems: LayoutItem[];
     ensureMountedWidgetCard: (
       entry: ResolvedWidgetRenderEntry,
@@ -179,11 +180,13 @@ export function renderDeckGrid(
 
   for (const [id, mounted] of mountedWidgets.entries()) {
     if (!activeRenderedIds.has(id)) {
-      const snapshot = sanitizeWidgetState(mounted.instance?.getState?.());
-      if (snapshot) {
-        widgetStates.set(id, snapshot);
+      if (!params.skipUnmountStateSnapshot) {
+        const snapshot = sanitizeWidgetState(mounted.instance?.getState?.());
+        if (snapshot) {
+          widgetStates.set(id, snapshot);
+        }
       }
-      mounted.instance?.destroy?.();
+      destroyWidgetInstanceSafely(mounted.instance);
       mounted.cardEl.remove();
       mountedWidgets.delete(id);
     }
