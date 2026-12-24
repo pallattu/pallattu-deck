@@ -267,6 +267,19 @@ if (suiteGroups) {
       desc.textContent = item.description;
       top.append(head, desc);
 
+      const domainHost =
+        item.tab === 'studio'
+          ? 'deck.pallattu.dev'
+          : item.tab.startsWith('docs/')
+            ? null
+            : `${item.tab}.pallattu.dev`;
+      if (domainHost) {
+        const domainBadge = document.createElement('span');
+        domainBadge.className = 'hub-domain-badge hub-domain-badge-sm';
+        domainBadge.textContent = domainHost;
+        head.before(domainBadge);
+      }
+
       const footer = document.createElement('div');
       footer.className = 'hub-card-footer';
 

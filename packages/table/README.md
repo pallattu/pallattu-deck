@@ -1,5 +1,7 @@
 # @pallattu/table
 
+[Live Playground & Docs (table.pallattu.dev)](https://table.pallattu.dev)
+
 Zero-dependency virtualized interactive data table built on native browser APIs. Works standalone with no studio CSS or globals required.
 
 ## Install

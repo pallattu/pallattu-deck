@@ -1,5 +1,7 @@
 # @pallattu/transport
 
+[Live Playground & Docs (transport.pallattu.dev)](https://transport.pallattu.dev)
+
 Zero-dependency composable `fetch` middleware, Server-Sent Events (SSE) and NDJSON streaming readers, and remote data transport helpers for data-heavy web apps and Pallattu packages.
 
 ## Install

@@ -1,5 +1,7 @@
 # @pallattu/query
 
+[Live Playground & Docs (query.pallattu.dev)](https://query.pallattu.dev)
+
 Zero-dependency TypeScript visual query, filter, and rule builder UI (`Query`) and pure AST engine with typed schemas, recursive AND/OR/NOT evaluation, parameterized SQL/REST/URL compilers, async option loaders, compact chip view, undo/redo, i18n/RTL, and JSON serialization.
 
 ## Install

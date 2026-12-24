@@ -3,45 +3,50 @@
  * Maps incoming requests to static site entry points built under dist-demo/.
  */
 
+export const STANDALONE_SITE_IDS = [
+  'flow',
+  'table',
+  'charts',
+  'ui',
+  'schedule',
+  'forms',
+  'query',
+  'diff',
+  'ingest',
+  'export',
+  'transport',
+  'layout',
+];
+
+function createSite(id, hostname, assetPath) {
+  return {
+    id,
+    hostname,
+    origin: `https://${hostname}`,
+    assetPath,
+  };
+}
+
 export const SITES = {
-  hub: {
-    id: 'hub',
-    hostname: 'pallattu.dev',
-    origin: 'https://pallattu.dev',
-    assetPath: '/sites/hub/index.html',
-  },
-  deck: {
-    id: 'deck',
-    hostname: 'deck.pallattu.dev',
-    origin: 'https://deck.pallattu.dev',
-    assetPath: '/index.html',
-  },
-  flow: {
-    id: 'flow',
-    hostname: 'flow.pallattu.dev',
-    origin: 'https://flow.pallattu.dev',
-    assetPath: '/sites/flow/index.html',
-  },
+  hub: createSite('hub', 'pallattu.dev', '/sites/hub/index.html'),
+  deck: createSite('deck', 'deck.pallattu.dev', '/index.html'),
+  ...Object.fromEntries(
+    STANDALONE_SITE_IDS.map((id) => [
+      id,
+      createSite(id, `${id}.pallattu.dev`, `/sites/${id}/index.html`),
+    ])
+  ),
 };
 
-const PROD_HOST_MAP = new Map([
-  ['pallattu.dev', SITES.hub],
-  ['deck.pallattu.dev', SITES.deck],
-  ['flow.pallattu.dev', SITES.flow],
-]);
-
-const LOCAL_HOST_ALIAS = new Map([
-  ['hub.localhost', SITES.hub],
-  ['deck.localhost', SITES.deck],
-  ['flow.localhost', SITES.flow],
-]);
-
-const PRODUCTION_HOSTS = new Set(['pallattu.dev', 'www.pallattu.dev', 'deck.pallattu.dev', 'flow.pallattu.dev']);
+const PROD_HOST_MAP = new Map(Object.values(SITES).map((site) => [site.hostname, site]));
+const LOCAL_HOST_ALIAS = new Map(
+  Object.values(SITES).map((site) => [`${site.id}.localhost`, site])
+);
+const PRODUCTION_HOSTS = new Set([...PROD_HOST_MAP.keys(), 'www.pallattu.dev']);
 
 /**
  * Resolve which site definition matches the given URL.
- * Supports local dev aliases (hub.localhost, flow.localhost, deck.localhost)
- * and ?site=hub|flow|deck on localhost / 127.0.0.1.
+ * Supports local dev aliases (<id>.localhost) and ?site=<id> on localhost / 127.0.0.1.
  */
 export function resolveSiteForUrl(url) {
   const host = url.hostname.toLowerCase();
@@ -86,19 +91,17 @@ export function resolveSiteRequest(url) {
         location: `${site.origin}/${search}`,
       };
     }
-    if (pathname === '/sites/flow' || pathname === '/sites/flow/' || pathname === '/sites/flow/index.html') {
-      return {
-        action: 'redirect',
-        status: 301,
-        location: `${SITES.flow.origin}/${search}`,
-      };
-    }
-    if (pathname === '/sites/hub' || pathname === '/sites/hub/' || pathname === '/sites/hub/index.html') {
-      return {
-        action: 'redirect',
-        status: 301,
-        location: `${SITES.hub.origin}/${search}`,
-      };
+
+    const match = pathname.match(/^\/sites\/([a-z0-9-]+)(?:\/|\/index\.html)?$/);
+    if (match) {
+      const targetId = match[1];
+      if (targetId && targetId in SITES && targetId !== 'deck') {
+        return {
+          action: 'redirect',
+          status: 301,
+          location: `${SITES[targetId].origin}/${search}`,
+        };
+      }
     }
   }
 

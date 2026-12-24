@@ -1,5 +1,7 @@
 # @pallattu/ui
 
+[Live Playground & Docs (ui.pallattu.dev)](https://ui.pallattu.dev)
+
 Zero-dependency TypeScript SSR-first, JSON-driven UI design tokens, progressively enhanced display primitives (`Badge`, `Callout`, `StatStrip`, `EmptyState`, `Card`, `CardGrid`, `Skeleton`, `Progress`, `Avatar`, `AvatarGroup`, `DescriptionList`, `Switch`, `CodeSnippet`, `Kbd`, `Divider`, `Banner`), navigation & discovery (`Tabs`, native `<details>` `Accordion`, `Stepper`, `Breadcrumbs`, `Pagination`, `Carousel`), top-layer overlays (`Dialog`/`Drawer`, `Menu`, `ContextMenu`, `Toast`, `Popover`, `Tooltip`/`Toggletip`), segmented toggles, toolbars & filter chips (`Segmented`, `ChipGroup`, `Toolbar`), workflow boards (`Kanban`), scheduling views (`Calendar`), workbench & layout shells (`Timeline`, `Command`, `Split-Pane`, `AppShell`), and standalone inputs (`DatePicker`, `Combobox`, `Tree`, `Slider`, `FileUpload`, `Rating`, `OtpInput`, `ColorPicker`, `Transfer`) with WCAG 2.2 AA light and dark themes.
 
 ## Install

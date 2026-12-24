@@ -1,5 +1,7 @@
 # @pallattu/schedule
 
+[Live Playground & Docs (schedule.pallattu.dev)](https://schedule.pallattu.dev)
+
 Zero-dependency TypeScript scheduling and Gantt layout engine with UTC-safe time scales, overlap-aware resource lane packing, conflict detection, critical-path calculation, dependency cascading, and orthogonal connector geometry.
 
 ## Install

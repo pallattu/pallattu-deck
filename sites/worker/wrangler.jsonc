@@ -18,6 +18,17 @@
   "routes": [
     { "pattern": "pallattu.dev", "custom_domain": true },
     { "pattern": "deck.pallattu.dev", "custom_domain": true },
-    { "pattern": "flow.pallattu.dev", "custom_domain": true }
+    { "pattern": "flow.pallattu.dev", "custom_domain": true },
+    { "pattern": "table.pallattu.dev", "custom_domain": true },
+    { "pattern": "charts.pallattu.dev", "custom_domain": true },
+    { "pattern": "ui.pallattu.dev", "custom_domain": true },
+    { "pattern": "schedule.pallattu.dev", "custom_domain": true },
+    { "pattern": "forms.pallattu.dev", "custom_domain": true },
+    { "pattern": "query.pallattu.dev", "custom_domain": true },
+    { "pattern": "diff.pallattu.dev", "custom_domain": true },
+    { "pattern": "ingest.pallattu.dev", "custom_domain": true },
+    { "pattern": "export.pallattu.dev", "custom_domain": true },
+    { "pattern": "transport.pallattu.dev", "custom_domain": true },
+    { "pattern": "layout.pallattu.dev", "custom_domain": true }
   ]
 }

@@ -1,5 +1,7 @@
 # @pallattu/charts
 
+[Live Playground & Docs (charts.pallattu.dev)](https://charts.pallattu.dev)
+
 Zero-dependency interactive native SVG charting library. Works standalone with no studio CSS or globals required.
 
 ## Install

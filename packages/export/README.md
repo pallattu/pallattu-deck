@@ -1,5 +1,7 @@
 # @pallattu/export
 
+[Live Playground & Docs (export.pallattu.dev)](https://export.pallattu.dev)
+
 Zero-dependency isomorphic document export SDK for PDF and PPTX workflows, built around the versioned `ExportDocument` v1 schema.
 
 ## Installation

@@ -4,6 +4,8 @@ import http from 'node:http';
 const isLive = process.argv.includes('--live');
 const LOCAL_BASE = 'http://127.0.0.1:8788';
 
+const STANDALONE_FORBIDDEN = ['pallattu-deck', 'docs-content'];
+
 const TARGETS = [
   {
     host: 'pallattu.dev',
@@ -16,6 +18,15 @@ const TARGETS = [
       'pallattu-charts',
       'pallattu-ui',
       'pallattu-flow',
+      'pallattu-schedule',
+      'pallattu-forms',
+      'pallattu-query',
+      'pallattu-diff',
+      'pallattu-ingest',
+      'pallattu-export',
+      'pallattu-transport',
+      'pallattu-layout',
+      'pallattu-data',
       'docs-content',
     ],
   },
@@ -31,13 +42,84 @@ const TARGETS = [
     siteId: 'flow',
     titlePart: 'Pallattu Flow',
     canonical: 'https://flow.pallattu.dev/',
-    forbiddenBundles: [
-      'pallattu-deck',
-      'pallattu-table',
-      'pallattu-charts',
-      'pallattu-ui',
-      'docs-content',
-    ],
+    forbiddenBundles: [...STANDALONE_FORBIDDEN, 'pallattu-table', 'pallattu-charts', 'pallattu-ui'],
+  },
+  {
+    host: 'table.pallattu.dev',
+    siteId: 'table',
+    titlePart: 'Pallattu Table',
+    canonical: 'https://table.pallattu.dev/',
+    forbiddenBundles: [...STANDALONE_FORBIDDEN, 'pallattu-charts', 'pallattu-flow', 'pallattu-ui'],
+  },
+  {
+    host: 'charts.pallattu.dev',
+    siteId: 'charts',
+    titlePart: 'Pallattu Charts',
+    canonical: 'https://charts.pallattu.dev/',
+    forbiddenBundles: [...STANDALONE_FORBIDDEN, 'pallattu-table', 'pallattu-flow', 'pallattu-ui'],
+  },
+  {
+    host: 'ui.pallattu.dev',
+    siteId: 'ui',
+    titlePart: 'Pallattu UI',
+    canonical: 'https://ui.pallattu.dev/',
+    forbiddenBundles: [...STANDALONE_FORBIDDEN, 'pallattu-table', 'pallattu-charts', 'pallattu-flow'],
+  },
+  {
+    host: 'schedule.pallattu.dev',
+    siteId: 'schedule',
+    titlePart: 'Pallattu Schedule',
+    canonical: 'https://schedule.pallattu.dev/',
+    forbiddenBundles: [...STANDALONE_FORBIDDEN, 'pallattu-table', 'pallattu-charts', 'pallattu-flow', 'pallattu-ui'],
+  },
+  {
+    host: 'forms.pallattu.dev',
+    siteId: 'forms',
+    titlePart: 'Pallattu Forms',
+    canonical: 'https://forms.pallattu.dev/',
+    forbiddenBundles: [...STANDALONE_FORBIDDEN, 'pallattu-table', 'pallattu-charts', 'pallattu-flow', 'pallattu-ui'],
+  },
+  {
+    host: 'query.pallattu.dev',
+    siteId: 'query',
+    titlePart: 'Pallattu Query',
+    canonical: 'https://query.pallattu.dev/',
+    forbiddenBundles: [...STANDALONE_FORBIDDEN, 'pallattu-table', 'pallattu-charts', 'pallattu-flow', 'pallattu-ui'],
+  },
+  {
+    host: 'diff.pallattu.dev',
+    siteId: 'diff',
+    titlePart: 'Pallattu Diff',
+    canonical: 'https://diff.pallattu.dev/',
+    forbiddenBundles: [...STANDALONE_FORBIDDEN, 'pallattu-table', 'pallattu-charts', 'pallattu-flow', 'pallattu-ui'],
+  },
+  {
+    host: 'ingest.pallattu.dev',
+    siteId: 'ingest',
+    titlePart: 'Pallattu Ingest',
+    canonical: 'https://ingest.pallattu.dev/',
+    forbiddenBundles: [...STANDALONE_FORBIDDEN, 'pallattu-table', 'pallattu-charts', 'pallattu-flow', 'pallattu-ui'],
+  },
+  {
+    host: 'export.pallattu.dev',
+    siteId: 'export',
+    titlePart: 'Pallattu Export',
+    canonical: 'https://export.pallattu.dev/',
+    forbiddenBundles: [...STANDALONE_FORBIDDEN, 'pallattu-table', 'pallattu-charts', 'pallattu-flow', 'pallattu-ui'],
+  },
+  {
+    host: 'transport.pallattu.dev',
+    siteId: 'transport',
+    titlePart: 'Pallattu Transport',
+    canonical: 'https://transport.pallattu.dev/',
+    forbiddenBundles: [...STANDALONE_FORBIDDEN, 'pallattu-table', 'pallattu-charts', 'pallattu-flow', 'pallattu-ui'],
+  },
+  {
+    host: 'layout.pallattu.dev',
+    siteId: 'layout',
+    titlePart: 'Pallattu Layout',
+    canonical: 'https://layout.pallattu.dev/',
+    forbiddenBundles: [...STANDALONE_FORBIDDEN, 'pallattu-table', 'pallattu-charts', 'pallattu-flow', 'pallattu-ui'],
   },
 ];
 
@@ -69,13 +151,25 @@ async function fetchHost(target, path) {
   if (!isLive) {
     return localRequest(target.siteId, path);
   }
-  const res = await fetch(`https://${target.host}${path}`, { redirect: 'manual' });
-  const body = await res.text();
-  const headers = {};
-  res.headers.forEach((value, key) => {
-    headers[key.toLowerCase()] = value;
-  });
-  return { status: res.status, headers, body };
+  const maxAttempts = 6;
+  let lastErr;
+  for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+    try {
+      const res = await fetch(`https://${target.host}${path}`, { redirect: 'manual' });
+      const body = await res.text();
+      const headers = {};
+      res.headers.forEach((value, key) => {
+        headers[key.toLowerCase()] = value;
+      });
+      return { status: res.status, headers, body };
+    } catch (err) {
+      lastErr = err;
+      if (attempt < maxAttempts) {
+        await new Promise((r) => setTimeout(r, 5000));
+      }
+    }
+  }
+  throw lastErr;
 }
 
 function extractAssets(html) {
@@ -161,20 +255,21 @@ async function main() {
     console.log(`PASS ${target.host} (${assets.length} assets verified)`);
   }
 
-  // Canonical redirect check (live mode verifies public production hostnames; routing.test.ts covers unit cases)
   if (isLive) {
-    const flowRedirect = await fetchHost(TARGETS[1], '/sites/flow/');
-    assert.equal(
-      flowRedirect.status,
-      301,
-      `deck.pallattu.dev/sites/flow/ expected 301, got ${flowRedirect.status}`
-    );
-    assert.equal(
-      flowRedirect.headers.location,
-      'https://flow.pallattu.dev/',
-      'deck.pallattu.dev/sites/flow/ expected redirect to https://flow.pallattu.dev/'
-    );
-    console.log('PASS canonical redirect deck.pallattu.dev/sites/flow/ -> https://flow.pallattu.dev/');
+    for (const id of ['flow', 'table', 'charts', 'ui']) {
+      const redirectRes = await fetchHost(TARGETS[1], `/sites/${id}/`);
+      assert.equal(
+        redirectRes.status,
+        301,
+        `deck.pallattu.dev/sites/${id}/ expected 301, got ${redirectRes.status}`
+      );
+      assert.equal(
+        redirectRes.headers.location,
+        `https://${id}.pallattu.dev/`,
+        `deck.pallattu.dev/sites/${id}/ expected redirect to https://${id}.pallattu.dev/`
+      );
+    }
+    console.log('PASS canonical redirects for /sites/flow, /sites/table, /sites/charts, /sites/ui');
   }
 }
 

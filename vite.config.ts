@@ -1,8 +1,10 @@
 import { defineConfig } from 'vite';
 import { resolve } from 'node:path';
+import { pallattuProductSitesPlugin } from './sites/vite-product-sites-plugin.js';
 
 export default defineConfig({
   base: '/',
+  plugins: [pallattuProductSitesPlugin(__dirname)],
   resolve: {
     alias: {
       '@pallattu/data': resolve(__dirname, 'packages/data/src/index.ts'),
@@ -141,6 +143,17 @@ export default defineConfig({
         deck: resolve(__dirname, 'index.html'),
         hub: resolve(__dirname, 'sites/hub/index.html'),
         flow: resolve(__dirname, 'sites/flow/index.html'),
+        table: resolve(__dirname, 'sites/table/index.html'),
+        charts: resolve(__dirname, 'sites/charts/index.html'),
+        ui: resolve(__dirname, 'sites/ui/index.html'),
+        schedule: resolve(__dirname, 'sites/schedule/index.html'),
+        forms: resolve(__dirname, 'sites/forms/index.html'),
+        query: resolve(__dirname, 'sites/query/index.html'),
+        diff: resolve(__dirname, 'sites/diff/index.html'),
+        ingest: resolve(__dirname, 'sites/ingest/index.html'),
+        export: resolve(__dirname, 'sites/export/index.html'),
+        transport: resolve(__dirname, 'sites/transport/index.html'),
+        layout: resolve(__dirname, 'sites/layout/index.html'),
       },
       output: {
         manualChunks(id) {
@@ -161,18 +174,25 @@ export default defineConfig({
           if (id.includes('/packages/diff/')) return 'pallattu-diff';
           if (id.includes('/packages/forms/')) return 'pallattu-forms';
           if (id.includes('/packages/ui/')) return 'pallattu-ui';
-          if (
-            id.includes('/packages/data/') ||
-            id.includes('/packages/layout/') ||
-            id.includes('/packages/transport/')
-          ) {
-            return 'pallattu-foundations';
-          }
+          if (id.includes('/packages/data/')) return 'pallattu-data';
+          if (id.includes('/packages/layout/')) return 'pallattu-layout';
+          if (id.includes('/packages/transport/')) return 'pallattu-transport';
           if (id.includes('/examples/docs-render')) return 'docs-render';
           if (id.includes('/examples/docs-product-a11y')) return 'docs-a11y';
           if (id.includes('/examples/docs-ui-api')) return 'docs-ui';
           if (id.includes('/examples/docs-frameworks')) return 'docs-frameworks';
           if (id.includes('/examples/docs-flow-api')) return 'docs-flow';
+          if (id.includes('/examples/docs-table-api')) return 'docs-table';
+          if (id.includes('/examples/docs-table-workspace-api')) return 'docs-table';
+          if (id.includes('/examples/docs-charts-api')) return 'docs-charts';
+          if (id.includes('/examples/docs-schedule-api')) return 'docs-schedule';
+          if (id.includes('/examples/docs-forms-api')) return 'docs-forms';
+          if (id.includes('/examples/docs-query-api')) return 'docs-query';
+          if (id.includes('/examples/docs-diff-api')) return 'docs-diff';
+          if (id.includes('/examples/docs-ingest-api')) return 'docs-ingest';
+          if (id.includes('/examples/docs-export-')) return 'docs-export';
+          if (id.includes('/examples/docs-transport-api')) return 'docs-transport';
+          if (id.includes('/examples/docs-studio-api')) return 'docs-studio';
           if (id.includes('/examples/docs-')) return 'docs-content';
           return undefined;
         },

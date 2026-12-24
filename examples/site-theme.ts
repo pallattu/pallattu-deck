@@ -65,6 +65,21 @@ export interface SiteUrls {
   productUrl: (tab: string) => string;
 }
 
+export const STANDALONE_PRODUCTS = new Set([
+  'flow',
+  'table',
+  'charts',
+  'ui',
+  'schedule',
+  'forms',
+  'query',
+  'diff',
+  'ingest',
+  'export',
+  'transport',
+  'layout',
+]);
+
 export function resolveSiteUrls(
   loc?: Pick<Location, 'hostname' | 'origin'>
 ): SiteUrls {
@@ -79,7 +94,7 @@ export function resolveSiteUrls(
       flow: 'https://flow.pallattu.dev/',
       mcp: 'https://mcp.pallattu.dev/flow',
       productUrl: (tab: string): string => {
-        if (tab === 'flow') return 'https://flow.pallattu.dev/';
+        if (STANDALONE_PRODUCTS.has(tab)) return `https://${tab}.pallattu.dev/`;
         if (tab === 'studio' || tab === 'deck') return 'https://deck.pallattu.dev/';
         return `https://deck.pallattu.dev/#${tab}`;
       },
@@ -92,7 +107,7 @@ export function resolveSiteUrls(
     flow: '/sites/flow/',
     mcp: 'https://mcp.pallattu.dev/flow',
     productUrl: (tab: string): string => {
-      if (tab === 'flow') return '/sites/flow/';
+      if (STANDALONE_PRODUCTS.has(tab)) return `/sites/${tab}/`;
       if (tab === 'studio' || tab === 'deck') return '/';
       return `/#${tab}`;
     },

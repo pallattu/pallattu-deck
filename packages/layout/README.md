@@ -1,5 +1,7 @@
 # @pallattu/layout
 
+[Live Playground & Docs (layout.pallattu.dev)](https://layout.pallattu.dev)
+
 Zero-dependency responsive grid layout math and Pointer Events drag-and-drop / resize controller.
 
 ## Install

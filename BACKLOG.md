@@ -18,7 +18,7 @@ See the [post-v1.7.0 UI/UX roadmap](#post-v170-roadmap-uiux-cohesion--craft) and
 ## Multi-subdomain product sites (Cloudflare Workers)
 
 - [x] Replace GitHub Pages deployment with a single Cloudflare Workers Static Assets site router (`sites/worker/`) serving `pallattu.dev` (Suite Hub), `deck.pallattu.dev` (Deck Studio & unified portal), and `flow.pallattu.dev` (isolated standalone `@pallattu/flow` micro-site), with shared `.pallattu.dev` theme cookie sync, canonical redirects, per-host `robots.txt`/`sitemap.xml`, smoke tests, and E2E coverage.
-- [ ] Split remaining flagship product micro-sites (`table.pallattu.dev`, `charts.pallattu.dev`, `ui.pallattu.dev`, `schedule.pallattu.dev`) into dedicated Vite entry points under `sites/`.
+- [x] Split all remaining standalone product micro-sites (`table`, `charts`, `ui`, `schedule`, `forms`, `query`, `diff`, `ingest`, `export`, `transport`, `layout`) onto dedicated `*.pallattu.dev` subdomains via a single-source Vite HTML extraction plugin (`sites/vite-product-sites-plugin.ts`) and shared product shell (`sites/shared/product-shell.ts`).
 
 ---
 

@@ -2,8 +2,22 @@ import { expect, test } from '@playwright/test';
 
 const DEV_BASE = 'http://127.0.0.1:4173';
 
-test.describe('Standalone Product Sites (Suite Hub & Flow)', () => {
-  test('renders Pallattu Suite Hub with featured sites, catalog cards, copy action, and theme sync', async ({
+const EXTRACTED_SITES = [
+  { id: 'table', selector: '#standalone-table' },
+  { id: 'charts', selector: '#standalone-bar svg' },
+  { id: 'ui', selector: '#standalone-ui-tokens' },
+  { id: 'schedule', selector: '#standalone-schedule-view' },
+  { id: 'forms', selector: '#standalone-forms-wizard' },
+  { id: 'query', selector: '#standalone-query-builder' },
+  { id: 'diff', selector: '#standalone-diff-viewer' },
+  { id: 'ingest', selector: '#standalone-ingest-wizard' },
+  { id: 'export', selector: '#standalone-export-panel' },
+  { id: 'transport', selector: '#standalone-transport-cache' },
+  { id: 'layout', selector: '#standalone-layout' },
+] as const;
+
+test.describe('Standalone Product Sites (Suite Hub & All 12 Micro-Sites)', () => {
+  test('renders Pallattu Suite Hub with featured sites, catalog cards, subdomain badges, and theme sync', async ({
     page,
   }) => {
     const errors: string[] = [];
@@ -16,6 +30,8 @@ test.describe('Standalone Product Sites (Suite Hub & Flow)', () => {
     await expect(page.locator('#hub-hero-title')).toContainText('Embeddable analytics');
     await expect(page.locator('#featured-grid .hub-featured-card')).toHaveCount(3);
     await expect(page.locator('#suite-groups .hub-card')).toHaveCount(14);
+    await expect(page.locator('#suite-groups .hub-domain-badge', { hasText: 'table.pallattu.dev' })).toBeVisible();
+    await expect(page.locator('#suite-groups .hub-domain-badge', { hasText: 'charts.pallattu.dev' })).toBeVisible();
 
     // Toggle dark theme and verify cookie persists to standalone Flow site
     const toggleBtn = page.locator('#hub-theme-toggle');
@@ -84,4 +100,32 @@ test.describe('Standalone Product Sites (Suite Hub & Flow)', () => {
 
     expect(errors).toEqual([]);
   });
+
+  for (const site of EXTRACTED_SITES) {
+    test(`renders standalone ${site.id} micro-site with live demo, quick search, and theme toggle`, async ({
+      page,
+    }) => {
+      const errors: string[] = [];
+      page.on('pageerror', (err) => errors.push(err.message));
+      page.on('console', (msg) => {
+        if (msg.type() === 'error') errors.push(msg.text());
+      });
+
+      await page.goto(`${DEV_BASE}/sites/${site.id}/`);
+      await expect(page.locator('body')).toHaveAttribute('data-product', site.id);
+      await expect(page.locator(site.selector).first()).toBeVisible();
+
+      // Quick search opens cleanly
+      await page.locator('#btn-quick-search').click();
+      await expect(page.locator('#quick-search-modal')).toBeVisible();
+      await page.locator('#quick-search-input').press('Escape');
+      await expect(page.locator('#quick-search-modal')).not.toBeVisible();
+
+      // Theme toggle works cleanly
+      await page.locator('#btn-toggle-theme').click();
+      await expect(page.locator('body')).toHaveClass(/dark/);
+
+      expect(errors).toEqual([]);
+    });
+  }
 });

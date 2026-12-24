@@ -1,5 +1,7 @@
 # @pallattu/diff
 
+[Live Playground & Docs (diff.pallattu.dev)](https://diff.pallattu.dev)
+
 Zero-dependency TypeScript structured diff and approval viewer (`Diff`) and pure diff engine supporting Myers line text diffs, nested JSON/object diffs, keyed tabular dataset diffs, side-by-side and unified modes, keyboard navigation, undo/redo, and selective patch application.
 
 ## Install

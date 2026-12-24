@@ -321,6 +321,12 @@ a {
   margin-bottom: 10px;
 }
 
+.hub-domain-badge-sm {
+  font-size: 11px;
+  padding: 2px 7px;
+  margin-bottom: 8px;
+}
+
 .hub-featured-card h3 {
   margin: 0 0 6px;
   font-size: 18px;

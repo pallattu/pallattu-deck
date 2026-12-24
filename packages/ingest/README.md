@@ -1,5 +1,7 @@
 # @pallattu/ingest
 
+[Live Playground & Docs (ingest.pallattu.dev)](https://ingest.pallattu.dev)
+
 Zero-dependency client-side CSV, TSV, and native XLSX ingestion engine with schema column auto-mapping, locale-aware coercion and validation, failed-row CSV export, and chunked batch commit.
 
 ## Install
