@@ -1,19 +1,24 @@
 # Security Policy
 
+## Scope
+
+This policy covers:
+
+- All npm workspace packages under `@pallattu/*`: `data`, `layout`, `transport`, `ingest`, `charts`, `table`, `deck`, `flow`, `ui`, `schedule`, `forms`, `query`, `diff`, `export`, `react`, `vue`, `angular`, and `svelte`.
+- Extensions and services under `extensions/`: `browser-flow`, `vscode-flow`, `obsidian-flow`, `svg-service`, `mcp-flow`, `chatgpt-flow`, and `mcp-worker`.
+- Hosted static showcase sites and Workers: `*.pallattu.dev` and `mcp.pallattu.dev`.
+
+Support status: Pallattu Deck is maintained as a personal, noncommercial open-source project by Jacob George on a best-effort basis with no formal SLA.
+
 ## Reporting a Vulnerability
 
-If you discover a security vulnerability in Pallattu (`@pallattu/data`, `@pallattu/layout`, `@pallattu/charts`, `@pallattu/table`, or `@pallattu/deck`), please report it privately rather than opening a public GitHub issue.
+If you discover a security vulnerability, please report it privately rather than opening a public GitHub issue.
 
-- **GitHub Security Advisories (preferred):** Use the "Report a vulnerability" button in the [Security tab](https://github.com/pallattu/pallattu-deck/security/advisories/new).
-- **What to include:** Affected package and version, reproduction steps or minimal example, expected vs. actual behavior, and potential impact.
+- **GitHub Security Advisories (preferred):** Use **Security -> Report a vulnerability** at [pallattu/pallattu-deck/security/advisories/new](https://github.com/pallattu/pallattu-deck/security/advisories/new).
+- **What to include:** Affected package, extension, or endpoint, version or commit, minimal reproduction steps using synthetic data, expected vs. actual behavior, and potential impact.
+- **Do not include:** Credentials, tokens, API keys, or confidential user diagrams.
 
-We will acknowledge reports within 3 business days and coordinate a fix and disclosure timeline.
+## Safe Testing Rules
 
-## Security Model & Host Boundaries
-
-- Pallattu runs entirely in the browser with zero external runtime dependencies on foundation packages.
-- The host application owns authentication, authorization, credentials, data fetching, and durable storage.
-- `DeckCapabilities` flags (`allowEdit`, `allowExport`, `allowShare`, `allowedWidgetTypes`) control UI affordances only and are not a security boundary; enforce authorization on the backend.
-- Never place credentials, secrets, or tokens in `DeckConfig` JSON or shareable URL hashes.
-- CSV export supports formula injection escaping (`escapeFormulas: true` in `@pallattu/table`).
-- Custom cell renderers, detail renderers, and custom widgets are host-supplied code and should sanitize untrusted HTML before inserting it into the DOM.
+- Only test against local instances or systems you own.
+- Avoid denial-of-service, spam, or automated abuse against hosted `*.pallattu.dev` or `mcp.pallattu.dev` endpoints.

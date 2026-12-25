@@ -36,3 +36,7 @@ Run `npm run verify:extensions` from the monorepo root to build separate store-r
 - `pallattu-flow-browser-<version>-firefox.zip` (injects `browser_specific_settings.gecko` with `strict_min_version` and `data_collection_permissions.required: ["none"]`, and removes Chromium settings)
 
 Both archives include `dist/content.js`, `styles.css`, `icons/icon128.png`, `manifest.json`, and `LICENSE`, exclude source maps and tests, and are verified before attaching to GitHub Releases in [.github/workflows/release.yml](../../.github/workflows/release.yml).
+
+## Privacy and Permissions
+
+This extension runs locally in your browser with `"permissions": []`, makes no external network calls, and collects zero telemetry or personal data.

@@ -336,3 +336,7 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for development workflow, [BACKLOG.md](BA
 ## License
 
 Pallattu Deck is licensed under the [MIT License](LICENSE). See [CITATION.cff](CITATION.cff) if you would like to cite this project.
+
+## Hosted Sites, Privacy, and Terms
+
+The showcase micro-sites under `*.pallattu.dev` are operated as a personal, noncommercial initiative by Jacob George (not a registered legal entity). Static sites use Cloudflare hosting (which processes standard network metadata such as IP addresses, request times, and paths for delivery and security) and a shared `.pallattu.dev` theme preference cookie (`light` / `dark`) with no advertising trackers or user accounts. See Pallattu Flow [Privacy](https://mcp.pallattu.dev/pallattu-flow/privacy) and [Terms](https://mcp.pallattu.dev/pallattu-flow/terms).

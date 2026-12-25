@@ -24,15 +24,15 @@ See the [post-v1.7.0 UI/UX roadmap](#post-v170-roadmap-uiux-cohesion--craft) and
 
 Cross-reference central standards and draft templates in `pallattu/pallattu-governance` (private repository). Keep live sites and Workers aligned with runtime behavior.
 
-- [ ] **`GOV-1` [P0] Pallattu Flow hosted-service warranty and liability provisions**
+- [x] **`GOV-1` [P0] Pallattu Flow hosted-service warranty and liability provisions** *(Updated `extensions/mcp-worker/public/pallattu-flow/terms.html` with noncommercial status, no-SLA, AS IS disclaimer, and limitation of liability.)*
   - Update `extensions/mcp-worker/public/pallattu-flow/terms.html` (`mcp.pallattu.dev/pallattu-flow/terms`) adding explicit "AS IS" / no-implied-warranty disclaimer, limitation of liability and exclusion of indirect/consequential damages, personal noncommercial operator status (Jacob George under Pallattu, not a registered legal entity), no-SLA availability notice, and governing law using `pallattu/pallattu-governance/templates/HOSTED-TERMS-OF-SERVICE-DRAFT.md`.
-- [ ] **`GOV-2` [P1] Hosted showcase and micro-site privacy/terms disclosures (`sites/worker/`)**
+- [x] **`GOV-2` [P1] Hosted showcase and micro-site privacy/terms disclosures (`sites/worker/`)** *(Linked Privacy/Terms in `sites/hub/index.html` footer and documented Cloudflare logs and `.pallattu.dev` theme cookie in `README.md`.)*
   - Add footer Privacy and noncommercial Terms notices across `pallattu.dev`, `deck.pallattu.dev`, `flow.pallattu.dev`, and standalone `*.pallattu.dev` micro-sites disclosing Cloudflare infrastructure logs, the `.pallattu.dev` theme cookie, and "as-is" interactive demo status.
-- [ ] **`GOV-3` [P1] Extension store privacy and permission disclosures**
+- [x] **`GOV-3` [P1] Extension store privacy and permission disclosures** *(Added Privacy and Permissions sections to `browser-flow`, `vscode-flow`, `obsidian-flow`, and `svg-service` READMEs.)*
   - Verify and document local-only / zero-telemetry behavior and permission scopes for `extensions/browser-flow` (Chrome Web Store), `extensions/vscode-flow` (VS Code Marketplace / Open VSX), `extensions/obsidian-flow`, and self-hosted `extensions/svg-service` before public store publication.
-- [ ] **`GOV-4` [P1] Expand `SECURITY.md` package and hosted-service scope**
+- [x] **`GOV-4` [P1] Expand `SECURITY.md` package and hosted-service scope** *(Updated `SECURITY.md` to cover all workspace packages, extensions, and hosted Workers.)*
   - Update `SECURITY.md` (which currently lists only `@pallattu/data`, `@pallattu/layout`, `@pallattu/charts`, `@pallattu/table`, and `@pallattu/deck`) to cover all workspace packages (`@pallattu/flow`, `@pallattu/ui`, `@pallattu/schedule`, `@pallattu/forms`, `@pallattu/query`, `@pallattu/diff`, `@pallattu/ingest`, `@pallattu/export`, `@pallattu/transport`), extensions, and hosted Workers (`mcp.pallattu.dev`, `*.pallattu.dev`).
-- [ ] **`GOV-5` [P2] Pre-release license and attribution verification**
+- [x] **`GOV-5` [P2] Pre-release license and attribution verification** *(Verified MIT `LICENSE` and `Copyright (c) 2026 Jacob George` across 22 package and extension license files.)*
   - Verify MIT `LICENSE` and `Copyright (c) 2026 Jacob George` notices across all npm workspace packages and packaged extension artifacts per `pallattu/pallattu-governance/RELEASE-CHECKLIST.md`.
 
 ---

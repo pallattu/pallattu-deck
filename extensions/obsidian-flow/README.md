@@ -32,3 +32,7 @@ Running `npm run verify:extensions` from the monorepo root validates `manifest.j
 ## Offline & Security Boundary
 
 Runs 100% locally inside Obsidian with zero network requests, zero telemetry, and zero external runtime dependencies.
+
+## Privacy and Permissions
+
+This plugin renders diagrams locally inside your Obsidian vault with no external network requests and zero telemetry.
