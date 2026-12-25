@@ -49,3 +49,7 @@ From the repository root, `npm run verify:extensions` runs a full dry-run packag
 ## Offline & Security Boundary
 
 Runs 100% locally inside VS Code's Markdown extension host with zero network requests, zero webview `<script>` tags, and zero external runtime dependencies.
+
+## Privacy and Permissions
+
+This extension runs locally and offline inside your editor with no external API calls, no tracking, and zero telemetry.

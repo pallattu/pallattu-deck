@@ -58,3 +58,7 @@ docker run --rm -p 8080:8080 pallattu-flow-svg-service
 ## Security Headers & Host Boundary
 
 All SVG responses include `Content-Security-Policy: sandbox; default-src 'none'; style-src 'unsafe-inline'` and `X-Content-Type-Options: nosniff`. The service maintains zero persistence or credentials. Deploy TLS termination, authentication, and rate limiting in your reverse proxy or gateway layer.
+
+## Privacy and Operator Responsibilities
+
+This service is stateless and intended for self-hosting. Operators deploying it are responsible for network isolation, TLS, authentication, rate limiting, and any user-facing privacy or terms notices.
