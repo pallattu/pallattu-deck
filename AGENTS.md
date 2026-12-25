@@ -121,3 +121,13 @@ npm run test:e2e        # Run Playwright browser workflow regression tests
 5. After every `git push`, check GitHub Actions (`gh run list --branch main --limit 5` and `gh run watch <run-id>`) and confirm that all triggered workflows (including `CI` and `Deploy`) complete with `success`. If any workflow fails, inspect the failed logs (`gh run view <run-id> --log-failed`), fix the cause, push the fix, and re-verify until every workflow passes before finishing.
 
 For documentation-only changes, check the diff and verify referenced commands and paths; the build and browser checks above apply when executable code, dependencies, build configuration, or UI behavior changes. Report which checks ran and any checks that remain outstanding.
+
+## Legal, Privacy, Security, and Release Governance
+
+Cross-reference central governance standards in `pallattu/pallattu-governance` (private repository).
+
+- **Assess impact on feature changes:** Whenever introducing or modifying features that affect data collection, logs, cookies, OAuth/auth, AI or external APIs, third-party dependencies, bundled fonts/icons/assets, hosted endpoints, UI legal copy, or network/system privileges, assess the privacy, security, licensing, and legal implications before merging.
+- **Brand and operator accuracy:** Keep brand separation between **Pallattu** (`pallattu.dev`, open-source software and technology projects) and **Kootayma** (`kootayma.com`, Christian community applications). Both are personal, noncommercial initiatives operated by Jacob George, not registered legal entities (never describe either as an LLC, corporation, or registered nonprofit).
+- **Strict constraints:** Preserve existing licenses and copyright notices verbatim. Do not introduce monetization, advertisements, or donations. Do not introduce inaccurate privacy claims. Verify legal and privacy documentation for accuracy against runtime behavior before publishing.
+- **Pre-release verification:** Before cutting a release or deploying user-facing changes, verify legal, privacy, security, and licensing documentation against `RELEASE-CHECKLIST.md` in `pallattu/pallattu-governance`.
+- **Repository note:** Keep MIT licenses intact across all workspace packages and extensions. Verify `extensions/mcp-worker/public/pallattu-flow/*.html` and `sites/worker/` legal copy matches runtime behavior before publishing changes.
