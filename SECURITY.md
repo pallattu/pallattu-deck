@@ -5,10 +5,10 @@
 This policy covers:
 
 - All npm workspace packages under `@pallattu/*`: `data`, `layout`, `transport`, `ingest`, `charts`, `table`, `deck`, `flow`, `ui`, `schedule`, `forms`, `query`, `diff`, `export`, `react`, `vue`, `angular`, and `svelte`.
-- Extensions and services under `extensions/`: `browser-flow`, `vscode-flow`, `obsidian-flow`, `svg-service`, `mcp-flow`, `chatgpt-flow`, and `mcp-worker`.
-- Hosted static showcase sites and Workers: `*.pallattu.dev` and `mcp.pallattu.dev`.
+- Official extensions and hosted services.
+- Official hosted showcase sites and backend services.
 
-Support status: Pallattu Deck is maintained as a personal, noncommercial open-source project by Jacob George on a best-effort basis with no formal SLA.
+Support status: Pallattu Deck is maintained as a personal, noncommercial open-source project under the Pallattu name on a best-effort basis with no formal SLA.
 
 ## Reporting a Vulnerability
 
